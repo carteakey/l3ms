@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+### Changed (PolyStrata Lean Consolidation, Multi-Piece KV OOM Fix PR #373 & Qwen3.8 0.1.66 Upgrade, 2026-11-28)
+
+- **Fixed `no VRAM for the attention cache (2 MiB more)` on multi-piece cold prompts in `strata-poly` and submitted upstream [PolyStrata PR #373](https://github.com/simplexai-labs/PolyStrata/pull/373).**
+  Root cause: switching away from a 201K Inkling conversation with images evicted its live KV; cold replay split the prompt around images into separate `read()` / `eval()` calls, where `read_groups()` -> `carry_take()` mapped multi-GiB `carry_map_` out of `vpool_` and left it mapped across pieces while `Engine::cover()` only shrunk `arena_`. Updated `Engine::cover()` to reclaim idle `carry_map_` (and narrow `stage_map_` if still short) while preserving `*_cut_` for `end_read()` cache refill, plus `engine.end_read()` on serve error recovery. Verified green on a full cold `201,216`-token prompt with images (`1,286 t/s` prefill, 0 errors).
+- **Consolidated primary Qwen3.8-Flash-Next (`strata` `0.1.66`) and Inkling 2 Mini (`strata-poly`) onto a single pruned Ada `sm_89` repo: [`carteakey/polystrata-lean`](https://github.com/carteakey/polystrata-lean) (`vendor/polystrata-lean`, 215,736 LOC of Metal/SYCL pruned).**
+  - Paired A/B (`logs/results/qwen38-v0220-ab-20261128-125635`) verified `strata 0.1.66` (15 default Ada `sm_89` exact switches + layer-major fused-IQ prefill + strict `STRATA_ROUTE_PRIOR=0` / `STRATA_ROUTE_TAIL_SKIP=0`) beats `strata-lean 0.1.45` on `UD-IQ2_XS` + external `Q8_0` PLE: **76.3–76.7 t/s** steady decode (`+1–2 t/s`), **1,231 / 1,784 / 1,849 t/s** pp2k/pp8k/pp32k (`+24.2%` pp8k), and `599 MiB` free VRAM post-capture (eliminating `#2065` driver-paging warnings).
+  - Evaluated `incoai/Qwen3.8-Flash-Next-DFlash2` (`Q4_0` 324 MiB and `Q8_0` 726 MiB packs, `logs/results/qwen38-df2-ab-20261128-130735`): native MTP Q2_0 (`76.30 t/s`, 75.3% acceptance) beat DFlash 2 (`72.37 t/s` Q4 `--spec 6`, `71.17 t/s` Q4 `--spec 7`) on 12 GB because Qwen3.8 only caches 11% of experts in VRAM; removed unused DFlash 2 files (~2.2 GB).
+  - Diagnosed and fixed intermittent `55–61 t/s` Qwen3.8 cold-boot regressions: idle PCIe ASPM Gen1 (`3.4 GB/s`) tripped `probe_pcie_h2d_gbps()` (`5.9–8.5 GB/s`), clamping `pcie_frac` to `0.10` instead of `0.30`. Added 4x warmup copies + sync before timing in `probe_pcie_h2d_gbps()` and pinned `--pcie-frac 0.30` in all Qwen3.8 serving configs.
+  - Updated `llama-swap.yaml` (snapshot in `.local/backups/`), validated with `maintenance/check-serving-configs.py --local-paths`, and smoke-tested live switching between `qwen38-flash-next-plat` and `inkling-2-mini`.
+
 ### Changed (Inkling 2 Mini GSQ-RCO IQ3_S + PolyStrata v0.2.20-poly.6 + DFlash 2 Promotion, 2026-11-28)
 
 - **Promoted `ISTA-DASLab/Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf` + `DFlash 2` (`dflash2-Inkling-2-Mini-Q8_0.gguf`) on `PolyStrata v0.2.20-poly.6` + PR `#358` + `STRATA_FORCE_BLOCK_DRAFT=1` as primary `inkling-2-mini` (`polystrata-inkling2-iq3s-256k.json`).**
