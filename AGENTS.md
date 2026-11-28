@@ -61,7 +61,7 @@ Model weights live on `/mnt/dev/models` (`ext4`, `nvme2n1p1`); smaller models/Co
 - `media-runtimes.json`, `media-models/`, `workflows/`, `audiocpp-server.json`: Media lane
 - `decision-runtimes.json`, `decision-models/`, `suites/`: Decision lane
 - `maintenance/`: Checkers (`check-serving-configs.py`, `gguf-decision-check.py`, `cpu-power-state.sh`), `l3ms-ctl.sh`, downloaders, `codemode/`
-- `.venv*`, `vendor/`, `.toolkit/`: Ignored per-host runtime state (never commit)
+- `.venv*`, `vendor/`, `.toolkit/`: Ignored per-host runtime state (never commit). Python venvs: `.venv-comfy` has `torch`/`safetensors`/`numpy` (use for HF-to-GGUF conversion); `vendor/strata/.venv` has `tokenizers`.
 
 ## Versioning & Planning Authority
 

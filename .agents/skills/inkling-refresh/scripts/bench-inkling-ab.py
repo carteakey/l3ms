@@ -30,7 +30,7 @@ import sys
 import time
 
 ROOT = Path(__file__).resolve().parents[4]
-DEFAULT_MODEL = Path("/mnt/dev/models/unsloth/Inkling-2-Mini-GGUF/Inkling-2-Mini-UD-Q4_K_XL.gguf")
+DEFAULT_MODEL = Path("/mnt/dev/models/ISTA-DASLab/Inkling-2-Mini-GSQ-RCO-GGUF/Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf")
 DEFAULT_TOKENIZER = Path("/mnt/dev/models/unsloth/Inkling-2-Mini-GGUF/poly-pack/tokenizer")
 RESULTS_JSONL = ROOT / "logs" / "results" / "inkling-refresh-ab.jsonl"
 LOG_DIR = ROOT / "logs" / "inkling-refresh-ab"
@@ -44,12 +44,18 @@ DEFAULT_ARGS = [
     "--prompt-batch", "2048",
     "--lock-experts",
     "--threads", "12",
-    "--window", "6",
+    "--window", "4",
     "--lookup", "3",
+]
+
+DEFAULT_STRATA_ARGS = [
+    "--max-context", "131072",
+    "--kv", "fp8",
 ]
 
 DEFAULT_ENV = {
     "STRATA_PREFILL_NVFP4": "w4a8",
+    "STRATA_PREFILL_IQ1S": "int8",
     "STRATA_INK_FAST_CTRL": "1",
     "STRATA_INK_PRESTAGE": "0",
 }
@@ -173,28 +179,33 @@ def capture_sys_frontmatter() -> dict[str, str]:
 
 
 def parse_arm_spec(spec: str) -> dict[str, object]:
-    """Parse name:binary[:flag=val,...][:ENV=VAL,...]."""
+    """Parse name:[poly|strata:]binary[:flag=val,...][:ENV=VAL,...]."""
     parts = spec.split(":")
     if len(parts) < 2:
-        raise ValueError(f"Invalid --arm spec (expected name:binary[:flags][:env]): {spec}")
+        raise ValueError(f"Invalid --arm spec (expected name:[poly|strata:]binary[:flags][:env]): {spec}")
     name = parts[0]
-    binary = Path(parts[1])
+    idx = 1
+    kind = "poly"
+    if parts[idx] in ("poly", "strata"):
+        kind = parts[idx]
+        idx += 1
+    binary = Path(parts[idx])
     if not binary.is_absolute():
         binary = (ROOT / binary).resolve()
     overrides: list[str] = []
     env_overrides: dict[str, str] = {}
-    if len(parts) >= 3 and parts[2]:
-        for item in parts[2].split(","):
+    if len(parts) > idx + 1 and parts[idx + 1]:
+        for item in parts[idx + 1].split(","):
             if "=" in item:
                 k, v = item.split("=", 1)
                 overrides.extend([k, v])
             else:
                 overrides.append(item)
-    if len(parts) >= 4 and parts[3]:
-        for item in parts[3].split(","):
+    if len(parts) > idx + 2 and parts[idx + 2]:
+        for item in parts[idx + 2].split(","):
             k, v = item.split("=", 1)
             env_overrides[k] = v
-    return {"name": name, "binary": binary, "overrides": overrides, "env": env_overrides}
+    return {"name": name, "kind": kind, "binary": binary, "overrides": overrides, "env": env_overrides}
 
 
 def merge_cli_args(base: list[str], overrides: list[str]) -> list[str]:
@@ -218,7 +229,7 @@ def merge_cli_args(base: list[str], overrides: list[str]) -> list[str]:
     return out
 
 
-def parse_done_metrics(done_line: str) -> dict[str, float]:
+def parse_done_metrics(done_line: str, kind: str = "poly", prompt_len: int = 0) -> dict[str, float]:
     out: dict[str, float] = {}
     for pat, key in (
         (r"prefill[= ]([0-9.]+)\s*tok/s", "pp_tps"),
@@ -237,6 +248,20 @@ def parse_done_metrics(done_line: str) -> dict[str, float]:
         m = re.search(pat, done_line)
         if m and key not in out:
             out[key] = float(m.group(1))
+    parts = done_line.split()
+    if kind == "strata" and len(parts) >= 5 and parts[0] == "DONE":
+        try:
+            gen_tok, p_tok, p_ms, g_ms = int(parts[1]), int(parts[2]), float(parts[3]), float(parts[4])
+            out.setdefault("gen_tok", float(gen_tok))
+            out.setdefault("prompt_tok", float(p_tok))
+            if p_ms > 0:
+                out.setdefault("p_ms", p_ms)
+                out.setdefault("pp_tps", (p_tok or prompt_len) / (p_ms / 1000.0))
+            if g_ms > 0 and gen_tok > 0:
+                out.setdefault("g_ms", g_ms)
+                out.setdefault("tg_tps", gen_tok / (g_ms / 1000.0))
+        except ValueError:
+            pass
     return out
 
 
@@ -247,23 +272,29 @@ def run_arm(
     stamp: str,
 ) -> dict[str, object]:
     name = str(arm["name"])
+    kind = str(arm.get("kind", "poly"))
     binary = Path(arm["binary"])
     profile_path = Path(f"/tmp/inkling-ab-prof-{stamp}-{name}.bin")
     if profile_path.exists():
         profile_path.unlink()
 
-    cli_args = merge_cli_args(DEFAULT_ARGS, list(arm["overrides"]))
-    cli_args.extend(["--expert-profile", str(profile_path)])
-
     env = os.environ.copy()
-    env.update(DEFAULT_ENV)
+    if kind == "strata":
+        cli_args = merge_cli_args(DEFAULT_STRATA_ARGS, list(arm["overrides"]))
+        ld = env.get("LD_LIBRARY_PATH", "")
+        env["LD_LIBRARY_PATH"] = f"{binary.parent}:{ld}" if ld else str(binary.parent)
+        cmd = ["taskset", "-c", "0-11", str(binary), "--serve", "--native", str(model)] + cli_args
+    else:
+        cli_args = merge_cli_args(DEFAULT_ARGS, list(arm["overrides"]))
+        cli_args.extend(["--expert-profile", str(profile_path)])
+        env.update(DEFAULT_ENV)
+        cmd = ["taskset", "-c", "0-11", str(binary), "--model", str(model), "--serve"] + cli_args
     env.update(dict(arm["env"]))
 
     LOG_DIR.mkdir(parents=True, exist_ok=True)
     log_path = LOG_DIR / f"{stamp}-{name}.log"
-    cmd = ["taskset", "-c", "0-11", str(binary), "--model", str(model), "--serve"] + cli_args
 
-    print(f"\n=== ARM: {name} ===", flush=True)
+    print(f"\n=== ARM: {name} ({kind}) ===", flush=True)
     print(f"  bin:  {binary}", flush=True)
     print(f"  args: {' '.join(cli_args)}", flush=True)
 
@@ -280,9 +311,10 @@ def run_arm(
     res: dict[str, object] = {
         "ts": datetime.now(timezone.utc).isoformat(),
         "arm": name,
+        "kind": kind,
         "binary": str(binary),
         "args": cli_args,
-        "env": {k: env[k] for k in set(DEFAULT_ENV) | set(arm["env"])},
+        "env": {k: env[k] for k in (set(DEFAULT_ENV) if kind == "poly" else set()) | set(arm["env"])},
     }
     try:
         t0 = time.time()
@@ -309,7 +341,8 @@ def run_arm(
         def run_gen(tok_ids: list[int], max_new: int) -> dict[str, float]:
             nonlocal v_peak
             t_req = time.time()
-            proc.stdin.write(f"GEN {max_new} temp=0.0 " + ",".join(str(x) for x in tok_ids) + "\n")
+            opt = "temperature=0" if kind == "strata" else "temp=0.0"
+            proc.stdin.write(f"GEN {max_new} {opt} " + ",".join(str(x) for x in tok_ids) + "\n")
             proc.stdin.flush()
             tok_count = 0
             t_first = None
@@ -317,8 +350,8 @@ def run_arm(
             while True:
                 l = proc.stdout.readline()
                 if not l:
-                    raise RuntimeError("EOF from strata-poly")
-                if l.startswith("T "):
+                    raise RuntimeError(f"EOF from {kind}")
+                if l.startswith("T ") or l.startswith("TOK "):
                     if t_first is None:
                         t_first = time.time()
                     tok_count += 1
@@ -330,7 +363,7 @@ def run_arm(
             t_end = time.time()
             v_now = get_vram_mib()
             v_peak = max(v_peak, v_now)
-            parsed = parse_done_metrics(done_line)
+            parsed = parse_done_metrics(done_line, kind=kind, prompt_len=len(tok_ids))
             # Fall back to wall-clock measurements when DONE omits fields
             if "pp_tps" not in parsed:
                 if "p_ms" in parsed and parsed["p_ms"] > 0:
@@ -409,12 +442,24 @@ def run_arm(
         if profile_path.exists():
             profile_path.unlink()
 
-    # Extract resident GPU experts from stderr log
-    log_txt = log_path.read_text(encoding="utf-8")
-    m_exp = re.findall(r"(\d+)\s+of\s+(\d+)\s+(?:routed\s+)?experts|expert cache[: ]+(\d+)\s+slots", log_txt)
+    # Extract resident GPU experts & draft telemetry from stderr log
+    log_txt = log_path.read_text(encoding="utf-8", errors="replace")
+    m_exp = re.findall(
+        r"(\d+)\s+of\s+(\d+)\s+(?:routed\s+)?experts|expert cache[: ]+(\d+)\s+slots|experts=(\d+)\s+GPU0",
+        log_txt,
+        flags=re.IGNORECASE,
+    )
     if m_exp:
         last = m_exp[-1]
-        res["experts_gpu"] = int(last[0] or last[2])
+        res["experts_gpu"] = int(last[0] or last[2] or last[3])
+    if "--draft-model" in cli_args:
+        draft_hits = [int(acc) for acc, _tot in re.findall(r"drafts accepted (\d+) of (\d+)", log_txt)]
+        if not draft_hits or max(draft_hits) < 10:
+            print(
+                f"  WARNING: --draft-model passed on {name} but neural drafting looks inactive "
+                "(check STRATA_FORCE_BLOCK_DRAFT=1 if <3,072 experts in VRAM)!",
+                flush=True,
+            )
     return res
 
 

@@ -10,7 +10,7 @@ End-to-end loop for tracking upstream Inkling 2 Mini engines, scouting new commu
 Reference context (read on demand, not repeated here):
 - Sweep ledger, 5-engine shootout, and rejected arms: [`docs/inkling-2-mini-optimization.md`](file:///home/kchauhan/repos/l3ms/docs/inkling-2-mini-optimization.md)
 - Measured RTX 4070 silicon ceilings (`455.8 GB/s` VRAM, `25.0 GB/s` PCIe H2D, `60.0 GB/s` DDR5, `60.5 TFLOPS` FP16, `3.92 GB/tok` Inkling traffic): [`docs/rtx4070-inference-ceilings.md`](file:///home/kchauhan/repos/l3ms/docs/rtx4070-inference-ceilings.md)
-- Served config & binary: [`vendor/polystrata/polystrata-inkling2-256k.json`](file:///home/kchauhan/repos/l3ms/vendor/polystrata/polystrata-inkling2-256k.json) (`vendor/polystrata`, branch `polystrata-4070`; keep `vendor/strata-lean` strictly untouched for Qwen3.8-Flash-Next).
+- Served configs & binary: [`vendor/polystrata/polystrata-inkling2-iq3s-256k.json`](file:///home/kchauhan/repos/l3ms/vendor/polystrata/polystrata-inkling2-iq3s-256k.json) (`GSQ-RCO IQ3_S` + `DFlash 2` primary) and [`vendor/polystrata/polystrata-inkling2-256k.json`](file:///home/kchauhan/repos/l3ms/vendor/polystrata/polystrata-inkling2-256k.json) (`UD-Q4_K_XL` peer), both on `vendor/polystrata` branch `polystrata-4070` (keep `vendor/strata-lean` strictly untouched for Qwen3.8-Flash-Next).
 
 ---
 
@@ -31,8 +31,8 @@ It inspects:
 **Fast-reject filter for RTX 4070 12 GB (`sm_89` + i5-12600K):**
 - Skip Blackwell-only (`sm_120`), AMD HIP/ROCm-only, Metal-only, and SYCL-only PRs.
 - Skip AVX-512-only CPU expert paths (Alder Lake i5-12600K has AVX-VNNI, no AVX-512).
-- Skip neural drafters that evict `>150` GPU experts unless they cut VRAM footprint far below `500 MiB` (DSpark already lost at 154 experts evicted; zero-VRAM `--window 6 --lookup 3` wins on 12 GB).
-- Check `UD-Q4_K_XL` relevance (e.g. `Q2_0`-only kernels do not fire on `UD-Q4_K_XL`).
+- **Neural drafter residency rule on 12 GB:** Neural drafters (DFlash 2 / DSpark) lose when the base model already spills ~45% of experts (`UD-Q4_K_XL`, `1,678 / 3,072` experts -> `--window 6 --lookup 3` wins), and **win clearly** once a smaller quant leaves `>= 2,500` GPU experts resident after loading the drafter (`GSQ-RCO IQ3_S` + `DFlash 2 Q8_0`, `2,567 / 3,072` experts -> `--window 4 --lookup 3` + `STRATA_FORCE_BLOCK_DRAFT=1`). Always verify `drafts accepted > 0` in the engine log (PolyStrata gates `block_guess_` behind `all_cached()` unless `STRATA_FORCE_BLOCK_DRAFT=1` is set).
+- Check quant relevance (`IQ1_S`/`IQ2_*`/`IQ3_*`/`Q2_0`/`IQ4_NL` kernels fire on `GSQ-RCO IQ3_S`; `NVFP4`/`Q8_0` fire on `UD-Q4_K_XL`).
 
 **Done when:** You have a concrete shortlist of 1–3 candidate releases, PRs, or engines worth compiling, with expected mechanism (prefill, decode, long-context KV, or prefix reuse).
 
@@ -81,14 +81,14 @@ If testing a **brand-new engine**, build in `/tmp/bench-<engine>` and verify it 
    ```bash
    python3 .agents/skills/inkling-refresh/scripts/bench-inkling-ab.py \
      --arm base_start:/home/kchauhan/repos/l3ms/vendor/polystrata/build/strata-poly \
-     --arm cand_v5:/tmp/strata-poly-v5 \
-     --arm cand_pr320:/tmp/strata-poly-v5-pr320:--prompt-batch=auto \
+     --arm cand_poly:/tmp/strata-poly-cand:--window=4,--draft-model=/mnt/dev/models/ISTA-DASLab/Inkling-2-Mini-GSQ-RCO-GGUF/dflash2-Inkling-2-Mini-Q8_0.gguf:STRATA_FORCE_BLOCK_DRAFT=1 \
+     --arm strata_cand:strata:/tmp/strata-inkling/strata-inkling:--max-context=131072,--draft=dflash2 \
      --arm base_end:/home/kchauhan/repos/l3ms/vendor/polystrata/build/strata-poly
    ```
 
 The harness enforces:
-- Isolated `--expert-profile` per arm (prevents shared-profile steady-decode drift).
-- Identical model (`Inkling-2-Mini-UD-Q4_K_XL.gguf` on `/mnt/dev/models` `ext4`) and production env (`STRATA_PREFILL_NVFP4=w4a8`, `STRATA_INK_FAST_CTRL=1`, `STRATA_INK_PRESTAGE=0`).
+- Isolated `--expert-profile` per PolyStrata arm (prevents shared-profile steady-decode drift) and supports both `poly` (default) and `strata` (`--arm name:strata:/path/to/strata-inkling:...`) engines on identical token IDs.
+- Identical model (`GSQ-RCO IQ3_S` default, or `--model` for `UD-Q4_K_XL`) and production env (`STRATA_PREFILL_NVFP4=w4a8`, `STRATA_PREFILL_IQ1S=int8`, `STRATA_INK_FAST_CTRL=1`, `STRATA_INK_PRESTAGE=0`). Warns loudly if `--draft-model` is passed yet `drafts_accepted == 0`.
 - Metrics: `tg_steady` (6 fresh coding prompts x 256 tok, mean of last 4), `edit_tg` (code-edit prompt measuring `--window 6 --lookup 3`), `pp2k` / `pp8k` / `pp20k` (unique prefixes), `post20k_tg` (128 tok after 20K prompt), `vram_peak_mib`, `experts_gpu`, and `load_s`.
 - Appends structured JSONL rows with `bench-env.sh` system frontmatter to `logs/results/inkling-refresh-ab.jsonl`.
 
