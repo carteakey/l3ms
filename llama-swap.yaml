@@ -47,9 +47,10 @@ macros:
   # master binary (b12621+): Nemotron 3.5 Bolt (nemotron_h_moe + DFlash) & general latest mainline models
   "llama_master_server":   "${env.L3MS_ROOT}/vendor/llama.cpp-master/build/bin/llama-server"
   # inkling2: custom lean Ada sm_89 llama.cpp build (fallback) + PolyStrata strata-poly (primary, 256k elastic)
-  "inkling2_server":            "${env.L3MS_ROOT}/vendor/llama.cpp-inkling2-lean/build/bin/llama-server"
-  "polystrata_server":          "${env.L3MS_ROOT}/vendor/polystrata/terminal/serve/server.py"
-  "polystrata_inkling2_config": "${env.L3MS_ROOT}/vendor/polystrata/polystrata-inkling2-256k.json"
+  "inkling2_server":                 "${env.L3MS_ROOT}/vendor/llama.cpp-inkling2-lean/build/bin/llama-server"
+  "polystrata_server":               "${env.L3MS_ROOT}/vendor/polystrata/terminal/serve/server.py"
+  "polystrata_inkling2_iq3s_config": "${env.L3MS_ROOT}/vendor/polystrata/polystrata-inkling2-iq3s-256k.json"
+  "polystrata_inkling2_q4_config":   "${env.L3MS_ROOT}/vendor/polystrata/polystrata-inkling2-256k.json"
 
   # media engines owned by llama-swap (reserved model ids audiocpp_auto / comfyui_auto)
   "audiocpp_server":       "${env.L3MS_ROOT}/vendor/audio.cpp-v0.9.6/build/bin/audiocpp_server"
@@ -205,8 +206,8 @@ models:
       --port ${inference_port}
 
   "inkling-2-mini":
-    name: "Inkling 2 Mini (Coding + Vision · 78/100 t/s)"
-    description: "Primary fast coding, agentic, and vision MoE on PolyStrata. 256k context, 77.5 t/s fresh, 99.7 t/s edits, 2,296 t/s prefill."
+    name: "Inkling 2 Mini (GSQ-RCO IQ3_S + DFlash 2 + Vision · 110/112 t/s)"
+    description: "Primary fast coding, agentic, and vision MoE on PolyStrata poly.6 + DFlash 2. GSQ-RCO IQ3_S (99.2% base quality), 256k context, 109.6 t/s fresh, 112.5 t/s edits, 2,431 t/s prefill, 100.2 t/s post-20k."
     aliases:
       - "inkling-2-mini-128k"
     ttl: 3600
@@ -215,7 +216,21 @@ models:
       taskset -c ${cpu_range} ${strata_python}
       ${polystrata_server}
       --engine strata
-      --config ${polystrata_inkling2_config}
+      --config ${polystrata_inkling2_iq3s_config}
+      --fit-max-tokens
+      --host 0.0.0.0
+      --port ${inference_port}
+
+  "inkling-2-mini-q4":
+    name: "Inkling 2 Mini Q4 (Near-Lossless UD-Q4_K_XL + Vision · 79/96 t/s)"
+    description: "Near-lossless Unsloth UD-Q4_K_XL (native NVFP4+Q8_0, 0.0107 KLD) on PolyStrata poly.6. 256k context, 78.6 t/s fresh, 95.8 t/s post-20k, 2,285 t/s prefill."
+    ttl: 3600
+    proxy: http://127.0.0.1:${inference_port}
+    cmd: |
+      taskset -c ${cpu_range} ${strata_python}
+      ${polystrata_server}
+      --engine strata
+      --config ${polystrata_inkling2_q4_config}
       --fit-max-tokens
       --host 0.0.0.0
       --port ${inference_port}

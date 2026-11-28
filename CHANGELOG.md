@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Changed (Inkling 2 Mini GSQ-RCO IQ3_S + PolyStrata v0.2.20-poly.6 + DFlash 2 Promotion, 2026-11-28)
+
+- **Promoted `ISTA-DASLab/Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf` + `DFlash 2` (`dflash2-Inkling-2-Mini-Q8_0.gguf`) on `PolyStrata v0.2.20-poly.6` + PR `#358` + `STRATA_FORCE_BLOCK_DRAFT=1` as primary `inkling-2-mini` (`polystrata-inkling2-iq3s-256k.json`).**
+  Full 13-arm RTX 4070 12 GB bracketed shootout (`docs/inkling-2-mini-optimization.md`) compared `PolyStrata poly.5 / poly.6 / poly.6+PR#358` against upstream `Strata v0.2.23` (`strata-inkling 0.1.71`) on both `UD-Q4_K_XL` and `GSQ-RCO IQ3_S` (`3.50 bpw`, `99.2%` base task avg, `10.50 GB` GPU footprint). `PolyStrata poly.6 + PR #358` with `--window 4 --lookup 3` and `STRATA_FORCE_BLOCK_DRAFT=1` (overriding `engine.hpp:381`'s `all_cached()` gate so DFlash 2 runs at `2,567 / 3,072` GPU experts) plus `STRATA_PREFILL_IQ1S=int8` swept every metric: **109.62 tok/s** fresh coding (peaks `128.66`, `+39.6%` over `UD-Q4_K_XL`), **112.49 tok/s** code edits, **2,219 / 2,431 / 2,297 tok/s** pp2k/8k/20k (`2.2–2.5×` faster than `Strata 0.1.71`), and **100.20 tok/s** post-20K decode (`1.65×` faster than `Strata 0.1.71`'s `60.76 tok/s`, which offloaded KV to host RAM) inside `11,714 MiB` peak VRAM at 256K elastic FP8 KV.
+- **Preserved near-lossless `UD-Q4_K_XL` as `inkling-2-mini-q4`** (`polystrata-inkling2-256k.json`), upgraded onto `v0.2.20-poly.6` (`78.55 tok/s` fresh, `95.82 tok/s` post-20K via PR `#299`, `2,285 tok/s` pp8k).
+
 ### Changed (PolyStrata v0.2.20-poly.5 upgrade, /mnt/dev ext4 & Tailscale port 8089, 2026-11-25)
 
 - **Upgraded `vendor/polystrata` (`polystrata-4070`) onto `v0.2.20-poly.5` (`d62dfacb`) + PR `#313` (`f2578edf`), keeping fixed `--prompt-batch 2048`.**

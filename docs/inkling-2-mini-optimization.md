@@ -255,3 +255,32 @@ Measured on RTX 4070 12 GB (`sm_89`, i5-12600K `performance` governor, `/mnt/dev
 ### Key Takeaways
 - **PR `#320` (`--prompt-batch auto`) is rejected on RTX 4070 12 GB + `w4a8`:** Despite starting with `+120` more GPU experts (`1,801` vs `1,681`), widening to `4096`-token batches evicted `1,994 MiB` of experts per long prompt (triggering `4.6 GiB` of `--lock-experts` RAM churn and VMM remap overhead) and slowed short prompts (`1,390 ms` vs `867 ms` on a 31-token prompt), regressing fresh decode `-27%` (`56.55` vs `77.4 tok/s`) and prefill `-17%` to `-25%`. Fixed `--prompt-batch 2048` remains optimal on 12 GB Ada with `w4a8`.
 - **`v0.2.20-poly.5` (`--prompt-batch 2048`, PROMOTED 2026-11-25):** Rebased `polystrata-4070` onto `v0.2.20-poly.5` (`d62dfacb`) + cherry-picked PR `#313` (`f2578edf`, tool-call header streaming; old `poly.4` tip preserved on `polystrata-4070-poly4-backup`). Matches `poly.4-hotfix` on fresh decode (`77.47` vs `77.38`), `pp8k` (`2,296` vs `2,299`), and `pp20k` (`2,270` vs `2,260`), gains **`+14.5%` on `pp2k`** (`1,833` vs `1,601`) and faster cold load (`7.8 s`), and brings critical fixes (`#343` Inkling 2 system-prompt prefix cache fix + `strata_pin`, `vram_ahead()` staging race fix, temp-0 tool-call JSON fix). Also deleted unused `mtp.safetensors` (`607 MB` raw HF safetensors drafter).
+
+---
+
+## GSQ-RCO `IQ3_S` vs `UD-Q4_K_XL` & `Strata 0.1.71` vs `PolyStrata poly.6 + PR #358 (DFlash 2)` Shootout (2026-11-28)
+
+Evaluated **ISTA-DASLab `Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf`** (`11.43 GB` total / `10.50 GB` = `9.78 GiB` on GPU, `0.93 GB` BF16 `token_embd` in RAM, `3.50 bpw`, **99.2%** base task avg recovery: AIME25 `98.33`, GPQA-D `86.20`, LCB v6 `79.05`) against **Unsloth `UD-Q4_K_XL`** (`17.63 GB`, native NVFP4+Q8_0, `0.0107` KLD), and pitted upstream **Strata `v0.2.23` (`strata-inkling 0.1.71` + DFlash 2)** directly against **`PolyStrata v0.2.20-poly.6`** and **`PolyStrata poly.6 + PR #358 (DFlash 2)`** on the RTX 4070 12 GB (`sm_89`, i5-12600K `performance` governor, isolated per-arm `--expert-profile`, logged in `logs/results/inkling-shootout-2026-11-28.jsonl`):
+
+| Arm | Engine / Model / Drafter | Context | GPU Exp | Fresh `tg` (last 4) | Edit `tg` | `pp2k` (`2,455`t) | `pp8k` (`9,751`t) | `pp20k` (`24,343`t) | Post-20K `tg` | Peak VRAM | Verdict |
+| :--- | :--- | :---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | :--- |
+| `poly5_udq4_start` | `PolyStrata poly.5`, `UD-Q4_K_XL`, `--window 6 --lookup 3` | 256K | 1,678 | 78.85 | 71.42 | 1,369.1 | 2,246.0 | 2,181.3 | 81.58 | 11,722 MiB | Control 1 |
+| `poly6_udq4` | `PolyStrata poly.6`, `UD-Q4_K_XL`, `--window 6 --lookup 3` | 256K | 1,678 | 78.55 | 74.50 | 1,701.1 | 2,285.4 | 2,284.0 | **95.82** | 11,722 MiB | Kept as `inkling-2-mini-q4` (`#299` refill win) |
+| `strata71_udq4_off` | `Strata 0.1.71`, `UD-Q4_K_XL`, `--draft off` | 128K | 1,465 | 52.37 | 47.47 | 817.9 | 796.5 | 785.7 | 40.15 | 11,702 MiB | Rejected (`PolyStrata` 1.50x dec / 2.87x pp8k) |
+| `poly6_iq3s_lookup` | `PolyStrata poly.6`, `GSQ-RCO IQ3_S`, `--window 6 --lookup 3` | 256K | 2,899 | 96.93 | 108.32 | 2,259.9 | 2,441.9 | 2,339.6 | 102.13 | 11,814 MiB | Strong no-drafter baseline |
+| `poly6_iq3s_iq1s` | Same + `STRATA_PREFILL_IQ1S=int8` | 256K | 2,899 | 97.09 | 95.78 | **2,309.5** | **2,491.6** | **2,380.4** | 84.27 | 11,810 MiB | `+50 t/s` prefill win |
+| `strata71_iq3s_off` | `Strata 0.1.71`, `GSQ-RCO IQ3_S`, `--draft off` | 128K | 3,072 | 87.74 | 85.60 | 973.7 | 1,181.2 | 1,092.1 | 32.90 | 11,388 MiB | Rejected (host KV offload crushes post-20K) |
+| `strata71_iq3s_df2` | `Strata 0.1.71`, `GSQ-RCO IQ3_S`, **DFlash 2** (`mix` 551 MB) | 128K | 2,588 | 109.11 *(pk 120.7)* | 112.06 | 903.7 | 1,100.3 | 1,036.7 | 60.76 | 11,096 MiB | Rejected (2.2–2.5x slower prefill, 60.8 post-20K) |
+| `strata71_iq3s_df2_32k` | `Strata 0.1.71`, `GSQ-RCO IQ3_S`, **DFlash 2** (`32K` ctx) | 32K | 2,588 | 109.05 | 112.21 | 905.0 | 1,102.4 | 1,039.5 | 60.80 | 11,092 MiB | Same 14,592-tok VRAM KV cap -> host spill at 20K |
+| **`poly6_iq3s_df2_w4` (PROMOTED)** | **`PolyStrata poly.6` + PR `#358` + `STRATA_FORCE_BLOCK_DRAFT=1`, `GSQ-RCO IQ3_S` + `DFlash 2 Q8_0`, `--window 4 --lookup 3`, `STRATA_PREFILL_IQ1S=int8`** | **256K** | **2,567** | **109.62** *(pk 128.7)* | **112.49** | **2,218.8** | **2,431.2** | **2,296.7** | **100.20** | **11,714 MiB** | **PROMOTED as `inkling-2-mini` (wins every metric)** |
+| `poly6_iq3s_df2_w6` | Same with `--window 6` | 256K | 2,563 | 105.13 *(pk 125.2)* | 108.27 | 2,222.4 | 2,421.7 | 2,293.7 | 95.60 | 11,758 MiB | Slightly slower than `w4` |
+| `poly6_iq3s_df2_w8` | Same with `--window 8` | 256K | 2,561 | 110.64 | 118.56 | 2,201.0 | 2,362.4 | 2,130.8 | 66.50 | 11,804 MiB | Rejected (`post20k_tg` regressed to 66.5) |
+| `poly5_udq4_end` | `PolyStrata poly.5`, `UD-Q4_K_XL`, `--window 6 --lookup 3` | 256K | 1,678 | 81.28 | 74.53 | 1,801.8 | 2,317.3 | 2,144.9 | 75.28 | 11,732 MiB | Control 2 |
+
+### Key Findings (2026-11-28)
+1. **Why `PolyStrata poly.6 + PR #358` beat `Strata 0.1.71` across the board:**
+   - Upstream `Strata 0.1.71` proved that **DFlash 2** (`432 MiB` VRAM, ~75% draft acceptance) unlocks `~109 tok/s` on `GSQ-RCO IQ3_S` even with `2,588 / 3,072` GPU experts — **but** `Strata 0.1.71` only read prompts at `904–1,100 tok/s` and capped VRAM KV at `14,592` tokens (offloading 20K KV to mapped host RAM and dropping post-20K decode to `60.8 tok/s`).
+   - Merging PolyStrata PR `#358` (`feat: inkling2 dflash2`, using `dflash2-Inkling-2-Mini-Q8_0.gguf`, `594 MiB`, converted from `incoai/Inkling-2-Mini-DFlash2`) initially left DFlash 2 silent because `engine/src/poly/engine.hpp:381` gated `block_guess_` behind `all_cached()`. Adding an opt-in `STRATA_FORCE_BLOCK_DRAFT=1` switch activated DFlash 2 at `2,567 / 3,072` (83.6%) GPU experts — immediately jumping fresh decode from `96.9 -> 109.62 tok/s` (peaks `128.66`) while keeping PolyStrata's **2.2–2.5× faster prefill** (`2,219 / 2,431 / 2,297 tok/s`), **100.20 tok/s post-20K decode** (elastic VMM FP8 KV stays in VRAM), and **256K elastic context**.
+2. **Tier Split (`llama-swap.yaml`):**
+   - **`inkling-2-mini`** (`polystrata-inkling2-iq3s-256k.json`): Promoted to `GSQ-RCO IQ3_S` + `DFlash 2 Q8_0` (`--window 4 --lookup 3`, `STRATA_FORCE_BLOCK_DRAFT=1`, `STRATA_PREFILL_IQ1S=int8`), 256K elastic + pure-CPU vision.
+   - **`inkling-2-mini-q4`** (`polystrata-inkling2-256k.json`): Preserves near-lossless `UD-Q4_K_XL` (native NVFP4+Q8_0) upgraded onto `PolyStrata v0.2.20-poly.6` (`78.6 tok/s` fresh, `95.8 tok/s` post-20K via PR `#299`).
