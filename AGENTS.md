@@ -51,7 +51,7 @@ Model weights live on `/mnt/dev/models` (`ext4`, `nvme2n1p1`); smaller models/Co
 
 - **Vendor clones:** Check `git status` before trusting or rebuilding (`vendor/llama.cpp` is a stale bisect checkout; use `vendor/llama.cpp-master` for master; `vendor/llama.cpp-exp-stack-v2` holds both `llama-server` MTP and `llama-server-exp`).
 - **PLE SSD rule:** Keep Qwen3.8 PLE table on NVMe via mmap (`-ot "per_layer_token_embd\.weight=CPU"`, never `--no-mmap` or `--mlock`).
-- **Bench hygiene:** Gate on `maintenance/cpu-power-state.sh check` (`performance` governor via `cpupower.service`), capture frontmatter via `bench-models/bench-env.sh`, use `TG_WARMUP=6` / `TG_PROBES=4` (read `tg_steady_mean`), isolate `--expert-profile` per A/B arm, and verify SSD spill with `/proc/<pid>/io read_bytes` (not zram). Greedy output on Strata is non-deterministic across boots/passes.
+- **Bench hygiene:** Gate on `maintenance/cpu-power-state.sh check` (`performance` governor via `cpupower.service`), capture frontmatter via `bench-models/bench-env.sh`, use `TG_WARMUP=6` / `TG_PROBES=4` (read `tg_steady_mean`), isolate `--expert-profile` per A/B arm, verify `PCIe probe:` >= `20 GB/s` (guards against Gen1 ASPM cold-probe `-15 t/s` dips), and verify SSD spill with `/proc/<pid>/io read_bytes` (not zram). Greedy output on Strata is non-deterministic across boots/passes.
 - **Rust target cache:** If repo-detection tests fail with `left: None` due to a foreign `CARGO_MANIFEST_DIR`, run `cargo clean -p l3ms`.
 
 ## Structure

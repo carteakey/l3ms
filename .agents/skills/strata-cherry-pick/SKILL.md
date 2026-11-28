@@ -1,61 +1,42 @@
 ---
 name: strata-cherry-pick
-description: Audit, evaluate, cherry-pick, and port inference optimizations from upstream Strata releases, llama.cpp pull requests, and community CUDA kernels into the custom minimal-bloat Strata fork (carteakey/strata-lean on branch strata-lean). Use when reviewing new Strata releases or pull requests, porting algorithmic improvements from llama.cpp or vLLM, compiling lean Ada sm_89 binaries, and executing before/after A/B benchmarks.
+description: Audit, evaluate, cherry-pick, and port inference optimizations from upstream Strata/PolyStrata releases, llama.cpp pull requests, and community CUDA kernels into the custom minimal-bloat Ada sm_89 fork (carteakey/polystrata-lean on branch polystrata-lean). Use when reviewing new Strata releases or pull requests, porting algorithmic improvements from llama.cpp or vLLM, compiling lean Ada sm_89 binaries, and executing before/after A/B benchmarks.
 ---
 
 # Strata Cherry-Pick & Inference Porting Workflow
 
-This skill provides procedures for selectively porting high-value inference improvements into my custom Strata fork (`carteakey/strata-lean` on rolling branch `strata-lean` at `vendor/strata-lean`) while completely rejecting upstream bloat (multi-vendor backends, unreleased architectures, redundant tests).
+This skill provides procedures for selectively porting high-value inference improvements into our consolidated lean Ada `sm_89` fork (`carteakey/polystrata-lean` on branch `polystrata-lean` at `vendor/polystrata-lean`, pruned from `PolyStrata v0.2.20-poly.6` with Metal/SYCL removed, building both `build/strata` `0.1.66` for Qwen3.8-Flash-Next and `build/strata-poly` for Inkling 2 Mini) while rejecting upstream bloat. `vendor/strata-lean` (`v0.1.45`) is kept untouched as archived fallback only.
 
 ## Engine Strategy & Context
 
-- **Strata is the primary serving engine**: Strata delivers 65 to 70 t/s steady decode and ~1,890 t/s 8k prefill on an RTX 4070 12 GB, outperforming llama.cpp (~20 to 25 t/s decode) by roughly 3x. Run-to-run spread on this tier is about 2 t/s, so a claimed win under ~3 t/s needs a paired control run in the same boot.
-- **Anti-Bloat Intake Policy (Never Blindly Re-slice)**: Upstream Strata continuously pulls in code for Metal (Apple Silicon), SYCL (Intel Arc), ROCm tuning, web UI wrappers, test suites, and unreleased engines (e.g. 2,200+ commits between 0.1.45 and 0.2.7). Do NOT suggest or execute a whole-tree rebase or "re-slice" onto upstream. My fork strips all non-Ada backends, targets `sm_89` strictly, and only pulls in verified inference kernels, speculative decoding logic, and memory routing.
-- **Optimization Priority**: 
-  1. *Switch first*: Most of the immediate headroom on this card is already compiled in as a runtime flag or a `STRATA_*` env switch (e.g. `--kv-grow` yielding +2.8 t/s with zero code changes, paired with `STRATA_PREFILL_LEND_PCT=40` to preserve 1,771 reclaimable slots up to 128k context; see [`docs/strata-tuning-matrix.md`](file:///home/kchauhan/repos/l3ms/docs/strata-tuning-matrix.md) and [`docs/incidents/2026-11-09-strata-kv-grow-oom.md`](file:///home/kchauhan/repos/l3ms/docs/incidents/2026-11-09-strata-kv-grow-oom.md)). Measure with `bench-models/bench-strata-tuning-ab.sh` before touching C++/CUDA code.
-  2. *Cherry-pick second*: Selectively port verified CUDA kernels and algorithmic wins (from upstream Strata or llama.cpp PRs) into `vendor/strata-lean`.
-  3. *Re-slice NEVER*: Do not pull multi-platform churn into the lean Ada tree.
-- **Porting from external engines**: Algorithmic ideas and CUDA kernel fusions from `llama.cpp` (e.g. MTP draft vocab trimming, direct quantized Q8_0 KV in FlashAttention) or `vLLM` can be ported directly into Strata rather than running them in slower runtimes. llama.cpp is a source of ideas, not a speed tier. The Qwen3.8-specific fork family (Lamina, PolyStrata, basalt) and what to take from each is Step 2b; for this model they are a data file and a handful of switches, not code.
+- **Strata is the primary serving engine**: `polystrata-lean` (`strata 0.1.66`) delivers **76.3–76.7 t/s** steady decode and **1,231 / 1,784 / 1,849 t/s** pp2k/pp8k/pp32k on `UD-IQ2_XS` on an RTX 4070 12 GB, outperforming llama.cpp (~20 to 25 t/s decode) by >3x. Run-to-run spread on this tier is about 2 t/s, so a claimed win under ~3 t/s needs a paired control run in the same boot.
+- **Anti-Bloat Intake Policy (Never Blindly Rebase)**: Upstream Strata/PolyStrata continuously pulls in Metal, SYCL, ROCm tuning, web UI wrappers, and multi-arch churn. Never blindly rebase; only cut a fresh pruned base when upstream ships verified Ada `sm_89` wins (as `v0.2.20-poly.6` / `strata 0.1.66` did on 2026-11-28).
+- **Optimization Priority**:
+  1. *Switch first*: Measure flags/`STRATA_*` env switches with `bench-models/bench-strata-tuning-ab.sh` before touching C++/CUDA code (see [`docs/strata-tuning-matrix.md`](file:///home/kchauhan/repos/l3ms/docs/strata-tuning-matrix.md) and [`docs/incidents/2026-11-09-strata-kv-grow-oom.md`](file:///home/kchauhan/repos/l3ms/docs/incidents/2026-11-09-strata-kv-grow-oom.md)).
+  2. *Cherry-pick second*: Selectively port verified CUDA kernels and algorithmic wins (from upstream Strata/PolyStrata or llama.cpp PRs) into `vendor/polystrata-lean`.
+  3. *Deliberate clean cut third*: Only re-base/re-prune when upstream ships verified Ada wins that cannot be cherry-picked cleanly.
+- **Porting from external engines**: Algorithmic ideas and CUDA kernel fusions from `llama.cpp` or `vLLM` can be ported into Strata rather than running them in slower runtimes.
 
 ---
 
 ## Hardware & Quant Baseline
 
-All evaluations are conducted against this fixed homelab target:
+All evaluations target the fixed homelab box:
 - **GPU**: NVIDIA GeForce RTX 4070 (12 GB VRAM, Ada Lovelace `sm_89`, 46 SMs, PCIe 4.0 x16).
 - **CPU & RAM**: Intel Core i5-12600K (10 cores / 16 threads), 64 GB DDR5-5200 (4x16 GB).
-- **OS & Kernel**: Linux 7.3.1 CachyOS (`performance` governor and `performance` EPP via `cpupower.service` since 2026-10-29).
-- **Model**: Unsloth Dynamic V3.1 `UD-IQ2_XS` (`strata-ud-iq2_xs-ple_q8.json`, primary served Plat tier since 2026-11-05) and `ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF/` (`IQ3_XXS`, baseline peer), both paired with the unquantized Q8_0 PLE table on NVMe. Tracked config backups live in [`maintenance/configs/strata/`](file:///home/kchauhan/repos/l3ms/maintenance/configs/strata/).
-- **Baseline numbers** (`logs/results/qwen38-refresh-ab.jsonl`, same quant, same probe):
+- **OS & Kernel**: Linux CachyOS (`performance` governor and `performance` EPP via `cpupower.service` since 2026-10-29).
+- **Model**: Unsloth Dynamic V3.1 `UD-IQ2_XS` (`vendor/polystrata-lean/strata-ud-iq2_xs-ple_q8.json`, primary served Plat tier) paired with the unquantized `Q8_0` PLE table on NVMe.
+- **Baseline numbers** (`logs/results/qwen38-refresh-ab.jsonl` & `logs/results/qwen38-v0220-ab-20261128-125635/results.jsonl`):
 
-  | arm | engine | decode mean | min / max | pp8192 |
-  | --- | --- | --- | --- | --- |
-  | `strata_old` | v0.1.44.1 | 60.58 | 56.4 / 64.2 | 1911 |
-  | `strata_new` | v0.1.45 | 63.83 | 62.0 / 67.7 | 1919 |
-  | `strata_v026` | v0.2.6 | 65.53 | 62.2 / 70.5 | 1876 |
-  | `strata_lean` (before the sm_89 table) | fork | 65.08 | 59.3 / 72.9 | 1891 |
-  | `strata_lean` (after PR #3453 table) | fork | 69.60 | 65.4 / 76.1 | 1876 |
-  | `strata_lean` + `STRATA_ADAPT_FETCH=1` | fork | 70.43 | 68.2 / 72.8 | 1885 |
-  | `strata_lean` + `STRATA_HC_Q8=1` (2,949 slots) | fork | **73.00** | **69.0 / 75.0** | **1888** |
+  | arm | engine | quant | decode mean | pp2k / pp8k / pp32k | notes |
+  | --- | --- | --- | --- | --- | --- |
+  | `strata_old` | v0.1.44.1 | IQ3_XXS | 60.58 | — / 1,911 / — | historical |
+  | `strata_new` | v0.1.45 | IQ3_XXS | 63.83 | — / 1,919 / — | historical |
+  | `strata_lean` + `HC_Q8` + `ADAPT_FETCH` | v0.1.45 fork | IQ3_XXS | 73.00 | — / 1,888 / — | archived fallback |
+  | `strata_lean` (`UD-IQ2_XS`) | v0.1.45 fork | UD-IQ2_XS | 74.5–75.4 | 1,039 / 1,436 / 1,553 | `#2065` warn (`412 MiB` free) |
+  | **`polystrata-lean` (`strata 0.1.66`, active)** | **v0.2.20-poly.6 pruned** | **UD-IQ2_XS** | **76.3–76.7** | **1,231 / 1,784 / 1,849** | **`599 MiB` free, zero `#2065`, +24.2% pp8k** |
 
-  All these runs passed `needle_4k`. Prefill has been flat (1,876 to 1,996) across every
-  Strata arm since 2026-10-07 while decode moved 52 to 69.6: the prompt lane is the part
-  of the fork that has not kept pace, and the 4070 is behind an unpruned v0.1.44.1 there.
-
-- **Fork size and upstream distance**: upstream went from `v0.1.45` to `v0.2.12`
-  (3,502 commits from the fork's base `477ac13c`, 2026-10-16). Most of what the fork
-  carried is now upstream, so the 2026-11-07 audit found only two picks still needed:
-  the external PLE shard (`9842df41`) and the serve thinking wrap (`9aafcbf0`). Already
-  upstream and not re-applied: the Ada `sm_89` MMVQ tables (`kIlRows_89`, default on),
-  `STRATA_QSA_FUSE_NR` (default on), `STRATA_GR_NORM_FAST`, the hyper-connection
-  inject/gate-mean fold (`gr.cu` is byte-identical to ours), the Q5_0 expert-dot offset
-  fix (`aa678f10`) and `tools/iq_pack.py` v4, which is what the Unsloth Dynamic V3.1
-  intake needed to run `UD-IQ2_XS` natively (75.8 GB iso-size contender, zero non-Ada
-  bloat). Still ours and not upstream: the build
-  gate (`2b829e1e`), the backend prune (`3c3312d4`), `STRATA_ROUTE_TAIL_SKIP=0`
-  (`3733343d`) and the PLE shard. The re-slice measured equal decode and 12% worse 8k
-  prefill, so it is a reference arm, not served; the one promotable change it exposed was
-  a default, not a commit (Step 1d).
+- **Consolidation state (`2026-11-28`)**: `carteakey/polystrata-lean` (`v0.2.20-poly.6`, Metal/SYCL pruned — 215,736 lines removed) absorbed all 15 Ada `sm_89` exact switches, layer-major fused-IQ prefill, strict routing defaults (`STRATA_ROUTE_PRIOR=0` & `STRATA_ROUTE_TAIL_SKIP=0` now upstream default), and `terminal/serve/server.py` (`reasoning_loop_recovery`, `repeat_stop_tokens`, tool-call fixes). Carry-forward local patches on `polystrata-lean` are minimal: (1) 4-line external `Q8_0` PLE shard patch (`gguf_reader.hpp`, `native_dense.cpp`), (2) 4x PCIe ASPM warmup in `probe_pcie_h2d_gbps()` (`generate.cpp`), (3) PR `#358` DFlash 2 + `STRATA_FORCE_BLOCK_DRAFT=1` for `strata-poly`, and (4) PR `#373` multi-piece `Engine::cover()` VRAM fix for `strata-poly`.
 
 ---
 
@@ -129,7 +110,7 @@ whether it has already been tried:
 | `--mtp-draft-vocab draft_vocab_en.bin`, +2.7-3.1% for English | 0.2.7 | **measured slower here** (65.78 against ~71 t/s); rejected |
 | `--kv q4_0` on a 12 GB card | 0.2.7 | upstream could not reproduce a gain; we serve K8V4 |
 | `STRATA_KVA=1`, long prompts +11-18% | 0.2.7 | opt-in and approximate (last 12 layers); it can drop details from long lists, so it needs a task-suite gate before it is worth a look |
-| DFlash2 drafter, one card +5.8% to +12% | 0.2.10 | sm_89 is a supported architecture, but no 12 GB Ada number exists; it is a new drafter plus a large intake, and MTP already accepts 77-88% here |
+| DFlash2 drafter (`incoai/Qwen3.8-Flash-Next-DFlash2`), Q4_0 (`324 MiB`) / Q8_0 (`726 MiB`) | 0.2.10–0.2.20 | **measured and rejected on 12 GB (`2026-11-28`, `logs/results/qwen38-df2-ab-20261128-130735/results.jsonl`)**: `72.37 t/s` (Q4 `--spec 6`), `71.17 t/s` (Q4 `--spec 7`), `66.2%` acc, `-144 t/s` pp8k vs native MTP Q2_0 `76.30 t/s` (`75.3%` acc). Because Qwen3.8 only caches ~11% of experts in VRAM on 12 GB, extra draft VRAM and lower acceptance lose to native MTP. |
 | CPU/PCIe miss share follows the CPU, ceiling 0.95 | 0.2.11 | the `strata_v0212` arm already ran it and decode was equal (62.59 against 62.60), so the resident fraction here is not the regime upstream's +40% single-12-GB rows were measured in |
 | `STRATA_ADAPT_FETCH=1\|2`, decode +10.2% | 0.2.12 | **ported (`20c19b89`) and served as `=1`**: +9.42 t/s isolated on the reference tree, 55.6 -> 70.4 on the fork, hit rate 46.6% -> 67.2%. `docs/strata-perf-next-steps-2026-10.md` §10 |
 | tool-call and server fixes (#5312, #5409, #5276, #5281, #4828, #4832, #4622, #5040, #4701, #2518, #2892) | 0.2.11 | **absent from the fork**: its `serve/server.py` is 7,164 lines against 10,540 in 0.2.12. These are agent-quality and correctness gaps, not tps, and they are the largest unclaimed block for daily Pi use |
@@ -141,74 +122,49 @@ expert is not ours. `STRATA_MMQ_KQ` is K-quant only; `STRATA_IQ4_W4A8` is IQ4 on
 `STRATA_PF_FUSED_Q50` is Radeon gfx12 and Q5_0; `STRATA_VNNI_TIER` needs AVX-512 without VNNI,
 which Alder Lake does not have.
 
-Inspect what upstream has changed since the base tag (`v0.1.45`) or between releases.
-Compare against the newest tag, not against the tag the fork was cut from:
+Inspect what upstream has changed since our current base (`PolyStrata v0.2.20-poly.6` / `strata 0.1.66`):
 
 ```bash
-cd vendor/strata-lean
-git fetch origin --tags -q
-NEWEST=$(git tag --sort=-v:refname | head -n1)     # v0.2.12 on 2026-11-07
+cd vendor/polystrata-lean
+git fetch upstream --tags -q
+NEWEST=$(git tag --sort=-v:refname | head -n1)
 
-# Core inference / CUDA / speculative commits between the fork's merge base and the newest tag
-git log "$(git merge-base HEAD "$NEWEST")..$NEWEST" --oneline -- src/core src/kernels/cuda src/spec
+# Core inference / CUDA / speculative commits between merge base and newest tag
+git log "$(git merge-base HEAD "$NEWEST")..$NEWEST" --oneline -- engine/src/core engine/src/kernels/cuda engine/src/spec
 
-# What is still ours, i.e. what a re-slice would have to re-apply
+# What is still ours (carry-forward patches)
 git log "$NEWEST..HEAD" --oneline
 
-# Is a switch already upstream? Ask the tag, not the release notes
-git grep -n "STRATA_ROUTE_PRIOR" "$NEWEST" -- src
-git show "$NEWEST:src/kernels/cuda/route_prior.cu" | head -20
-
-# New env switches since the fork's base (what the re-slice would unlock)
-git grep -ho "STRATA_[A-Z0-9_]*" "$(git merge-base HEAD "$NEWEST")" -- src | sort -u > /tmp/old_env.txt
-git grep -ho "STRATA_[A-Z0-9_]*" "$NEWEST" -- src | sort -u > /tmp/new_env.txt
+# New env switches since our base
+git grep -ho "STRATA_[A-Z0-9_]*" "$(git merge-base HEAD "$NEWEST")" -- engine/src | sort -u > /tmp/old_env.txt
+git grep -ho "STRATA_[A-Z0-9_]*" "$NEWEST" -- engine/src | sort -u > /tmp/new_env.txt
 comm -13 /tmp/old_env.txt /tmp/new_env.txt
 ```
 
-Before porting a llama.cpp or Strata PR, check whether 0.2.x already implemented the same
-idea as a switch. On 2026-10-28 that was true for: our own sm_89 MMVQ table (PR #3453, on
-by default), `STRATA_GR_NORM_FAST`, cache-conditioned routing (`STRATA_ROUTE_PRIOR`,
-default for NVIDIA cards at or under 13 GiB), int8 prompt attention
-(`STRATA_PROMPT_ATTN_IMMA`), and the trimmed MTP draft head (`--mtp-draft-vocab`).
-
 **Filter Rules**:
-- **Accept**: Changes in `src/kernels/cuda/` (GEMV, MMVQ, FlashAttention, norms, hyper-connections), `src/core/` (expert cache, MTP draft verification, pinned memory, huge pages), and `src/spec/` (draft policies, adaptive windows).
-- **Reject**: Anything in `src/kernels/metal/`, `src/kernels/sycl/`, `src/kernels/rocm/`, `src/qwen35/`, `web/`, `installer/`, or multi-GPU wrappers.
+- **Accept**: Changes in `engine/src/kernels/cuda/` (GEMV, MMVQ, FlashAttention, norms, hyper-connections), `engine/src/core/` (expert cache, MTP draft verification, pinned memory, huge pages), and `engine/src/spec/` (draft policies, adaptive windows).
+- **Reject**: Anything in `engine/metal/`, `engine/sycl/`, `engine/src/kernels/rocm/`, `web/`, `installer/`, or multi-GPU wrappers.
 
-### Step 1b: The re-slice recipe (preferred over a long cherry-pick chain)
+### Step 1b: Isolated test worktree & clean-cut recipe
 
 ```bash
-cd vendor/strata-lean
-git worktree add -b 4070-main-lite-0.2.12 ../strata-v0.2.12 v0.2.12
-cd ../strata-v0.2.12
+cd vendor/polystrata-lean
+git worktree add --detach /tmp/strata-cand-wt <tag-or-commit>
+cd /tmp/strata-cand-wt
 
-# 1. Prove which of our commits are already upstream BEFORE picking anything.
-#    An empty diff means upstream already has it; do not re-apply.
-git diff --stat v0.2.12 HEAD -- src/kernels/cuda/gr.cu src/kernels/cuda/native_mmvq.cu
+# Pre-boot carry-forward check (required BEFORE booting against UD-IQ2_XS):
+# 1. 4-line external Q8_0 PLE shard patch (gguf_reader.hpp + native_dense.cpp) — without it,
+#    UD-IQ2_XS fails shard-3 split.count/split.no validation on startup.
+# 2. 4x PCIe ASPM warmup in probe_pcie_h2d_gbps() (generate.cpp) — guards against Gen1
+#    cold-probe 5.9-8.5 GB/s clamping pcie_frac to 0.10 (-15 t/s).
 
-# 2. Pick only the still-ours commits, smallest first.
-git cherry-pick -x 9842df41 9aafcbf0
-
-# 3. Build with the lean flags. The gate and prune are optional for a reference arm.
-cmake -G Ninja -S . -B build -DCMAKE_BUILD_TYPE=Release -DSTRATA_ENABLE_CUDA=ON \
+# Build lean Ada sm_89 target:
+cmake -G Ninja -S engine -B build -DCMAKE_BUILD_TYPE=Release -DSTRATA_ENABLE_CUDA=ON \
   -DSTRATA_BUILD_TESTS=OFF -DCMAKE_CUDA_ARCHITECTURES=89 -DCMAKE_CUDA_COMPILER=/opt/cuda/bin/nvcc
 cmake --build build --target strata -j6
 ```
 
-`-j6` is not a preference. `-j14` crashed `nvcc` on `mmq-instance-tqk6.cu` (rc 139) while
-the served model held 14 GB; the retry at `-j6` finished clean. A worktree build is 1.0 to
-1.5 GB, so it fits in the 28 GB free on `/home`.
-
-Expect a conflict in `CMakeLists.txt` if the build gate is picked. For a reference arm, skip
-the gate and the prune: neither changes performance, and the prune conflicts with upstream's
-new backend directories. Keep the old branch until the re-sliced one benches at or above it;
-the comparison is `ARMS="strata_lean_ud strata_v0212"` once the arms exist in
-`bench-qwen38-refresh-ab.sh`.
-
-The 2026-11-07 run is the worked example: two picks, a clean build, and a result that was
-equal on decode and worse on 8k prefill. That is a valid outcome, not a failure. Write it down
-and move to Step 1d, because the tree being worse does not mean the upstream work has nothing
-in it.
+`-j6` avoids `nvcc` OOM (`rc 139`) while a model is resident. Keep the current `polystrata-lean` binary untouched until the candidate wins a paired A/B ladder.
 
 ---
 
@@ -396,22 +352,8 @@ draft vocab: 40,525 tokens against the served 106,299.
   `vendor/Strata-data/mtp/rt-lamina` and the `mtp_lamina` / `mtp_lamina_r960` / `base_r960` arms stay
   in the harness, so re-testing it is one ladder, not a re-download.
 
-**PolyStrata: nothing for the model, three switches for this box.**
-For Qwen3.8-Flash-Next it runs Strata's engine unchanged, so its Qwen numbers are Strata's
-numbers. Its own engine covers the other eleven models and is out of scope here.
-
-- `--adapt-async 1` - already in `strata-lean` (`src/program/generate.cpp:2484`) but in **no
-  served config**. It needs the resident RAM mode or the arena on one GPU, which is what the plat
-  tier is. PolyStrata measures +4-5% decode, +7-10% on code and long documents, on an RTX 5070
-  (Windows, Q2_0). This is a switch, so measure it with `strata-tuning` before touching code.
-- `STRATA_PIN_BY_NEED=1` - already present. Their +4.4% prompt-reading win is a Windows WDDM
-  pinning cap (`RAM/2 - 8 GiB`); on Linux expect little.
-- `--ram-experts-mib` - **absent** from `strata-lean` (a poly.7 addition). Holds less RAM for
-  experts at 3-14% slower writes. Only worth carrying when RAM headroom is the binding
-  constraint, which it is not here (about 14 GB free).
-- poly.7 also claims 350-400 MiB less VRAM for reading prompts, taken from the expert cache. That
-  is our `#2065` line (410 MiB free at request start), so read their `docs/BACKENDS.md` section
-  before the next prefill tuning pass.
+**PolyStrata (now our consolidated base in `carteakey/polystrata-lean`).**
+On 2026-11-28 we pruned `PolyStrata v0.2.20-poly.6` (stripping Metal/SYCL) into `vendor/polystrata-lean` so a single Ada `sm_89` repo builds both `strata` (`0.1.66` for Qwen3.8-Flash-Next) and `strata-poly` (Inkling 2 Mini). Switches still worth measuring on `strata 0.1.66`: `--adapt-async 1` and `--ram-experts-mib` (only if RAM headroom tightens).
 
 **basalt: not portable, still the best-documented source.**
 `sm_120` only (`docs/platforms.md`), NVFP4 packs, so no engine code from it runs on Ada. Do not
@@ -434,18 +376,18 @@ Strata base). Take the data file, not the tree.
 
 ### Step 3: Cherry-Picking & Implementing the Change
 
-When cherry-picking a clean Strata commit:
+When cherry-picking a clean Strata/PolyStrata commit:
 ```bash
-cd vendor/strata-lean
+cd vendor/polystrata-lean
 git cherry-pick -x <COMMIT_HASH>
 ```
 
 If there are conflicts due to stripped backends or directory layouts:
 - Resolve conflicts manually, ensuring only CUDA `sm_89` paths are updated.
-- Verify that `CMakeLists.txt` does not re-enable stripped directories (`metal`, `sycl`, `qwen35`).
+- Verify that `engine/CMakeLists.txt` does not re-enable stripped directories (`metal`, `sycl`).
 
 When porting a feature from llama.cpp or writing a custom kernel:
-- Implement the change in `src/kernels/cuda/` or `src/core/`.
+- Implement the change in `engine/src/kernels/cuda/` or `engine/src/core/`.
 - Maintain register bounds and 128-byte cache line alignment required for Ada Lovelace (`sm_89`).
 
 ---
@@ -455,22 +397,22 @@ When porting a feature from llama.cpp or writing a custom kernel:
 Build with Ninja and verify binary size:
 
 ```bash
-cd vendor/strata-lean
-export PATH="$PWD/.venv/bin:/opt/cuda/bin:$PATH"
+cd vendor/polystrata-lean
+export PATH="/opt/cuda/bin:$PATH"
 
-cmake -B build -G Ninja \
+cmake -S engine -B build -G Ninja \
   -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_CUDA_ARCHITECTURES=89 \
-  -DSTRATA_ENABLE_QWEN35=OFF \
+  -DSTRATA_ENABLE_CUDA=ON \
   -DSTRATA_BUILD_TESTS=OFF
 
-cmake --build build --config Release -j$(nproc)
+cmake --build build --target strata strata-poly -j6
 ```
 
-Verify binary size:
+Verify binary sizes:
 ```bash
-ls -lh build/strata
-# Expected: ~73 MB. If binary balloons to >77 MB, check for stray enabled targets.
+ls -lh build/strata build/strata-poly
+# Expected: ~78 MB (strata), ~51 MB (strata-poly).
 ```
 
 ---
@@ -479,7 +421,7 @@ ls -lh build/strata
 
 Use `bench-models/bench-strata-tuning-ab.sh` when the lever is a switch that already exists
 in the binary. It overlays arms on the **production** run config
-(`vendor/strata-lean/strata-ud-iq2_xs-ple_q8.json`, tracked backup in `maintenance/configs/strata/`),
+(`vendor/polystrata-lean/strata-ud-iq2_xs-ple_q8.json`),
 so a winner is one config line from being served, and it writes a second file of engine self-reporting:
 
 ```bash
@@ -556,15 +498,18 @@ Always benchmark using `bench-models/bench-qwen38-refresh-ab.sh` with the standa
 
 ### Step 6: Documentation & Remote Tracking
 
-1. Document the change in `vendor/strata-lean/README.md`:
+1. Document the change in `vendor/polystrata-lean/README.md`:
    - Add the commit hash, PR link, description of the change, and before/after numbers.
-2. Commit and push to `carteakey/strata-lean`:
+2. Commit and push to `carteakey/polystrata-lean`:
    ```bash
-   cd vendor/strata-lean
+   cd vendor/polystrata-lean
    git commit -am "feat(cuda): <description of change>"
-   git push origin strata-lean
+   git push origin polystrata-lean
    ```
-3. Hot-reload `llama-swap`:
+3. Restart `llama-swap` cleanly (fixed port `:8089` — never `kill -HUP` while a model is resident) and smoke-test:
    ```bash
-   kill -HUP $(pgrep '[l]lama-swap')
+   systemctl --user restart llama-swap.service
+   maintenance/l3ms-ctl.sh wake qwen38-flash-next-plat
+   maintenance/l3ms-ctl.sh smoke qwen38-flash-next-plat
+   maintenance/l3ms-ctl.sh ui-check
    ```

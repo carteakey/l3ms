@@ -1,6 +1,6 @@
 ---
 name: strata-tuning
-description: Measure and promote Strata serving switches on the RTX 4070 plat tier without rebuilding anything. Use when a flag, STRATA_* env var, taskset mask, profile or draft-vocab file needs an A/B verdict, when a bench row has to be judged (steady state, spill-free, comparable), when a winner gets promoted into vendor/strata-lean/strata-ud-iq2_xs-ple_q8.json and llama-swap.yaml, and whenever an agent has to benchmark the very model it is being served by.
+description: Measure and promote Strata serving switches on the RTX 4070 plat tier without rebuilding anything. Use when a flag, STRATA_* env var, taskset mask, profile or draft-vocab file needs an A/B verdict, when a bench row has to be judged (steady state, spill-free, comparable), when a winner gets promoted into vendor/polystrata-lean/strata-ud-iq2_xs-ple_q8.json and llama-swap.yaml, and whenever an agent has to benchmark the very model it is being served by.
 ---
 
 # Strata tuning and measurement workflow
@@ -40,12 +40,12 @@ design: an arm is the served thing plus one change, so a winner becomes one conf
 `build_cfg` writes the override into the config's `args` and, for env arms, into its `env`
 block, which is how a winner is promotable without rewriting anything else.
 
-The harness defaults `SRC_CFG` to `vendor/strata-lean/strata-ud-iq2_xs-ple_q8.json` (the
-active production Plat tier since 2026-11-05). To benchmark a different quant (such as
-the legacy IQ3_XXS config), override `SRC_CFG`:
+The harness defaults `LEAN` to `vendor/polystrata-lean` (`build/strata` + `terminal/serve/server.py`) and
+`SRC_CFG` to `vendor/polystrata-lean/strata-ud-iq2_xs-ple_q8.json` (the active production Plat tier).
+To benchmark a different quant or the archived `vendor/strata-lean` fallback, override `SRC_CFG` (and `LEAN`/`SRV_PY` if switching repos):
 
 ```bash
-SRC_CFG=vendor/strata-lean/strata-iq3_xxs-ple_q8.json \
+SRC_CFG=vendor/polystrata-lean/strata-sc117-iq3_xxs-ple_q8.json \
   ARMS="base kv_grow base" bash bench-models/bench-strata-tuning-ab.sh
 ```
 
@@ -84,13 +84,13 @@ Three places the evidence lands, deliberately separate:
 Before adding an arm to `bench-models/bench-strata-tuning-ab.sh`:
 
 1. **Consult Strata documentation first**:
-   Upstream documentation in `vendor/strata-lean/docs/` provides verified explanations of defaults, opt-in flags, intended target architectures (sm_70, sm_89, ROCm, CPU), and design interactions:
-   - Primary reference: [`vendor/strata-lean/docs/DETAILS.md`](file:///home/kchauhan/repos/l3ms/vendor/strata-lean/docs/DETAILS.md) (especially § "Short prompts: the CPU shares the experts", § "Missed experts in a verify window: the tail is skipped", § "More opt-in switches measured for 0.1.41", § "Thread placement: --aux-cpus").
-   - Topic guides: [`vendor/strata-lean/docs/VRAM_ELASTIC.md`](file:///home/kchauhan/repos/l3ms/vendor/strata-lean/docs/VRAM_ELASTIC.md), [`vendor/strata-lean/docs/PREFILL_HEAD_ALIAS.md`](file:///home/kchauhan/repos/l3ms/vendor/strata-lean/docs/PREFILL_HEAD_ALIAS.md), [`vendor/strata-lean/docs/QSAROWS.md`](file:///home/kchauhan/repos/l3ms/vendor/strata-lean/docs/QSAROWS.md), [`vendor/strata-lean/docs/BATCHING.md`](file:///home/kchauhan/repos/l3ms/vendor/strata-lean/docs/BATCHING.md), [`vendor/strata-lean/docs/TROUBLESHOOTING.md`](file:///home/kchauhan/repos/l3ms/vendor/strata-lean/docs/TROUBLESHOOTING.md).
+   Upstream documentation in `vendor/polystrata-lean/docs/` provides verified explanations of defaults, opt-in flags, intended target architectures (sm_70, sm_89, ROCm, CPU), and design interactions:
+   - Primary reference: [`vendor/polystrata-lean/docs/DETAILS.md`](file:///home/kchauhan/repos/l3ms/vendor/polystrata-lean/docs/DETAILS.md) (especially § "Short prompts: the CPU shares the experts", § "Missed experts in a verify window: the tail is skipped", § "More opt-in switches measured for 0.1.41", § "Thread placement: --aux-cpus").
+   - Topic guides: [`vendor/polystrata-lean/docs/VRAM_ELASTIC.md`](file:///home/kchauhan/repos/l3ms/vendor/polystrata-lean/docs/VRAM_ELASTIC.md), [`vendor/polystrata-lean/docs/PREFILL_HEAD_ALIAS.md`](file:///home/kchauhan/repos/l3ms/vendor/polystrata-lean/docs/PREFILL_HEAD_ALIAS.md), [`vendor/polystrata-lean/docs/QSAROWS.md`](file:///home/kchauhan/repos/l3ms/vendor/polystrata-lean/docs/QSAROWS.md), [`vendor/polystrata-lean/docs/BATCHING.md`](file:///home/kchauhan/repos/l3ms/vendor/polystrata-lean/docs/BATCHING.md), [`vendor/polystrata-lean/docs/TROUBLESHOOTING.md`](file:///home/kchauhan/repos/l3ms/vendor/polystrata-lean/docs/TROUBLESHOOTING.md).
 2. **Fallback to source code grepping**:
    When looking for undocumented switches, unreleased developer options, or newly merged PR levers:
    ```bash
-   git -C vendor/strata-lean grep -ho "STRATA_[A-Z0-9_]*" src/ | sort -u
+   git -C vendor/polystrata-lean grep -ho "STRATA_[A-Z0-9_]*" engine/src/ | sort -u
    ```
    Filter out non-Ada branches (`sm_70`, `sm_75`, `HIPCC`, `gfx12`), multi-GPU options (`split_at`), or configurations inapplicable to our quant/cache (`k8v8`-only switches like `STRATA_PROMPT_ATTN_IMMA`).
 
@@ -138,6 +138,7 @@ Before adding an arm to `bench-models/bench-strata-tuning-ab.sh`:
   `/usr/local/bin/l3ms-cpu-power` is installed with its sudoers grant the script prints
   `sudo /usr/local/bin/l3ms-cpu-power apply` and exits 4 instead). Re-run the
   paired control in the new state before quoting any row taken before 14:35:35.
+- **Check `PCIe probe:` before trusting a low decode row.** When the RTX 4070 wakes from idle, PCIe ASPM starts the link at Gen1 (`3.4 GB/s`). If Strata's startup probe finishes while still transitioning (`5.9–8.5 GB/s`), it clamps `pcie_frac` to `0.10` instead of `0.30` and costs ~15 t/s for the whole run (explaining 55–61 t/s outliers). Verify `PCIe probe:` >= `20 GB/s` in the engine log (and keep `--pcie-frac 0.30` in served configs plus the 4x warmup in `polystrata-lean`).
 - **Quality gate before promoting** any arm that changes what gets routed or which tokens the
   draft head can propose (`STRATA_ROUTE_PRIOR`, a custom `--expert-profile`, a custom
   `--mtp-draft-vocab`): read a real Pi session's output before it goes into the served config.
@@ -146,24 +147,23 @@ Before adding an arm to `bench-models/bench-strata-tuning-ab.sh`:
 ## Promoting a winner into serving
 
 ```bash
-ts=$(date +%Y%m%d-%H%M%S)                       # house snapshot convention
-CFG=vendor/strata-lean/strata-ud-iq2_xs-ple_q8.json   # the served plat config
+ts=$(date +%Y%m%d-%H%M%S)                                   # house snapshot convention
+CFG=vendor/polystrata-lean/strata-ud-iq2_xs-ple_q8.json     # the served plat config
 cp "$CFG" "$CFG.bak-$ts"
-cp llama-swap.yaml "llama-swap.yaml.bak-$ts"
+cp llama-swap.yaml ".local/backups/llama-swap.yaml.bak-$ts"
 # add the arg to the config's "args", or the switch to its "env" block (no env key means add one)
-cp vendor/strata-lean/*.json maintenance/configs/strata/   # sync tracked repo backups
-kill -HUP $(pgrep '[l]lama-swap')              # hot reload
-# A SIGHUP re-reads the config but does NOT respawn an already-resident model, so an env change
-# only lands on the next spawn. Restart the unit, then confirm the engine really has it:
+python3 maintenance/check-serving-configs.py --local-paths
+# Fixed port 8089: always restart the unit (never kill -HUP while a model is resident on :8089):
 systemctl --user restart llama-swap.service
 PID=$(pgrep -f "build/strata.*--pack" | head -1); tr '\0' '\n' < /proc/$PID/environ | grep STRATA_
-curl -s -H "Authorization: Bearer $LLAMA_SWAP_API_KEY" http://127.0.0.1:8080/v1/chat/completions \
-  -d '{"model":"qwen38-flash-next-plat","max_tokens":64,"messages":[{"role":"user","content":"say ok"}]}'
+maintenance/l3ms-ctl.sh wake qwen38-flash-next-plat
+maintenance/l3ms-ctl.sh smoke qwen38-flash-next-plat
+maintenance/l3ms-ctl.sh ui-check
 ```
 
 A reasoning model asked for fewer than 64 tokens answers with empty `content` and everything in
 `reasoning_content`. That is not a failure; check `reasoning_content` before calling the tier down.
-Then record the verdict in [`docs/strata-tuning-matrix.md`](file:///home/kchauhan/repos/l3ms/docs/strata-tuning-matrix.md) (promoted or rejected table), write the measured row into [`docs/strata-perf-next-steps-2026-10.md`](file:///home/kchauhan/repos/l3ms/docs/strata-perf-next-steps-2026-10.md), [`AGENTS.md`](file:///home/kchauhan/repos/l3ms/AGENTS.md) (tier line) and `CHANGELOG.md`, and only then close the Linear ticket.
+Then record the verdict in [`docs/strata-tuning-matrix.md`](file:///home/kchauhan/repos/l3ms/docs/strata-tuning-matrix.md) (promoted or rejected table), write the measured row into [`docs/strata-perf-next-steps-2026-10.md`](file:///home/kchauhan/repos/l3ms/docs/strata-perf-next-steps-2026-10.md), [`AGENTS.md`](file:///home/kchauhan/repos/l3ms/AGENTS.md) (tier line) and `CHANGELOG.md`, and update or close the corresponding GitHub Issue on `carteakey/l3ms`.
 
 ## Benching the model you are running on
 

@@ -10,7 +10,7 @@ End-to-end loop for tracking upstream Inkling 2 Mini engines, scouting new commu
 Reference context (read on demand, not repeated here):
 - Sweep ledger, 5-engine shootout, and rejected arms: [`docs/inkling-2-mini-optimization.md`](file:///home/kchauhan/repos/l3ms/docs/inkling-2-mini-optimization.md)
 - Measured RTX 4070 silicon ceilings (`455.8 GB/s` VRAM, `25.0 GB/s` PCIe H2D, `60.0 GB/s` DDR5, `60.5 TFLOPS` FP16, `3.92 GB/tok` Inkling traffic): [`docs/rtx4070-inference-ceilings.md`](file:///home/kchauhan/repos/l3ms/docs/rtx4070-inference-ceilings.md)
-- Served configs & binary: [`vendor/polystrata/polystrata-inkling2-iq3s-256k.json`](file:///home/kchauhan/repos/l3ms/vendor/polystrata/polystrata-inkling2-iq3s-256k.json) (`GSQ-RCO IQ3_S` + `DFlash 2` primary) and [`vendor/polystrata/polystrata-inkling2-256k.json`](file:///home/kchauhan/repos/l3ms/vendor/polystrata/polystrata-inkling2-256k.json) (`UD-Q4_K_XL` peer), both on `vendor/polystrata` branch `polystrata-4070` (keep `vendor/strata-lean` strictly untouched for Qwen3.8-Flash-Next).
+- Served configs & binary: [`vendor/polystrata-lean/polystrata-inkling2-iq3s-256k.json`](file:///home/kchauhan/repos/l3ms/vendor/polystrata-lean/polystrata-inkling2-iq3s-256k.json) (`GSQ-RCO IQ3_S` + `DFlash 2` primary) and [`vendor/polystrata-lean/polystrata-inkling2-256k.json`](file:///home/kchauhan/repos/l3ms/vendor/polystrata-lean/polystrata-inkling2-256k.json) (`UD-Q4_K_XL` peer), both on `vendor/polystrata-lean` (`carteakey/polystrata-lean`, branch `polystrata-lean`, which builds both `build/strata-poly` and `build/strata`; `vendor/strata-lean` is kept only as archived `v0.1.45` fallback).
 
 ---
 
@@ -23,7 +23,7 @@ Run the radar script first:
 ```
 
 It inspects:
-1. **`simplexai-labs/PolyStrata`** — new releases, commits since local `polystrata-4070`, and open PRs (CUDA prefill/decode/VMM/KV/lookup/prefix-pinning).
+1. **`simplexai-labs/PolyStrata`** — new releases, commits since local `polystrata-lean`, and open PRs (CUDA prefill/decode/VMM/KV/lookup/prefix-pinning).
 2. **`Niko1221/Strata`** — commits/releases touching Inkling or shared CUDA kernels.
 3. **`ggml-org/llama.cpp`** — open/merged PRs matching `inkling`, `moe-cache`, `nvfp4`, `dspark`.
 4. **New engine discovery** — GitHub repo search for newly published Inkling 2 / `inkling2_loop` CUDA engines (e.g. Maya forks, custom kernels, vLLM/SGLang/ExLlama support).
@@ -40,11 +40,11 @@ It inspects:
 
 ## Step 2: Build Isolated Test Worktree(s)
 
-Never overwrite `vendor/polystrata/build/strata-poly` before benchmarking. Build candidates in a detached worktree under `/tmp/poly-refresh-wt`:
+Never overwrite `vendor/polystrata-lean/build/strata-poly` before benchmarking. Build candidates in a detached worktree under `/tmp/poly-refresh-wt`:
 
 ```bash
-git -C vendor/polystrata fetch origin --tags
-git -C vendor/polystrata worktree add --detach /tmp/poly-refresh-wt <tag-or-commit>
+git -C vendor/polystrata-lean fetch upstream --tags
+git -C vendor/polystrata-lean worktree add --detach /tmp/poly-refresh-wt <tag-or-commit>
 cmake -G Ninja -S /tmp/poly-refresh-wt/engine -B /tmp/poly-refresh-wt/build \
   -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_CUDA_ARCHITECTURES=89 \
@@ -57,6 +57,13 @@ cmake -G Ninja -S /tmp/poly-refresh-wt/engine -B /tmp/poly-refresh-wt/build \
   -DSTRATA_BUILD_CONVERSATION_TESTS=OFF
 cmake --build /tmp/poly-refresh-wt/build --target strata-poly -j10
 ```
+
+**Carry-forward patches on `polystrata-lean` (verify after any upstream sync):**
+1. PR `#358` DFlash 2 + `STRATA_FORCE_BLOCK_DRAFT=1` (`engine/src/poly/engine.hpp`) — until upstream drops the `all_cached()` gate.
+2. PR `#373` `Engine::cover()` multi-piece VRAM reclamation (`engine/src/poly/engine.cpp`, `engine.hpp`, `main.cpp`) — until merged upstream.
+3. External `Q8_0` PLE shard support (`gguf_reader.hpp`, `native_dense.cpp`) + 4x PCIe ASPM warmup (`generate.cpp`) for the co-built `strata` binary.
+
+If seeding a new fork or PR branch from a shallow checkout (`git rev-parse --is-shallow-repository`), run `git fetch --unshallow upstream` before pushing to GitHub.
 
 For an open PR test arm, snapshot the base binary (`cp /tmp/poly-refresh-wt/build/strata-poly /tmp/strata-poly-base`), cherry-pick the PR commit (`git -C /tmp/poly-refresh-wt cherry-pick --no-edit <sha>`), and run an incremental `cmake --build` (~15 s).
 
@@ -80,10 +87,10 @@ If testing a **brand-new engine**, build in `/tmp/bench-<engine>` and verify it 
 3. **Run bracketed A/B (`base` at start AND end to detect thermal/RAM drift):**
    ```bash
    python3 .agents/skills/inkling-refresh/scripts/bench-inkling-ab.py \
-     --arm base_start:/home/kchauhan/repos/l3ms/vendor/polystrata/build/strata-poly \
+     --arm base_start:/home/kchauhan/repos/l3ms/vendor/polystrata-lean/build/strata-poly \
      --arm cand_poly:/tmp/strata-poly-cand:--window=4,--draft-model=/mnt/dev/models/ISTA-DASLab/Inkling-2-Mini-GSQ-RCO-GGUF/dflash2-Inkling-2-Mini-Q8_0.gguf:STRATA_FORCE_BLOCK_DRAFT=1 \
      --arm strata_cand:strata:/tmp/strata-inkling/strata-inkling:--max-context=131072,--draft=dflash2 \
-     --arm base_end:/home/kchauhan/repos/l3ms/vendor/polystrata/build/strata-poly
+     --arm base_end:/home/kchauhan/repos/l3ms/vendor/polystrata-lean/build/strata-poly
    ```
 
 The harness enforces:
@@ -91,6 +98,7 @@ The harness enforces:
 - Identical model (`GSQ-RCO IQ3_S` default, or `--model` for `UD-Q4_K_XL`) and production env (`STRATA_PREFILL_NVFP4=w4a8`, `STRATA_PREFILL_IQ1S=int8`, `STRATA_INK_FAST_CTRL=1`, `STRATA_INK_PRESTAGE=0`). Warns loudly if `--draft-model` is passed yet `drafts_accepted == 0`.
 - Metrics: `tg_steady` (6 fresh coding prompts x 256 tok, mean of last 4), `edit_tg` (code-edit prompt measuring `--window 6 --lookup 3`), `pp2k` / `pp8k` / `pp20k` (unique prefixes), `post20k_tg` (128 tok after 20K prompt), `vram_peak_mib`, `experts_gpu`, and `load_s`.
 - Appends structured JSONL rows with `bench-env.sh` system frontmatter to `logs/results/inkling-refresh-ab.jsonl`.
+- **Multi-piece prompt regression gate:** Whenever modifying `Engine::cover()`, `read_groups()`, `carry_take()`, `widen_stage()`, or `vmm_map()`, test a multi-piece prompt (e.g., `60k` text + synthetic `SVE1` image + `32k` text via `GENI`), not just a single-piece text prompt. Note `strata-poly --serve` prints `READY <ctx> stop` (match with `startswith("READY")`), and always drain `stderr` on a background thread before sending `QUIT` to avoid pipe deadlock.
 
 **Done when:** Bracketed controls (`base_start` vs `base_end`) agree within ~2% and every candidate arm has complete decode, prefill, post-20K, and VRAM telemetry.
 
@@ -100,8 +108,8 @@ The harness enforces:
 
 Promote **only** arms that win clearly on the RTX 4070 without regressing decode, post-20K decode, or 256K stability:
 
-1. Update `vendor/polystrata` branch `polystrata-4070` (preserve still-unmerged wins such as `#313` tool-call header streaming if not upstreamed), rebuild `vendor/polystrata/build/strata-poly` for `sm_89`, and remove `/tmp/poly-refresh-wt`.
-2. Update `vendor/polystrata/polystrata-inkling2-256k.json` (keep `allowed_hosts` intact) and run:
+1. Update `vendor/polystrata-lean` branch `polystrata-lean` (preserving the carry-forward patches in Step 2), rebuild `vendor/polystrata-lean/build/strata-poly` (and `strata` if shared code changed) for `sm_89`, and remove `/tmp/poly-refresh-wt`.
+2. Update `vendor/polystrata-lean/polystrata-inkling2-iq3s-256k.json` (and `polystrata-inkling2-256k.json` if applicable, keeping `allowed_hosts` intact) and run:
    ```bash
    python3 maintenance/check-serving-configs.py --local-paths
    ```

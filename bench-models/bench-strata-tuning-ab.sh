@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # bench-strata-tuning-ab.sh - Strata plat-tier tuning sweep: flags and env only, no rebuild.
 #
-# Same binary (vendor/strata-lean/build/strata), same quant (Unsloth UD-IQ2_XS),
+# Same binary (vendor/polystrata-lean/build/strata), same quant (Unsloth UD-IQ2_XS),
 # same probe as bench-qwen38-refresh-ab.sh. Every arm is an overlay on the PRODUCTION run
-# config (vendor/strata-lean/strata-ud-iq2_xs-ple_q8.json): extra args, exported STRATA_* env,
+# config (vendor/polystrata-lean/strata-ud-iq2_xs-ple_q8.json): extra args, exported STRATA_* env,
 # or a wider taskset mask. That is deliberate: a winner becomes one config line in the
 # served tier instead of a cherry-pick.
 #
@@ -73,9 +73,10 @@ REPO="$(cd -- "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 source "$REPO/bench-models/bench-env.sh"
 
 V="$REPO/vendor"
-LEAN="$V/strata-lean"
+LEAN="${LEAN:-$V/polystrata-lean}"
+SRV_PY="${SRV_PY:-$LEAN/terminal/serve/server.py}"
 SRC_CFG="${SRC_CFG:-$LEAN/strata-ud-iq2_xs-ple_q8.json}"
-ENGINE="$LEAN/build/strata"
+ENGINE="${ENGINE:-$LEAN/build/strata}"
 PY="$V/strata/.venv/bin/python"
 PORT="${PORT:-8024}"
 OUT="$REPO/logs/results/strata-tuning-ab.jsonl"
@@ -94,6 +95,7 @@ DEEP_SIZES="${DEEP_SIZES:-}"           # e.g. 98304: decode throughput with a de
 LOAD_WAIT_STEPS="${LOAD_WAIT_STEPS:-600}"     # 600 * 2 s = 20 min ceiling (huge-pages arm)
 
 if [ ! -x "$ENGINE" ]; then echo "engine binary missing: $ENGINE"; exit 1; fi
+if [ ! -f "$SRV_PY" ]; then echo "server.py missing: $SRV_PY"; exit 1; fi
 if [ ! -f "$SRC_CFG" ]; then echo "run config missing: $SRC_CFG"; exit 1; fi
 
 declare -A ARGS ENV MASK
@@ -119,7 +121,7 @@ arm_spec() { # label -> fills ARGS/ENV/MASK for one arm
     routeprior_kv) ARGS="--kv-grow"; ENV="STRATA_ROUTE_PRIOR=1.5" ;;
     routeprior10)  ENV="STRATA_ROUTE_PRIOR=1.0" ;;
     route_resident) ENV="STRATA_ROUTE_RESIDENT=4" ;;
-    draft_en)      ARGS="--mtp-draft-vocab $LEAN/data/draft_vocab_en.bin" ;;
+    draft_en)      ARGS="--mtp-draft-vocab $LEAN/terminal/data/draft_vocab_en.bin" ;;
     # eddoursul/Lamina-Qwen3.8-Flash-Next-MTP: a drop-in --mtp runtime dir (same dense.txt layout and
     # dense.bin/experts.bin sizes as Strata's own tools/mtp_rt.py output) whose dense part is trained
     # further on Lamina's output over IQ3_S and UD-Q4_K_XL. Its own draft_vocab.bin (40,525 tokens) is
@@ -320,6 +322,7 @@ row = {
   "hits": last(r"hit rate: [\d.]+% \((\d+) hits"),
   "lookups": last(r"hit rate: [\d.]+% \(\d+ hits / (\d+) lookups"),
   "pcie_pct": last(r"\(([\d.]+)% of all \d+ routed\)", float),
+  "pcie_probe_gbps": last(r"PCIe probe:\s*([\d.]+)\s*GB/s", float),
   "free_vram_mib_start": last(r"only (\d+) MiB of VRAM free at the start"),
   "vram_free_all_loaded_mib": last(r"(\d+) MiB of VRAM free with everything loaded"),
   "warning_2065": "below 512 MiB" in txt,
@@ -371,6 +374,8 @@ with open(out, "a") as f:
     f.write(json.dumps(row) + "\n")
 show = {k: v for k, v in row.items() if k not in ("ts", "arena_note")}
 print("   diag:", json.dumps(show))
+if row.get("pcie_probe_gbps") is not None and row["pcie_probe_gbps"] < 20.0:
+    print(f"   WARNING: low PCIe probe ({row['pcie_probe_gbps']:.1f} GB/s < 20.0 GB/s) — possible Gen1 ASPM downclock clamping pcie_frac!")
 if arena:
     print("   arena:", arena)
 PY
@@ -390,7 +395,7 @@ run_arm() { # label
   # env goes in twice on purpose: the run config carries it (that is how a winner gets
   # served) and the shell exports it, so an arm still means the same thing if server.py
   # ever stops forwarding cfg["env"].
-  ( cd "$LEAN" && env $ENV taskset -c "$MASK" "$PY" "$LEAN/serve/server.py" --engine strata \
+  ( cd "$LEAN" && env $ENV taskset -c "$MASK" "$PY" "$SRV_PY" --engine strata \
       --config "$cfg" --port "$PORT" ) > "$log" 2>&1 &
   srv=$!
 
