@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-07
+
 ### Changed (TUI Overview dashboard, 2026-12-06)
 
 - **Models is a table.** Every profile is one row: state dot, id, lane, engine, quantization, size on disk, context, source (publisher folder or Strata pack) and bench tok/s, with the selected model's facts and bench history below. Strata entries are read through their JSON config (`--native`, `--max-context`), so their weights and context show too. Enter opens Chat for chat models; `/` filters, `g`/`G` jump, `L`/`U` load and unload, and the sidebar no longer shows unless Tab asks for it.
