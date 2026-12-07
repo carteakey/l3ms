@@ -67,7 +67,7 @@ Day-to-day operations, service supervision, and benchmarking guides:
 
 - **[2026-11-09: Strata Elastic K/V (`--kv-grow`) OOM at 128k](incidents/2026-11-09-strata-kv-grow-oom.md)** - Full postmortem on prefill loan over-subscription and `STRATA_PREFILL_LEND_PCT=40`.
 - **[Slow Generation (tg) Investigation](slow-tg-investigation.md)** - Diagnosing SSD major page faults and cold page-in effects on SSD-offloaded models.
-- **[Experiments (`experiments/`)](experiments/)** - Empirical comparisons for Qwen Image 2.1 Turbo vs Base, Qwen vs Krea 2, Breeze-TTS-2, and MiniMax-H3.
+- **[Experiments (`experiments/`)](experiments/)** - Empirical comparisons for Qwen Image 2.1 Turbo vs Base, Qwen vs Krea 2, Breeze-TTS-2, MiniMax-H3, and a [night-shift agentic coding review](experiments/2026-12-07-night-shift-agentic-eval.md) of Inkling 2 Mini, Qwen4-35B-A3B, and Qwen3.8-Flash-Next as unattended builders on real repo issues.
 - **[Migration & Runtime Policy (`migration/`)](migration/)** - Shared-engine runtime policy (`migration/runtime-policy.md`), `llama-swap` media integration (`migration/media-through-llama-swap.md`), and acceptance records.
 
 ---
