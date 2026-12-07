@@ -258,6 +258,101 @@ def validate_configs(
     return errors
 
 
+def _build_name(binary: Path) -> str:
+    """Same naming as maintenance/gen-serve-schema.py."""
+    parts = binary.parts
+    vendor = parts[parts.index("vendor") + 1] if "vendor" in parts else binary.parent.name
+    return vendor if binary.name == "llama-server" else f"{vendor}-{binary.name}"
+
+
+def load_schemas(root: Path) -> tuple[dict[str, dict[str, dict]], dict]:
+    """{build: {flag or alias: spec}} from schemas/serve, plus the overlay.
+    Overlay flags count as known for every build of their engine: they cover
+    what a build parses without listing (Strata's `--mtp`)."""
+    folder = root / "schemas" / "serve"
+    overlay_path = folder / "overlay.json"
+    overlay = json.loads(overlay_path.read_text()) if overlay_path.exists() else {}
+    builds: dict[str, dict[str, dict]] = {}
+    for path in sorted(folder.glob("*.json")):
+        if path.name == "overlay.json":
+            continue
+        schema = json.loads(path.read_text())
+        known: dict[str, dict] = {}
+        for spec in schema.get("flags", []):
+            for name in spec["flags"] + spec.get("negations", []):
+                known[name] = spec
+        for extra in overlay.get(schema.get("engine"), []):
+            known.setdefault(extra["flag"], {"flags": [extra["flag"]], "kind": extra.get("kind", "unknown"),
+                                             "choices": extra.get("choices", [])})
+        builds[schema["build"]] = known
+    return builds, overlay
+
+
+def _check_value(where: str, flag: str, spec: dict, value: str | None, errors: list[str]) -> None:
+    choices = spec.get("choices") or []
+    if spec.get("kind") != "enum" or not choices or value is None or value.startswith("${"):
+        return
+    # Some enums take a comma list (`--spec-type ngram-mod,draft-mtp`).
+    bad = [part for part in value.split(",") if part not in choices]
+    if bad:
+        errors.append(f"{where}: {flag} {value!r} is not one of {', '.join(choices)}")
+
+
+def validate_flags(root: Path, macros: dict[str, str], models: dict[str, dict[str, Any]]) -> list[str]:
+    """Every flag an entry passes must exist in its engine build's schema
+    (schemas/serve, from maintenance/gen-serve-schema.py), and enum values
+    must be allowed. Builds without a schema are skipped, not failed."""
+    builds, overlay = load_schemas(root)
+    if not builds:
+        return []
+    env_specs = {item["name"]: item for item in overlay.get("strata_env", [])}
+    errors: list[str] = []
+    flag_token = re.compile(r"--?[A-Za-z][A-Za-z0-9-]*")
+    for name, cfg in models.items():
+        tokens = expand_macros(cfg["cmd"], macros, root).split()
+        server = next((i for i, t in enumerate(tokens) if t.endswith("llama-server")), None)
+        if server is not None:
+            build = _build_name(Path(tokens[server]))
+            known = builds.get(build)
+            if known is None:
+                continue
+            args = tokens[server + 1:]
+            for i, token in enumerate(args):
+                if not flag_token.fullmatch(token):
+                    continue
+                spec = known.get(token)
+                if spec is None:
+                    errors.append(f"llama-swap.yaml [{name}]: {token} is not a flag of {build}")
+                    continue
+                value = args[i + 1] if i + 1 < len(args) and not flag_token.fullmatch(args[i + 1]) else None
+                _check_value(f"llama-swap.yaml [{name}]", token, spec, value, errors)
+            continue
+        for config in re.findall(r"--config\s+([^\s]+)", " ".join(tokens)):
+            try:
+                data = json.loads(Path(config).read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                continue
+            exe = data.get("exe")
+            known = builds.get(_build_name(Path(exe))) if exe else None
+            if known is None:
+                continue
+            where = f"{Path(config).name} [{name}]"
+            args = [str(arg) for arg in data.get("args", [])]
+            for i, token in enumerate(args):
+                if not token.startswith("--"):
+                    continue
+                spec = known.get(token)
+                if spec is None:
+                    errors.append(f"{where}: {token} is not a flag of {_build_name(Path(exe))}")
+                    continue
+                value = args[i + 1] if i + 1 < len(args) and not args[i + 1].startswith("--") else None
+                _check_value(where, token, spec, value, errors)
+            for key, value in (data.get("env") or {}).items():
+                if key in env_specs:
+                    _check_value(where, key, env_specs[key], str(value), errors)
+    return sorted(set(errors))
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Validate L3MS llama-swap and Strata/PolyStrata configs")
     parser.add_argument(
@@ -269,6 +364,8 @@ def main() -> int:
     args = parser.parse_args()
 
     errors = validate_configs(root=args.root, local_paths=args.local_paths)
+    macros, models, _ = parse_llama_swap_full(args.root / "llama-swap.yaml")
+    errors += validate_flags(args.root, macros, models)
     if errors:
         for err in errors:
             print(f"ERROR: {err}", file=sys.stderr)

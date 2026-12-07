@@ -1,0 +1,988 @@
+{
+ "engine": "strata",
+ "build": "polystrata-lean-strata-poly",
+ "binary": "vendor/polystrata-lean/build/strata-poly",
+ "rev": "fd9486a750",
+ "flags": [
+  {
+   "flags": [
+    "--any-node"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "env": null,
+   "default": null,
+   "help": "on a PC with several NUMA nodes, let the CPU threads run on any of them (default: on the node whose memory holds most of the experts)",
+   "kind": "toggle",
+   "documented": true
+  },
+  {
+   "flags": [
+    "--attn-requant"
+   ],
+   "negations": [],
+   "arg": "TYPE",
+   "choices": [],
+   "section": "",
+   "env": null,
+   "default": null,
+   "help": "Inkling 2: its attention's matrices quantized again to TYPE (q5_k, q6_k, q5_0, q4_0 or iq4_nl) at load: fewer bytes a token, and the answers move a little (default: the file's types; setup gives an 8 GB card q5_k); off or none says the default (the last --attn-requant counts)",
+   "kind": "text",
+   "documented": true
+  },
+  {
+   "flags": [
+    "--batch"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "",
+   "env": null,
+   "default": "0",
+   "help": "N answers written together, each in a sequence of its own with its own state and attention rows (default 0 = one at a time; at most 16); --slots N is the same",
+   "kind": "int",
+   "documented": true
+  },
+  {
+   "flags": [
+    "--batch-mtp"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "env": null,
+   "default": null,
+   "help": "with --batch and a draft block: each answer written together guesses its next token and the step checks it, a guess right gives two tokens (Qwen3.6's family; STRATA_BATCH_MTP=1 does the same)",
+   "kind": "toggle",
+   "documented": true
+  },
+  {
+   "flags": [
+    "--cache-bias"
+   ],
+   "negations": [],
+   "arg": "F",
+   "choices": [],
+   "section": "",
+   "env": null,
+   "default": "0",
+   "help": "qwen35moe and Inkling 2: a token's router scores (Inkling 2: its gate plus bias) get F added for each expert in VRAM before it picks, as it comes a few at a time; the weights stay the router's own: fewer experts on the CPU, and the answers move (default 0 = off)",
+   "kind": "float",
+   "documented": true
+  },
+  {
+   "flags": [
+    "--check-batch"
+   ],
+   "negations": [],
+   "arg": "K",
+   "choices": [],
+   "section": "",
+   "env": null,
+   "default": null,
+   "help": "with --tokens and --batch K or more: K prompts answered on their own and then together, compared token by token (takes --kv-whole and --cpu-share 0 and freezes the experts' split, so the expert cache stays as it is)",
+   "kind": "text",
+   "documented": true
+  },
+  {
+   "flags": [
+    "--check-stagger"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "env": null,
+   "default": null,
+   "help": "with --check-batch: prompts of different lengths (the first n >> 3 (K-1-j) tokens), read while the others write, and answers of different lengths",
+   "kind": "toggle",
+   "documented": true
+  },
+  {
+   "flags": [
+    "--ci"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
+  },
+  {
+   "flags": [
+    "--conversation-cache-mib"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "",
+   "env": null,
+   "default": "0",
+   "help": "RAM for parked conversations, so that several can take turns without being read again (default 0 = off; auto: 40% of the RAM free once loaded, above the floor below, at most 8192)",
+   "kind": "int",
+   "documented": true
+  },
+  {
+   "flags": [
+    "--conversation-cache-min-free-mib"
+   ],
+   "negations": [],
+   "arg": "N park only while this much physical RAM stays free (default",
+   "choices": [],
+   "section": "",
+   "env": null,
+   "default": null,
+   "help": "2560)",
+   "kind": "text",
+   "documented": true
+  },
+  {
+   "flags": [
+    "--conversation-cache-min-tokens"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "",
+   "env": null,
+   "default": "1024",
+   "help": "a conversation shorter than this is not parked (default 1024)",
+   "kind": "int",
+   "documented": true
+  },
+  {
+   "flags": [
+    "--conversation-cache-slots"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "",
+   "env": null,
+   "default": "4",
+   "help": "parked conversations at most (default 4)",
+   "kind": "int",
+   "documented": true
+  },
+  {
+   "flags": [
+    "--cpu-share"
+   ],
+   "negations": [],
+   "arg": "F",
+   "choices": [],
+   "section": "",
+   "env": null,
+   "default": null,
+   "help": "under that, the share of those experts the CPU computes meanwhile, the ones the fewest tokens chose (default: as the times say; 0 = none)",
+   "kind": "float",
+   "documented": true
+  },
+  {
+   "flags": [
+    "--de"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
+  },
+  {
+   "flags": [
+    "--draft-model"
+   ],
+   "negations": [],
+   "arg": "FILE",
+   "choices": [],
+   "section": "",
+   "env": null,
+   "default": null,
+   "help": "a file of the same model to take that block from, when --model has none; for Gemma 4, its draft model (a gemma4-assistant file)",
+   "kind": "path",
+   "documented": true
+  },
+  {
+   "flags": [
+    "--draft-vocab"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "",
+   "env": null,
+   "default": "131072",
+   "help": "the block guesses among the vocabulary's first N tokens (default: 131072 for Qwen3.6, Ornith and Tiel, all of it for the others; 0 = all)",
+   "kind": "int",
+   "documented": true
+  },
+  {
+   "flags": [
+    "--dump-layers"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "env": null,
+   "default": null,
+   "help": "print a checksum of every layer's stages to stderr",
+   "kind": "toggle",
+   "documented": true
+  },
+  {
+   "flags": [
+    "--eos-ids"
+   ],
+   "negations": [],
+   "arg": "ID,ID,...",
+   "choices": [],
+   "section": "",
+   "env": null,
+   "default": null,
+   "help": "tokens that end a reply (default: the GGUF's eos, eot and eom)",
+   "kind": "text",
+   "documented": true
+  },
+  {
+   "flags": [
+    "--expert"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
+  },
+  {
+   "flags": [
+    "--expert-gpu"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "",
+   "env": null,
+   "default": null,
+   "help": "Inkling 2: CUDA device N holds the routed experts the first card has no room for, as many as fit, and computes them for an answer's tokens; the CPU takes the rest (default: none)",
+   "kind": "int",
+   "documented": true
+  },
+  {
+   "flags": [
+    "--expert-gpu-reserve-mib"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "",
+   "env": null,
+   "default": "512",
+   "help": "VRAM that device keeps free beside them (default 512)",
+   "kind": "int",
+   "documented": true
+  },
+  {
+   "flags": [
+    "--expert-profile"
+   ],
+   "negations": [],
+   "arg": "FILE",
+   "choices": [],
+   "section": "",
+   "env": null,
+   "default": null,
+   "help": "expert use counts: read to choose the cached experts, written back on exit and by --serve after an answer, every 10 s at most",
+   "kind": "path",
+   "documented": true
+  },
+  {
+   "flags": [
+    "--expert-swaps"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "",
+   "env": null,
+   "default": "64",
+   "help": "while an answer is written, up to N experts it keeps using are on their way into VRAM, in place of cached ones it uses less (default 64, Inkling 2: 128; up to 256; 0 = the cache stays as it was loaded)",
+   "kind": "int",
+   "documented": true
+  },
+  {
+   "flags": [
+    "--follow"
+   ],
+   "negations": [],
+   "arg": "ID,ID,...",
+   "choices": [],
+   "section": "",
+   "env": null,
+   "default": null,
+   "help": "with --tokens: write these tokens in place of the ones picked, for --top-probs of the same answer under other settings (--tokens, --follow and --eos-ids also take @FILE: the list in that file)",
+   "kind": "text",
+   "documented": true
+  },
+  {
+   "flags": [
+    "--help"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
+  },
+  {
+   "flags": [
+    "--image-pad"
+   ],
+   "negations": [],
+   "arg": "ID",
+   "choices": [],
+   "section": "",
+   "env": null,
+   "default": null,
+   "help": "the token whose runs in --tokens are the pictures' places, a token a row",
+   "kind": "text",
+   "documented": true
+  },
+  {
+   "flags": [
+    "--images"
+   ],
+   "negations": [],
+   "arg": "FILE",
+   "choices": [],
+   "section": "",
+   "env": null,
+   "default": null,
+   "help": "with --tokens: the prompt's pictures, as strata-vision writes them",
+   "kind": "path",
+   "documented": true
+  },
+  {
+   "flags": [
+    "--kv"
+   ],
+   "negations": [],
+   "arg": "fmt",
+   "choices": [],
+   "section": "",
+   "env": null,
+   "default": null,
+   "help": "the K and V attention caches' format, opt-in: fp16 (default, unchanged); q8_0 (ggml Q8_0 blocks: half the KV VRAM, slightly different answers; qwen35moe's, kolibri1's, Flint's and Inkling 2's, which takes it on CUDA and HIP, not Metal); q4_0 (ggml Q4_0 blocks: 4-bit KV cache, 47% smaller Host/PCIe footprint with --kv-resident); int8 / int8k (Gemma 4's: the same Q8_0 rule with the codes and their deltas in two arrays, so a reader takes four codes to a load; int8k keeps the keys' side quantized and the values' in fp16); fp8 (Inkling 2's: the caches in 8 bits, about 0.7 GB less VRAM at a 32K context)",
+   "kind": "text",
+   "documented": true
+  },
+  {
+   "flags": [
+    "--kv-resident"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "",
+   "env": null,
+   "default": "0",
+   "help": "attention-cache cells kept resident in VRAM, streaming the rest from host RAM (default: 0 = all of them in VRAM; with --kv-whole, fully resident)",
+   "kind": "int",
+   "documented": true
+  },
+  {
+   "flags": [
+    "--kv-whole"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "env": null,
+   "default": null,
+   "help": "give the attention caches VRAM for the whole context at load (default: as the conversation grows, the expert cache having the rest until then)",
+   "kind": "toggle",
+   "documented": true
+  },
+  {
+   "flags": [
+    "--layer-split"
+   ],
+   "negations": [],
+   "arg": "S",
+   "choices": [],
+   "section": "",
+   "env": null,
+   "default": null,
+   "help": "the model's layers across the CUDA devices this process sees, in their order: S is auto (by each card's free VRAM) or the first layer of each later card, as 20 or 20,30 (default: the first card alone)",
+   "kind": "text",
+   "documented": true
+  },
+  {
+   "flags": [
+    "--lock-experts"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "env": null,
+   "default": null,
+   "help": "keep the experts outside VRAM in RAM, so the system cannot give it to other programs: copied into pinned memory for the card where the RAM that is free holds them, else their pages in the model file locked (Linux: up to ulimit -l)",
+   "kind": "toggle",
+   "documented": true
+  },
+  {
+   "flags": [
+    "--lookup"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "",
+   "env": null,
+   "default": "3",
+   "help": "guess what followed an earlier repeat of the last N or more tokens (default 3, 0 = never)",
+   "kind": "int",
+   "documented": true
+  },
+  {
+   "flags": [
+    "--loop-bf16"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "env": null,
+   "default": null,
+   "help": "Inkling 2: its loop controllers' matrices in BF16, not F32; --no-loop-bf16 says the default (F32; the last one counts)",
+   "kind": "toggle",
+   "documented": true
+  },
+  {
+   "flags": [
+    "--loopcd-hidden"
+   ],
+   "negations": [],
+   "arg": "F",
+   "choices": [],
+   "section": "",
+   "env": null,
+   "default": "0",
+   "help": "Inkling 2: optional LoopCD-Hidden extrapolation weight at loop exit (0 to 1, default 0 = off; STRATA_INK_LOOPCD_HIDDEN=F overrides it)",
+   "kind": "float",
+   "documented": true
+  },
+  {
+   "flags": [
+    "--max-context"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "",
+   "env": null,
+   "default": "8192",
+   "help": "tokens the attention caches hold (default 8192)",
+   "kind": "int",
+   "documented": true
+  },
+  {
+   "flags": [
+    "--max-new"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
+  },
+  {
+   "flags": [
+    "--min-p"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
+  },
+  {
+   "flags": [
+    "--model"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
+  },
+  {
+   "flags": [
+    "--no-draft"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "env": null,
+   "default": null,
+   "help": "do not run the block that guesses ahead",
+   "kind": "toggle",
+   "documented": true
+  },
+  {
+   "flags": [
+    "--no-gpu-experts"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "env": null,
+   "default": null,
+   "help": "keep every routed expert on the CPU",
+   "kind": "toggle",
+   "documented": true
+  },
+  {
+   "flags": [
+    "--no-graphs"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "env": null,
+   "default": null,
+   "help": "launch a token's kernels one by one (default: a layer's are recorded once as a CUDA graph and replayed)",
+   "kind": "toggle",
+   "documented": true
+  },
+  {
+   "flags": [
+    "--no-loop-bf16"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
+  },
+  {
+   "flags": [
+    "--no-prompt-int8"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
+  },
+  {
+   "flags": [
+    "--pin-cache-mib"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "",
+   "env": null,
+   "default": "0",
+   "help": "RAM limit in MiB for named pinned prefixes (default 0 = unlimited)",
+   "kind": "int",
+   "documented": true
+  },
+  {
+   "flags": [
+    "--pin-dir"
+   ],
+   "negations": [],
+   "arg": "DIR",
+   "choices": [],
+   "section": "",
+   "env": null,
+   "default": null,
+   "help": "--serve: directory for named <name>.bin prefix pins persisted by PIN_CUR and auto-reloaded at startup",
+   "kind": "path",
+   "documented": true
+  },
+  {
+   "flags": [
+    "--pinned-session"
+   ],
+   "negations": [],
+   "arg": "FILE",
+   "choices": [],
+   "section": "",
+   "env": null,
+   "default": null,
+   "help": "--serve: a session file (SAVE) whose conversation stays for the whole run, a system prompt read once: a prompt that starts with it goes on from its end, whatever took the engine since; it is never pushed out",
+   "kind": "path",
+   "documented": true
+  },
+  {
+   "flags": [
+    "--prompt-batch"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "",
+   "env": null,
+   "default": "1024",
+   "help": "prompt tokens read at a time (default 1024); about 1.4 MiB of VRAM each",
+   "kind": "int",
+   "documented": true
+  },
+  {
+   "flags": [
+    "--prompt-cache"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "",
+   "env": null,
+   "default": "6",
+   "help": "checkpoints kept of a conversation, about 150 MB of RAM each (default 6; 0 = a prompt is read from its start unless it goes on from the last token)",
+   "kind": "int",
+   "documented": true
+  },
+  {
+   "flags": [
+    "--prompt-cache-every"
+   ],
+   "negations": [],
+   "arg": "N a checkpoint every N prompt tokens, besides the one at a prompt's end",
+   "choices": [],
+   "section": "",
+   "env": null,
+   "default": "2048",
+   "help": "(default 2048, 0 = none)",
+   "kind": "text",
+   "documented": true
+  },
+  {
+   "flags": [
+    "--prompt-int8"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "env": null,
+   "default": null,
+   "help": "Inkling 2 on an RTX 20 (Turing): its prompt products on the int8 tensor cores as on RTX 30 and newer, not as halves and cuBLAS (the default on Turing): faster prompts, and the answers move more, activations int8 a 32 values; --no-prompt-int8 says the default (on an AMD RDNA3 / RDNA4 card the int8 kernel is the default and --no-prompt-int8 turns it off); STRATA_PF_I8MMA=0 turns the int8 kernel off on every card; on Turing with it, a prompt batch's experts in VRAM go in one launch a class of rows, the same numbers in fewer launches (STRATA_POLY_EXPERT_TILES=0: a launch a run of slots again)",
+   "kind": "toggle",
+   "documented": true
+  },
+  {
+   "flags": [
+    "--ram-experts-mib"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "",
+   "env": null,
+   "default": null,
+   "help": "hold N MiB of RAM for the experts outside VRAM, during answers too: the ones used most lately; the rest stay in the file cache for other programs to take, and are read back when a token needs them (default: all of them when they fit in the RAM that is free, else what is free less 4 GiB; -1: all of them)",
+   "kind": "int",
+   "documented": true
+  },
+  {
+   "flags": [
+    "--route-top"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "",
+   "env": null,
+   "default": "0",
+   "help": "a token's experts from place N+1 on are left out, in VRAM or not, where the host routes (default 0 = none is)",
+   "kind": "int",
+   "documented": true
+  },
+  {
+   "flags": [
+    "--seed"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
+  },
+  {
+   "flags": [
+    "--serve"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
+  },
+  {
+   "flags": [
+    "--skip-weight"
+   ],
+   "negations": [],
+   "arg": "F",
+   "choices": [],
+   "section": "",
+   "env": null,
+   "default": "0",
+   "help": "in place of --tail-skip: an expert outside VRAM that every token of a window weighs under F of its experts' weight is left out (default 0 = off)",
+   "kind": "float",
+   "documented": true
+  },
+  {
+   "flags": [
+    "--slots"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
+  },
+  {
+   "flags": [
+    "--stage-ahead"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "",
+   "env": null,
+   "default": "1024",
+   "help": "from N tokens, a batch copies those experts before it routes (default 1024, 0 = never)",
+   "kind": "int",
+   "documented": true
+  },
+  {
+   "flags": [
+    "--stage-mib"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "",
+   "env": null,
+   "default": "128",
+   "help": "VRAM the experts outside the cache pass through in a prompt batch (default 128 on an NVIDIA card where a longer read widens it, else 2048; never more than a layer's experts take); with less, more of them are copied after the layer has routed",
+   "kind": "int",
+   "documented": true
+  },
+  {
+   "flags": [
+    "--stage-read-mib"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "",
+   "env": null,
+   "default": "2048",
+   "help": "a prompt read of several batches grows the staging buffer to N MiB (at most a layer's experts) with VRAM the expert cache lends it until the answer starts (default 2048 with the 128 MiB --stage-mib default; 0 = never)",
+   "kind": "int",
+   "documented": true
+  },
+  {
+   "flags": [
+    "--tail-skip"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "",
+   "env": null,
+   "default": "0",
+   "help": "an expert outside VRAM that every token of a window ranks at place N+1 or later among its experts is left out: faster, and the answers move a little (default 0 = none is; setup gives Qwen3.6 6)",
+   "kind": "int",
+   "documented": true
+  },
+  {
+   "flags": [
+    "--temperature"
+   ],
+   "negations": [],
+   "arg": "F --top-k N --top-p F --min-p F --seed N",
+   "choices": [],
+   "section": "",
+   "env": null,
+   "default": null,
+   "help": "sampling for --tokens (default greedy)",
+   "kind": "text",
+   "documented": true
+  },
+  {
+   "flags": [
+    "--threads"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "",
+   "env": null,
+   "default": "70",
+   "help": "CPU threads for the experts that are not in VRAM (default: 70% of the usable CPUs; all of them in a container with a CPU quota)",
+   "kind": "int",
+   "documented": true
+  },
+  {
+   "flags": [
+    "--tokens"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
+  },
+  {
+   "flags": [
+    "--top-k"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
+  },
+  {
+   "flags": [
+    "--top-p"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
+  },
+  {
+   "flags": [
+    "--top-probs"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "",
+   "env": null,
+   "default": null,
+   "help": "with --tokens: print the N most likely ids of every step to stderr",
+   "kind": "int",
+   "documented": true
+  },
+  {
+   "flags": [
+    "--vram-pool"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "env": null,
+   "default": null,
+   "help": "claim the card's VRAM once at load (what is free but for the reserve above, which is then the margin left outside), keep it for the whole run and move it between the expert cache and the attention caches as the context grows and shrinks, in 2 MiB pieces; nothing is given back to the card (needs VMM)",
+   "kind": "toggle",
+   "documented": true
+  },
+  {
+   "flags": [
+    "--vram-reserve-mib"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "",
+   "env": null,
+   "default": null,
+   "help": "VRAM left free beside the expert cache, 256 at least (default: a thirty-second of the card, 256 to 768, or a sixteenth, 512 to 1024, when the PC's free RAM is within 4 GiB of the model's files, and then kept whole; else half of it after the first request)",
+   "kind": "int",
+   "documented": true
+  },
+  {
+   "flags": [
+    "--window"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "",
+   "env": null,
+   "default": "8",
+   "help": "the most tokens that go through the model at once while an answer is written: the one that is known and guesses at the ones after it, which count when they turn out right (1 = no guesses; default 8, of which the block guesses 3, and 4 for GLM 5.3 Flash)",
+   "kind": "int",
+   "documented": true
+  }
+ ]
+}

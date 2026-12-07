@@ -1,0 +1,4049 @@
+{
+ "engine": "llama.cpp",
+ "build": "llama.cpp-master",
+ "binary": "vendor/llama.cpp-master/build/bin/llama-server",
+ "rev": "6606b17dd3",
+ "flags": [
+  {
+   "flags": [
+    "-C",
+    "--cpu-mask"
+   ],
+   "negations": [],
+   "arg": "M",
+   "choices": [],
+   "section": "common",
+   "kind": "text",
+   "env": null,
+   "documented": true,
+   "default": "",
+   "help": "CPU affinity mask: arbitrarily long hex. Complements cpu-range"
+  },
+  {
+   "flags": [
+    "-Cb",
+    "--cpu-mask-batch"
+   ],
+   "negations": [],
+   "arg": "M",
+   "choices": [],
+   "section": "common",
+   "kind": "text",
+   "env": null,
+   "documented": true,
+   "default": "same as --cpu-mask",
+   "help": "CPU affinity mask: arbitrarily long hex. Complements cpu-range-batch"
+  },
+  {
+   "flags": [
+    "-Cr",
+    "--cpu-range"
+   ],
+   "negations": [],
+   "arg": "lo-hi",
+   "choices": [],
+   "section": "common",
+   "kind": "text",
+   "env": null,
+   "documented": true,
+   "default": null,
+   "help": "range of CPUs for affinity. Complements --cpu-mask"
+  },
+  {
+   "flags": [
+    "-Crb",
+    "--cpu-range-batch"
+   ],
+   "negations": [],
+   "arg": "lo-hi",
+   "choices": [],
+   "section": "common",
+   "kind": "text",
+   "env": null,
+   "documented": true,
+   "default": null,
+   "help": "ranges of CPUs for affinity. Complements --cpu-mask-batch"
+  },
+  {
+   "flags": [
+    "-a",
+    "--alias"
+   ],
+   "negations": [],
+   "arg": "STRING",
+   "choices": [],
+   "section": "example-specific",
+   "kind": "text",
+   "env": "LLAMA_ARG_ALIAS",
+   "documented": true,
+   "default": null,
+   "help": "set model name aliases, comma-separated (to be used by API)"
+  },
+  {
+   "flags": [
+    "--adaptive-decay"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "sampling",
+   "kind": "float",
+   "env": null,
+   "documented": true,
+   "default": "0.90",
+   "help": "adaptive-p: decay rate for target adaptation over time. lower values are more reactive, higher values are more stable. (valid range 0.0 to 0.99)"
+  },
+  {
+   "flags": [
+    "--adaptive-target"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "sampling",
+   "kind": "float",
+   "env": null,
+   "documented": true,
+   "default": "-1.00",
+   "help": "adaptive-p: select tokens near this probability (valid range 0.0 to 1.0; negative = disabled) [(more info)](https://github.com/ggml-org/llama.cpp/pull/17927)"
+  },
+  {
+   "flags": [
+    "-ag",
+    "--agent",
+    "-no-ag"
+   ],
+   "negations": [
+    "--no-agent"
+   ],
+   "arg": null,
+   "choices": [],
+   "section": "example-specific",
+   "kind": "toggle",
+   "env": "LLAMA_ARG_AGENT",
+   "documented": true,
+   "default": "disabled",
+   "help": "whether to enable CORS proxy and all built-in tools - do not enable in untrusted environments note: for security reasons, this will limit --cors-origins to localhost by default"
+  },
+  {
+   "flags": [
+    "--allow-unauthenticated-tools"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "example-specific",
+   "kind": "toggle",
+   "env": "LLAMA_ARG_ALLOW_UNAUTHENTICATED_TOOLS",
+   "documented": true,
+   "default": "disabled",
+   "help": "allow server tools, MCP servers or MCP proxy on a non-loopback address without an API key - only for trusted networks"
+  },
+  {
+   "flags": [
+    "--api-key"
+   ],
+   "negations": [],
+   "arg": "KEY",
+   "choices": [],
+   "section": "example-specific",
+   "kind": "text",
+   "env": "LLAMA_API_KEY",
+   "documented": true,
+   "default": "none",
+   "help": "API key to use for authentication, multiple keys can be provided as a comma-separated list"
+  },
+  {
+   "flags": [
+    "--api-key-file"
+   ],
+   "negations": [],
+   "arg": "FNAME",
+   "choices": [],
+   "section": "example-specific",
+   "kind": "path",
+   "env": "LLAMA_ARG_API_KEY_FILE",
+   "documented": true,
+   "default": "none",
+   "help": "path to file containing API keys, one per line; lines starting with a hash are treated as comments"
+  },
+  {
+   "flags": [
+    "--api-prefix"
+   ],
+   "negations": [],
+   "arg": "PREFIX",
+   "choices": [],
+   "section": "example-specific",
+   "kind": "text",
+   "env": "LLAMA_ARG_API_PREFIX",
+   "documented": true,
+   "default": "",
+   "help": "prefix path the server serves from, without the trailing slash"
+  },
+  {
+   "flags": [
+    "-b",
+    "--batch-size"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "common",
+   "kind": "int",
+   "env": "LLAMA_ARG_BATCH",
+   "documented": true,
+   "default": "2048",
+   "help": "logical maximum batch size"
+  },
+  {
+   "flags": [
+    "-bs",
+    "--backend-sampling"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "sampling",
+   "kind": "toggle",
+   "env": "LLAMA_ARG_BACKEND_SAMPLING",
+   "documented": true,
+   "default": "disabled",
+   "help": "enable backend sampling (experimental)"
+  },
+  {
+   "flags": [
+    "-c",
+    "--ctx-size"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "common",
+   "kind": "int",
+   "env": "LLAMA_ARG_CTX_SIZE",
+   "documented": true,
+   "default": "0",
+   "help": "size of the prompt context"
+  },
+  {
+   "flags": [
+    "--cache-idle-slots"
+   ],
+   "negations": [
+    "--no-cache-idle-slots"
+   ],
+   "arg": null,
+   "choices": [],
+   "section": "example-specific",
+   "kind": "toggle",
+   "env": "LLAMA_ARG_CACHE_IDLE_SLOTS",
+   "documented": true,
+   "default": "enabled",
+   "help": "save idle slots to the prompt cache on new task, and clear them when using unified KV"
+  },
+  {
+   "flags": [
+    "--cache-prompt"
+   ],
+   "negations": [
+    "--no-cache-prompt"
+   ],
+   "arg": null,
+   "choices": [],
+   "section": "example-specific",
+   "kind": "toggle",
+   "env": "LLAMA_ARG_CACHE_PROMPT",
+   "documented": true,
+   "default": "enabled",
+   "help": "whether to enable prompt caching"
+  },
+  {
+   "flags": [
+    "--cache-reuse"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "example-specific",
+   "kind": "int",
+   "env": "LLAMA_ARG_CACHE_REUSE",
+   "documented": true,
+   "default": "0",
+   "help": "min chunk size to attempt reusing from the cache via KV shifting, requires prompt caching to be enabled [(card)](https://ggml.ai/f0.png)"
+  },
+  {
+   "flags": [
+    "-cb",
+    "--cont-batching",
+    "-nocb"
+   ],
+   "negations": [
+    "--no-cont-batching"
+   ],
+   "arg": null,
+   "choices": [],
+   "section": "example-specific",
+   "kind": "toggle",
+   "env": "LLAMA_ARG_CONT_BATCHING",
+   "documented": true,
+   "default": "enabled",
+   "help": "whether to enable continuous batching (a.k.a dynamic batching)"
+  },
+  {
+   "flags": [
+    "--chat-template"
+   ],
+   "negations": [],
+   "arg": "JINJA_TEMPLATE",
+   "choices": [],
+   "section": "example-specific",
+   "kind": "text",
+   "env": "LLAMA_ARG_CHAT_TEMPLATE",
+   "documented": true,
+   "default": "template taken from model's metadata",
+   "help": "set custom jinja chat template if suffix/prefix are specified, template will be disabled only commonly used templates are accepted (unless --jinja is set before this flag): list of built-in templates: bailing, bailing-think, bailing2, chatglm3, chatglm4, chatml, command-r, deepseek, deepseek-ocr, deepseek2, deepseek3, exaone-moe, exaone3, exaone4, falcon3, gemma, gigachat, glmedge, gpt-oss, granite, granite-4.0, granite-4.1, grok-2, hunyuan-dense, hunyuan-moe, hunyuan-vl, kimi-k2, llama2, llama2-sys, llama2-sys-bos, llama2-sys-strip, llama3, llama4, megrez, minicpm, mistral-v1, mistral-v3, mistral-v3-tekken, mistral-v7, mistral-v7-tekken, monarch, openchat, orion, pangu-embedded, phi3, phi4, rwkv-world, seed_oss, smolvlm, solar-open, vicuna, vicuna-orca, yandex, zephyr"
+  },
+  {
+   "flags": [
+    "--chat-template-file"
+   ],
+   "negations": [],
+   "arg": "JINJA_TEMPLATE_FILE",
+   "choices": [],
+   "section": "example-specific",
+   "kind": "path",
+   "env": "LLAMA_ARG_CHAT_TEMPLATE_FILE",
+   "documented": true,
+   "default": "template taken from model's metadata",
+   "help": "set custom jinja chat template file if suffix/prefix are specified, template will be disabled only commonly used templates are accepted (unless --jinja is set before this flag): list of built-in templates: bailing, bailing-think, bailing2, chatglm3, chatglm4, chatml, command-r, deepseek, deepseek-ocr, deepseek2, deepseek3, exaone-moe, exaone3, exaone4, falcon3, gemma, gigachat, glmedge, gpt-oss, granite, granite-4.0, granite-4.1, grok-2, hunyuan-dense, hunyuan-moe, hunyuan-vl, kimi-k2, llama2, llama2-sys, llama2-sys-bos, llama2-sys-strip, llama3, llama4, megrez, minicpm, mistral-v1, mistral-v3, mistral-v3-tekken, mistral-v7, mistral-v7-tekken, monarch, openchat, orion, pangu-embedded, phi3, phi4, rwkv-world, seed_oss, smolvlm, solar-open, vicuna, vicuna-orca, yandex, zephyr"
+  },
+  {
+   "flags": [
+    "--chat-template-kwargs"
+   ],
+   "negations": [],
+   "arg": "STRING",
+   "choices": [],
+   "section": "example-specific",
+   "kind": "text",
+   "env": "LLAMA_ARG_CHAT_TEMPLATE_KWARGS",
+   "documented": true,
+   "default": null,
+   "help": "sets additional params for the json template parser, must be a valid json object string, e.g. '{\"key1\":\"value1\",\"key2\":\"value2\"}'"
+  },
+  {
+   "flags": [
+    "--check-tensors"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "common",
+   "kind": "toggle",
+   "env": null,
+   "documented": true,
+   "default": "false",
+   "help": "check model tensor data for invalid values"
+  },
+  {
+   "flags": [
+    "-cl",
+    "--cache-list"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "common",
+   "kind": "toggle",
+   "env": null,
+   "documented": true,
+   "default": null,
+   "help": "show list of models in cache"
+  },
+  {
+   "flags": [
+    "-cmoe",
+    "--cpu-moe"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "common",
+   "kind": "toggle",
+   "env": "LLAMA_ARG_CPU_MOE",
+   "documented": true,
+   "default": null,
+   "help": "keep all Mixture of Experts (MoE) weights in the CPU"
+  },
+  {
+   "flags": [
+    "-cms",
+    "--checkpoint-min-step"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "example-specific",
+   "kind": "int",
+   "env": "LLAMA_ARG_CHECKPOINT_MIN_SPACING_NT",
+   "documented": true,
+   "default": "8192",
+   "help": "minimum spacing between context checkpoints in tokens"
+  },
+  {
+   "flags": [
+    "--completion-bash"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "common",
+   "kind": "toggle",
+   "env": null,
+   "documented": true,
+   "default": null,
+   "help": "print source-able bash completion script for llama.cpp"
+  },
+  {
+   "flags": [
+    "--connect"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "example-specific",
+   "kind": "toggle",
+   "env": "LLAMA_ARG_CONNECT",
+   "documented": true,
+   "default": "disabled",
+   "help": "(experimental) open a peer-to-peer tunnel for server using llama-connect"
+  },
+  {
+   "flags": [
+    "--connect-code"
+   ],
+   "negations": [],
+   "arg": "CODE",
+   "choices": [],
+   "section": "example-specific",
+   "kind": "text",
+   "env": "LLAMA_ARG_CONNECT_CODE",
+   "documented": true,
+   "default": "generate a new one for each run",
+   "help": "manually specify a 40-character code for --connect"
+  },
+  {
+   "flags": [
+    "--context-shift"
+   ],
+   "negations": [
+    "--no-context-shift"
+   ],
+   "arg": null,
+   "choices": [],
+   "section": "example-specific",
+   "kind": "toggle",
+   "env": "LLAMA_ARG_CONTEXT_SHIFT",
+   "documented": true,
+   "default": "disabled",
+   "help": "whether to use context shift on infinite text generation"
+  },
+  {
+   "flags": [
+    "--control-vector"
+   ],
+   "negations": [],
+   "arg": "FNAME",
+   "choices": [],
+   "section": "common",
+   "kind": "path",
+   "env": null,
+   "documented": true,
+   "default": null,
+   "help": "add a control vector note: use comma-separated values to add multiple control vectors"
+  },
+  {
+   "flags": [
+    "--control-vector-layer-range"
+   ],
+   "negations": [],
+   "arg": "START END",
+   "choices": [],
+   "section": "common",
+   "kind": "text",
+   "env": null,
+   "documented": true,
+   "default": null,
+   "help": "layer range to apply the control vector(s) to, start and end inclusive"
+  },
+  {
+   "flags": [
+    "--control-vector-scaled"
+   ],
+   "negations": [],
+   "arg": "FNAME:SCALE,...",
+   "choices": [],
+   "section": "common",
+   "kind": "text",
+   "env": null,
+   "documented": true,
+   "default": null,
+   "help": "add a control vector with user defined scaling SCALE note: use comma-separated values (format: FNAME:SCALE,...)"
+  },
+  {
+   "flags": [
+    "--cors-credentials"
+   ],
+   "negations": [
+    "--no-cors-credentials"
+   ],
+   "arg": null,
+   "choices": [],
+   "section": "example-specific",
+   "kind": "toggle",
+   "env": "LLAMA_ARG_CORS_CREDENTIALS",
+   "documented": true,
+   "default": "enabled",
+   "help": "whether to allow credentials for CORS note: if this is enabled and --cors-origins is set to * (default), the Origin header will be echoed back, and credentials will always be allowed"
+  },
+  {
+   "flags": [
+    "--cors-headers"
+   ],
+   "negations": [],
+   "arg": "HEADERS",
+   "choices": [],
+   "section": "example-specific",
+   "kind": "text",
+   "env": "LLAMA_ARG_CORS_HEADERS",
+   "documented": true,
+   "default": "*",
+   "help": "comma-separated list of allowed headers for CORS"
+  },
+  {
+   "flags": [
+    "--cors-methods"
+   ],
+   "negations": [],
+   "arg": "METHODS",
+   "choices": [],
+   "section": "example-specific",
+   "kind": "text",
+   "env": "LLAMA_ARG_CORS_METHODS",
+   "documented": true,
+   "default": "GET",
+   "help": "comma-separated list of allowed methods for CORS"
+  },
+  {
+   "flags": [
+    "--cors-origins"
+   ],
+   "negations": [],
+   "arg": "ORIGINS",
+   "choices": [],
+   "section": "example-specific",
+   "kind": "text",
+   "env": "LLAMA_ARG_CORS_ORIGINS",
+   "documented": true,
+   "default": "*",
+   "help": "comma-separated list of allowed origins for CORS if set to special value 'localhost', only allow same-origin requests (e.g. the built-in UI)"
+  },
+  {
+   "flags": [
+    "--cpu-strict"
+   ],
+   "negations": [],
+   "arg": "<0|1>",
+   "choices": [],
+   "section": "common",
+   "kind": "text",
+   "env": null,
+   "documented": true,
+   "default": "0",
+   "help": "use strict CPU placement"
+  },
+  {
+   "flags": [
+    "--cpu-strict-batch"
+   ],
+   "negations": [],
+   "arg": "<0|1>",
+   "choices": [],
+   "section": "common",
+   "kind": "text",
+   "env": null,
+   "documented": true,
+   "default": "same as --cpu-strict",
+   "help": "use strict CPU placement"
+  },
+  {
+   "flags": [
+    "-cram",
+    "--cache-ram"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "example-specific",
+   "kind": "int",
+   "env": "LLAMA_ARG_CACHE_RAM",
+   "documented": true,
+   "default": "8192",
+   "help": "set the maximum cache size in MiB[(more info)](https://github.com/ggml-org/llama.cpp/pull/16391)"
+  },
+  {
+   "flags": [
+    "-ctk",
+    "--cache-type-k"
+   ],
+   "negations": [],
+   "arg": "TYPE",
+   "choices": [
+    "f32",
+    "f16",
+    "bf16",
+    "f8_e4m3",
+    "q8_0",
+    "q4_0",
+    "q4_1",
+    "iq4_nl",
+    "q5_0",
+    "q5_1"
+   ],
+   "section": "common",
+   "kind": "enum",
+   "env": "LLAMA_ARG_CACHE_TYPE_K",
+   "documented": true,
+   "default": "f16",
+   "help": "KV cache data type for K"
+  },
+  {
+   "flags": [
+    "-ctv",
+    "--cache-type-v"
+   ],
+   "negations": [],
+   "arg": "TYPE",
+   "choices": [
+    "f32",
+    "f16",
+    "bf16",
+    "f8_e4m3",
+    "q8_0",
+    "q4_0",
+    "q4_1",
+    "iq4_nl",
+    "q5_0",
+    "q5_1"
+   ],
+   "section": "common",
+   "kind": "enum",
+   "env": "LLAMA_ARG_CACHE_TYPE_V",
+   "documented": true,
+   "default": "f16",
+   "help": "KV cache data type for V"
+  },
+  {
+   "flags": [
+    "-ctxcp",
+    "--ctx-checkpoints",
+    "--swa-checkpoints"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "example-specific",
+   "kind": "int",
+   "env": "LLAMA_ARG_CTX_CHECKPOINTS",
+   "documented": true,
+   "default": "32",
+   "help": "max number of context checkpoints to create per slot[(more info)](https://github.com/ggml-org/llama.cpp/pull/15293)"
+  },
+  {
+   "flags": [
+    "-dev",
+    "--device"
+   ],
+   "negations": [],
+   "arg": "<dev1,dev2,..>",
+   "choices": [],
+   "section": "common",
+   "kind": "text",
+   "env": "LLAMA_ARG_DEVICE",
+   "documented": true,
+   "default": null,
+   "help": "comma-separated list of devices to use for offloading (none = don't offload) use --list-devices to see a list of available devices"
+  },
+  {
+   "flags": [
+    "-dr",
+    "--docker-repo"
+   ],
+   "negations": [],
+   "arg": "[<repo>/]<model>[:quant]",
+   "choices": [],
+   "section": "common",
+   "kind": "text",
+   "env": "LLAMA_ARG_DOCKER_REPO",
+   "documented": true,
+   "default": "unused",
+   "help": "Docker Hub model repository. repo is optional, default to ai/. quant is optional, default to :latest. example: gemma3"
+  },
+  {
+   "flags": [
+    "--draft",
+    "--draft-n",
+    "--draft-max"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "speculative",
+   "kind": "int",
+   "env": "LLAMA_ARG_DRAFT_MAX",
+   "documented": true,
+   "default": null,
+   "help": "the argument has been removed. use --spec-draft-n-max or --spec-ngram-mod-n-max"
+  },
+  {
+   "flags": [
+    "--draft-min",
+    "--draft-n-min"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "speculative",
+   "kind": "int",
+   "env": "LLAMA_ARG_DRAFT_MIN",
+   "documented": true,
+   "default": null,
+   "help": "the argument has been removed. use --spec-draft-n-min or --spec-ngram-mod-n-min"
+  },
+  {
+   "flags": [
+    "--dry-allowed-length"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "sampling",
+   "kind": "int",
+   "env": null,
+   "documented": true,
+   "default": "2",
+   "help": "set allowed length for DRY sampling"
+  },
+  {
+   "flags": [
+    "--dry-base"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "sampling",
+   "kind": "float",
+   "env": null,
+   "documented": true,
+   "default": "1.75",
+   "help": "set DRY sampling base value"
+  },
+  {
+   "flags": [
+    "--dry-multiplier"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "sampling",
+   "kind": "float",
+   "env": null,
+   "documented": true,
+   "default": "0.00",
+   "help": "set DRY sampling multiplier"
+  },
+  {
+   "flags": [
+    "--dry-penalty-last-n"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "sampling",
+   "kind": "int",
+   "env": null,
+   "documented": true,
+   "default": "64",
+   "help": "set DRY penalty for the last n tokens"
+  },
+  {
+   "flags": [
+    "--dry-sequence-breaker"
+   ],
+   "negations": [],
+   "arg": "STRING",
+   "choices": [],
+   "section": "sampling",
+   "kind": "text",
+   "env": null,
+   "documented": true,
+   "default": null,
+   "help": "add sequence breaker for DRY sampling, clearing out default breakers ('\\n', ':', '\"', '*') in the process; use \"none\" to not use any sequence breakers"
+  },
+  {
+   "flags": [
+    "--dynatemp-exp"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "sampling",
+   "kind": "float",
+   "env": null,
+   "documented": true,
+   "default": "1.00",
+   "help": "dynamic temperature exponent"
+  },
+  {
+   "flags": [
+    "--dynatemp-range"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "sampling",
+   "kind": "float",
+   "env": null,
+   "documented": true,
+   "default": "0.00",
+   "help": "dynamic temperature range"
+  },
+  {
+   "flags": [
+    "-e",
+    "--escape"
+   ],
+   "negations": [
+    "--no-escape"
+   ],
+   "arg": null,
+   "choices": [],
+   "section": "common",
+   "kind": "toggle",
+   "env": null,
+   "documented": true,
+   "default": "true",
+   "help": "whether to process escapes sequences (\\n, \\r, \\t, \\', \\\", \\\\)"
+  },
+  {
+   "flags": [
+    "--embd-gemma-default"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "example-specific",
+   "kind": "toggle",
+   "env": null,
+   "documented": true,
+   "default": null,
+   "help": "use default EmbeddingGemma model (note: can download weights from the internet)"
+  },
+  {
+   "flags": [
+    "--embd-normalize"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "example-specific",
+   "kind": "int",
+   "env": null,
+   "documented": true,
+   "default": "2",
+   "help": "normalisation for embeddings (-1=none, 0=max absolute int16, 1=taxicab, 2=euclidean, >2=p-norm)"
+  },
+  {
+   "flags": [
+    "--embedding",
+    "--embeddings"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "example-specific",
+   "kind": "toggle",
+   "env": "LLAMA_ARG_EMBEDDINGS",
+   "documented": true,
+   "default": "disabled",
+   "help": "restrict to only support embedding use case; use only with dedicated embedding models"
+  },
+  {
+   "flags": [
+    "-fa",
+    "--flash-attn"
+   ],
+   "negations": [],
+   "arg": "[on|off|auto]",
+   "choices": [
+    "on",
+    "off",
+    "auto"
+   ],
+   "section": "common",
+   "kind": "enum",
+   "env": "LLAMA_ARG_FLASH_ATTN",
+   "documented": true,
+   "default": null,
+   "help": "set Flash Attention use ('on', 'off', or 'auto', default: 'auto')"
+  },
+  {
+   "flags": [
+    "--fim-qwen-1.5b-default"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "example-specific",
+   "kind": "toggle",
+   "env": null,
+   "documented": true,
+   "default": null,
+   "help": "use default Qwen 2.5 Coder 1.5B (note: can download weights from the internet)"
+  },
+  {
+   "flags": [
+    "--fim-qwen-14b-spec"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "example-specific",
+   "kind": "toggle",
+   "env": null,
+   "documented": true,
+   "default": null,
+   "help": "use Qwen 2.5 Coder 14B + 0.5B draft for speculative decoding (note: can download weights from the internet)"
+  },
+  {
+   "flags": [
+    "--fim-qwen-30b-default"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "example-specific",
+   "kind": "toggle",
+   "env": null,
+   "documented": true,
+   "default": null,
+   "help": "use default Qwen 3 Coder 30B A3B Instruct (note: can download weights from the internet)"
+  },
+  {
+   "flags": [
+    "--fim-qwen-3b-default"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "example-specific",
+   "kind": "toggle",
+   "env": null,
+   "documented": true,
+   "default": null,
+   "help": "use default Qwen 2.5 Coder 3B (note: can download weights from the internet)"
+  },
+  {
+   "flags": [
+    "--fim-qwen-7b-default"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "example-specific",
+   "kind": "toggle",
+   "env": null,
+   "documented": true,
+   "default": null,
+   "help": "use default Qwen 2.5 Coder 7B (note: can download weights from the internet)"
+  },
+  {
+   "flags": [
+    "--fim-qwen-7b-spec"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "example-specific",
+   "kind": "toggle",
+   "env": null,
+   "documented": true,
+   "default": null,
+   "help": "use Qwen 2.5 Coder 7B + 0.5B draft for speculative decoding (note: can download weights from the internet)"
+  },
+  {
+   "flags": [
+    "-fit",
+    "--fit"
+   ],
+   "negations": [],
+   "arg": "[on|off]",
+   "choices": [
+    "on",
+    "off"
+   ],
+   "section": "common",
+   "kind": "enum",
+   "env": "LLAMA_ARG_FIT",
+   "documented": true,
+   "default": null,
+   "help": "whether to adjust unset arguments to fit in device memory ('on' or 'off', default: 'on')"
+  },
+  {
+   "flags": [
+    "-fitc",
+    "--fit-ctx"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "common",
+   "kind": "int",
+   "env": "LLAMA_ARG_FIT_CTX",
+   "documented": true,
+   "default": null,
+   "help": "minimum ctx size that can be set by --fit option, default: 4096"
+  },
+  {
+   "flags": [
+    "-fitt",
+    "--fit-target"
+   ],
+   "negations": [],
+   "arg": "MiB0,MiB1,MiB2,...",
+   "choices": [],
+   "section": "common",
+   "kind": "text",
+   "env": "LLAMA_ARG_FIT_TARGET",
+   "documented": true,
+   "default": null,
+   "help": "target margin per device for --fit, comma-separated list of values, single value is broadcast across all devices, default: 1024"
+  },
+  {
+   "flags": [
+    "--frequency-penalty"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "sampling",
+   "kind": "float",
+   "env": "LLAMA_ARG_FREQUENCY_PENALTY",
+   "documented": true,
+   "default": "0.00",
+   "help": "repeat alpha frequency penalty"
+  },
+  {
+   "flags": [
+    "--gpt-oss-120b-default"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "example-specific",
+   "kind": "toggle",
+   "env": null,
+   "documented": true,
+   "default": null,
+   "help": "use gpt-oss-120b (note: can download weights from the internet)"
+  },
+  {
+   "flags": [
+    "--gpt-oss-20b-default"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "example-specific",
+   "kind": "toggle",
+   "env": null,
+   "documented": true,
+   "default": null,
+   "help": "use gpt-oss-20b (note: can download weights from the internet)"
+  },
+  {
+   "flags": [
+    "--grammar"
+   ],
+   "negations": [],
+   "arg": "GRAMMAR",
+   "choices": [],
+   "section": "sampling",
+   "kind": "text",
+   "env": null,
+   "documented": true,
+   "default": null,
+   "help": "BNF-like grammar to constrain generations (see samples in grammars/ dir)"
+  },
+  {
+   "flags": [
+    "--grammar-file"
+   ],
+   "negations": [],
+   "arg": "FNAME",
+   "choices": [],
+   "section": "sampling",
+   "kind": "path",
+   "env": null,
+   "documented": true,
+   "default": null,
+   "help": "file to read grammar from"
+  },
+  {
+   "flags": [
+    "-h",
+    "--help",
+    "--usage"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "common",
+   "kind": "toggle",
+   "env": null,
+   "documented": true,
+   "default": null,
+   "help": "print usage and exit"
+  },
+  {
+   "flags": [
+    "-hf",
+    "-hfr",
+    "--hf-repo"
+   ],
+   "negations": [],
+   "arg": "<user>/<model>[:quant]",
+   "choices": [],
+   "section": "common",
+   "kind": "text",
+   "env": "LLAMA_ARG_HF_REPO",
+   "documented": true,
+   "default": "unused",
+   "help": "Hugging Face model repository; quant is optional, case-insensitive, default to Q4_K_M, or falls back to the first file in the repo if Q4_K_M doesn't exist. mmproj is also downloaded automatically if available. to disable, add --no-mmproj example: ggml-org/GLM-4.7-Flash-GGUF:Q4_K_M"
+  },
+  {
+   "flags": [
+    "-hff",
+    "--hf-file"
+   ],
+   "negations": [],
+   "arg": "FILE",
+   "choices": [],
+   "section": "common",
+   "kind": "path",
+   "env": "LLAMA_ARG_HF_FILE",
+   "documented": true,
+   "default": "unused",
+   "help": "Hugging Face model file. If specified, it will override the quant in --hf-repo"
+  },
+  {
+   "flags": [
+    "-hft",
+    "--hf-token"
+   ],
+   "negations": [],
+   "arg": "TOKEN",
+   "choices": [],
+   "section": "common",
+   "kind": "text",
+   "env": "HF_TOKEN",
+   "documented": true,
+   "default": "value from HF_TOKEN environment variable",
+   "help": "Hugging Face access token"
+  },
+  {
+   "flags": [
+    "--host"
+   ],
+   "negations": [],
+   "arg": "HOST",
+   "choices": [],
+   "section": "example-specific",
+   "kind": "text",
+   "env": "LLAMA_ARG_HOST",
+   "documented": true,
+   "default": "127.0.0.1",
+   "help": "IP addresses to listen on, comma-separated, or UNIX socket paths ending in .sock; with multiple TCP addresses, :: binds IPv6 only; overlapping addresses result in undefined behavior"
+  },
+  {
+   "flags": [
+    "--ignore-eos"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "sampling",
+   "kind": "toggle",
+   "env": null,
+   "documented": true,
+   "default": null,
+   "help": "ignore end of stream token and continue generating (implies --logit-bias EOS-inf)"
+  },
+  {
+   "flags": [
+    "--image-max-tokens"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "example-specific",
+   "kind": "int",
+   "env": "LLAMA_ARG_IMAGE_MAX_TOKENS",
+   "documented": true,
+   "default": "read from model",
+   "help": "maximum number of tokens each image can take, only used by vision models with dynamic resolution"
+  },
+  {
+   "flags": [
+    "--image-min-tokens"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "example-specific",
+   "kind": "int",
+   "env": "LLAMA_ARG_IMAGE_MIN_TOKENS",
+   "documented": true,
+   "default": "read from model",
+   "help": "minimum number of tokens each image can take, only used by vision models with dynamic resolution"
+  },
+  {
+   "flags": [
+    "-j",
+    "--json-schema"
+   ],
+   "negations": [],
+   "arg": "SCHEMA",
+   "choices": [],
+   "section": "sampling",
+   "kind": "text",
+   "env": null,
+   "documented": true,
+   "default": null,
+   "help": "JSON schema to constrain generations (https://json-schema.org/), e.g. `{\"type\": \"object\"}` for any JSON object"
+  },
+  {
+   "flags": [
+    "-jf",
+    "--json-schema-file"
+   ],
+   "negations": [],
+   "arg": "FILE",
+   "choices": [],
+   "section": "sampling",
+   "kind": "path",
+   "env": null,
+   "documented": true,
+   "default": null,
+   "help": "File containing a JSON schema to constrain generations (https://json-schema.org/), e.g. `{\"type\": \"object\"}` for any JSON object"
+  },
+  {
+   "flags": [
+    "--jinja"
+   ],
+   "negations": [
+    "--no-jinja"
+   ],
+   "arg": null,
+   "choices": [],
+   "section": "example-specific",
+   "kind": "toggle",
+   "env": "LLAMA_ARG_JINJA",
+   "documented": true,
+   "default": "enabled",
+   "help": "whether to use jinja template engine for chat"
+  },
+  {
+   "flags": [
+    "--keep"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "common",
+   "kind": "int",
+   "env": null,
+   "documented": true,
+   "default": "0",
+   "help": "number of tokens to keep from the initial prompt"
+  },
+  {
+   "flags": [
+    "--kv-unified-per-slot"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "example-specific",
+   "kind": "int",
+   "env": "LLAMA_ARG_KV_UNIFIED_PER_SLOT",
+   "documented": true,
+   "default": "unset",
+   "help": "context limit per parallel slot. when set without -c/--ctx-size, the shared KV pool is sized to n_parallel*N"
+  },
+  {
+   "flags": [
+    "-kvo",
+    "--kv-offload",
+    "-nkvo"
+   ],
+   "negations": [
+    "--no-kv-offload"
+   ],
+   "arg": null,
+   "choices": [],
+   "section": "common",
+   "kind": "toggle",
+   "env": "LLAMA_ARG_KV_OFFLOAD",
+   "documented": true,
+   "default": "enabled",
+   "help": "whether to enable KV cache offloading"
+  },
+  {
+   "flags": [
+    "-kvu",
+    "--kv-unified",
+    "-no-kvu"
+   ],
+   "negations": [
+    "--no-kv-unified"
+   ],
+   "arg": null,
+   "choices": [],
+   "section": "example-specific",
+   "kind": "toggle",
+   "env": "LLAMA_ARG_KV_UNIFIED",
+   "documented": true,
+   "default": "enabled if number of slots is auto",
+   "help": "use single unified KV buffer shared across all sequences"
+  },
+  {
+   "flags": [
+    "-l",
+    "--logit-bias"
+   ],
+   "negations": [],
+   "arg": "TOKEN_ID(+/-)BIAS",
+   "choices": [],
+   "section": "sampling",
+   "kind": "text",
+   "env": null,
+   "documented": true,
+   "default": null,
+   "help": "modifies the likelihood of token appearing in the completion, i.e. `--logit-bias 15043+1` to increase likelihood of token ' Hello', or `--logit-bias 15043-1` to decrease likelihood of token ' Hello'"
+  },
+  {
+   "flags": [
+    "-lcd",
+    "--lookup-cache-dynamic"
+   ],
+   "negations": [],
+   "arg": "FNAME",
+   "choices": [],
+   "section": "example-specific",
+   "kind": "path",
+   "env": null,
+   "documented": true,
+   "default": null,
+   "help": "path to dynamic lookup cache to use for lookup decoding (updated by generation)"
+  },
+  {
+   "flags": [
+    "-lcs",
+    "--lookup-cache-static"
+   ],
+   "negations": [],
+   "arg": "FNAME",
+   "choices": [],
+   "section": "example-specific",
+   "kind": "path",
+   "env": null,
+   "documented": true,
+   "default": null,
+   "help": "path to static lookup cache to use for lookup decoding (not updated by generation)"
+  },
+  {
+   "flags": [
+    "--list-devices"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "common",
+   "kind": "toggle",
+   "env": null,
+   "documented": true,
+   "default": null,
+   "help": "print list of available devices and exit"
+  },
+  {
+   "flags": [
+    "-lm",
+    "--load-mode"
+   ],
+   "negations": [],
+   "arg": "MODE",
+   "choices": [
+    "auto",
+    "none",
+    "mmap",
+    "mlock",
+    "mmap+mlock",
+    "dio"
+   ],
+   "section": "common",
+   "kind": "enum",
+   "env": "LLAMA_ARG_LOAD_MODE",
+   "documented": true,
+   "default": "auto",
+   "help": "model loading mode - auto: mmap, unless a device does not support it - none: no special loading mode - mmap: memory-map model (if mmap disabled, slower load but may reduce pageouts if not using mlock) - mlock: force system to keep model in RAM rather than swapping or compressing - mmap+mlock: mmap + force system to keep model in RAM rather than swapping or compressing - dio: use DirectIO if available"
+  },
+  {
+   "flags": [
+    "--log-colors"
+   ],
+   "negations": [],
+   "arg": "[on|off|auto]",
+   "choices": [
+    "on",
+    "off",
+    "auto"
+   ],
+   "section": "common",
+   "kind": "enum",
+   "env": "LLAMA_ARG_LOG_COLORS",
+   "documented": true,
+   "default": null,
+   "help": "Set colored logging ('on', 'off', or 'auto', default: 'auto') 'auto' enables colors when output is to a terminal"
+  },
+  {
+   "flags": [
+    "--log-disable"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "common",
+   "kind": "toggle",
+   "env": null,
+   "documented": true,
+   "default": null,
+   "help": "Log disable"
+  },
+  {
+   "flags": [
+    "--log-file"
+   ],
+   "negations": [],
+   "arg": "FNAME",
+   "choices": [],
+   "section": "common",
+   "kind": "path",
+   "env": "LLAMA_ARG_LOG_FILE",
+   "documented": true,
+   "default": null,
+   "help": "Log to file"
+  },
+  {
+   "flags": [
+    "--log-jsonl"
+   ],
+   "negations": [
+    "--no-log-jsonl"
+   ],
+   "arg": null,
+   "choices": [],
+   "section": "common",
+   "kind": "toggle",
+   "env": "LLAMA_ARG_LOG_JSONL",
+   "documented": true,
+   "default": "disabled",
+   "help": "Log as JSONL (one JSON object per line) to stdout, this also disables colored logging"
+  },
+  {
+   "flags": [
+    "--log-prefix"
+   ],
+   "negations": [
+    "--no-log-prefix"
+   ],
+   "arg": null,
+   "choices": [],
+   "section": "common",
+   "kind": "toggle",
+   "env": "LLAMA_ARG_LOG_PREFIX",
+   "documented": true,
+   "default": null,
+   "help": "Enable prefix in log messages"
+  },
+  {
+   "flags": [
+    "--log-prompts-dir"
+   ],
+   "negations": [],
+   "arg": "PATH",
+   "choices": [],
+   "section": "example-specific",
+   "kind": "path",
+   "env": null,
+   "documented": true,
+   "default": null,
+   "help": "Log prompts to directory (auto-created if not present; only used for debugging, default: disabled)"
+  },
+  {
+   "flags": [
+    "--log-timestamps"
+   ],
+   "negations": [
+    "--no-log-timestamps"
+   ],
+   "arg": null,
+   "choices": [],
+   "section": "common",
+   "kind": "toggle",
+   "env": "LLAMA_ARG_LOG_TIMESTAMPS",
+   "documented": true,
+   "default": null,
+   "help": "Enable timestamps in log messages"
+  },
+  {
+   "flags": [
+    "--lora"
+   ],
+   "negations": [],
+   "arg": "FNAME",
+   "choices": [],
+   "section": "common",
+   "kind": "path",
+   "env": null,
+   "documented": true,
+   "default": null,
+   "help": "path to LoRA adapter (use comma-separated values to load multiple adapters)"
+  },
+  {
+   "flags": [
+    "--lora-init-without-apply"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "example-specific",
+   "kind": "toggle",
+   "env": null,
+   "documented": true,
+   "default": "disabled",
+   "help": "load LoRA adapters without applying them (apply later via POST /lora-adapters)"
+  },
+  {
+   "flags": [
+    "--lora-scaled"
+   ],
+   "negations": [],
+   "arg": "FNAME:SCALE,...",
+   "choices": [],
+   "section": "common",
+   "kind": "text",
+   "env": null,
+   "documented": true,
+   "default": null,
+   "help": "path to LoRA adapter with user defined scaling (format: FNAME:SCALE,...) note: use comma-separated values"
+  },
+  {
+   "flags": [
+    "-lv",
+    "--verbosity",
+    "--log-verbosity"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [
+    "0",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5"
+   ],
+   "section": "common",
+   "kind": "enum",
+   "env": "LLAMA_ARG_LOG_VERBOSITY",
+   "documented": true,
+   "default": "3",
+   "help": "Set the verbosity threshold. Messages with a higher verbosity will be ignored. Values: - 0: generic output - 1: error - 2: warning - 3: info - 4: trace (more info) - 5: debug"
+  },
+  {
+   "flags": [
+    "-lzm",
+    "--lazy-mode"
+   ],
+   "negations": [],
+   "arg": "MODE",
+   "choices": [
+    "on",
+    "auto",
+    "off"
+   ],
+   "section": "common",
+   "kind": "enum",
+   "env": "LLAMA_ARG_LAZY_MODE",
+   "documented": true,
+   "default": "auto",
+   "help": "on-demand reading of certain tensors, for example per-layer embeddings - on: read the rows of such tensors from disk on demand instead of keeping them resident (requires mmap) - auto: on, but only for tensors larger than 4 GiB - off: always keep them resident"
+  },
+  {
+   "flags": [
+    "-m",
+    "--model"
+   ],
+   "negations": [],
+   "arg": "FNAME",
+   "choices": [],
+   "section": "common",
+   "kind": "path",
+   "env": "LLAMA_ARG_MODEL",
+   "documented": true,
+   "default": null,
+   "help": "model path to load"
+  },
+  {
+   "flags": [
+    "--mcp-servers-config"
+   ],
+   "negations": [],
+   "arg": "PATH",
+   "choices": [],
+   "section": "example-specific",
+   "kind": "path",
+   "env": "LLAMA_ARG_MCP_SERVERS_CONFIG",
+   "documented": true,
+   "default": "none",
+   "help": "experimental: path to JSON file with MCP server definitions (Cursor-compatible format) - do not enable in untrusted environments note: for security reasons, this will limit --cors-origins to localhost by default"
+  },
+  {
+   "flags": [
+    "--mcp-servers-json"
+   ],
+   "negations": [],
+   "arg": "JSON",
+   "choices": [],
+   "section": "example-specific",
+   "kind": "text",
+   "env": "LLAMA_ARG_MCP_SERVERS_JSON",
+   "documented": true,
+   "default": "none",
+   "help": "experimental: inline JSON with MCP server definitions (Cursor-compatible format) - do not enable in untrusted environments note: for security reasons, this will limit --cors-origins to localhost by default"
+  },
+  {
+   "flags": [
+    "--media-allow-private-urls"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "example-specific",
+   "kind": "toggle",
+   "env": "LLAMA_ARG_MEDIA_ALLOW_PRIVATE_URLS",
+   "documented": true,
+   "default": "disabled",
+   "help": "allow http(s) media URLs (e.g. image_url) that point to local or private addresses"
+  },
+  {
+   "flags": [
+    "--media-path"
+   ],
+   "negations": [],
+   "arg": "PATH",
+   "choices": [],
+   "section": "example-specific",
+   "kind": "path",
+   "env": null,
+   "documented": true,
+   "default": "disabled",
+   "help": "directory for loading local media files; files can be accessed via file:// URLs using relative paths"
+  },
+  {
+   "flags": [
+    "--metrics"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "example-specific",
+   "kind": "toggle",
+   "env": "LLAMA_ARG_ENDPOINT_METRICS",
+   "documented": true,
+   "default": "disabled",
+   "help": "enable prometheus compatible metrics endpoint"
+  },
+  {
+   "flags": [
+    "-mg",
+    "--main-gpu"
+   ],
+   "negations": [],
+   "arg": "INDEX",
+   "choices": [],
+   "section": "common",
+   "kind": "text",
+   "env": "LLAMA_ARG_MAIN_GPU",
+   "documented": true,
+   "default": "0",
+   "help": "the GPU to use for the model (with split-mode = none), or for intermediate results and KV (with split-mode = row)"
+  },
+  {
+   "flags": [
+    "--min-p"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "sampling",
+   "kind": "float",
+   "env": "LLAMA_ARG_MIN_P",
+   "documented": true,
+   "default": "0.05",
+   "help": "min-p sampling"
+  },
+  {
+   "flags": [
+    "--mirostat"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "sampling",
+   "kind": "int",
+   "env": null,
+   "documented": true,
+   "default": "0",
+   "help": "use Mirostat sampling. Top K, Nucleus and Locally Typical samplers are ignored if used."
+  },
+  {
+   "flags": [
+    "--mirostat-ent"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "sampling",
+   "kind": "float",
+   "env": null,
+   "documented": true,
+   "default": "5.00",
+   "help": "Mirostat target entropy, parameter tau"
+  },
+  {
+   "flags": [
+    "--mirostat-lr"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "sampling",
+   "kind": "float",
+   "env": null,
+   "documented": true,
+   "default": "0.10",
+   "help": "Mirostat learning rate, parameter eta"
+  },
+  {
+   "flags": [
+    "-mm",
+    "--mmproj"
+   ],
+   "negations": [],
+   "arg": "FILE",
+   "choices": [],
+   "section": "example-specific",
+   "kind": "path",
+   "env": "LLAMA_ARG_MMPROJ",
+   "documented": true,
+   "default": null,
+   "help": "path to a multimodal projector file. see tools/mtmd/README.md note: if -hf is used, this argument can be omitted"
+  },
+  {
+   "flags": [
+    "-mmdev",
+    "--mmproj-device"
+   ],
+   "negations": [],
+   "arg": "DEVICE",
+   "choices": [],
+   "section": "example-specific",
+   "kind": "text",
+   "env": "MTMD_BACKEND_DEVICE",
+   "documented": true,
+   "default": null,
+   "help": "device to use for multimodal projector (none = don't offload, default: follows --device) use --list-devices to see a list of available devices"
+  },
+  {
+   "flags": [
+    "--mmproj-auto"
+   ],
+   "negations": [
+    "--no-mmproj",
+    "--no-mmproj-auto"
+   ],
+   "arg": null,
+   "choices": [],
+   "section": "example-specific",
+   "kind": "toggle",
+   "env": "LLAMA_ARG_MMPROJ_AUTO",
+   "documented": true,
+   "default": "enabled",
+   "help": "whether to use multimodal projector file (if available), useful when using -hf"
+  },
+  {
+   "flags": [
+    "--mmproj-offload"
+   ],
+   "negations": [
+    "--no-mmproj-offload"
+   ],
+   "arg": null,
+   "choices": [],
+   "section": "example-specific",
+   "kind": "toggle",
+   "env": "LLAMA_ARG_MMPROJ_OFFLOAD",
+   "documented": true,
+   "default": "enabled",
+   "help": "whether to enable GPU offloading for multimodal projector"
+  },
+  {
+   "flags": [
+    "-mmu",
+    "--mmproj-url"
+   ],
+   "negations": [],
+   "arg": "URL",
+   "choices": [],
+   "section": "example-specific",
+   "kind": "text",
+   "env": "LLAMA_ARG_MMPROJ_URL",
+   "documented": true,
+   "default": null,
+   "help": "URL to a multimodal projector file. see tools/mtmd/README.md"
+  },
+  {
+   "flags": [
+    "--models-autoload"
+   ],
+   "negations": [
+    "--no-models-autoload"
+   ],
+   "arg": null,
+   "choices": [],
+   "section": "example-specific",
+   "kind": "toggle",
+   "env": "LLAMA_ARG_MODELS_AUTOLOAD",
+   "documented": true,
+   "default": "enabled",
+   "help": "for router server, whether to automatically load models"
+  },
+  {
+   "flags": [
+    "--models-dir"
+   ],
+   "negations": [],
+   "arg": "PATH",
+   "choices": [],
+   "section": "example-specific",
+   "kind": "path",
+   "env": "LLAMA_ARG_MODELS_DIR",
+   "documented": true,
+   "default": "disabled",
+   "help": "directory containing models for the router server"
+  },
+  {
+   "flags": [
+    "--models-max"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "example-specific",
+   "kind": "int",
+   "env": "LLAMA_ARG_MODELS_MAX",
+   "documented": true,
+   "default": "4",
+   "help": "for router server, maximum number of models to load simultaneously"
+  },
+  {
+   "flags": [
+    "--models-memory-margin"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "example-specific",
+   "kind": "int",
+   "env": "LLAMA_ARG_MODELS_MEMORY_MARGIN",
+   "documented": true,
+   "default": "0",
+   "help": "for router server, MiB of device memory to keep free per device, unload LRU models until a new one fits"
+  },
+  {
+   "flags": [
+    "--models-preset"
+   ],
+   "negations": [],
+   "arg": "PATH",
+   "choices": [],
+   "section": "example-specific",
+   "kind": "path",
+   "env": "LLAMA_ARG_MODELS_PRESET",
+   "documented": true,
+   "default": "disabled",
+   "help": "path to INI file containing model presets for the router server"
+  },
+  {
+   "flags": [
+    "--moe-cache-cpu-share"
+   ],
+   "negations": [],
+   "arg": "F",
+   "choices": [],
+   "section": "common",
+   "kind": "float",
+   "env": "LLAMA_ARG_MOE_CACHE_CPU_SHARE",
+   "documented": true,
+   "default": "0.00",
+   "help": "share of the MoE cache misses that the CPU computes from the host experts instead of uploading them to the GPU once the cache is full, from 0 to 1"
+  },
+  {
+   "flags": [
+    "--moe-cache-mib"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "common",
+   "kind": "int",
+   "env": "LLAMA_ARG_MOE_CACHE_MIB",
+   "documented": true,
+   "default": "0",
+   "help": "GPU cache size in MiB for the MoE experts kept in the CPU. with multiple GPUs, it is split among them like the layers (--tensor-split)"
+  },
+  {
+   "flags": [
+    "--mtmd-batch-max-tokens"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "example-specific",
+   "kind": "int",
+   "env": "LLAMA_ARG_MTMD_BATCH_MAX_TOKENS",
+   "documented": true,
+   "default": "1024",
+   "help": "maximum number of image tokens per batch when encoding images"
+  },
+  {
+   "flags": [
+    "-mu",
+    "--model-url"
+   ],
+   "negations": [],
+   "arg": "MODEL_URL",
+   "choices": [],
+   "section": "common",
+   "kind": "text",
+   "env": "LLAMA_ARG_MODEL_URL",
+   "documented": true,
+   "default": "unused",
+   "help": "model download url"
+  },
+  {
+   "flags": [
+    "-n",
+    "--predict",
+    "--n-predict"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "common",
+   "kind": "int",
+   "env": "LLAMA_ARG_N_PREDICT",
+   "documented": true,
+   "default": "-1",
+   "help": "number of tokens to predict"
+  },
+  {
+   "flags": [
+    "-ncffn",
+    "--n-cpu-ffn"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "common",
+   "kind": "int",
+   "env": "LLAMA_ARG_N_CPU_FFN",
+   "documented": true,
+   "default": null,
+   "help": "keep the dense FFN weights of the first N layers in the CPU (dense models; for MoE expert weights use --n-cpu-moe)"
+  },
+  {
+   "flags": [
+    "-ncmoe",
+    "--n-cpu-moe"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "common",
+   "kind": "int",
+   "env": "LLAMA_ARG_N_CPU_MOE",
+   "documented": true,
+   "default": null,
+   "help": "keep the Mixture of Experts (MoE) weights of the first N layers in the CPU"
+  },
+  {
+   "flags": [
+    "-ngl",
+    "--gpu-layers",
+    "--n-gpu-layers"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "common",
+   "kind": "int",
+   "env": "LLAMA_ARG_N_GPU_LAYERS",
+   "documented": true,
+   "default": "auto",
+   "help": "max. number of layers to store in VRAM, either an exact number, 'auto', or 'all'"
+  },
+  {
+   "flags": [
+    "--no-host"
+   ],
+   "negations": [
+    "--no-host"
+   ],
+   "arg": null,
+   "choices": [],
+   "section": "common",
+   "kind": "toggle",
+   "env": "LLAMA_ARG_NO_HOST",
+   "documented": true,
+   "default": null,
+   "help": "bypass host buffer allowing extra buffers to be used"
+  },
+  {
+   "flags": [
+    "-np",
+    "--parallel"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "example-specific",
+   "kind": "int",
+   "env": "LLAMA_ARG_N_PARALLEL",
+   "documented": true,
+   "default": "-1",
+   "help": "number of server slots"
+  },
+  {
+   "flags": [
+    "--numa"
+   ],
+   "negations": [],
+   "arg": "TYPE",
+   "choices": [
+    "distribute",
+    "isolate",
+    "numactl"
+   ],
+   "section": "common",
+   "kind": "enum",
+   "env": "LLAMA_ARG_NUMA",
+   "documented": true,
+   "default": null,
+   "help": "attempt optimizations that help on some NUMA systems - distribute: spread execution evenly over all nodes - isolate: only spawn threads on CPUs on the node that execution started on - numactl: use the CPU map provided by numactl if run without this previously, it is recommended to drop the system page cache before using this see https://github.com/ggml-org/llama.cpp/issues/1437"
+  },
+  {
+   "flags": [
+    "--offline"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "common",
+   "kind": "toggle",
+   "env": "LLAMA_ARG_OFFLINE",
+   "documented": true,
+   "default": null,
+   "help": "Offline mode: forces use of cache, prevents network access"
+  },
+  {
+   "flags": [
+    "--op-offload"
+   ],
+   "negations": [
+    "--no-op-offload"
+   ],
+   "arg": null,
+   "choices": [],
+   "section": "common",
+   "kind": "toggle",
+   "env": null,
+   "documented": true,
+   "default": "true",
+   "help": "whether to offload host tensor operations to device"
+  },
+  {
+   "flags": [
+    "-ot",
+    "--override-tensor"
+   ],
+   "negations": [],
+   "arg": "<tensor name pattern>=<buffer type>,...",
+   "choices": [],
+   "section": "common",
+   "kind": "text",
+   "env": "LLAMA_ARG_OVERRIDE_TENSOR",
+   "documented": true,
+   "default": null,
+   "help": "override tensor buffer type"
+  },
+  {
+   "flags": [
+    "--override-kv"
+   ],
+   "negations": [],
+   "arg": "KEY=TYPE:VALUE,...",
+   "choices": [],
+   "section": "common",
+   "kind": "text",
+   "env": null,
+   "documented": true,
+   "default": null,
+   "help": "advanced option to override model metadata by key. to specify multiple overrides, either use comma-separated values. types: int, float, bool, str. example: --override-kv tokenizer.ggml.add_bos_token=bool:false,tokenizer.ggml.add_eos_token=bool:false"
+  },
+  {
+   "flags": [
+    "--path"
+   ],
+   "negations": [],
+   "arg": "PATH",
+   "choices": [],
+   "section": "example-specific",
+   "kind": "path",
+   "env": "LLAMA_ARG_STATIC_PATH",
+   "documented": true,
+   "default": "",
+   "help": "path to serve static files from"
+  },
+  {
+   "flags": [
+    "--perf"
+   ],
+   "negations": [
+    "--no-perf"
+   ],
+   "arg": null,
+   "choices": [],
+   "section": "common",
+   "kind": "toggle",
+   "env": "LLAMA_ARG_PERF",
+   "documented": true,
+   "default": "false",
+   "help": "whether to enable internal libllama performance timings"
+  },
+  {
+   "flags": [
+    "--ple",
+    "--shard"
+   ],
+   "negations": [],
+   "arg": "FNAME,...",
+   "choices": [],
+   "section": "common",
+   "kind": "text",
+   "env": "LLAMA_ARG_SHARD",
+   "documented": true,
+   "default": null,
+   "help": "extra GGUF shards for the model, comma separated; may be given more than once paths may live anywhere, including on different drives; --ple is an alias for --shard"
+  },
+  {
+   "flags": [
+    "--poll"
+   ],
+   "negations": [],
+   "arg": "<0...100>",
+   "choices": [],
+   "section": "common",
+   "kind": "text",
+   "env": null,
+   "documented": true,
+   "default": null,
+   "help": "use polling level to wait for work (0 - no polling, default: 50)"
+  },
+  {
+   "flags": [
+    "--poll-batch"
+   ],
+   "negations": [],
+   "arg": "<0|1>",
+   "choices": [],
+   "section": "common",
+   "kind": "text",
+   "env": null,
+   "documented": true,
+   "default": "same as --poll",
+   "help": "use polling to wait for work"
+  },
+  {
+   "flags": [
+    "--pooling"
+   ],
+   "negations": [],
+   "arg": "{none,mean,cls,last,rank}",
+   "choices": [],
+   "section": "example-specific",
+   "kind": "text",
+   "env": "LLAMA_ARG_POOLING",
+   "documented": true,
+   "default": null,
+   "help": "pooling type for embeddings, use model default if unspecified"
+  },
+  {
+   "flags": [
+    "--port"
+   ],
+   "negations": [],
+   "arg": "PORT",
+   "choices": [],
+   "section": "example-specific",
+   "kind": "int",
+   "env": "LLAMA_ARG_PORT",
+   "documented": true,
+   "default": "9931",
+   "help": "port to listen"
+  },
+  {
+   "flags": [
+    "--prefill-assistant"
+   ],
+   "negations": [
+    "--no-prefill-assistant"
+   ],
+   "arg": null,
+   "choices": [],
+   "section": "example-specific",
+   "kind": "toggle",
+   "env": "LLAMA_ARG_PREFILL_ASSISTANT",
+   "documented": true,
+   "default": "prefill enabled",
+   "help": "whether to prefill the assistant's response if the last message is an assistant message when this flag is set, if the last message is an assistant message then it will be treated as a full message and not prefilled"
+  },
+  {
+   "flags": [
+    "--presence-penalty"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "sampling",
+   "kind": "float",
+   "env": "LLAMA_ARG_PRESENCE_PENALTY",
+   "documented": true,
+   "default": "0.00",
+   "help": "repeat alpha presence penalty"
+  },
+  {
+   "flags": [
+    "--prio"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "common",
+   "kind": "int",
+   "env": null,
+   "documented": true,
+   "default": "0",
+   "help": "set process/thread priority : low(-1), normal(0), medium(1), high(2), realtime(3)"
+  },
+  {
+   "flags": [
+    "--prio-batch"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "common",
+   "kind": "int",
+   "env": null,
+   "documented": true,
+   "default": "0",
+   "help": "set process/thread priority : 0-normal, 1-medium, 2-high, 3-realtime"
+  },
+  {
+   "flags": [
+    "--props"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "example-specific",
+   "kind": "toggle",
+   "env": "LLAMA_ARG_ENDPOINT_PROPS",
+   "documented": true,
+   "default": "disabled",
+   "help": "enable changing global properties via POST /props"
+  },
+  {
+   "flags": [
+    "-r",
+    "--reverse-prompt"
+   ],
+   "negations": [],
+   "arg": "PROMPT",
+   "choices": [],
+   "section": "example-specific",
+   "kind": "text",
+   "env": null,
+   "documented": true,
+   "default": null,
+   "help": "halt generation at PROMPT, return control in interactive mode"
+  },
+  {
+   "flags": [
+    "-rea",
+    "--reasoning"
+   ],
+   "negations": [],
+   "arg": "[on|off|auto]",
+   "choices": [
+    "on",
+    "off",
+    "auto"
+   ],
+   "section": "example-specific",
+   "kind": "enum",
+   "env": "LLAMA_ARG_REASONING",
+   "documented": true,
+   "default": null,
+   "help": "Use reasoning/thinking in the chat ('on', 'off', or 'auto', default: 'auto' (detect from template))"
+  },
+  {
+   "flags": [
+    "--reasoning-budget"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "example-specific",
+   "kind": "int",
+   "env": "LLAMA_ARG_THINK_BUDGET",
+   "documented": true,
+   "default": "-1",
+   "help": "token budget for thinking: -1 for unrestricted, 0 for immediate end, N>0 for token budget"
+  },
+  {
+   "flags": [
+    "--reasoning-budget-message"
+   ],
+   "negations": [],
+   "arg": "MESSAGE",
+   "choices": [],
+   "section": "example-specific",
+   "kind": "text",
+   "env": "LLAMA_ARG_THINK_BUDGET_MESSAGE",
+   "documented": true,
+   "default": "none",
+   "help": "message injected before the end-of-thinking tag when reasoning budget is exhausted"
+  },
+  {
+   "flags": [
+    "--reasoning-effort"
+   ],
+   "negations": [],
+   "arg": "LEVEL",
+   "choices": [],
+   "section": "example-specific",
+   "kind": "text",
+   "env": "LLAMA_ARG_REASONING_EFFORT",
+   "documented": true,
+   "default": "default",
+   "help": "reasoning effort level given to the chat template: 'default' to keep the template default, or a level such as 'minimal', 'low', 'medium', 'high', 'xhigh' or 'max'"
+  },
+  {
+   "flags": [
+    "--reasoning-format"
+   ],
+   "negations": [],
+   "arg": "FORMAT",
+   "choices": [
+    "none",
+    "deepseek",
+    "deepseek-legacy"
+   ],
+   "section": "example-specific",
+   "kind": "enum",
+   "env": "LLAMA_ARG_THINK",
+   "documented": true,
+   "default": "auto",
+   "help": "controls whether thought tags are allowed and/or extracted from the response, and in which format they're returned; one of: - none: leaves thoughts unparsed in `message.content` - deepseek: puts thoughts in `message.reasoning_content` - deepseek-legacy: keeps `<think>` tags in `message.content` while also populating `message.reasoning_content`"
+  },
+  {
+   "flags": [
+    "--reasoning-preserve"
+   ],
+   "negations": [
+    "--no-reasoning-preserve"
+   ],
+   "arg": null,
+   "choices": [],
+   "section": "example-specific",
+   "kind": "toggle",
+   "env": "LLAMA_ARG_REASONING_PRESERVE",
+   "documented": true,
+   "default": "enabled",
+   "help": "preserve reasoning trace in the full history, not just the last assistant message compatible with certain templates having 'supports_preserve_reasoning' capability example: https://docs.z.ai/guides/capabilities/thinking-mode#preserved-thinking"
+  },
+  {
+   "flags": [
+    "--repack",
+    "-nr"
+   ],
+   "negations": [
+    "--no-repack"
+   ],
+   "arg": null,
+   "choices": [],
+   "section": "common",
+   "kind": "toggle",
+   "env": "LLAMA_ARG_REPACK",
+   "documented": true,
+   "default": "enabled",
+   "help": "whether to enable weight repacking"
+  },
+  {
+   "flags": [
+    "--repeat-last-n"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "sampling",
+   "kind": "int",
+   "env": null,
+   "documented": true,
+   "default": "64",
+   "help": "last n tokens to consider for penalize"
+  },
+  {
+   "flags": [
+    "--repeat-penalty"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "sampling",
+   "kind": "float",
+   "env": "LLAMA_ARG_REPEAT_PENALTY",
+   "documented": true,
+   "default": "1.00",
+   "help": "penalize repeat sequence of tokens"
+  },
+  {
+   "flags": [
+    "--rerank",
+    "--reranking"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "example-specific",
+   "kind": "toggle",
+   "env": "LLAMA_ARG_RERANKING",
+   "documented": true,
+   "default": "disabled",
+   "help": "enable reranking endpoint on server"
+  },
+  {
+   "flags": [
+    "--reuse-port"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "example-specific",
+   "kind": "toggle",
+   "env": "LLAMA_ARG_REUSE_PORT",
+   "documented": true,
+   "default": "disabled",
+   "help": "allow multiple sockets to bind to the same port"
+  },
+  {
+   "flags": [
+    "--rope-freq-base"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "common",
+   "kind": "int",
+   "env": "LLAMA_ARG_ROPE_FREQ_BASE",
+   "documented": true,
+   "default": "loaded from model",
+   "help": "RoPE base frequency, used by NTK-aware scaling"
+  },
+  {
+   "flags": [
+    "--rope-freq-scale"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "common",
+   "kind": "int",
+   "env": "LLAMA_ARG_ROPE_FREQ_SCALE",
+   "documented": true,
+   "default": null,
+   "help": "RoPE frequency scaling factor, expands context by a factor of 1/N"
+  },
+  {
+   "flags": [
+    "--rope-scale"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "common",
+   "kind": "int",
+   "env": "LLAMA_ARG_ROPE_SCALE",
+   "documented": true,
+   "default": null,
+   "help": "RoPE context scaling factor, expands context by a factor of N"
+  },
+  {
+   "flags": [
+    "--rope-scaling"
+   ],
+   "negations": [],
+   "arg": "{none,linear,yarn}",
+   "choices": [],
+   "section": "common",
+   "kind": "text",
+   "env": "LLAMA_ARG_ROPE_SCALING_TYPE",
+   "documented": true,
+   "default": null,
+   "help": "RoPE frequency scaling method, defaults to linear unless specified by the model"
+  },
+  {
+   "flags": [
+    "--rpc"
+   ],
+   "negations": [],
+   "arg": "SERVERS",
+   "choices": [],
+   "section": "common",
+   "kind": "text",
+   "env": "LLAMA_ARG_RPC",
+   "documented": true,
+   "default": null,
+   "help": "comma-separated list of RPC servers (host:port)"
+  },
+  {
+   "flags": [
+    "-s",
+    "--seed"
+   ],
+   "negations": [],
+   "arg": "SEED",
+   "choices": [],
+   "section": "sampling",
+   "kind": "int",
+   "env": null,
+   "documented": true,
+   "default": "-1",
+   "help": "RNG seed"
+  },
+  {
+   "flags": [
+    "--sampler-seq",
+    "--sampling-seq"
+   ],
+   "negations": [],
+   "arg": "SEQUENCE",
+   "choices": [],
+   "section": "sampling",
+   "kind": "text",
+   "env": null,
+   "documented": true,
+   "default": "edskypmxt",
+   "help": "simplified sequence for samplers that will be used"
+  },
+  {
+   "flags": [
+    "--samplers"
+   ],
+   "negations": [],
+   "arg": "SAMPLERS",
+   "choices": [],
+   "section": "sampling",
+   "kind": "text",
+   "env": null,
+   "documented": true,
+   "default": "penalties;dry;top_n_sigma;top_k;typ_p;top_p;min_p;xtc;temperature",
+   "help": "samplers that will be used for generation in the order, separated by ';'"
+  },
+  {
+   "flags": [
+    "--skip-chat-parsing"
+   ],
+   "negations": [
+    "--no-skip-chat-parsing"
+   ],
+   "arg": null,
+   "choices": [],
+   "section": "example-specific",
+   "kind": "toggle",
+   "env": "LLAMA_ARG_SKIP_CHAT_PARSING",
+   "documented": true,
+   "default": "disabled",
+   "help": "force a pure content parser, even if a Jinja template is specified; model will output everything in the content section, including any reasoning and/or tool calls"
+  },
+  {
+   "flags": [
+    "--sleep-idle-seconds"
+   ],
+   "negations": [],
+   "arg": "SECONDS",
+   "choices": [],
+   "section": "example-specific",
+   "kind": "text",
+   "env": null,
+   "documented": true,
+   "default": "-1; -1 = disabled",
+   "help": "number of seconds of idleness after which the server will sleep"
+  },
+  {
+   "flags": [
+    "--slot-save-path"
+   ],
+   "negations": [],
+   "arg": "PATH",
+   "choices": [],
+   "section": "example-specific",
+   "kind": "path",
+   "env": "LLAMA_ARG_SLOT_SAVE_PATH",
+   "documented": true,
+   "default": "disabled",
+   "help": "path to save slot kv cache"
+  },
+  {
+   "flags": [
+    "--slots"
+   ],
+   "negations": [
+    "--no-slots"
+   ],
+   "arg": null,
+   "choices": [],
+   "section": "example-specific",
+   "kind": "toggle",
+   "env": "LLAMA_ARG_ENDPOINT_SLOTS",
+   "documented": true,
+   "default": "enabled",
+   "help": "expose slots monitoring endpoint"
+  },
+  {
+   "flags": [
+    "-sm",
+    "--split-mode"
+   ],
+   "negations": [],
+   "arg": "{none,layer,row,tensor}",
+   "choices": [
+    "none",
+    "row",
+    "tensor"
+   ],
+   "section": "common",
+   "kind": "enum",
+   "env": "LLAMA_ARG_SPLIT_MODE",
+   "documented": true,
+   "default": null,
+   "help": "how to split the model across multiple GPUs, one of: - none: use one GPU only - layer (default): split layers and KV across GPUs (pipelined) - row: split weight across GPUs by rows (parallelized) - tensor: split weights and KV across GPUs (parallelized, EXPERIMENTAL)"
+  },
+  {
+   "flags": [
+    "-sp",
+    "--special"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "example-specific",
+   "kind": "toggle",
+   "env": null,
+   "documented": true,
+   "default": "false",
+   "help": "special tokens output enabled"
+  },
+  {
+   "flags": [
+    "--spec-default"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "example-specific",
+   "kind": "toggle",
+   "env": null,
+   "documented": true,
+   "default": null,
+   "help": "enable default speculative decoding config"
+  },
+  {
+   "flags": [
+    "--spec-draft-backend-sampling"
+   ],
+   "negations": [
+    "--no-spec-draft-backend-sampling"
+   ],
+   "arg": null,
+   "choices": [],
+   "section": "speculative",
+   "kind": "toggle",
+   "env": "LLAMA_ARG_SPEC_DRAFT_BACKEND_SAMPLING",
+   "documented": true,
+   "default": "enabled",
+   "help": "offload draft sampling to the backend"
+  },
+  {
+   "flags": [
+    "--spec-draft-cpu-mask",
+    "-Cd",
+    "--cpu-mask-draft"
+   ],
+   "negations": [],
+   "arg": "M",
+   "choices": [],
+   "section": "speculative",
+   "kind": "text",
+   "env": null,
+   "documented": true,
+   "default": "same as --cpu-mask",
+   "help": "Draft model CPU affinity mask. Complements cpu-range-draft"
+  },
+  {
+   "flags": [
+    "--spec-draft-cpu-mask-batch",
+    "-Cbd",
+    "--cpu-mask-batch-draft"
+   ],
+   "negations": [],
+   "arg": "M",
+   "choices": [],
+   "section": "speculative",
+   "kind": "text",
+   "env": null,
+   "documented": true,
+   "default": "same as --cpu-mask",
+   "help": "Draft model CPU affinity mask. Complements cpu-range-draft"
+  },
+  {
+   "flags": [
+    "--spec-draft-cpu-moe",
+    "-cmoed",
+    "--cpu-moe-draft"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "speculative",
+   "kind": "toggle",
+   "env": "LLAMA_ARG_SPEC_DRAFT_CPU_MOE",
+   "documented": true,
+   "default": null,
+   "help": "keep all Mixture of Experts (MoE) weights in the CPU for the draft model"
+  },
+  {
+   "flags": [
+    "--spec-draft-cpu-range",
+    "-Crd",
+    "--cpu-range-draft"
+   ],
+   "negations": [],
+   "arg": "lo-hi",
+   "choices": [],
+   "section": "speculative",
+   "kind": "text",
+   "env": null,
+   "documented": true,
+   "default": null,
+   "help": "Ranges of CPUs for affinity. Complements --cpu-mask-draft"
+  },
+  {
+   "flags": [
+    "--spec-draft-cpu-strict",
+    "--cpu-strict-draft"
+   ],
+   "negations": [],
+   "arg": "<0|1>",
+   "choices": [],
+   "section": "speculative",
+   "kind": "text",
+   "env": null,
+   "documented": true,
+   "default": "same as --cpu-strict",
+   "help": "Use strict CPU placement for draft model"
+  },
+  {
+   "flags": [
+    "--spec-draft-cpu-strict-batch",
+    "--cpu-strict-batch-draft"
+   ],
+   "negations": [],
+   "arg": "<0|1>",
+   "choices": [],
+   "section": "speculative",
+   "kind": "text",
+   "env": null,
+   "documented": true,
+   "default": "--cpu-strict-draft",
+   "help": "Use strict CPU placement for draft model"
+  },
+  {
+   "flags": [
+    "--spec-draft-device",
+    "-devd",
+    "--device-draft"
+   ],
+   "negations": [],
+   "arg": "<dev1,dev2,..>",
+   "choices": [],
+   "section": "speculative",
+   "kind": "text",
+   "env": null,
+   "documented": true,
+   "default": null,
+   "help": "comma-separated list of devices to use for offloading the draft model (none = don't offload, default: follows --device) use --list-devices to see a list of available devices"
+  },
+  {
+   "flags": [
+    "--spec-draft-hf",
+    "-hfd",
+    "-hfrd",
+    "--hf-repo-draft"
+   ],
+   "negations": [],
+   "arg": "<user>/<model>[:quant]",
+   "choices": [],
+   "section": "speculative",
+   "kind": "text",
+   "env": "LLAMA_ARG_SPEC_DRAFT_HF_REPO",
+   "documented": true,
+   "default": "unused",
+   "help": "Same as --hf-repo, but for the draft model"
+  },
+  {
+   "flags": [
+    "--spec-draft-model",
+    "-md",
+    "--model-draft"
+   ],
+   "negations": [],
+   "arg": "FNAME",
+   "choices": [],
+   "section": "speculative",
+   "kind": "path",
+   "env": "LLAMA_ARG_SPEC_DRAFT_MODEL",
+   "documented": true,
+   "default": "unused",
+   "help": "draft model for speculative decoding"
+  },
+  {
+   "flags": [
+    "--spec-draft-n-cpu-moe",
+    "--spec-draft-ncmoe",
+    "-ncmoed",
+    "--n-cpu-moe-draft"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "speculative",
+   "kind": "int",
+   "env": "LLAMA_ARG_SPEC_DRAFT_N_CPU_MOE",
+   "documented": true,
+   "default": null,
+   "help": "keep the Mixture of Experts (MoE) weights of the first N layers in the CPU for the draft model"
+  },
+  {
+   "flags": [
+    "--spec-draft-n-max"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "speculative",
+   "kind": "int",
+   "env": "LLAMA_ARG_SPEC_DRAFT_N_MAX",
+   "documented": true,
+   "default": "3",
+   "help": "number of tokens to draft for speculative decoding"
+  },
+  {
+   "flags": [
+    "--spec-draft-n-min"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "speculative",
+   "kind": "int",
+   "env": "LLAMA_ARG_SPEC_DRAFT_N_MIN",
+   "documented": true,
+   "default": "0",
+   "help": "minimum number of draft tokens to use for speculative decoding"
+  },
+  {
+   "flags": [
+    "--spec-draft-n-ubatch"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "speculative",
+   "kind": "int",
+   "env": "LLAMA_ARG_SPEC_DRAFT_N_UBATCH",
+   "documented": true,
+   "default": "0 - same as --n-ubatch",
+   "help": "physical maximum batch size of the draft context, use a smaller value to spare VRAM"
+  },
+  {
+   "flags": [
+    "--spec-draft-ngl",
+    "-ngld",
+    "--gpu-layers-draft",
+    "--n-gpu-layers-draft"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "speculative",
+   "kind": "int",
+   "env": "LLAMA_ARG_N_GPU_LAYERS_DRAFT",
+   "documented": true,
+   "default": "auto",
+   "help": "max. number of draft model layers to store in VRAM, either an exact number, 'auto', or 'all'"
+  },
+  {
+   "flags": [
+    "--spec-draft-override-tensor",
+    "-otd",
+    "--override-tensor-draft"
+   ],
+   "negations": [],
+   "arg": "<tensor name pattern>=<buffer type>,...",
+   "choices": [],
+   "section": "speculative",
+   "kind": "text",
+   "env": null,
+   "documented": true,
+   "default": null,
+   "help": "override tensor buffer type for draft model"
+  },
+  {
+   "flags": [
+    "--spec-draft-p-min",
+    "--draft-p-min"
+   ],
+   "negations": [],
+   "arg": "P",
+   "choices": [],
+   "section": "speculative",
+   "kind": "float",
+   "env": "LLAMA_ARG_SPEC_DRAFT_P_MIN",
+   "documented": true,
+   "default": "0.00",
+   "help": "minimum speculative decoding probability (greedy)"
+  },
+  {
+   "flags": [
+    "--spec-draft-p-split",
+    "--draft-p-split"
+   ],
+   "negations": [],
+   "arg": "P",
+   "choices": [],
+   "section": "speculative",
+   "kind": "float",
+   "env": "LLAMA_ARG_SPEC_DRAFT_P_SPLIT",
+   "documented": true,
+   "default": "0.10",
+   "help": "speculative decoding split probability"
+  },
+  {
+   "flags": [
+    "--spec-draft-poll",
+    "--poll-draft"
+   ],
+   "negations": [],
+   "arg": "<0|1>",
+   "choices": [],
+   "section": "speculative",
+   "kind": "text",
+   "env": null,
+   "documented": true,
+   "default": "same as --poll",
+   "help": "Use polling to wait for draft model work"
+  },
+  {
+   "flags": [
+    "--spec-draft-poll-batch",
+    "--poll-batch-draft"
+   ],
+   "negations": [],
+   "arg": "<0|1>",
+   "choices": [],
+   "section": "speculative",
+   "kind": "text",
+   "env": null,
+   "documented": true,
+   "default": "--poll-draft",
+   "help": "Use polling to wait for draft model work"
+  },
+  {
+   "flags": [
+    "--spec-draft-prio",
+    "--prio-draft"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "speculative",
+   "kind": "int",
+   "env": null,
+   "documented": true,
+   "default": "0",
+   "help": "set draft process/thread priority : 0-normal, 1-medium, 2-high, 3-realtime"
+  },
+  {
+   "flags": [
+    "--spec-draft-prio-batch",
+    "--prio-batch-draft"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "speculative",
+   "kind": "int",
+   "env": null,
+   "documented": true,
+   "default": "0",
+   "help": "set draft process/thread priority : 0-normal, 1-medium, 2-high, 3-realtime"
+  },
+  {
+   "flags": [
+    "--spec-draft-sampling"
+   ],
+   "negations": [],
+   "arg": "{greedy,probabilistic}",
+   "choices": [],
+   "section": "speculative",
+   "kind": "text",
+   "env": "LLAMA_ARG_SPEC_DRAFT_SAMPLING",
+   "documented": true,
+   "default": "greedy",
+   "help": "how the draft is sampled: greedy takes its argmax, probabilistic samples it and has the target verify by rejection sampling"
+  },
+  {
+   "flags": [
+    "--spec-draft-threads",
+    "-td",
+    "--threads-draft"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "speculative",
+   "kind": "int",
+   "env": null,
+   "documented": true,
+   "default": "same as --threads",
+   "help": "number of threads to use during generation"
+  },
+  {
+   "flags": [
+    "--spec-draft-threads-batch",
+    "-tbd",
+    "--threads-batch-draft"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "speculative",
+   "kind": "int",
+   "env": null,
+   "documented": true,
+   "default": "same as --threads-draft",
+   "help": "number of threads to use during batch and prompt processing"
+  },
+  {
+   "flags": [
+    "--spec-draft-type-k",
+    "-ctkd",
+    "--cache-type-k-draft"
+   ],
+   "negations": [],
+   "arg": "TYPE",
+   "choices": [
+    "f32",
+    "f16",
+    "bf16",
+    "f8_e4m3",
+    "q8_0",
+    "q4_0",
+    "q4_1",
+    "iq4_nl",
+    "q5_0",
+    "q5_1"
+   ],
+   "section": "common",
+   "kind": "enum",
+   "env": "LLAMA_ARG_SPEC_DRAFT_CACHE_TYPE_K",
+   "documented": true,
+   "default": "f16",
+   "help": "KV cache data type for K for the draft model"
+  },
+  {
+   "flags": [
+    "--spec-draft-type-v",
+    "-ctvd",
+    "--cache-type-v-draft"
+   ],
+   "negations": [],
+   "arg": "TYPE",
+   "choices": [
+    "f32",
+    "f16",
+    "bf16",
+    "f8_e4m3",
+    "q8_0",
+    "q4_0",
+    "q4_1",
+    "iq4_nl",
+    "q5_0",
+    "q5_1"
+   ],
+   "section": "common",
+   "kind": "enum",
+   "env": "LLAMA_ARG_SPEC_DRAFT_CACHE_TYPE_V",
+   "documented": true,
+   "default": "f16",
+   "help": "KV cache data type for V for the draft model"
+  },
+  {
+   "flags": [
+    "--spec-ngram-map-k-min-hits"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "speculative",
+   "kind": "int",
+   "env": null,
+   "documented": true,
+   "default": "1",
+   "help": "minimum hits for ngram-map-k speculative decoding"
+  },
+  {
+   "flags": [
+    "--spec-ngram-map-k-size-m"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "speculative",
+   "kind": "int",
+   "env": null,
+   "documented": true,
+   "default": "48",
+   "help": "ngram size M for ngram-map-k speculative decoding, length of draft m-gram"
+  },
+  {
+   "flags": [
+    "--spec-ngram-map-k-size-n"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "speculative",
+   "kind": "int",
+   "env": null,
+   "documented": true,
+   "default": "12",
+   "help": "ngram size N for ngram-map-k speculative decoding, length of lookup n-gram"
+  },
+  {
+   "flags": [
+    "--spec-ngram-map-k4v-min-hits"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "speculative",
+   "kind": "int",
+   "env": null,
+   "documented": true,
+   "default": "1",
+   "help": "minimum hits for ngram-map-k4v speculative decoding"
+  },
+  {
+   "flags": [
+    "--spec-ngram-map-k4v-size-m"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "speculative",
+   "kind": "int",
+   "env": null,
+   "documented": true,
+   "default": "48",
+   "help": "ngram size M for ngram-map-k4v speculative decoding, length of draft m-gram"
+  },
+  {
+   "flags": [
+    "--spec-ngram-map-k4v-size-n"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "speculative",
+   "kind": "int",
+   "env": null,
+   "documented": true,
+   "default": "12",
+   "help": "ngram size N for ngram-map-k4v speculative decoding, length of lookup n-gram"
+  },
+  {
+   "flags": [
+    "--spec-ngram-min-hits"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "speculative",
+   "kind": "int",
+   "env": null,
+   "documented": true,
+   "default": null,
+   "help": "the argument has been removed. use the respective --spec-ngram-*-min-hits"
+  },
+  {
+   "flags": [
+    "--spec-ngram-mod-n-match"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "speculative",
+   "kind": "int",
+   "env": null,
+   "documented": true,
+   "default": "24",
+   "help": "ngram-mod lookup length"
+  },
+  {
+   "flags": [
+    "--spec-ngram-mod-n-max"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "speculative",
+   "kind": "int",
+   "env": null,
+   "documented": true,
+   "default": "64",
+   "help": "maximum number of ngram tokens to use for ngram-based speculative decoding"
+  },
+  {
+   "flags": [
+    "--spec-ngram-mod-n-min"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "speculative",
+   "kind": "int",
+   "env": null,
+   "documented": true,
+   "default": "48",
+   "help": "minimum number of ngram tokens to use for ngram-based speculative decoding"
+  },
+  {
+   "flags": [
+    "--spec-ngram-simple-min-hits"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "speculative",
+   "kind": "int",
+   "env": null,
+   "documented": true,
+   "default": "1",
+   "help": "minimum hits for ngram-simple speculative decoding"
+  },
+  {
+   "flags": [
+    "--spec-ngram-simple-size-m"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "speculative",
+   "kind": "int",
+   "env": null,
+   "documented": true,
+   "default": "48",
+   "help": "ngram size M for ngram-simple speculative decoding, length of draft m-gram"
+  },
+  {
+   "flags": [
+    "--spec-ngram-simple-size-n"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "speculative",
+   "kind": "int",
+   "env": null,
+   "documented": true,
+   "default": "12",
+   "help": "ngram size N for ngram-simple speculative decoding, length of lookup n-gram"
+  },
+  {
+   "flags": [
+    "--spec-ngram-size-m"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "speculative",
+   "kind": "int",
+   "env": null,
+   "documented": true,
+   "default": null,
+   "help": "the argument has been removed. use the respective --spec-ngram-*-size-m"
+  },
+  {
+   "flags": [
+    "--spec-ngram-size-n"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "speculative",
+   "kind": "int",
+   "env": null,
+   "documented": true,
+   "default": null,
+   "help": "the argument has been removed. use the respective --spec-ngram-*-size-n or --spec-ngram-mod-n-match"
+  },
+  {
+   "flags": [
+    "--spec-synth-len"
+   ],
+   "negations": [],
+   "arg": "L",
+   "choices": [],
+   "section": "speculative",
+   "kind": "text",
+   "env": "LLAMA_ARG_SPEC_SYNTH_LEN",
+   "documented": true,
+   "default": null,
+   "help": "target mean synthetic acceptance length, including the target token (benchmarking only)"
+  },
+  {
+   "flags": [
+    "--spec-synth-rates"
+   ],
+   "negations": [],
+   "arg": "P0,P1,...",
+   "choices": [],
+   "section": "speculative",
+   "kind": "text",
+   "env": "LLAMA_ARG_SPEC_SYNTH_RATES",
+   "documented": true,
+   "default": null,
+   "help": "comma-separated unconditional per-position synthetic acceptance probabilities (benchmarking only)"
+  },
+  {
+   "flags": [
+    "--spec-type"
+   ],
+   "negations": [],
+   "arg": "none,draft-simple,draft-eagle3,draft-mtp,draft-dflash,draft-dspark,draft-dflash2,draft-lilicorr,ngram-simple,ngram-map-k,ngram-map-k4v,ngram-mod,ngram-cache",
+   "choices": [
+    "none",
+    "draft-simple",
+    "draft-eagle3",
+    "draft-mtp",
+    "draft-dflash",
+    "draft-dspark",
+    "draft-dflash2",
+    "draft-lilicorr",
+    "ngram-simple",
+    "ngram-map-k",
+    "ngram-map-k4v",
+    "ngram-mod",
+    "ngram-cache"
+   ],
+   "section": "speculative",
+   "kind": "enum",
+   "env": "LLAMA_ARG_SPEC_TYPE",
+   "documented": true,
+   "default": "none",
+   "help": "comma-separated list of types of speculative decoding to use"
+  },
+  {
+   "flags": [
+    "--spm-infill"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "example-specific",
+   "kind": "toggle",
+   "env": null,
+   "documented": true,
+   "default": "disabled",
+   "help": "use Suffix/Prefix/Middle pattern for infill (instead of Prefix/Suffix/Middle) as some models prefer this."
+  },
+  {
+   "flags": [
+    "-sps",
+    "--slot-prompt-similarity"
+   ],
+   "negations": [],
+   "arg": "SIMILARITY",
+   "choices": [],
+   "section": "example-specific",
+   "kind": "text",
+   "env": null,
+   "documented": true,
+   "default": "0.10",
+   "help": "how much the prompt of a request must match the prompt of a slot in order to use that slot"
+  },
+  {
+   "flags": [
+    "--sse-ping-interval"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "example-specific",
+   "kind": "int",
+   "env": "LLAMA_ARG_SSE_PING_INTERVAL",
+   "documented": true,
+   "default": null,
+   "help": "server SSE ping interval in seconds (-1 = disabled, default: 30)"
+  },
+  {
+   "flags": [
+    "--ssl-cert-file"
+   ],
+   "negations": [],
+   "arg": "FNAME",
+   "choices": [],
+   "section": "example-specific",
+   "kind": "path",
+   "env": "LLAMA_ARG_SSL_CERT_FILE",
+   "documented": true,
+   "default": null,
+   "help": "path to file a PEM-encoded SSL certificate"
+  },
+  {
+   "flags": [
+    "--ssl-key-file"
+   ],
+   "negations": [],
+   "arg": "FNAME",
+   "choices": [],
+   "section": "example-specific",
+   "kind": "path",
+   "env": "LLAMA_ARG_SSL_KEY_FILE",
+   "documented": true,
+   "default": null,
+   "help": "path to file a PEM-encoded SSL private key"
+  },
+  {
+   "flags": [
+    "--swa-full"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "common",
+   "kind": "toggle",
+   "env": "LLAMA_ARG_SWA_FULL",
+   "documented": true,
+   "default": "false",
+   "help": "use full-size SWA cache [(more info)](https://github.com/ggml-org/llama.cpp/pull/13194#issuecomment-2868343055)"
+  },
+  {
+   "flags": [
+    "-t",
+    "--threads"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "common",
+   "kind": "int",
+   "env": "LLAMA_ARG_THREADS",
+   "documented": true,
+   "default": "-1",
+   "help": "number of CPU threads to use during generation"
+  },
+  {
+   "flags": [
+    "--tags"
+   ],
+   "negations": [],
+   "arg": "STRING",
+   "choices": [],
+   "section": "example-specific",
+   "kind": "text",
+   "env": "LLAMA_ARG_TAGS",
+   "documented": true,
+   "default": null,
+   "help": "set model tags, comma-separated (informational, not used for routing)"
+  },
+  {
+   "flags": [
+    "-tb",
+    "--threads-batch"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "common",
+   "kind": "int",
+   "env": null,
+   "documented": true,
+   "default": "same as --threads",
+   "help": "number of threads to use during batch and prompt processing"
+  },
+  {
+   "flags": [
+    "--temp",
+    "--temperature"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "sampling",
+   "kind": "float",
+   "env": "LLAMA_ARG_TEMPERATURE",
+   "documented": true,
+   "default": "0.80",
+   "help": "temperature"
+  },
+  {
+   "flags": [
+    "--threads-http"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "example-specific",
+   "kind": "int",
+   "env": "LLAMA_ARG_THREADS_HTTP",
+   "documented": true,
+   "default": "-1",
+   "help": "number of threads used to process HTTP requests"
+  },
+  {
+   "flags": [
+    "-to",
+    "--timeout"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "example-specific",
+   "kind": "int",
+   "env": "LLAMA_ARG_TIMEOUT",
+   "documented": true,
+   "default": "3600",
+   "help": "server read/write timeout in seconds"
+  },
+  {
+   "flags": [
+    "--tools"
+   ],
+   "negations": [],
+   "arg": "TOOL1,TOOL2,...",
+   "choices": [],
+   "section": "example-specific",
+   "kind": "text",
+   "env": "LLAMA_ARG_TOOLS",
+   "documented": true,
+   "default": "no tools",
+   "help": "experimental: whether to enable built-in tools for AI agents - do not enable in untrusted environments specify \"all\" to enable all tools available tools: read_file, file_glob_search, grep_search, exec_shell_command, write_file, edit_file, get_info note: for security reasons, this will limit --cors-origins to localhost by default"
+  },
+  {
+   "flags": [
+    "--tools-runtime"
+   ],
+   "negations": [],
+   "arg": "OPTION",
+   "choices": [],
+   "section": "example-specific",
+   "kind": "text",
+   "env": "LLAMA_ARG_TOOLS_RUNTIME",
+   "documented": true,
+   "default": "none",
+   "help": "experimental: run tools in a separate runtime environment available options: 'docker:<image>', 'podman:<image>': spin up a new container and reuse it for all invocations, clean up on server exit 'docker-container:<id>', 'podman-container:<id>': use an existing container by ID, won't stop on server exit 'ssh:<target>': run tools on a remote POSIX host over SSH, key-based auth and a trusted host key are required"
+  },
+  {
+   "flags": [
+    "--top-k"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "sampling",
+   "kind": "int",
+   "env": "LLAMA_ARG_TOP_K",
+   "documented": true,
+   "default": "40",
+   "help": "top-k sampling"
+  },
+  {
+   "flags": [
+    "--top-nsigma",
+    "--top-n-sigma"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "sampling",
+   "kind": "float",
+   "env": null,
+   "documented": true,
+   "default": "-1.00",
+   "help": "top-n-sigma sampling"
+  },
+  {
+   "flags": [
+    "--top-p"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "sampling",
+   "kind": "float",
+   "env": "LLAMA_ARG_TOP_P",
+   "documented": true,
+   "default": "0.95",
+   "help": "top-p sampling"
+  },
+  {
+   "flags": [
+    "-ts",
+    "--tensor-split"
+   ],
+   "negations": [],
+   "arg": "N0,N1,N2,...",
+   "choices": [],
+   "section": "common",
+   "kind": "text",
+   "env": "LLAMA_ARG_TENSOR_SPLIT",
+   "documented": true,
+   "default": null,
+   "help": "fraction of the model to offload to each GPU, comma-separated list of proportions, e.g. 3,1"
+  },
+  {
+   "flags": [
+    "--tts-lang"
+   ],
+   "negations": [],
+   "arg": "FNAME",
+   "choices": [],
+   "section": "example-specific",
+   "kind": "path",
+   "env": null,
+   "documented": true,
+   "default": null,
+   "help": "language (ISO 639-1) for audio generation see docs/multimodal/tts.md for per-model usage notes"
+  },
+  {
+   "flags": [
+    "--tts-voice"
+   ],
+   "negations": [],
+   "arg": "VOICE",
+   "choices": [],
+   "section": "example-specific",
+   "kind": "text",
+   "env": null,
+   "documented": true,
+   "default": null,
+   "help": "voice for audio generation (model-dependent) see docs/multimodal/tts.md for per-model usage notes"
+  },
+  {
+   "flags": [
+    "--typical",
+    "--typical-p"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "sampling",
+   "kind": "float",
+   "env": null,
+   "documented": true,
+   "default": "1.00",
+   "help": "locally typical sampling, parameter p"
+  },
+  {
+   "flags": [
+    "-ub",
+    "--ubatch-size"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "common",
+   "kind": "int",
+   "env": "LLAMA_ARG_UBATCH",
+   "documented": true,
+   "default": "512",
+   "help": "physical maximum batch size"
+  },
+  {
+   "flags": [
+    "--ui",
+    "--webui"
+   ],
+   "negations": [
+    "--no-ui",
+    "--no-webui"
+   ],
+   "arg": null,
+   "choices": [],
+   "section": "example-specific",
+   "kind": "toggle",
+   "env": "LLAMA_ARG_UI",
+   "documented": true,
+   "default": "enabled",
+   "help": "whether to enable Llama Chat, the built-in chat app"
+  },
+  {
+   "flags": [
+    "--ui-agent"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "example-specific",
+   "kind": "toggle",
+   "env": "LLAMA_ARG_UI_AGENT",
+   "documented": true,
+   "default": "disabled",
+   "help": "enable agent mode in Llama Chat with nothing enabled on the server: the tools that run in the browser and MCP servers the browser reaches itself, no server tools and no MCP proxy note: not needed with --agent, --tools or --ui-mcp-proxy, they enable agent mode in Llama Chat too"
+  },
+  {
+   "flags": [
+    "--ui-config",
+    "--webui-config"
+   ],
+   "negations": [],
+   "arg": "JSON",
+   "choices": [],
+   "section": "example-specific",
+   "kind": "text",
+   "env": "LLAMA_ARG_UI_CONFIG",
+   "documented": true,
+   "default": null,
+   "help": "JSON that provides default UI settings (overrides UI defaults)"
+  },
+  {
+   "flags": [
+    "--ui-config-file",
+    "--webui-config-file"
+   ],
+   "negations": [],
+   "arg": "PATH",
+   "choices": [],
+   "section": "example-specific",
+   "kind": "path",
+   "env": "LLAMA_ARG_UI_CONFIG_FILE",
+   "documented": true,
+   "default": null,
+   "help": "JSON file that provides default UI settings (overrides UI defaults)"
+  },
+  {
+   "flags": [
+    "--ui-mcp-proxy",
+    "--webui-mcp-proxy"
+   ],
+   "negations": [
+    "--no-ui-mcp-proxy",
+    "--no-webui-mcp-proxy"
+   ],
+   "arg": null,
+   "choices": [],
+   "section": "example-specific",
+   "kind": "toggle",
+   "env": "LLAMA_ARG_UI_MCP_PROXY",
+   "documented": true,
+   "default": "disabled",
+   "help": "experimental: whether to enable MCP CORS proxy, for Llama Chat to reach public MCP servers without CORS headers; local and private addresses are refused unless --ui-mcp-proxy-allow-private-urls is set - do not enable in untrusted environments note: for security reasons, this will limit --cors-origins to localhost by default"
+  },
+  {
+   "flags": [
+    "--ui-mcp-proxy-allow-private-urls"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "example-specific",
+   "kind": "toggle",
+   "env": "LLAMA_ARG_UI_MCP_PROXY_ALLOW_PRIVATE_URLS",
+   "documented": true,
+   "default": "disabled",
+   "help": "allow the MCP CORS proxy to reach local or private addresses (e.g. MCP servers on localhost or LAN) - anyone who can reach the proxy can then reach your local network note: only has effect with --ui-mcp-proxy"
+  },
+  {
+   "flags": [
+    "-v",
+    "--verbose",
+    "--log-verbose"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "common",
+   "kind": "toggle",
+   "env": null,
+   "documented": true,
+   "default": null,
+   "help": "Set verbosity level to infinity (i.e. log all messages, useful for debugging)"
+  },
+  {
+   "flags": [
+    "--version"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "common",
+   "kind": "toggle",
+   "env": null,
+   "documented": true,
+   "default": null,
+   "help": "show version and build info"
+  },
+  {
+   "flags": [
+    "--video-ffmpeg-dir"
+   ],
+   "negations": [],
+   "arg": "DIR",
+   "choices": [],
+   "section": "example-specific",
+   "kind": "path",
+   "env": "LLAMA_ARG_VIDEO_FFMPEG_DIR",
+   "documented": true,
+   "default": "search in PATH",
+   "help": "path to the directory containing ffmpeg and ffprobe"
+  },
+  {
+   "flags": [
+    "--video-fps"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "example-specific",
+   "kind": "float",
+   "env": "LLAMA_ARG_VIDEO_FPS",
+   "documented": true,
+   "default": "4.0",
+   "help": "target video frame rate"
+  },
+  {
+   "flags": [
+    "--video-timestamp-interval"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "example-specific",
+   "kind": "int",
+   "env": "LLAMA_ARG_VIDEO_TIMESTAMP_INTERVAL",
+   "documented": true,
+   "default": "5000",
+   "help": "interval in milliseconds between text timestamps"
+  },
+  {
+   "flags": [
+    "--vision-gemma-12b-default"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "example-specific",
+   "kind": "toggle",
+   "env": null,
+   "documented": true,
+   "default": null,
+   "help": "use Gemma 3 12B QAT (note: can download weights from the internet)"
+  },
+  {
+   "flags": [
+    "--vision-gemma-4b-default"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "example-specific",
+   "kind": "toggle",
+   "env": null,
+   "documented": true,
+   "default": null,
+   "help": "use Gemma 3 4B QAT (note: can download weights from the internet)"
+  },
+  {
+   "flags": [
+    "--warmup"
+   ],
+   "negations": [
+    "--no-warmup"
+   ],
+   "arg": null,
+   "choices": [],
+   "section": "example-specific",
+   "kind": "toggle",
+   "env": null,
+   "documented": true,
+   "default": "enabled",
+   "help": "whether to perform warmup with an empty run"
+  },
+  {
+   "flags": [
+    "--xtc-probability"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "sampling",
+   "kind": "float",
+   "env": null,
+   "documented": true,
+   "default": "0.00",
+   "help": "xtc probability"
+  },
+  {
+   "flags": [
+    "--xtc-threshold"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "sampling",
+   "kind": "float",
+   "env": null,
+   "documented": true,
+   "default": "0.10",
+   "help": "xtc threshold"
+  },
+  {
+   "flags": [
+    "--yarn-attn-factor"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "common",
+   "kind": "float",
+   "env": "LLAMA_ARG_YARN_ATTN_FACTOR",
+   "documented": true,
+   "default": "-1.00",
+   "help": "YaRN: scale sqrt(t) or attention magnitude"
+  },
+  {
+   "flags": [
+    "--yarn-beta-fast"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "common",
+   "kind": "float",
+   "env": "LLAMA_ARG_YARN_BETA_FAST",
+   "documented": true,
+   "default": "-1.00",
+   "help": "YaRN: low correction dim or beta"
+  },
+  {
+   "flags": [
+    "--yarn-beta-slow"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "common",
+   "kind": "float",
+   "env": "LLAMA_ARG_YARN_BETA_SLOW",
+   "documented": true,
+   "default": "-1.00",
+   "help": "YaRN: high correction dim or alpha"
+  },
+  {
+   "flags": [
+    "--yarn-ext-factor"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "common",
+   "kind": "float",
+   "env": "LLAMA_ARG_YARN_EXT_FACTOR",
+   "documented": true,
+   "default": "-1.00",
+   "help": "YaRN: extrapolation mix factor"
+  },
+  {
+   "flags": [
+    "--yarn-orig-ctx"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "common",
+   "kind": "int",
+   "env": "LLAMA_ARG_YARN_ORIG_CTX",
+   "documented": true,
+   "default": "0 = model training context size",
+   "help": "YaRN: original context size of model"
+  }
+ ]
+}

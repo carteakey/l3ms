@@ -10,12 +10,15 @@ use anyhow::{bail, Result};
 use serde_json::Value;
 
 /// What values a setting takes, which decides the editor control.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Kind {
-    /// A dropdown. The current value is kept even when it is not listed.
-    Choice(&'static [&'static str]),
-    /// Free text checked to be a number.
+    /// A dropdown of the build's allowed values. A current value outside the
+    /// list is kept and shown as is.
+    Choice(Vec<String>),
+    /// Free text checked to be a number; `Spec::suggest` offers values.
     Number,
+    /// Free text: a path, a pattern, anything the build does not type.
+    Text,
     /// A bare flag: present or absent.
     Toggle,
 }
@@ -31,19 +34,36 @@ pub enum Target {
     StrataEnv,
 }
 
-#[derive(Debug, PartialEq, Eq)]
+/// One editable setting: the overlay's choice of what to show and how,
+/// merged with what the engine build says about it.
+#[derive(Debug, Clone, PartialEq)]
 pub struct Spec {
-    /// The flag (first is the one written when adding), or the env name.
-    pub flags: &'static [&'static str],
-    pub label: &'static str,
+    /// Written when the setting is added; the overlay's spelling.
+    pub key: String,
+    /// Every spelling the build accepts (aliases), the key included.
+    pub flags: Vec<String>,
+    pub label: String,
+    pub group: String,
     pub kind: Kind,
-    pub help: &'static str,
+    pub help: String,
+    /// The overlay's own remark (VRAM cost, AGENTS.md rules).
+    pub note: Option<String>,
+    /// Values offered for a number field.
+    pub suggest: Vec<String>,
+    /// The engine's default, when its help states one.
+    pub default: Option<String>,
+    /// False when this build does not parse the flag at all.
+    pub supported: bool,
 }
 
 impl Spec {
     /// The name the tuning matrix and docs use.
-    pub fn key(&self) -> &'static str {
-        self.flags[0]
+    pub fn key(&self) -> &str {
+        &self.key
+    }
+
+    fn matches(&self, token: &str) -> bool {
+        self.flags.iter().any(|flag| flag == token)
     }
 }
 
@@ -51,279 +71,168 @@ impl Spec {
 /// is absent (the engine default applies); a present toggle reads `on`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Field {
-    pub spec: &'static Spec,
+    pub spec: Spec,
     pub target: Target,
     pub value: Option<String>,
 }
 
-const KV_TYPES: &[&str] = &[
-    "f16", "bf16", "q8_0", "q5_1", "q5_0", "q4_1", "q4_0", "iq4_nl",
-];
-const CONTEXTS: &[&str] = &["8192", "16384", "32768", "65536", "131072", "262144"];
-const BATCHES: &[&str] = &["256", "512", "1024", "2048", "4096"];
+/// The editable settings of one engine build: `schemas/serve/overlay.json`
+/// (which settings, labels, groups) over `schemas/serve/<build>.json` (what
+/// the build accepts), both from `maintenance/gen-serve-schema.py`.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Schema {
+    pub engine: String,
+    /// `None` when no schema was generated for this build; every overlay
+    /// field then counts as supported and takes the overlay's type.
+    pub build: Option<String>,
+    pub rev: Option<String>,
+    pub groups: Vec<String>,
+    pub args: Vec<Spec>,
+    /// Strata `env` switches.
+    pub env: Vec<Spec>,
+}
 
-pub const LLAMA_FIELDS: &[Spec] = &[
-    Spec {
-        flags: &["-c", "--ctx-size"],
-        label: "Context",
-        kind: Kind::Choice(CONTEXTS),
-        help: "Tokens of context; 0 uses the model's own.",
-    },
-    Spec {
-        flags: &["-ctk", "--cache-type-k"],
-        label: "KV cache K",
-        kind: Kind::Choice(KV_TYPES),
-        help: "Key cache type; q8_0 halves KV VRAM at little cost.",
-    },
-    Spec {
-        flags: &["-ctv", "--cache-type-v"],
-        label: "KV cache V",
-        kind: Kind::Choice(KV_TYPES),
-        help: "Value cache type; quantized V needs flash attention.",
-    },
-    Spec {
-        flags: &["--flash-attn", "-fa"],
-        label: "Flash attention",
-        kind: Kind::Choice(&["on", "off", "auto"]),
-        help: "Required for a quantized V cache.",
-    },
-    Spec {
-        flags: &["-ngl", "--n-gpu-layers", "--gpu-layers"],
-        label: "GPU layers",
-        kind: Kind::Number,
-        help: "Layers offloaded to the GPU; 99 means all.",
-    },
-    Spec {
-        flags: &["--n-cpu-moe", "-ncmoe"],
-        label: "CPU MoE layers",
-        kind: Kind::Number,
-        help: "Keep the experts of the first N layers on the CPU.",
-    },
-    Spec {
-        flags: &["--cpu-moe", "-cmoe"],
-        label: "All experts on CPU",
-        kind: Kind::Toggle,
-        help: "Keep every MoE expert in system RAM.",
-    },
-    Spec {
-        flags: &["--spec-draft-n-max", "--draft-max"],
-        label: "Draft tokens",
-        kind: Kind::Number,
-        help: "Most tokens drafted per speculative step.",
-    },
-    Spec {
-        flags: &["--batch-size", "-b"],
-        label: "Batch",
-        kind: Kind::Choice(BATCHES),
-        help: "Logical batch for prompt processing.",
-    },
-    Spec {
-        flags: &["--ubatch-size", "-ub"],
-        label: "Micro-batch",
-        kind: Kind::Choice(BATCHES),
-        help: "Physical batch; larger speeds prefill, costs VRAM.",
-    },
-    Spec {
-        flags: &["--threads", "-t"],
-        label: "Threads",
-        kind: Kind::Number,
-        help: "Decode threads; the P-cores are usually best.",
-    },
-    Spec {
-        flags: &["--threads-batch", "-tb"],
-        label: "Batch threads",
-        kind: Kind::Number,
-        help: "Threads for prompt processing.",
-    },
-    Spec {
-        flags: &["--parallel", "-np"],
-        label: "Slots",
-        kind: Kind::Number,
-        help: "Concurrent requests; each splits the context.",
-    },
-    Spec {
-        flags: &["--temp"],
-        label: "Temperature",
-        kind: Kind::Number,
-        help: "Default sampling temperature.",
-    },
-    Spec {
-        flags: &["--top-p"],
-        label: "Top-p",
-        kind: Kind::Number,
-        help: "Default nucleus sampling.",
-    },
-    Spec {
-        flags: &["--top-k"],
-        label: "Top-k",
-        kind: Kind::Number,
-        help: "Default top-k sampling.",
-    },
-    Spec {
-        flags: &["--min-p"],
-        label: "Min-p",
-        kind: Kind::Number,
-        help: "Default min-p sampling.",
-    },
-    Spec {
-        flags: &["--no-warmup"],
-        label: "Skip warmup",
-        kind: Kind::Toggle,
-        help: "Start serving without a warmup pass.",
-    },
-];
+/// `vendor/<dir>/…/llama-server` → `<dir>`; a Strata exe adds its name
+/// (`polystrata-lean-strata-poly`). Matches the generator's naming.
+pub fn build_name(binary: &str) -> String {
+    let parts: Vec<&str> = binary.split('/').filter(|part| !part.is_empty()).collect();
+    let file = parts.last().copied().unwrap_or_default();
+    let vendor = parts
+        .iter()
+        .position(|part| *part == "vendor")
+        .and_then(|at| parts.get(at + 1))
+        .or_else(|| parts.len().checked_sub(2).and_then(|at| parts.get(at)))
+        .copied()
+        .unwrap_or_default();
+    if file == "llama-server" {
+        vendor.to_owned()
+    } else {
+        format!("{vendor}-{file}")
+    }
+}
 
-pub const STRATA_ARG_FIELDS: &[Spec] = &[
-    Spec {
-        flags: &["--max-context"],
-        label: "Context",
-        kind: Kind::Choice(CONTEXTS),
-        help: "Longest context the server accepts.",
-    },
-    Spec {
-        flags: &["--kv"],
-        label: "KV cache",
-        kind: Kind::Choice(&["k8v4", "fp8", "f16"]),
-        help: "k8v4: FP8 keys, int4 values.",
-    },
-    Spec {
-        flags: &["--kv-grow"],
-        label: "Elastic KV",
-        kind: Kind::Toggle,
-        help: "Grow the KV cache on demand instead of reserving it.",
-    },
-    Spec {
-        flags: &["--spec"],
-        label: "MTP draft depth",
-        kind: Kind::Choice(&["0", "1", "2", "3", "4", "5"]),
-        help: "Tokens drafted per step by the MTP head.",
-    },
-    Spec {
-        flags: &["--spec-min-p"],
-        label: "Draft min-p",
-        kind: Kind::Number,
-        help: "Stop drafting below this probability.",
-    },
-    Spec {
-        flags: &["--pcie-frac"],
-        label: "PCIe fraction",
-        kind: Kind::Number,
-        help: "Share of expert misses streamed over PCIe.",
-    },
-    Spec {
-        flags: &["--expert-cache"],
-        label: "Expert cache",
-        kind: Kind::Choice(&["auto"]),
-        help: "VRAM for resident experts; auto fills what is free.",
-    },
-    Spec {
-        flags: &["--prefill"],
-        label: "Prefill",
-        kind: Kind::Choice(&["auto"]),
-        help: "Prefill path selection.",
-    },
-    Spec {
-        flags: &["--prompt-batch"],
-        label: "Prompt batch",
-        kind: Kind::Choice(BATCHES),
-        help: "Prompt tokens per prefill chunk.",
-    },
-    Spec {
-        flags: &["--threads"],
-        label: "Threads",
-        kind: Kind::Number,
-        help: "CPU threads for expert work.",
-    },
-    Spec {
-        flags: &["--window"],
-        label: "Window",
-        kind: Kind::Number,
-        help: "DFlash draft window.",
-    },
-    Spec {
-        flags: &["--lookup"],
-        label: "Lookup",
-        kind: Kind::Number,
-        help: "DFlash lookup depth.",
-    },
-    Spec {
-        flags: &["--vram-pool"],
-        label: "VRAM pool",
-        kind: Kind::Toggle,
-        help: "Pool KV and expert VRAM.",
-    },
-    Spec {
-        flags: &["--lock-experts"],
-        label: "Lock experts",
-        kind: Kind::Toggle,
-        help: "Pin the resident experts.",
-    },
-    Spec {
-        flags: &["--conversation-cache-mib"],
-        label: "Conv. cache MiB",
-        kind: Kind::Number,
-        help: "Host RAM for parked conversations.",
-    },
-    Spec {
-        flags: &["--conversation-cache-slots"],
-        label: "Conv. cache slots",
-        kind: Kind::Number,
-        help: "Conversations kept parked.",
-    },
-];
+fn kind_from(kind: &str, choices: Vec<String>) -> Kind {
+    match kind {
+        "toggle" => Kind::Toggle,
+        "enum" if !choices.is_empty() => Kind::Choice(choices),
+        "int" | "float" => Kind::Number,
+        _ => Kind::Text,
+    }
+}
 
-const ON_OFF: &[&str] = &["1", "0"];
+fn strings(value: &Value) -> Vec<String> {
+    value
+        .as_array()
+        .map(|items| {
+            items
+                .iter()
+                .filter_map(|item| item.as_str().map(str::to_owned))
+                .collect()
+        })
+        .unwrap_or_default()
+}
 
-pub const STRATA_ENV_FIELDS: &[Spec] = &[
-    Spec {
-        flags: &["STRATA_HC_Q8"],
-        label: "HC weights Q8",
-        kind: Kind::Choice(ON_OFF),
-        help: "Quantize hyper-connection weights; frees ~0.4 GiB.",
-    },
-    Spec {
-        flags: &["STRATA_ADAPT_FETCH"],
-        label: "Adaptive fetch",
-        kind: Kind::Choice(ON_OFF),
-        help: "Admit PCIe-streamed misses into the cache.",
-    },
-    Spec {
-        flags: &["STRATA_PREFILL_CPU_SHARE_MAX"],
-        label: "CPU prefill max",
-        kind: Kind::Number,
-        help: "Prompt chunks up to this size use CPU experts.",
-    },
-    Spec {
-        flags: &["STRATA_PREFILL_LEND_PCT"],
-        label: "Prefill lend %",
-        kind: Kind::Number,
-        help: "Expert cache share lent to prefill.",
-    },
-    Spec {
-        flags: &["STRATA_GR_NORM_FAST"],
-        label: "Fast GR norm",
-        kind: Kind::Choice(ON_OFF),
-        help: "Fused gated-RMS norm kernel.",
-    },
-    Spec {
-        flags: &["STRATA_FORCE_BLOCK_DRAFT"],
-        label: "Block draft",
-        kind: Kind::Choice(ON_OFF),
-        help: "Force block drafting for DFlash.",
-    },
-    Spec {
-        flags: &["STRATA_PREFILL_NVFP4"],
-        label: "Prefill NVFP4",
-        kind: Kind::Choice(&["w4a8", "off"]),
-        help: "NVFP4 prefill path.",
-    },
-    Spec {
-        flags: &["STRATA_PREFILL_IQ1S"],
-        label: "Prefill IQ1_S",
-        kind: Kind::Choice(&["int8", "off"]),
-        help: "IQ1_S prefill path.",
-    },
-];
+/// Load the schema for `engine` (`llama.cpp` or `strata`) and `build`.
+pub fn load(root: &std::path::Path, engine: &str, build: Option<&str>) -> Result<Schema> {
+    let folder = root.join("schemas").join("serve");
+    let overlay: Value =
+        serde_json::from_str(&std::fs::read_to_string(folder.join("overlay.json"))?)?;
+    let generated: Option<Value> = build
+        .map(|build| folder.join(format!("{build}.json")))
+        .and_then(|path| std::fs::read_to_string(path).ok())
+        .and_then(|text| serde_json::from_str(&text).ok());
+    let build_flags: Vec<&Value> = generated
+        .as_ref()
+        .and_then(|schema| schema["flags"].as_array())
+        .map(|flags| flags.iter().collect())
+        .unwrap_or_default();
+    let text = |value: &Value| value.as_str().map(str::to_owned);
+    let args = overlay[engine]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(|item| {
+            let key = text(&item["flag"]).unwrap_or_default();
+            let found = build_flags.iter().find(|spec| {
+                strings(&spec["flags"]).contains(&key) || strings(&spec["negations"]).contains(&key)
+            });
+            // `--no-warmup` is the negation of `--warmup`: a toggle of its own.
+            let negation = found.is_some_and(|spec| strings(&spec["negations"]).contains(&key));
+            let build_kind = found
+                .and_then(|spec| text(&spec["kind"]))
+                .filter(|kind| kind != "unknown");
+            let kind = if negation {
+                Kind::Toggle
+            } else {
+                let choices = found
+                    .map(|spec| strings(&spec["choices"]))
+                    .filter(|choices| !choices.is_empty())
+                    .unwrap_or_else(|| strings(&item["choices"]));
+                let kind = build_kind
+                    .or_else(|| text(&item["kind"]))
+                    .unwrap_or_else(|| "text".into());
+                kind_from(&kind, choices)
+            };
+            let flags = match found {
+                Some(spec) if !negation => strings(&spec["flags"]),
+                _ => vec![key.clone()],
+            };
+            Spec {
+                label: text(&item["label"]).unwrap_or_else(|| key.clone()),
+                group: text(&item["group"]).unwrap_or_default(),
+                kind,
+                help: found
+                    .and_then(|spec| text(&spec["help"]))
+                    .filter(|help| !help.is_empty())
+                    .or_else(|| text(&item["help"]))
+                    .unwrap_or_default(),
+                note: text(&item["note"]),
+                suggest: strings(&item["suggest"]),
+                default: found.and_then(|spec| text(&spec["default"])),
+                // A declared flag (overlay `kind`) is known to every build of
+                // its engine: Strata parses `--mtp` without listing it.
+                supported: generated.is_none() || found.is_some() || item.get("kind").is_some(),
+                flags,
+                key,
+            }
+        })
+        .collect();
+    let env = if engine == "strata" {
+        overlay["strata_env"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .map(|item| {
+                let key = text(&item["name"]).unwrap_or_default();
+                Spec {
+                    flags: vec![key.clone()],
+                    label: text(&item["label"]).unwrap_or_else(|| key.clone()),
+                    group: text(&item["group"]).unwrap_or_default(),
+                    kind: kind_from(
+                        &text(&item["kind"]).unwrap_or_default(),
+                        strings(&item["choices"]),
+                    ),
+                    help: text(&item["help"]).unwrap_or_default(),
+                    note: text(&item["note"]),
+                    suggest: strings(&item["suggest"]),
+                    default: None,
+                    supported: true,
+                    key,
+                }
+            })
+            .collect()
+    } else {
+        Vec::new()
+    };
+    Ok(Schema {
+        engine: engine.to_owned(),
+        build: generated.as_ref().and_then(|schema| text(&schema["build"])),
+        rev: generated.as_ref().and_then(|schema| text(&schema["rev"])),
+        groups: strings(&overlay["groups"]),
+        args,
+        env,
+    })
+}
 
 // ---------------------------------------------------------------- llama.cpp
 
@@ -373,22 +282,21 @@ fn cmd_tokens(cmd: &str) -> Vec<(usize, usize, usize)> {
     all[server..].to_vec()
 }
 
-pub fn read_llama(cmd: &str) -> Vec<Field> {
+pub fn read_llama(cmd: &str, schema: &Schema) -> Vec<Field> {
     let lines: Vec<&str> = cmd.lines().collect();
     let all = cmd_tokens(cmd);
     let text = |(line, start, end): (usize, usize, usize)| &lines[line][start..end];
-    LLAMA_FIELDS
+    schema
+        .args
         .iter()
         .map(|spec| {
-            let position = all
-                .iter()
-                .position(|token| spec.flags.contains(&text(*token)));
+            let position = all.iter().position(|token| spec.matches(text(*token)));
             let value = position.and_then(|at| match spec.kind {
                 Kind::Toggle => Some("on".to_owned()),
                 _ => all.get(at + 1).map(|token| text(*token).to_owned()),
             });
             Field {
-                spec,
+                spec: spec.clone(),
                 target: Target::LlamaCmd,
                 value,
             }
@@ -404,7 +312,7 @@ pub fn set_llama(cmd: &str, spec: &Spec, value: Option<&str>) -> String {
     let found = cmd_tokens(cmd)
         .into_iter()
         .enumerate()
-        .find(|(_, (line, start, end))| spec.flags.contains(&&lines[*line][*start..*end]));
+        .find(|(_, (line, start, end))| spec.matches(&lines[*line][*start..*end]));
     let toggle = spec.kind == Kind::Toggle;
     match (found, value) {
         (Some((index, (line, start, end))), value) => {
@@ -528,15 +436,16 @@ fn cmd_block(yaml: &str, id: &str) -> Option<(usize, usize, usize)> {
 
 // ---------------------------------------------------------------- Strata
 
-pub fn read_strata(config: &Value) -> Vec<Field> {
+pub fn read_strata(config: &Value, schema: &Schema) -> Vec<Field> {
     let args: Vec<&str> = config["args"]
         .as_array()
         .map(|args| args.iter().filter_map(Value::as_str).collect())
         .unwrap_or_default();
-    let mut fields: Vec<Field> = STRATA_ARG_FIELDS
+    let mut fields: Vec<Field> = schema
+        .args
         .iter()
         .map(|spec| {
-            let at = args.iter().position(|arg| spec.flags.contains(arg));
+            let at = args.iter().position(|arg| spec.matches(arg));
             let value = at.and_then(|at| match spec.kind {
                 Kind::Toggle => Some("on".to_owned()),
                 _ => args
@@ -545,14 +454,14 @@ pub fn read_strata(config: &Value) -> Vec<Field> {
                     .map(|v| (*v).to_owned()),
             });
             Field {
-                spec,
+                spec: spec.clone(),
                 target: Target::StrataArg,
                 value,
             }
         })
         .collect();
-    fields.extend(STRATA_ENV_FIELDS.iter().map(|spec| Field {
-        spec,
+    fields.extend(schema.env.iter().map(|spec| Field {
+        spec: spec.clone(),
         target: Target::StrataEnv,
         value: config["env"][spec.key()].as_str().map(str::to_owned),
     }));
@@ -573,28 +482,30 @@ pub fn set_strata(text: &str, spec: &Spec, target: Target, value: Option<&str>) 
                 .ok_or_else(|| anyhow::anyhow!("config has no args list"))?;
             let at = args
                 .iter()
-                .position(|arg| arg.as_str().is_some_and(|a| spec.flags.contains(&a)));
+                .position(|arg| arg.as_str().is_some_and(|a| spec.matches(a)));
             let has_value = |args: &Vec<Value>, at: usize| {
                 args.get(at + 1)
                     .and_then(Value::as_str)
                     .is_some_and(|v| !v.starts_with("--"))
             };
-            match (at, value, spec.kind) {
-                (Some(_), Some(_), Kind::Toggle) | (None, None, _) => {}
-                (Some(at), None, _) => {
-                    let values = usize::from(spec.kind != Kind::Toggle && has_value(args, at));
+            let toggle = spec.kind == Kind::Toggle;
+            match (at, value) {
+                (Some(_), Some(_)) if toggle => {}
+                (None, None) => {}
+                (Some(at), None) => {
+                    let values = usize::from(!toggle && has_value(args, at));
                     args.drain(at..=at + values);
                 }
-                (Some(at), Some(value), _) => {
+                (Some(at), Some(value)) => {
                     if has_value(args, at) {
                         args[at + 1] = Value::from(value);
                     } else {
                         args.insert(at + 1, Value::from(value));
                     }
                 }
-                (None, Some(value), kind) => {
+                (None, Some(value)) => {
                     args.push(Value::from(spec.key()));
-                    if kind != Kind::Toggle {
+                    if !toggle {
                         args.push(Value::from(value));
                     }
                 }
@@ -705,25 +616,40 @@ mod tests {
 
     const CMD: &str = "taskset -c ${cpu_range} ${qwen4_llama_server}\n-m /m/Q4.gguf\n--jinja --flash-attn on\n-c 65536 --parallel 1\n-ot \"per_layer_token_embd\\.weight=CPU\"\n-ctk q8_0 -ctv q8_0\n--no-warmup\n--host 0.0.0.0 --port ${inference_port}";
 
-    fn spec(flag: &str) -> &'static Spec {
-        LLAMA_FIELDS
+    fn root() -> &'static std::path::Path {
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+    }
+
+    fn llama() -> Schema {
+        load(root(), "llama.cpp", Some("llama.cpp-master")).unwrap()
+    }
+
+    fn strata() -> Schema {
+        load(root(), "strata", Some("polystrata-lean-strata")).unwrap()
+    }
+
+    fn spec(flag: &str) -> Spec {
+        let (llama, strata) = (llama(), strata());
+        llama
+            .args
             .iter()
-            .chain(STRATA_ARG_FIELDS)
-            .chain(STRATA_ENV_FIELDS)
-            .find(|spec| spec.key() == flag)
-            .unwrap()
+            .chain(&strata.args)
+            .chain(&strata.env)
+            .find(|spec| spec.matches(flag))
+            .cloned()
+            .unwrap_or_else(|| panic!("{flag} not in the schemas"))
     }
 
     fn value(fields: &[Field], flag: &str) -> Option<String> {
         fields
             .iter()
-            .find(|f| f.spec.key() == flag)
+            .find(|f| f.spec.matches(flag))
             .and_then(|f| f.value.clone())
     }
 
     #[test]
     fn reads_llama_flags_by_any_alias() {
-        let fields = read_llama(CMD);
+        let fields = read_llama(CMD, &llama());
         assert_eq!(value(&fields, "-c").as_deref(), Some("65536"));
         assert_eq!(value(&fields, "-ctv").as_deref(), Some("q8_0"));
         assert_eq!(value(&fields, "--flash-attn").as_deref(), Some("on"));
@@ -733,23 +659,23 @@ mod tests {
 
     #[test]
     fn sets_adds_and_removes_llama_flags_in_place() {
-        let changed = set_llama(CMD, spec("-c"), Some("131072"));
+        let changed = set_llama(CMD, &spec("-c"), Some("131072"));
         assert!(changed.contains("-c 131072 --parallel 1"), "{changed}");
         assert_eq!(changed.lines().count(), CMD.lines().count());
 
-        let added = set_llama(CMD, spec("--threads"), Some("10"));
+        let added = set_llama(CMD, &spec("--threads"), Some("10"));
         let lines: Vec<&str> = added.lines().collect();
         assert_eq!(lines[lines.len() - 2], "--threads 10");
 
-        let removed = set_llama(CMD, spec("-ctk"), None);
+        let removed = set_llama(CMD, &spec("-ctk"), None);
         assert!(removed.contains("\n-ctv q8_0\n"), "{removed}");
-        let off = set_llama(CMD, spec("--no-warmup"), None);
+        let off = set_llama(CMD, &spec("--no-warmup"), None);
         assert!(
             !off.contains("--no-warmup") && !off.contains("\n\n"),
             "{off}"
         );
         // Quoted values never split.
-        assert_eq!(set_llama(CMD, spec("--temp"), None), CMD);
+        assert_eq!(set_llama(CMD, &spec("--temp"), None), CMD);
     }
 
     #[test]
@@ -758,7 +684,7 @@ mod tests {
         assert_eq!(entry_cmd(yaml, "b").as_deref(), Some("other\n-c 8192"));
         let cmd = entry_cmd(yaml, "a").unwrap();
         let updated =
-            replace_entry_cmd(yaml, "a", &set_llama(&cmd, spec("-c"), Some("8192"))).unwrap();
+            replace_entry_cmd(yaml, "a", &set_llama(&cmd, &spec("-c"), Some("8192"))).unwrap();
         assert_eq!(updated, yaml.replacen("-c 4096", "-c 8192", 1));
         assert!(replace_entry_cmd(yaml, "missing", "x").is_err());
     }
@@ -767,18 +693,18 @@ mod tests {
 
     #[test]
     fn strata_edits_keep_order_and_layout() {
-        let fields = read_strata(&serde_json::from_str(STRATA).unwrap());
+        let fields = read_strata(&serde_json::from_str(STRATA).unwrap(), &strata());
         assert_eq!(value(&fields, "--spec").as_deref(), Some("3"));
         assert_eq!(value(&fields, "--kv-grow").as_deref(), Some("on"));
         assert_eq!(value(&fields, "STRATA_HC_Q8").as_deref(), Some("1"));
 
-        let spec4 = set_strata(STRATA, spec("--spec"), Target::StrataArg, Some("4")).unwrap();
+        let spec4 = set_strata(STRATA, &spec("--spec"), Target::StrataArg, Some("4")).unwrap();
         assert_eq!(changed_lines(STRATA, &spec4), ["- \"3\",", "+ \"4\","]);
-        let no_grow = set_strata(STRATA, spec("--kv-grow"), Target::StrataArg, None).unwrap();
+        let no_grow = set_strata(STRATA, &spec("--kv-grow"), Target::StrataArg, None).unwrap();
         assert_eq!(changed_lines(STRATA, &no_grow), ["- \"--kv-grow\","]);
         let env = set_strata(
             STRATA,
-            spec("STRATA_ADAPT_FETCH"),
+            &spec("STRATA_ADAPT_FETCH"),
             Target::StrataEnv,
             Some("1"),
         )
@@ -792,7 +718,7 @@ mod tests {
             ]
         );
         assert_eq!(
-            set_strata(STRATA, spec("--spec"), Target::StrataArg, Some("3")).unwrap(),
+            set_strata(STRATA, &spec("--spec"), Target::StrataArg, Some("3")).unwrap(),
             STRATA
         );
     }
@@ -817,6 +743,53 @@ mod tests {
     }
 
     #[test]
+    fn schemas_merge_overlay_labels_with_build_facts() {
+        let llama = llama();
+        assert_eq!(llama.build.as_deref(), Some("llama.cpp-master"));
+        let ctk = spec("-ctk");
+        assert_eq!(
+            (ctk.key(), ctk.label.as_str()),
+            ("--cache-type-k", "KV cache K")
+        );
+        assert!(matches!(&ctk.kind, Kind::Choice(values) if values.iter().any(|v| v == "q8_0")));
+        assert_eq!(ctk.default.as_deref(), Some("f16"));
+        let ctx = spec("--ctx-size");
+        assert_eq!(
+            (ctx.kind.clone(), ctx.suggest.contains(&"131072".into())),
+            (Kind::Number, true)
+        );
+        assert_eq!(spec("--no-warmup").kind, Kind::Toggle);
+        // Only some builds parse a flag; the schema says which.
+        let moe = |build| {
+            load(root(), "llama.cpp", Some(build))
+                .unwrap()
+                .args
+                .into_iter()
+                .find(|spec| spec.key == "--moe-cache-mib")
+                .unwrap()
+                .supported
+        };
+        assert!(moe("llama.cpp-master"));
+        assert!(!moe("llama.cpp-exp-stack-v2"));
+        let strata = strata();
+        let find = |key: &str| strata.args.iter().find(|spec| spec.key == key).unwrap();
+        assert!(find("--pcie-frac").supported && find("--mtp").supported);
+        assert!(!find("--window").supported, "--window is strata-poly only");
+        assert!(matches!(&find("--kv").kind, Kind::Choice(v) if v.iter().any(|v| v == "k8v4")));
+        // No generated schema: the overlay alone, everything allowed.
+        let bare = load(root(), "llama.cpp", Some("not-built")).unwrap();
+        assert!(bare.build.is_none() && bare.args.iter().all(|spec| spec.supported));
+        assert_eq!(
+            build_name("/r/vendor/llama.cpp-d3/build/bin/llama-server"),
+            "llama.cpp-d3"
+        );
+        assert_eq!(
+            build_name("/r/vendor/polystrata-lean/build/strata-poly"),
+            "polystrata-lean-strata-poly"
+        );
+    }
+
+    #[test]
     fn real_yaml_entries_read_and_rewrite_unchanged() {
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
         let Ok(yaml) = std::fs::read_to_string(root.join("llama-swap.yaml")) else {
@@ -833,7 +806,7 @@ mod tests {
                 "{}",
                 entry.id
             );
-            let fields = read_llama(&cmd);
+            let fields = read_llama(&cmd, &llama());
             if let Some(ctx) = value(&fields, "-c") {
                 assert!(
                     ctx.chars().all(|c| c.is_ascii_digit()) || ctx.starts_with("${"),

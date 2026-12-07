@@ -146,3 +146,89 @@ class ServingConfigValidatorTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+gen_schema = _load_module("gen_serve_schema", ROOT / "maintenance/gen-serve-schema.py")
+
+
+class ServeSchemaTests(unittest.TestCase):
+    LLAMA_HELP = (
+        "----- common params -----\n\n"
+        "-c,    --ctx-size N                     size of the prompt context (default: 0, 0 = loaded from model)\n"
+        "                                        (env: LLAMA_ARG_CTX_SIZE)\n"
+        "-fa,   --flash-attn [on|off|auto]       set Flash Attention use (default: 'auto')\n"
+        "-ctk,  --cache-type-k TYPE              KV cache data type for K\n"
+        "                                        allowed values: f16, q8_0, q4_0\n"
+        "                                        (default: f16)\n"
+        "--jinja, --no-jinja                     use jinja (default: enabled)\n"
+        "-fitt, --fit-target MiB0,MiB1,MiB2,...  target margin per device\n"
+        "-lm,   --load-mode MODE                 model loading mode (default: auto)\n"
+        "                                        - auto: mmap, unless a device does not support it\n"
+        "                                        - mlock: force system to keep model in RAM\n"
+        "--temp, --temperature N                 temperature (default: 0.80)\n"
+    )
+
+    def test_llama_help_parses_aliases_kinds_choices_and_defaults(self) -> None:
+        flags = {f["flags"][-1]: f for f in gen_schema.parse_llama_help(self.LLAMA_HELP)}
+        self.assertEqual(flags["--ctx-size"]["flags"], ["-c", "--ctx-size"])
+        self.assertEqual((flags["--ctx-size"]["kind"], flags["--ctx-size"]["default"]), ("int", "0"))
+        self.assertEqual(flags["--ctx-size"]["env"], "LLAMA_ARG_CTX_SIZE")
+        self.assertEqual(flags["--flash-attn"]["choices"], ["on", "off", "auto"])
+        self.assertEqual(flags["--cache-type-k"]["choices"], ["f16", "q8_0", "q4_0"])
+        self.assertEqual((flags["--jinja"]["kind"], flags["--jinja"]["negations"]), ("toggle", ["--no-jinja"]))
+        self.assertEqual(flags["--fit-target"]["choices"], [])
+        self.assertEqual(flags["--load-mode"]["choices"], ["auto", "mlock"])
+        self.assertEqual(flags["--temperature"]["kind"], "float")
+
+    def test_strata_help_merges_repeated_flags_and_keeps_placeholders_out(self) -> None:
+        text = (
+            "  --kv fp16|int8       KV storage (default fp16)\n"
+            "  --kv k8v4            hybrid INT8 K + Q4_0 V\n"
+            "  --kv-grow            grow the K/V. Default: the whole --max-context\n"
+            "  --max-context N      KV/state capacity (default 4096)\n"
+            "  --pack DIR           the pack directory\n"
+        )
+        flags = {f["flags"][0]: f for f in gen_schema.parse_strata_help(text)}
+        self.assertEqual(flags["--kv"]["choices"], ["fp16", "int8", "k8v4"])
+        self.assertEqual(flags["--kv"]["default"], "fp16")
+        self.assertIsNone(flags["--kv-grow"]["default"])
+        self.assertEqual(flags["--max-context"]["default"], "4096")
+        self.assertEqual(flags["--pack"]["kind"], "path")
+        single = gen_schema.parse_strata_help("  --kv fmt             storage format\n")
+        self.assertEqual(single[0]["choices"], [])
+
+    def test_flag_check_rejects_unknown_flags_and_bad_values(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "schemas" / "serve").mkdir(parents=True)
+            (root / "vendor" / "eng").mkdir(parents=True)
+            schema = {"engine": "llama.cpp", "build": "llama.cpp-x", "flags": [
+                {"flags": ["-c", "--ctx-size"], "negations": [], "kind": "int", "choices": []},
+                {"flags": ["-ctk"], "negations": [], "kind": "enum", "choices": ["f16", "q8_0"]},
+                {"flags": ["--spec-type"], "negations": [], "kind": "enum", "choices": ["none", "draft-mtp", "ngram-mod"]},
+            ]}
+            (root / "schemas/serve/llama.cpp-x.json").write_text(json.dumps(schema))
+            (root / "schemas/serve/strata-x-strata.json").write_text(json.dumps({
+                "engine": "strata", "build": "strata-x-strata",
+                "flags": [{"flags": ["--kv"], "negations": [], "kind": "enum", "choices": ["k8v4", "fp8"]}]}))
+            (root / "schemas/serve/overlay.json").write_text(json.dumps({
+                "strata": [{"flag": "--mtp", "kind": "path"}],
+                "strata_env": [{"name": "STRATA_HC_Q8", "kind": "enum", "choices": ["1", "0"]}]}))
+            config = root / "vendor/eng/cfg.json"
+            config.write_text(json.dumps({"exe": f"{root}/vendor/strata-x/strata",
+                                          "args": ["--kv", "q9", "--mtp", "/m", "--bogus"],
+                                          "env": {"STRATA_HC_Q8": "2"}}))
+            server = f"{root}/vendor/llama.cpp-x/build/bin/llama-server"
+            models = {
+                "good": {"cmd": f"{server} -c 4096 -ctk q8_0 --spec-type ngram-mod,draft-mtp"},
+                "typo": {"cmd": f"{server} --ctx-szie 4096 -ctk q9_0"},
+                "strata": {"cmd": f"python server.py --config {config}"},
+            }
+            errors = check_serving.validate_flags(root, {}, models)
+        self.assertFalse([e for e in errors if "[good]" in e], errors)
+        self.assertIn("llama-swap.yaml [typo]: --ctx-szie is not a flag of llama.cpp-x", errors)
+        self.assertTrue(any("[typo]: -ctk 'q9_0'" in e for e in errors), errors)
+        self.assertTrue(any("--kv 'q9'" in e for e in errors), errors)
+        self.assertTrue(any("--bogus is not a flag" in e for e in errors), errors)
+        self.assertTrue(any("STRATA_HC_Q8 '2'" in e for e in errors), errors)
+        self.assertFalse(any("--mtp" in e for e in errors), errors)

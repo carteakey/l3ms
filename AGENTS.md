@@ -28,6 +28,7 @@ One product, three lanes (Language, Media, Decisions), served by shared engines 
 
 - **PolyStrata Lean Anti-Bloat Policy:** `carteakey/polystrata-lean` (`vendor/polystrata-lean`, branch `polystrata-lean`, pruned Ada `sm_89` fork of `PolyStrata v0.2.20-poly.6` with Metal/SYCL removed) is the sole lean engine repo building both `strata` (Qwen3.8-Flash-Next) and `strata-poly` (Inkling 2 Mini). Never blindly rebase onto upstream bloat; keep `vendor/strata-lean` untouched as historical fallback (`v0.1.45`). Headroom hierarchy: 1. runtime switches; 2. isolated CUDA kernel cherry-picks; 3. deliberate clean cuts only when upstream ships verified Ada wins.
 - **Serve / bench parity & guardrails:** Keep `llama-swap.yaml` and `bench-models/*.sh` aligned. Run `python3 maintenance/check-serving-configs.py --local-paths` after editing `llama-swap.yaml` or Strata/PolyStrata JSON configs.
+- **Serve-config schemas:** After rebuilding, re-slicing or switching an engine binary, run `python3 maintenance/gen-serve-schema.py` (writes `schemas/serve/<build>.json` from its `--help`; `--check` reports stale ones). Edit `schemas/serve/overlay.json` by hand to change what the config editor shows; `check-serving-configs.py` rejects flags a build does not parse.
 - **Snapshots & downloads:** Snapshot `llama-swap.yaml` into `.local/backups/` (`.local/backups/llama-swap.yaml.bak-YYYYmmdd-HHMMSS`) before edits. Preserve existing files by default on downloads.
 - **Disk checks:** Use `df -hlT` (local filesystems only) on KPC so dead/unreachable NFS mounts never hang the check.
 

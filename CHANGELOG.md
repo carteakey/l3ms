@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Added (serve-config schemas, 2026-12-07)
+
+- **Every engine build now describes its own flags.** `maintenance/gen-serve-schema.py` runs `--help` on each `llama-server` and Strata engine that `llama-swap.yaml` serves with and writes `schemas/serve/<build>.json`: flags, aliases, `--no-` negations, type, allowed values (including `--load-mode`'s bullet list), default, env name and help, stamped with the binary and git rev. Strata leaves some parsed flags out of `--help` (`--pcie-frac`, `--expert-cache` on `strata-q4`), so the generator also reads flag names from the binary and marks them `documented: false`. `--check` reports stale schemas after a rebuild.
+- **A curated overlay, `schemas/serve/overlay.json`,** picks the settings the config editor shows, with groups, labels, suggested values, AGENTS.md notes and the `STRATA_*` switches from the tuning matrix (about 1,300 exist in the source; only measured ones are listed).
+- **`check-serving-configs.py` now checks flags against the schemas**: a flag the build does not parse (`--ctx-szie`), or a value outside its allowed list (`-ctk q9_0`, `--kv q9`, `STRATA_HC_Q8=2`), fails the check. Builds without a schema are skipped. All current entries pass.
+- **The TUI's serve-config core loads these schemas** instead of hardcoded lists, and knows per build which settings exist (`--moe-cache-mib` is missing from `llama.cpp-exp-stack-v2`; `--window`/`--lookup` are `strata-poly` only).
+
 ## [1.1.0] - 2026-12-07
 
 ### Changed (TUI Overview dashboard, 2026-12-06)
