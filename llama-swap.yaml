@@ -46,11 +46,16 @@ macros:
   "humanizer_server":      "${env.L3MS_ROOT}/vendor/llama.cpp-master/build/bin/llama-server"
   # master binary (b12621+): Nemotron 3.5 Bolt (nemotron_h_moe + DFlash) & general latest mainline models
   "llama_master_server":   "${env.L3MS_ROOT}/vendor/llama.cpp-master/build/bin/llama-server"
+  # strata-q4: Strata v0.2.26 (0.1.74) for Qwen4-35B-A3B (UD-Q4_K_XL + Q8_0 PLE + MTP + Vision)
+  "strata_q4_server":        "${env.L3MS_ROOT}/vendor/strata-q4/serve/server.py"
+  "strata_q4_config":        "${env.L3MS_ROOT}/vendor/strata-q4/strata-qwen4-35b-a3b.json"
+  "strata_q4_vision_config": "${env.L3MS_ROOT}/vendor/strata-q4/strata-qwen4-35b-a3b-vision.json"
+  "strata_q4_loop_config":   "${env.L3MS_ROOT}/vendor/strata-q4/strata-qwen4-35b-a3b-loop.json"
+  "qwen4_llama_server":      "${env.L3MS_ROOT}/vendor/llama.cpp-master/build/bin/llama-server"
   # inkling2: custom lean Ada sm_89 llama.cpp build (fallback) + PolyStrata Lean strata-poly (primary, 256k elastic)
   "inkling2_server":                 "${env.L3MS_ROOT}/vendor/llama.cpp-inkling2-lean/build/bin/llama-server"
   "polystrata_server":               "${env.L3MS_ROOT}/vendor/polystrata-lean/terminal/serve/server.py"
   "polystrata_inkling2_iq3s_config": "${env.L3MS_ROOT}/vendor/polystrata-lean/polystrata-inkling2-iq3s-256k.json"
-  "polystrata_inkling2_q4_config":   "${env.L3MS_ROOT}/vendor/polystrata-lean/polystrata-inkling2-256k.json"
 
   # media engines owned by llama-swap (reserved model ids audiocpp_auto / comfyui_auto)
   "audiocpp_server":       "${env.L3MS_ROOT}/vendor/audio.cpp-v0.9.6/build/bin/audiocpp_server"
@@ -134,9 +139,100 @@ models:
   # Mutually exclusive on RTX 4070 12 GB (fixed port ${inference_port} = 8089).
   # ===========================================================================
 
+  "qwen4-35b-a3b":
+    name: "Qwen4 35B-A3B (Primary · 128 t/s)"
+    description: "Primary daily driver and startup preload: Qwen4-35B-A3B UD-Q4_K_XL + Q8_0 PLE + updated MTP (--spec 4) on Strata 0.1.74. 256k K8V4 elastic KV, 128.1 t/s greedy decode, 2,458/3,008 t/s pp2k/pp8k."
+    aliases:
+      - "qwen4"
+      - "qwen4-35b"
+      - "qwen4-35b-a3b-strata"
+      - "home-assistant"
+      - "ha"
+    ttl: 0
+    filters:
+      setParamsByID:
+        "home-assistant":
+          reasoning_effort: "off"
+          temperature: 0.7
+          top_p: 0.8
+          top_k: 20
+          presence_penalty: 1.5
+        "ha":
+          reasoning_effort: "off"
+          temperature: 0.7
+          top_p: 0.8
+          top_k: 20
+          presence_penalty: 1.5
+    proxy: http://127.0.0.1:${inference_port}
+    cmd: |
+      taskset -c ${cpu_range} ${strata_python}
+      ${strata_q4_server}
+      --engine strata
+      --config ${strata_q4_config}
+      --fit-max-tokens
+      --host 0.0.0.0
+      --port ${inference_port}
+
+  "qwen4-35b-a3b-vision":
+    name: "Qwen4 35B-A3B Vision (Strata)"
+    description: "Multimodal Qwen4-35B-A3B UD-Q4_K_XL + Q8_0 PLE + BF16 mmproj on Strata 0.1.74 with CPU-offloaded vision encoder."
+    aliases:
+      - "qwen4-vision"
+      - "qwen4-35b-vision"
+    ttl: 3600
+    proxy: http://127.0.0.1:${inference_port}
+    cmd: |
+      taskset -c ${cpu_range} ${strata_python}
+      ${strata_q4_server}
+      --engine strata
+      --config ${strata_q4_vision_config}
+      --fit-max-tokens
+      --host 0.0.0.0
+      --port ${inference_port}
+
+  "qwen4-35b-a3b-loop":
+    name: "Qwen4 35B-A3B Loop (Strata · 81 t/s)"
+    description: "Qwen4-35B-A3B with Strata's Loop add-on (2-pass recurrent-depth adapter, closer to the BF16 model) + MTP --spec 3. ~81 t/s greedy / ~75 t/s sampled. Loop bypasses itself when reasoning_effort is off."
+    unlisted: true
+    aliases:
+      - "qwen4-loop"
+    ttl: 3600
+    proxy: http://127.0.0.1:${inference_port}
+    cmd: |
+      taskset -c ${cpu_range} ${strata_python}
+      ${strata_q4_server}
+      --engine strata
+      --config ${strata_q4_loop_config}
+      --fit-max-tokens
+      --host 0.0.0.0
+      --port ${inference_port}
+
+  "qwen4-35b-a3b-llama":
+    name: "Qwen4 35B-A3B (llama.cpp fallback)"
+    description: "Qwen4-35B-A3B UD-Q4_K_XL + BF16 mmproj on llama.cpp b12999+ (CPU experts + 7 GiB GPU LRU expert cache, MTP depth 2): ~71 t/s code / ~66 t/s chat fallback."
+    unlisted: true
+    proxy: http://127.0.0.1:${inference_port}
+    cmd: |
+      taskset -c ${cpu_range} ${qwen4_llama_server}
+      -m /mnt/dev/models/unsloth/Qwen4-35B-A3B-GGUF/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf
+      --mmproj /mnt/dev/models/unsloth/Qwen4-35B-A3B-GGUF/mmproj-BF16.gguf
+      --no-mmproj-offload
+      --alias qwen4-35b-a3b-llama
+      --jinja --flash-attn on
+      -c 65536 --parallel 1
+      -ngl 99 --cpu-moe --moe-cache-mib 7168 --moe-cache-cpu-share 0.0
+      -ot "per_layer_token_embd\.weight=CPU"
+      -ctk q8_0 -ctv q8_0
+      --spec-type draft-mtp --spec-draft-n-max 2
+      --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0.0
+      --batch-size 2048 --ubatch-size 512
+      --threads 10 --threads-batch 12 --prio 2
+      --no-warmup
+      --host 0.0.0.0 --port ${inference_port}
+
   "qwen38-flash-next-plat":
-    name: "Qwen3.8-Flash-Next Plat (Primary · 76 t/s)"
-    description: "Startup preload and primary 180B MoE model on PolyStrata Lean (Strata 0.1.66). 128k context, 76.3-76.7 t/s decode, 1,784/1,849 t/s pp8k/pp32k."
+    name: "Qwen3.8-Flash-Next Plat (Deep Reasoning · 76 t/s)"
+    description: "Deep reasoning 180B MoE model on PolyStrata Lean (Strata 0.1.66). 128k context, 76.3-76.7 t/s decode, 1,784/1,849 t/s pp8k/pp32k."
     aliases:
       - "strata"
       - "plat"
@@ -207,7 +303,7 @@ models:
 
   "inkling-2-mini":
     name: "Inkling 2 Mini (GSQ-RCO IQ3_S + DFlash 2 + Vision · 110/112 t/s)"
-    description: "Primary fast coding, agentic, and vision MoE on PolyStrata poly.6 + DFlash 2. GSQ-RCO IQ3_S (99.2% base quality), 256k context, 109.6 t/s fresh, 112.5 t/s edits, 2,431 t/s prefill, 100.2 t/s post-20k."
+    description: "Optional prose, second opinions, and vision MoE on PolyStrata poly.6 + DFlash 2. GSQ-RCO IQ3_S (99.2% base quality), 256k context, 109.6 t/s fresh, 112.5 t/s edits, 2,431 t/s prefill, 100.2 t/s post-20k."
     aliases:
       - "inkling-2-mini-128k"
     ttl: 3600
@@ -220,44 +316,6 @@ models:
       --fit-max-tokens
       --host 0.0.0.0
       --port ${inference_port}
-
-  "inkling-2-mini-q4":
-    name: "Inkling 2 Mini Q4 (Near-Lossless UD-Q4_K_XL + Vision · 79/96 t/s)"
-    description: "Near-lossless Unsloth UD-Q4_K_XL (native NVFP4+Q8_0, 0.0107 KLD) on PolyStrata poly.6. 256k context, 78.6 t/s fresh, 95.8 t/s post-20k, 2,285 t/s prefill."
-    ttl: 3600
-    proxy: http://127.0.0.1:${inference_port}
-    cmd: |
-      taskset -c ${cpu_range} ${strata_python}
-      ${polystrata_server}
-      --engine strata
-      --config ${polystrata_inkling2_q4_config}
-      --fit-max-tokens
-      --host 0.0.0.0
-      --port ${inference_port}
-
-  "qwen3-8-27b-iq3-xxs":
-    name: "Qwen3.8-27B (Pure VRAM · 37 t/s)"
-    description: "Dense 27B model fitting 100% inside 12 GB VRAM with 262k context and zero RAM spill (~36.7 t/s)."
-    env:
-      - "GGML_CUDA_GRAPH_OPT=1"
-    proxy: http://127.0.0.1:${inference_port}
-    cmd: |
-      taskset -c ${cpu_range} ${llama_server}
-      -m /home/kchauhan/models/unsloth/Qwen3.8-27B-GGUF/Qwen3.8-27B-UD-IQ3_XXS.gguf
-      --alias "unsloth/Qwen3.8-27B UD-IQ3_XXS"
-      --temp 1.0 --top-p 0.95 --top-k 20
-      --presence-penalty 0.0 --repeat-penalty 1.0
-      --host 0.0.0.0 --port ${inference_port}
-      --jinja
-      --ctx-size 262144 --n-predict 32768
-      --fit on --fit-ctx 262144 --fit-target 128
-      -ctk q5_0 -ctv q4_1
-      --load-mode none
-      --threads 10 --threads-batch 12
-      --flash-attn on
-      --parallel 1
-      --batch-size 512 --ubatch-size 512
-      --prio 2 --no-warmup
 
   # ===========================================================================
   # Fallback & Specialized Local LLMs
@@ -315,31 +373,6 @@ models:
       --no-warmup
       --host 0.0.0.0 --port ${inference_port}
 
-  "qwen38-flash-next-mtp":
-    name: "Qwen3.8-Flash-Next (llama.cpp MTP)"
-    description: "Speculative-decoding llama.cpp fallback using a shared MTP draft head (~21-27 t/s decode)."
-    env:
-      - "GGML_CUDA_GRAPH_OPT=1"
-    proxy: http://127.0.0.1:${inference_port}
-    cmd: |
-      taskset -c ${cpu_range} ${qwen38_mtp_server}
-      -m /home/kchauhan/models/unsloth/UD-IQ2_XS/Qwen3.8-Flash-Next-UD-IQ2_XS-00001-of-00003.gguf
-      --spec-draft-model /home/kchauhan/models/unsloth/Qwen3.8-Flash-Next-GGUF/MTP/mtp-Qwen3.8-Flash-Next-shared-Q4_K_M.gguf
-      --alias Qwen3.8-Flash-Next-MTP
-      -ngl 99 -ncmoe 46
-      -c 16384 --parallel 1
-      -b 2048 -ub 512
-      -fa on --jinja
-      -ctk q8_0 -ctv q8_0
-      -t 10 --threads-batch 12 --prio 2
-      --lazy-mode on
-      --spec-type draft-mtp --spec-draft-n-max 2 --spec-draft-p-min 0.7
-      --spec-draft-ngl 99
-      --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0.0
-      --reasoning-effort xhigh --reasoning-budget -1 --reasoning-preserve
-      --no-warmup
-      --host 0.0.0.0 --port ${inference_port}
-
   "qwen38-flash-next-vision":
     name: "Qwen3.8-Flash-Next Vision (llama.cpp Fallback)"
     description: "Multimodal upstream llama.cpp fallback with vision support at 32k context (~18 t/s decode)."
@@ -363,69 +396,16 @@ models:
       --no-warmup
       --host 0.0.0.0 --port ${inference_port}
 
-  "inkling-2-mini-llama":
-    name: "Inkling 2 Mini (llama.cpp Fallback · 69 t/s)"
-    description: "GGUF fallback for Inkling 2 Mini with MoE caching, DSpark drafting, and CPU vision at 32k context (~68.7 t/s)."
-    env:
-      - "LLAMA_MOE_CACHE_ELASTIC=1"
-      - "LLAMA_MOE_CACHE_VISIT_BUDGET=1"
-    proxy: http://127.0.0.1:${inference_port}
-    cmd: |
-      taskset -c ${cpu_range} ${inkling2_server}
-      -m /mnt/dev/models/unsloth/Inkling-2-Mini-GGUF/Inkling-2-Mini-UD-Q4_K_XL.gguf
-      --mmproj /mnt/dev/models/unsloth/Inkling-2-Mini-GGUF/mmproj-F16.gguf
-      --no-mmproj-offload
-      --spec-draft-model /mnt/dev/models/unsloth/Inkling-2-Mini-GGUF/dspark-Inkling-2-Mini-Q8_0.gguf
-      --spec-type draft-dspark --spec-draft-n-max 3 --spec-draft-ngl 99 --spec-draft-n-ubatch 256
-      --alias inkling-2-mini-llama
-      --jinja --flash-attn on
-      -c 32768 --parallel 1
-      -ngl 99 --fit off --load-mode none
-      -cmoe --moe-cache-mib 7800 --moe-cache-cpu-share 0.70
-      -ot "token_embd\.weight=CPU"
-      -ctk q8_0 -ctv q8_0
-      --temp 1.0 --top-p 1.0 --top-k 0 --min-p 0.0
-      --batch-size 2048 --ubatch-size 2048
-      --threads 12 --threads-batch 12 --prio 2
-      --no-warmup
-      --host 0.0.0.0 --port ${inference_port}
-
-  # Inkling 2 Mini 26.4B-A5.4B — Unbound v2.1 (abliterated; non-startup profile).
-  # Sampling per model card: temp 0.6 / top_p 0.95 (thinking cap 4,096 is client-side max_tokens). No DRY.
-  "inkling-2-mini-unbound-v2.1":
-    name: "Inkling 2 Mini Unbound v2.1"
-    description: "Abliterated Unbound v2.1 variant of Inkling 2 Mini with vision support at 32k context (unmeasured)."
-    env:
-      - "LLAMA_MOE_CACHE_ELASTIC=1"
-      - "LLAMA_MOE_CACHE_VISIT_BUDGET=1"
-    proxy: http://127.0.0.1:${inference_port}
-    cmd: |
-      taskset -c ${cpu_range} ${inkling2_server}
-      -m /mnt/dev/models/nokeepai/Inkling-2-Mini-Unbound-GGUF/Inkling-2-Mini-Unbound-v2.1-Q4_K_M.gguf
-      --mmproj /mnt/dev/models/unsloth/Inkling-2-Mini-GGUF/mmproj-F16.gguf
-      --no-mmproj-offload
-      --alias inkling-2-mini-unbound-v2.1
-      --jinja --flash-attn on
-      -c 32768 --parallel 1
-      -ngl 99 --fit off --load-mode none
-      -cmoe --moe-cache-mib 7800 --moe-cache-cpu-share 0.70
-      -ot "token_embd\.weight=CPU"
-      -ctk q8_0 -ctv q8_0
-      --temp 0.6 --top-p 0.95 --top-k 0 --min-p 0.0
-      --batch-size 2048 --ubatch-size 2048
-      --threads 12 --threads-batch 12 --prio 2
-      --no-warmup
-      --host 0.0.0.0 --port ${inference_port}
-
   "gemma-4-26b-qat":
-    name: "Gemma 4 26B QAT (69 t/s)"
+    name: "Gemma 4 26B QAT (VLM · 69 t/s)"
     env:
       - "GGML_CUDA_GRAPH_OPT=1"
     proxy: http://127.0.0.1:${inference_port}
-    description: "Fast 26B QAT MoE model for general chat and writing at 128k context (~69 t/s decode)."
+    description: "Fast 26B QAT MoE VLM for general chat, vision, and writing at 128k context (~69 t/s decode)."
     cmd: |
       taskset -c ${cpu_range} ${llama_server}
       -m /home/kchauhan/models/unsloth/gemma-4-26B-A4B-it-qat-GGUF/gemma-4-26B-A4B-it-qat-UD-Q4_K_XL.gguf
+      --mmproj /home/kchauhan/models/unsloth/gemma-4-26B-A4B-it-qat-GGUF/mmproj-BF16.gguf
       --alias "unsloth/gemma-4-26B-A4B QAT (UD-Q4_K_XL)"
       --seed 3407
       --temp 1.0 --top-p 0.95 --top-k 64 --min-p 0.0 --repeat-penalty 1.0
@@ -441,14 +421,15 @@ models:
       --prio 2 --no-warmup
 
   "gemma-4-26b-qat-mtp":
-    name: "Gemma 4 26B QAT + MTP (101 t/s)"
+    name: "Gemma 4 26B QAT + MTP (VLM · 101 t/s)"
     env:
       - "GGML_CUDA_GRAPH_OPT=1"
     proxy: http://127.0.0.1:${inference_port}
-    description: "Fastest speculative-decoding Gemma 4 profile on this GPU at 128k context (~100.6 t/s decode)."
+    description: "Fastest speculative-decoding Gemma 4 VLM profile on this GPU at 128k context (~100.6 t/s decode)."
     cmd: |
       taskset -c ${cpu_range} ${llama_server}
       -m /home/kchauhan/models/unsloth/gemma-4-26B-A4B-it-qat-GGUF/gemma-4-26B-A4B-it-qat-UD-Q4_K_XL.gguf
+      --mmproj /home/kchauhan/models/unsloth/gemma-4-26B-A4B-it-qat-GGUF/mmproj-BF16.gguf
       --spec-draft-model /home/kchauhan/models/unsloth/gemma-4-26B-A4B-it-qat-GGUF/mtp-gemma-4-26B-A4B-it.gguf
       --alias "unsloth/gemma-4-26B-A4B QAT + MTP"
       --temp 0.6 --top-p 0.95 --top-k 20 --min-p 0.00
@@ -484,27 +465,6 @@ models:
       --temp 1.0 --top-p 0.95 --top-k 0 --min-p 0.0 --repeat-penalty 1.0
       --threads 10 --threads-batch 12 --prio 2
       --batch-size 2048 --ubatch-size 512
-      --no-warmup
-      --host 0.0.0.0 --port ${inference_port}
-
-  "nemotron-3.5-bolt":
-    name: "Nemotron 3.5 Bolt 74B (VLM)"
-    description: "74B-A9B hybrid multimodal model (text, images, video) with DFlash speculative decoding and RAM offload."
-    proxy: http://127.0.0.1:${inference_port}
-    cmd: |
-      taskset -c ${cpu_range} ${llama_master_server}
-      -m /mnt/dev/models/nvidia/NVIDIA-Nemotron-3.5-Bolt-74B-A9B-24GB-GGUF/NVIDIA-Nemotron-3.5-Bolt-74B-A9B-24GB.gguf
-      --mmproj /mnt/dev/models/nvidia/NVIDIA-Nemotron-3.5-Bolt-74B-A9B-24GB-GGUF/mmproj-NVIDIA-Nemotron-3.5-Bolt-74B-A9B-24GB.gguf
-      --spec-draft-model /mnt/dev/models/nvidia/NVIDIA-Nemotron-3.5-Bolt-74B-A9B-24GB-GGUF/NVIDIA-Nemotron-3.5-Bolt-74B-A9B-24GB-LiLiCorr.gguf
-      --spec-type draft-dflash --spec-draft-n-max 6 --spec-draft-ngl 99
-      --alias nemotron-3.5-bolt
-      --jinja --flash-attn on
-      -c 65536 --parallel 1
-      -ngl 99 --fit on --fit-ctx 65536 --fit-target 1024
-      -ctk q8_0 -ctv q8_0
-      --temp 1.0 --top-p 0.95
-      --batch-size 2048 --ubatch-size 512
-      --threads 10 --threads-batch 12 --prio 2
       --no-warmup
       --host 0.0.0.0 --port ${inference_port}
 
@@ -643,10 +603,10 @@ groups:
 
 # ===========================================================================
 # Startup: preload the default so the first request is instant.
-# qwen38-flash-next-plat is the default — Platinum Strata Lean tier with
-# dynamic expert VRAM cache, native MTP, K8V4 KV, and 73.0 t/s steady decode.
+# qwen4-35b-a3b is the default — Strata 0.1.74 (v0.2.26) UD-Q4_K_XL + Q8_0 PLE
+# + MTP (--spec 3), 256k K8V4 elastic KV, ~119 t/s steady decode, ttl: 0.
 # ===========================================================================
 hooks:
   on_startup:
     preload:
-      - "qwen38-flash-next-plat"
+      - "qwen4-35b-a3b"

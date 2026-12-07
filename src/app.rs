@@ -114,31 +114,84 @@ const MODEL_COLUMNS: &[widgets::Column] = &[
     widgets::Column::right("TOK/S", 5, 1),
 ];
 
+/// Pick the primary + refresh skills and model-specific harness hint for `id`.
+fn tune_skills_for_model(id: &str, strata: bool) -> (&'static str, &'static str, &'static str) {
+    if id.starts_with("inkling-2-mini") {
+        (
+            ".agents/skills/inkling-refresh/SKILL.md",
+            ".agents/skills/inference-optimisation/SKILL.md",
+            "",
+        )
+    } else if id.starts_with("qwen38-flash-next") {
+        if strata {
+            (
+                ".agents/skills/strata-tuning/SKILL.md",
+                ".agents/skills/qwen4exp-refresh/SKILL.md",
+                "",
+            )
+        } else {
+            (
+                ".agents/skills/qwen4exp-refresh/SKILL.md",
+                ".agents/skills/refresh-llama/SKILL.md",
+                "",
+            )
+        }
+    } else if id.starts_with("qwen4-35b-a3b") {
+        if strata {
+            (
+                ".agents/skills/inference-optimisation/SKILL.md",
+                ".agents/skills/qwen4exp-refresh/SKILL.md",
+                " Note: strata-tuning/SKILL.md is Qwen3.8-specific; for qwen4-35b-a3b on strata-q4 use vendor/strata-q4/serve/server.py (or polystrata-lean/strata-poly) and bench-models/bench-qwen38-refresh-probe.py.",
+            )
+        } else {
+            (
+                ".agents/skills/inference-optimisation/SKILL.md",
+                ".agents/skills/refresh-llama/SKILL.md",
+                " Use bench-models/bench-llama-qwen4-fallback.sh for paired A/B arms.",
+            )
+        }
+    } else if strata {
+        (
+            ".agents/skills/strata-tuning/SKILL.md",
+            ".agents/skills/inference-optimisation/SKILL.md",
+            "",
+        )
+    } else {
+        (
+            ".agents/skills/inference-optimisation/SKILL.md",
+            ".agents/skills/refresh-llama/SKILL.md",
+            "",
+        )
+    }
+}
+
 /// The brief a tuning agent starts with. Points at the skills and the
 /// evidence rather than restating them, so it stays right as they change.
 fn tune_prompt(id: &str, strata: bool, config: Option<&str>) -> String {
-    let skill = if strata {
-        ".agents/skills/strata-tuning/SKILL.md"
-    } else {
-        ".agents/skills/inference-optimisation/SKILL.md"
-    };
+    let (primary_skill, refresh_skill, hint) = tune_skills_for_model(id, strata);
     let config = config
         .map(|path| format!(" Its engine config is {path}."))
         .unwrap_or_default();
     format!(
         "Tune the llama-swap model `{id}` on this machine for steady decode and prefill speed. \
-         Read AGENTS.md and {skill} first and follow them.{config} \
+         Read AGENTS.md, {primary_skill}, and {refresh_skill} first and follow them.{config}{hint} \
          Check docs/strata-tuning-matrix.md and docs/bench-runbook.md so you do not retest rejected switches, \
-         gate every run on maintenance/cpu-power-state.sh check, and run interleaved A/B arms against a baseline. \
+         check for upstream engine PRs/releases or updated drafter/MTP artifacts when relevant, \
+         gate every run on maintenance/cpu-power-state.sh check (if power-profiles-daemon reset it to powersave, ask me to apply cpupower or stay paired within one state), \
+         and run interleaved A/B arms against a baseline. \
          Report a verdict table (arm, steady tok/s, pp, draft acceptance, spread, verdict). \
          Do not edit llama-swap.yaml or any engine config until I approve the winner; \
          when I do, snapshot first and run maintenance/check-serving-configs.py --local-paths."
     )
 }
 
-/// `herdr tab create`, then `herdr agent start … --kind claude` in its pane
+/// `herdr tab create`, then `herdr agent start … --kind <L3MS_TUNE_AGENT|claude>` in its pane
 /// with the brief as the agent's first prompt.
 fn spawn_tuning_agent(root: &Path, id: &str, prompt: &str) -> Result<()> {
+    let agent_kind = std::env::var("L3MS_TUNE_AGENT")
+        .ok()
+        .filter(|value| !value.trim().is_empty())
+        .unwrap_or_else(|| "claude".to_owned());
     let run = |args: &[&str]| -> Result<serde_json::Value> {
         let output = Command::new("herdr")
             .args(args)
@@ -167,7 +220,15 @@ fn spawn_tuning_agent(root: &Path, id: &str, prompt: &str) -> Result<()> {
         find_string(&created, "pane_id").context("herdr did not report the new tab's pane")?;
     let name = format!("tune-{id}");
     run(&[
-        "agent", "start", &name, "--kind", "claude", "--pane", &pane, "--", prompt,
+        "agent",
+        "start",
+        &name,
+        "--kind",
+        &agent_kind,
+        "--pane",
+        &pane,
+        "--",
+        prompt,
     ])?;
     Ok(())
 }
@@ -3707,7 +3768,7 @@ impl App {
             NextTab => self.open_view(self.view.step(1)),
             ToggleFocus => self.toggle_focus(),
             ReloadRouter => self.reload_router_command(),
-            Tune => {}
+            Tune => self.tune_with_agent(),
             SidebarSelectPrevious => self.move_sidebar_selection(-1),
             SidebarSelectNext => self.move_sidebar_selection(1),
             SidebarPreviousSection | SidebarNextSection => {
@@ -15231,4 +15292,38 @@ mod tests {
         assert!(app.serve_editor.is_none());
     }
 
+    #[test]
+    fn test_tune_prompt_routes_skills_by_model_and_engine() {
+        let q38 = tune_prompt(
+            "qwen38-flash-next-plat",
+            true,
+            Some("vendor/polystrata-lean/strata-ud-iq2_xs-ple_q8.json"),
+        );
+        assert!(q38.contains(".agents/skills/strata-tuning/SKILL.md"));
+        assert!(q38.contains(".agents/skills/qwen4exp-refresh/SKILL.md"));
+        assert!(q38.contains("vendor/polystrata-lean/strata-ud-iq2_xs-ple_q8.json"));
+
+        let q4_strata = tune_prompt(
+            "qwen4-35b-a3b",
+            true,
+            Some("vendor/strata-q4/strata-qwen4-35b-a3b.json"),
+        );
+        assert!(q4_strata.contains(".agents/skills/inference-optimisation/SKILL.md"));
+        assert!(q4_strata.contains(".agents/skills/qwen4exp-refresh/SKILL.md"));
+        assert!(q4_strata.contains("vendor/strata-q4/serve/server.py"));
+        assert!(!q4_strata.contains("Read AGENTS.md, .agents/skills/strata-tuning/SKILL.md"));
+
+        let q4_llama = tune_prompt("qwen4-35b-a3b-llama", false, None);
+        assert!(q4_llama.contains(".agents/skills/inference-optimisation/SKILL.md"));
+        assert!(q4_llama.contains(".agents/skills/refresh-llama/SKILL.md"));
+        assert!(q4_llama.contains("bench-models/bench-llama-qwen4-fallback.sh"));
+
+        let inkling = tune_prompt(
+            "inkling-2-mini",
+            true,
+            Some("vendor/polystrata-lean/polystrata-inkling2-iq3s-256k.json"),
+        );
+        assert!(inkling.contains(".agents/skills/inkling-refresh/SKILL.md"));
+        assert!(inkling.contains(".agents/skills/inference-optimisation/SKILL.md"));
+    }
 }

@@ -608,7 +608,7 @@ pub static COMMANDS: &[CommandSpec] = &[
         Global,
         "t",
         "Tune",
-        "Tune the selected model's serving flags with snapshot and revert",
+        "Open a tuning agent for the selected model",
         false,
         ["flags", "params", "llama-server", "yaml"]
     ),

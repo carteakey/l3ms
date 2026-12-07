@@ -700,6 +700,26 @@ quantization recommendation now live in **`docs/bench-results.md`**.
 
 ---
 
+## 10. Prefill vs Decode (PP vs TG) Turn-Time Break-Even
+
+When two engines or configs trade prompt processing speed ($\text{PP}$) for token generation speed ($\text{TG}$), compare total turn time for $P$ **uncached** prompt tokens (new tokens not hit in KV prefix cache) and $G$ generated tokens:
+
+$$T(P, G) = \frac{P}{\text{PP}} + \frac{G}{\text{TG}}$$
+
+Config $B$ beats config $A$ on total turn time ($T_B < T_A$) whenever the **read-to-write ratio** $R = P / G$ satisfies:
+
+$$R = \frac{P}{G} < R_{\text{break-even}} = \frac{\frac{1}{\text{TG}_A} - \frac{1}{\text{TG}_B}}{\frac{1}{\text{PP}_B} - \frac{1}{\text{PP}_A}}$$
+
+Equivalently, a $+\Delta\text{TG}$ speedup only wins if your workload's uncached $P/G$ stays **below** $R_{\text{break-even}}$; once $P/G > R_{\text{break-even}}$ (common in coding agents reading files, grep results, and tool outputs), the faster-PP config wins.
+
+### Example: `qwen4-35b-a3b` (`UD-Q4_K_XL` + New MTP, `governor=performance`)
+- **Config A (`strata-q4` `0.1.74` `--spec 4`):** $\text{TG}_A = 128.13\text{ t/s}$, $\text{PP}_{2\text{k}} = 2{,}458\text{ t/s}$, $\text{PP}_{8\text{k}} = 3{,}008\text{ t/s}$
+- **Config B (`strata-poly` `poly.12` `--kv nvfp4 --draft-vocab-file --draft-head-q4`):** $\text{TG}_B = 145.83\text{ t/s}$, $\text{PP}_{2\text{k}} = 1{,}285\text{ t/s}$, $\text{PP}_{8\text{k}} = 2{,}271\text{ t/s}$
+- **At 2k uncached prompt tokens:** $R_{\text{break-even}} = \frac{0.007805 - 0.006857}{0.000778 - 0.000407} \approx \mathbf{2.55}$ (2.55 read tokens per generated token)
+- **At 8k uncached prompt tokens:** $R_{\text{break-even}} = \frac{0.007805 - 0.006857}{0.000440 - 0.000332} \approx \mathbf{8.78}$ (8.78 read tokens per generated token)
+
+**Rule of thumb:** Coding-agent turns with cold or tool-heavy prompts ($P/G \sim 10\text{–}50$) favor `strata-q4` (faster PP), while warm KV-cached multi-turn edits where $P$ is only a small diff/reply ($P/G < 3\text{–}8$) favor `strata-poly`.
+
 ## Quick Reference
 
 ```sh
