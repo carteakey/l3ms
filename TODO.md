@@ -90,15 +90,21 @@ rejected until warm-up is separated from steady state.
 Filed 2026-11-09 from the v0.2.12 intake: the CPU prefill share limit (3,072) and
 `STRATA_ADAPT_FETCH=1` are served; the re-slice is a reference arm, not served.
 
+## Qwen4-35B-A3B (Strata q4)
+
+From the 2026-12-04 eval (`logs/results/eval-20261204.log`), tracked in GitHub Issues:
+
+- [#38](https://github.com/carteakey/l3ms/issues/38) Fix the Loop tier's VRAM config (`qwen4-35b-a3b-loop`), then re-run its eval.
+- [#36](https://github.com/carteakey/l3ms/issues/36) Re-run the direct DFlash 2 test (`bench-models/bench-qwen4-dflash2-direct.sh`) if it has not run yet.
+
 ## Serving stability
 
 - [#33](https://github.com/carteakey/l3ms/issues/33) The CPU governor resets to `powersave` on resume (p1)
 
 ## Colab burst lane
 
-- [ ] Phase 0-3: fine-tuning, bigger-model evals, llama-swap backup endpoint on the
-  Ultra + Pro Colab accounts ([#37](https://github.com/carteakey/l3ms/issues/37),
-  [plan](docs/colab-burst-lane.md)).
+- [#37](https://github.com/carteakey/l3ms/issues/37) Phase 0-3: fine-tuning, bigger-model evals, llama-swap backup endpoint on the
+  Ultra + Pro Colab accounts ([plan](docs/colab-burst-lane.md)).
 
 ## Docs and publication
 
