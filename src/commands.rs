@@ -23,13 +23,12 @@ pub enum CommandContext {
     Browser,
     Maintenance,
     System,
-    Log,
     ParamBuilder,
 }
 
 impl CommandContext {
     /// Contexts of pane views that own commands.
-    pub const VIEWS: [Self; 8] = [
+    pub const VIEWS: [Self; 7] = [
         Self::StackCatalog,
         Self::Chat,
         Self::Jobs,
@@ -37,7 +36,6 @@ impl CommandContext {
         Self::Download,
         Self::Browser,
         Self::Maintenance,
-        Self::Log,
     ];
 
     pub const fn as_str(self) -> &'static str {
@@ -52,7 +50,6 @@ impl CommandContext {
             Self::Browser => "browser",
             Self::Maintenance => "maintenance",
             Self::System => "system",
-            Self::Log => "log",
             Self::ParamBuilder => "param-builder",
         }
     }
@@ -479,18 +476,38 @@ pub static COMMANDS: &[CommandSpec] = &[
         ["commands", "search"]
     ),
     command!(
+        OpenSystem,
+        Global,
+        "1 / F1 / Alt+1",
+        "Overview",
+        "Open the Overview view (router, GPU, memory, recent requests)",
+        true,
+        [
+            "dashboard",
+            "system",
+            "gpu",
+            "vram",
+            "ram",
+            "requests",
+            "monitor",
+            "health",
+            "navigate",
+            "switch"
+        ]
+    ),
+    command!(
         OpenStackCatalog,
         Global,
-        "F1 / Alt+1",
-        "Model",
-        "Open the Model view (selected profile, task and result)",
+        "2 / F2 / Alt+2",
+        "Models",
+        "Open the Models view (model list, details, task and result)",
         true,
         ["stack", "catalog", "profile", "task", "navigate", "switch"]
     ),
     command!(
         OpenChat,
         Global,
-        "F2 / Alt+2",
+        "3 / F3 / Alt+3",
         "Chat",
         "Open the Chat view",
         true,
@@ -499,7 +516,7 @@ pub static COMMANDS: &[CommandSpec] = &[
     command!(
         OpenJobs,
         Global,
-        "F3 / Alt+3",
+        "4 / F4 / Alt+4",
         "Jobs",
         "Open the Jobs view",
         true,
@@ -508,54 +525,45 @@ pub static COMMANDS: &[CommandSpec] = &[
     command!(
         OpenBench,
         Global,
-        "F4 / Alt+4",
+        "b (model list)",
         "Bench",
-        "Open the Bench view (bench scripts)",
+        "Open the Bench utility (bench scripts); Esc returns",
         true,
         ["benchmark", "scripts", "navigate", "switch"]
     ),
     command!(
         OpenDownload,
         Global,
-        "F5 / Alt+5",
+        "d (model list)",
         "Download",
-        "Open the Download view",
+        "Open the Download utility; Esc returns",
         true,
         ["hugging face", "navigate", "switch"]
     ),
     command!(
         OpenBrowser,
         Global,
-        "F6 / Alt+6",
+        "Ctrl+P",
         "Model files",
-        "Open the GGUF file browser view",
+        "Open the GGUF file browser utility; Esc returns",
         true,
         ["gguf", "inventory", "browser", "navigate", "switch"]
     ),
     command!(
         OpenMaintenance,
         Global,
-        "F7 / Alt+7",
+        "Ctrl+P",
         "Maintenance",
-        "Open the Maintenance view",
+        "Open the Maintenance scripts utility; Esc returns",
         true,
         ["scripts", "navigate", "switch"]
     ),
     command!(
-        OpenSystem,
-        Global,
-        "F8 / Alt+8",
-        "System",
-        "Open the System view (GPU, memory, spill)",
-        true,
-        ["gpu", "vram", "ram", "monitor", "health", "navigate", "switch"]
-    ),
-    command!(
         OpenLog,
         Global,
-        "F9 / Alt+9",
-        "Log",
-        "Open the activity log view",
+        "4",
+        "Activity log",
+        "Open Jobs, where the activity log sits below the job list",
         true,
         ["activity", "messages", "errors", "navigate", "switch"]
     ),
@@ -804,10 +812,10 @@ pub static COMMANDS: &[CommandSpec] = &[
     ),
     command!(
         ClearLog,
-        Log,
-        "c",
-        "Clear log",
-        "Log: clear the activity log",
+        Jobs,
+        "C",
+        "Clear activity",
+        "Jobs: clear the activity log",
         true,
         ["output", "activity"]
     ),
@@ -1621,15 +1629,10 @@ mod tests {
         assert_eq!(
             navigation,
             vec![
+                CommandId::OpenSystem,
                 CommandId::OpenStackCatalog,
                 CommandId::OpenChat,
                 CommandId::OpenJobs,
-                CommandId::OpenBench,
-                CommandId::OpenDownload,
-                CommandId::OpenBrowser,
-                CommandId::OpenMaintenance,
-                CommandId::OpenSystem,
-                CommandId::OpenLog,
             ]
         );
 

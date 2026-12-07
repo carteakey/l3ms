@@ -74,6 +74,7 @@ const RESPONSE_PREVIEW_CHARS: usize = 200;
 const MAX_RUNNING_RESPONSE_BYTES: usize = 256 * 1024;
 const MAX_RUNNING_MODELS: usize = 128;
 const MAX_LIFECYCLE_MODEL_ID_BYTES: usize = 256;
+const MAX_METRICS_RESPONSE_BYTES: usize = 512 * 1024;
 const MAX_ACTIVATION_RESPONSE_BYTES: usize = 16 * 1024;
 
 /// A model advertised by llama-swap.
@@ -296,6 +297,39 @@ impl SwapClient {
             .error_for_status()
             .with_context(|| format!("llama-swap health probe failed at {url}"))?;
         Ok(())
+    }
+
+    /// Recent finished requests and router totals from the router's own
+    /// metrics log. These are plain reads that never route to a model, so
+    /// they are safe to poll without triggering a load.
+    pub fn request_activity(
+        &self,
+        limit: usize,
+        timeout: Duration,
+    ) -> Result<(
+        Vec<crate::activity::RequestRecord>,
+        crate::activity::RequestStats,
+    )> {
+        let get = |path: String| -> Result<Vec<u8>> {
+            let response = self
+                .with_timeout(self.client.get(self.endpoint(&path)), timeout)
+                .send()
+                .map_err(|_| anyhow::anyhow!("llama-swap metrics request failed"))?;
+            if !response.status().is_success() {
+                bail!("llama-swap metrics returned {}", response.status().as_u16());
+            }
+            read_limited_body(
+                response,
+                MAX_METRICS_RESPONSE_BYTES,
+                "llama-swap metrics response is too large",
+            )
+        };
+        let records =
+            crate::activity::parse_activity(&get(format!("/api/metrics/activity?limit={limit}"))?)
+                .context("failed to parse llama-swap activity")?;
+        let stats = crate::activity::parse_stats(&get("/api/metrics/stats".to_owned())?)
+            .context("failed to parse llama-swap stats")?;
+        Ok((records, stats))
     }
 
     fn endpoint(&self, path: &str) -> String {
@@ -552,6 +586,28 @@ fn action_result(status: u16, body: &str) -> Result<String> {
         bail!(summary);
     }
     Ok(summary)
+}
+
+/// Read a model server's own `GET /metrics` on the fixed inference port.
+/// Goes straight to the server, never through the router, so it can never
+/// start a load. `Ok(None)` when the server is not Strata (llama.cpp answers
+/// with Prometheus text, a 404, or nothing).
+pub fn engine_live(port: u16, timeout: Duration) -> Result<Option<crate::activity::EngineLive>> {
+    let client = Client::builder().timeout(timeout).build()?;
+    let response = client
+        .get(format!("http://127.0.0.1:{port}/metrics"))
+        .header("Accept", "application/json")
+        .send()
+        .map_err(|_| anyhow::anyhow!("model server metrics request failed"))?;
+    if !response.status().is_success() {
+        return Ok(None);
+    }
+    let body = read_limited_body(
+        response,
+        MAX_METRICS_RESPONSE_BYTES,
+        "model server metrics response is too large",
+    )?;
+    Ok(crate::activity::parse_engine_live(&body).ok())
 }
 
 #[cfg(test)]

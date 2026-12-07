@@ -37,11 +37,6 @@ pub const BUTTONS: &[Button] = &[
         glyph: "⇩",
         key: 'd',
     },
-    Button {
-        id: CommandId::OpenSystem,
-        glyph: "♥",
-        key: 'h',
-    },
 ];
 
 /// The command bound to a toolbar key, if the key is a button's key.
@@ -52,48 +47,86 @@ pub fn command_for_key(key: char) -> Option<CommandId> {
         .map(|button| button.id)
 }
 
-/// Brand mark, the active view's name and the buttons, clipped to `width`.
-/// Buttons drop their labels before they drop entirely.
-pub fn toolbar_line(view: &str, width: u16) -> Line<'static> {
+/// Brand mark, the numbered views (the active one highlighted), the open
+/// utility screen if any (`› Bench`), then the utility buttons, clipped to
+/// `width`. Buttons drop their labels, then drop out, before any view tab
+/// does; tabs then shorten to their numbers, except the active one.
+pub fn toolbar_line(
+    views: &[&str],
+    active: Option<usize>,
+    utility: Option<&str>,
+    width: u16,
+) -> Line<'static> {
     let width = width as usize;
-    let mut spans = vec![
-        Span::styled(" L3MS ", theme::badge()),
-        Span::styled(format!(" {view} "), theme::title()),
-    ];
-    let head: usize = spans.iter().map(|span| span.width()).sum();
-    let buttons = |labels: bool| -> Vec<Span<'static>> {
-        BUTTONS
+    let tabs = |names: bool| -> Vec<Span<'static>> {
+        let mut spans: Vec<Span<'static>> = views
             .iter()
-            .filter_map(|button| {
-                let spec = command(button.id)?;
-                let text = if labels {
-                    format!(
-                        " {} {} {} ",
-                        button.glyph,
-                        spec.label.to_lowercase(),
-                        button.key
-                    )
+            .enumerate()
+            .map(|(index, name)| {
+                let key = index + 1;
+                let current = active == Some(index);
+                let text = if names || current {
+                    format!(" {key} {name} ")
                 } else {
-                    format!(" {}{} ", button.glyph, button.key)
+                    format!(" {key} ")
                 };
-                let style = if spec.is_visible() {
-                    theme::text()
+                if current {
+                    Span::styled(text, theme::selected())
                 } else {
-                    theme::dim()
-                };
-                Some(Span::styled(text, style))
+                    Span::styled(text, theme::dim())
+                }
             })
-            .collect()
+            .collect();
+        if let Some(utility) = utility {
+            spans.push(Span::styled(" › ", theme::dim()));
+            spans.push(Span::styled(format!(" {utility} "), theme::selected()));
+        }
+        spans
     };
-    for labels in [true, false] {
-        let row = buttons(labels);
-        let row_width: usize = row.iter().map(|span| span.width()).sum();
-        if head + row_width <= width {
-            spans.extend(row);
+    let buttons = |labels: bool| -> Vec<Span<'static>> {
+        let mut row = vec![Span::styled(" │", theme::dim())];
+        row.extend(BUTTONS.iter().filter_map(|button| {
+            let spec = command(button.id)?;
+            let text = if labels {
+                format!(
+                    " {} {} {} ",
+                    button.glyph,
+                    spec.label.to_lowercase(),
+                    button.key
+                )
+            } else {
+                format!(" {}{} ", button.glyph, button.key)
+            };
+            let style = if spec.is_visible() {
+                theme::text()
+            } else {
+                theme::dim()
+            };
+            Some(Span::styled(text, style))
+        }));
+        row
+    };
+    let fits = |spans: &[Span]| spans.iter().map(|span| span.width()).sum::<usize>() <= width;
+    let brand = Span::styled(" L3MS ", theme::badge());
+    let mut fallback = None;
+    for (names, labels) in [
+        (true, Some(true)),
+        (true, Some(false)),
+        (true, None),
+        (false, Some(false)),
+        (false, None),
+    ] {
+        let mut spans = vec![brand.clone(), Span::raw(" ")];
+        spans.extend(tabs(names));
+        if let Some(labels) = labels {
+            spans.extend(buttons(labels));
+        }
+        if fits(&spans) {
             return Line::from(spans);
         }
+        fallback = Some(spans);
     }
-    Line::from(spans)
+    Line::from(fallback.unwrap_or_default())
 }
 
 #[cfg(test)]
@@ -119,11 +152,24 @@ mod tests {
                 .map(|span| span.content.as_ref())
                 .collect()
         };
-        let wide = toolbar_line("Model", 120);
+        let views = ["Overview", "Models", "Chat", "Jobs"];
+        let wide = toolbar_line(&views, Some(0), None, 120);
         assert!(wide.width() <= 120);
+        assert!(text(wide.clone()).contains(" 1 Overview  2 Models  3 Chat  4 Jobs "));
         assert!(text(wide).contains("reload router R"));
-        let narrow = toolbar_line("Model", 60);
-        assert!(narrow.width() <= 60);
-        assert!(text(narrow).contains("⟳R"));
+        let middle = toolbar_line(&views, Some(1), None, 70);
+        assert!(middle.width() <= 70);
+        assert!(text(middle.clone()).contains(" 2 Models "));
+        assert!(text(middle).contains("⟳R"));
+        // Narrow strips shorten to numbers but keep the active view's name.
+        let narrow = toolbar_line(&views, Some(1), None, 30);
+        assert!(
+            text(narrow.clone()).contains(" 1  2 Models  3 "),
+            "{}",
+            text(narrow)
+        );
+        // A utility screen shows as a crumb after the views.
+        let utility = toolbar_line(&views, None, Some("Bench"), 120);
+        assert!(text(utility).contains(" 4 Jobs  ›  Bench "));
     }
 }

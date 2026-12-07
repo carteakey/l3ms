@@ -1,0 +1,132 @@
+# TUI design language
+
+The single source of truth for how the L3MS terminal UI looks and behaves.
+When the direction changes, change this file first, then `src/ui/widgets.rs`,
+then the views. Earlier directions are archived, not deleted:
+[workbench design](workbench-design.md) (layout and shell, still current) and
+[interface direction](.archive/interface-direction.md) (palette origin).
+
+## Principles
+
+1. **Utility first.** A view answers "what is the machine doing and what can I
+   do next" before anything else. Numbers lead; labels follow; prose is last.
+2. **Every state is written down.** Colour reinforces a state and never
+   carries it alone: `[Serving]` is bracketed, `● loaded` has a word, a warning
+   value keeps its number.
+3. **Looking never changes anything.** Monitoring reads only: no polling that
+   routes to a model, no stored prompts or outputs. A view that needs a model
+   asks first.
+4. **One kit.** Views compose the widgets below and `theme` styles. A view that
+   needs something new adds it to the kit, with a gallery entry, so the next
+   view gets it too.
+5. **Degrade by dropping, not breaking.** Narrow panes drop low-priority table
+   columns, then tiles, then tab names. Nothing wraps into a mess or panics.
+
+## Tokens (`src/theme.rs`)
+
+| Token | Use |
+| --- | --- |
+| `BG`, `TEXT`, `DIM` | surface, body text, labels and secondary text |
+| `PHOSPHOR` | focus, selection, healthy fills, the language lane |
+| `CYAN` | the media lane |
+| `AMBER` | warnings, the decisions lane |
+| `RED` | errors and critical readings |
+| `Level::{Ok, Warn, Critical}` | severity of a reading; `.style()` for its text, `.fill()` for its gauge |
+
+Only `theme.rs` names colours. The test
+`ui::golden::colours_are_only_chosen_in_the_theme` fails on `Color::`, `.fg(`
+or `.bg(` anywhere else. Thresholds that pick a `Level` live in
+`ui::statusbar::THRESHOLDS`, not in views.
+
+## Frame
+
+```
+ L3MS   1 Overview  2 Models  3 Chat  4 Jobs  › Bench │ ⟳ reload R  ▷ bench b  ⚙ tune t  ⇩ download d
+ <pane: one column of padding left and right>
+ <message line: status left, key hints right>
+ <status bar: resident model, VRAM, RAM, CPU, disk, governor, endpoint>
+```
+
+- **Four views, and only four.** Overview (home), Models (list beside
+  details), Chat, Jobs (runs above, activity log below). A new screen must be
+  one of these or a utility; adding a fifth view needs a decision-log entry.
+- **Utility screens** (Bench, Download, Model files, Maintenance) are
+  detours, not places: opened from the toolbar, a model row or Ctrl+P, shown
+  as a `› Bench` crumb after the views, and Esc returns to where you were.
+  Each is on its way to becoming a short form whose result lands in Jobs.
+- **Keys:** bare `1`–`4` switch views whenever no text field has the
+  keyboard (F1–F4 and Alt+1–4 also work, but terminals often swallow them).
+  On narrow terminals inactive tabs shrink to their numbers.
+- **Model list:** beside the Models view only; Tab brings it over any other
+  view.
+- **Panes have no outer border.** Structure comes from section titles and
+  rules; boxes are reserved for stat tiles.
+
+## Widgets (`src/ui/widgets.rs`)
+
+Rendered reference: [`tests/golden/widgets-gallery.txt`](../tests/golden/widgets-gallery.txt).
+
+| Widget | Shape | Rules |
+| --- | --- | --- |
+| `state_strip` | `Router   Idle  [Serving]  Offline      model · :8080` | all states listed, current one bracketed; context right-aligned |
+| `rule` | dim `────` | under a view header only |
+| `section` | **Title**  dim note | starts every block in a pane |
+| `fact` | `label     value` | 9-cell dim label column |
+| `meter` | `━━━━────` | a fraction of a known limit (VRAM, power, temp) |
+| `spark` | `───▁▃▅█` | a trend over time; with under two samples it shows a meter |
+| `bar` | label … value, then `████░░░` | memory and disk, two rows each |
+| `Tile` | rounded box: value, detail, gauge | one reading per tile, value bold, detail dim; `Tile::missing` says why there is no value |
+| `Table` | dim upper-case header, aligned columns | no borders; numbers right-aligned; one flexible column; columns drop by priority; selection highlights the full row |
+| `key_hints` | `j/k move  Enter open` | the keys that apply here, on the pane's last row or in the message line |
+| `draw_text_section` | section title over wrapped text | prose panels (task state, results, guidance) |
+
+## Copy
+
+- Plain words, sentence case, no exclamation marks or shouting.
+- Missing data says why: `not reported`, `measuring…`, `no model server running`,
+  `request log unavailable`, never a blank.
+- Units always: `86.5 tok/s`, `11.0 / 12.0 GB`, `49 °C`, `13.1 s`.
+- Dash `–` for a value that does not apply in a table cell.
+
+## Guard rails
+
+- **Goldens:** `tests/golden/*.txt` hold text renders of the Overview, the
+  Model view and the widget gallery at several sizes. Any visual change shows
+  as a diff in review. After an intended change:
+  `UPDATE_GOLDEN=1 cargo test -j 4 golden`.
+- **Colour lint:** see Tokens.
+- **Contrast:** `theme` tests keep text and accents at 4.5:1 or better.
+
+## Changing direction
+
+1. Write the new decision in the log below, with the date and why.
+2. Update the principles, tokens or widget rules above.
+3. Change `widgets.rs` and its gallery; regenerate goldens and read the diff.
+4. Move views over. A view not yet moved is listed under "Not yet on the kit".
+
+## Not yet on the kit
+
+Chat and the utility screens (Bench, Download, Model files, Maintenance)
+still use bordered `theme::block()` panels. Move each when it is next touched;
+the utilities should become forms rather than be restyled.
+
+## Decision log
+
+- **2026-12-07**: Models became a full-width table (the list is the view),
+  and the sidebar shows only on Tab. Live engine numbers come from the
+  model server's own metrics on the inference port, never through the
+  router. Tuning is delegated to an agent in a herdr tab, not built as a
+  TUI form.
+- **2026-12-06 (later)**: Four views, not nine. Fixed per-feature tabs were
+  retired in October and crept back as a nine-tab strip; the user chose
+  Overview, Models, Chat and Jobs. Bench, Download, Files and Maint became
+  utility screens with Esc back; Log folded into Jobs. Engines are now what
+  media profiles route to, not any entry with `proxy:`.
+- **2026-12-06**: Utility-dashboard direction, modelled on Strata's own TUI.
+  Overview becomes view 1 and the startup view; System view retired into it.
+  Bare digits switch views. Panes lose their outer borders; tiles keep
+  rounded boxes. Widget kit, goldens and colour lint added so the look lives
+  in one place.
+- **2026-10-15**: herdr-like shell: sidebar sections, toolbar utilities,
+  status bar ([workbench design](workbench-design.md)).
+- **Earlier**: Signal / 03 palette ([interface direction](.archive/interface-direction.md)).

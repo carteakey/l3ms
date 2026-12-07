@@ -4,29 +4,11 @@
 //! themselves. Values turn amber at their warning level and red at their
 //! critical level, and always keep the number beside the colour.
 
-use ratatui::{
-    style::Style,
-    text::{Line, Span},
-};
+use ratatui::text::{Line, Span};
 
 use crate::theme;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub enum Level {
-    Ok,
-    Warn,
-    Critical,
-}
-
-impl Level {
-    pub fn style(self) -> Style {
-        match self {
-            Self::Ok => theme::text(),
-            Self::Warn => theme::warning(),
-            Self::Critical => theme::error(),
-        }
-    }
-}
+pub use crate::theme::Level;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Metric {

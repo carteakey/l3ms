@@ -1,0 +1,728 @@
+//! Overview: the at-a-glance dashboard and the first view.
+//!
+//! Router state, a grid of stat tiles, memory and disk bars and the router's
+//! recent requests, all built from `widgets`. Everything is drawn from plain
+//! data the app already polls; nothing here touches the router or the machine.
+
+use ratatui::{
+    layout::{Constraint, Direction, Layout, Rect},
+    text::Line,
+    widgets::Paragraph,
+    Frame,
+};
+
+use crate::activity::{EngineLive, RequestRecord, RequestStats};
+use crate::telemetry::{DiskFree, GpuTelemetry, SystemMemoryTelemetry};
+use crate::theme::{self, Level};
+use crate::ui::statusbar::{level, Metric};
+use crate::ui::widgets::{
+    self, bar, compact, ratio, section, state_strip, Cell, Column, Gauge, Table, Tile,
+};
+
+/// What the router is doing, from its model list.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum RouterState {
+    /// The model list could not be read.
+    Offline,
+    Idle,
+    Loading(String),
+    Serving(String),
+}
+
+const ROUTER_STATES: [&str; 4] = ["Idle", "Loading", "Serving", "Offline"];
+
+impl RouterState {
+    fn index(&self) -> usize {
+        match self {
+            Self::Idle => 0,
+            Self::Loading(_) => 1,
+            Self::Serving(_) => 2,
+            Self::Offline => 3,
+        }
+    }
+
+    fn level(&self) -> Level {
+        match self {
+            Self::Offline => Level::Critical,
+            Self::Loading(_) => Level::Warn,
+            _ => Level::Ok,
+        }
+    }
+
+    fn model(&self) -> Option<&str> {
+        match self {
+            Self::Loading(id) | Self::Serving(id) => Some(id),
+            _ => None,
+        }
+    }
+}
+
+/// The serving process's disk reads, the SSD-spill signal.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum ServerRead {
+    /// No llama-server or Strata process is running.
+    NoServer,
+    /// A server is up; the rate needs a second reading.
+    Measuring,
+    /// Bytes per second.
+    Rate(f64),
+}
+
+pub struct OverviewInputs<'a> {
+    pub router: RouterState,
+    pub endpoint: &'a str,
+    pub gpu: Option<&'a GpuTelemetry>,
+    pub gpu_history: &'a [u64],
+    pub memory: Option<&'a SystemMemoryTelemetry>,
+    pub cpu_percent: Option<f64>,
+    pub cpu_history: &'a [u64],
+    pub cpu_threads: usize,
+    pub governor: Option<&'a str>,
+    pub disks: &'a [DiskFree],
+    pub server_read: ServerRead,
+    /// Newest first. `None` until the first poll answers.
+    pub requests: Option<&'a [RequestRecord]>,
+    pub stats: Option<&'a RequestStats>,
+    /// Why the request log is unavailable, when it is.
+    pub requests_error: Option<&'a str>,
+    /// The resident Strata server's own metrics; `None` for llama.cpp.
+    pub engine: Option<&'a EngineLive>,
+}
+
+/// Requests averaged by the Speed tile.
+const SPEED_WINDOW: usize = 10;
+/// Rows the lower half needs before tiles give way on short panes.
+const LOWER_MIN_HEIGHT: u16 = 6;
+
+pub fn draw(frame: &mut Frame, area: Rect, inputs: &OverviewInputs) {
+    if area.height < 3 || area.width < 20 {
+        return;
+    }
+    let inner = widgets::padded(area);
+    let tiles = tiles(inputs);
+    let room = inner.height.saturating_sub(2 + LOWER_MIN_HEIGHT) / widgets::TILE_HEIGHT;
+    let tile_rows = widgets::tile_rows(tiles.len(), inner.width).min(room);
+
+    let rows = Layout::default()
+        .direction(Direction::Vertical)
+        .constraints([
+            Constraint::Length(1),
+            Constraint::Length(1),
+            Constraint::Length(tile_rows * widgets::TILE_HEIGHT),
+            Constraint::Length(u16::from(tile_rows > 0)),
+            Constraint::Min(0),
+        ])
+        .split(inner);
+
+    let tail = format!(
+        "{} · {}",
+        match &inputs.router {
+            RouterState::Serving(id) => match inputs.engine {
+                Some(live) if live.state == "generating" => format!(
+                    "{id} · generating{}",
+                    live.tok_s
+                        .map(|rate| format!(" {rate:.1} tok/s"))
+                        .unwrap_or_default()
+                ),
+                Some(live) if live.state == "reading" => format!("{id} · reading prompt"),
+                _ => id.clone(),
+            },
+            RouterState::Loading(id) => id.clone(),
+            RouterState::Idle => "no model resident".into(),
+            RouterState::Offline => "router not answering".into(),
+        },
+        inputs.endpoint
+    );
+    frame.render_widget(
+        Paragraph::new(vec![
+            state_strip(
+                "Router",
+                &ROUTER_STATES,
+                inputs.router.index(),
+                inputs.router.level(),
+                &tail,
+                rows[0].width,
+            ),
+            widgets::rule(rows[1].width),
+        ]),
+        Rect::new(rows[0].x, rows[0].y, rows[0].width, 2),
+    );
+    widgets::draw_tiles(frame, rows[2], &tiles);
+
+    let lower = rows[4];
+    if lower.width >= 100 {
+        let halves = Layout::default()
+            .direction(Direction::Horizontal)
+            .constraints([Constraint::Percentage(36), Constraint::Percentage(64)])
+            .spacing(3)
+            .split(lower);
+        draw_memory(frame, halves[0], inputs);
+        draw_requests(frame, halves[1], inputs);
+    } else {
+        let memory_height = memory_bars(inputs).len() as u16 * 2 + 1;
+        let stacked = Layout::default()
+            .direction(Direction::Vertical)
+            .constraints([Constraint::Min(4), Constraint::Length(memory_height)])
+            .split(lower);
+        draw_requests(frame, stacked[0], inputs);
+        draw_memory(frame, stacked[1], inputs);
+    }
+}
+
+/// The model whose speed the Speed tile reports: the resident one, else the
+/// one that answered last. Rates from different models are never mixed.
+fn speed_model<'a>(inputs: &'a OverviewInputs) -> Option<&'a str> {
+    inputs.router.model().or_else(|| {
+        inputs
+            .requests?
+            .iter()
+            .find(|record| record.ok() && record.tokens_per_second > 0.0)
+            .map(|record| record.model.as_str())
+    })
+}
+
+fn speed_tile(inputs: &OverviewInputs) -> Tile {
+    let Some(model) = speed_model(inputs) else {
+        return Tile::missing(
+            "Speed",
+            if inputs.requests_error.is_some() {
+                "request log unavailable"
+            } else {
+                "no requests yet"
+            },
+        );
+    };
+    let recent: Vec<f64> = inputs
+        .requests
+        .unwrap_or_default()
+        .iter()
+        .filter(|r| r.model == model && r.ok() && r.output_tokens > 0 && r.tokens_per_second > 0.0)
+        .take(SPEED_WINDOW)
+        .map(|r| r.tokens_per_second)
+        .collect();
+    if recent.is_empty() {
+        return Tile {
+            title: "Speed",
+            value: "– tok/s".into(),
+            detail: format!("{model}: no requests yet"),
+            level: Level::Ok,
+            gauge: Gauge::Empty,
+        };
+    }
+    let mean = recent.iter().sum::<f64>() / recent.len() as f64;
+    let mut sorted = recent.clone();
+    sorted.sort_by(f64::total_cmp);
+    let median = sorted[sorted.len() / 2];
+    let peak = sorted.last().copied().unwrap_or(mean);
+    Tile {
+        title: "Speed",
+        value: format!("{mean:.1} tok/s"),
+        // The resident model is already named in the header; name it here
+        // only when the tile falls back to the last model that answered.
+        detail: if inputs.router.model().is_some() {
+            format!("last {} · median {median:.1}", recent.len())
+        } else {
+            format!("{model} · last {}", recent.len())
+        },
+        level: Level::Ok,
+        gauge: Gauge::Spark(
+            recent
+                .iter()
+                .rev()
+                .map(|rate| rate.round() as u64)
+                .collect(),
+            peak.ceil() as u64,
+        ),
+    }
+}
+
+/// Prompt cache: the share of prompt tokens the server already held. Strata
+/// reports it itself, with its expert cache hit rate and draft acceptance;
+/// for llama.cpp it comes from the router's request log.
+fn cache_tile(inputs: &OverviewInputs) -> Tile {
+    if let Some(live) = inputs.engine {
+        let mut detail = Vec::new();
+        if let Some(hit) = live.expert_hit {
+            detail.push(format!("experts {:.0} %", hit * 100.0));
+        }
+        if let Some(rate) = live.draft_rate() {
+            detail.push(format!("drafts {:.0} %", rate * 100.0));
+        }
+        if detail.is_empty() {
+            detail.push("prompt tokens reused".into());
+        }
+        let rate = live.prompt_cache_rate();
+        return Tile {
+            title: "Cache",
+            value: rate.map_or_else(|| "– %".into(), |rate| format!("{:.0} %", rate * 100.0)),
+            detail: detail.join(" · "),
+            level: Level::Ok,
+            gauge: rate.map_or(Gauge::Empty, Gauge::Meter),
+        };
+    }
+    let Some(model) = speed_model(inputs) else {
+        return Tile::missing("Cache", "no requests yet");
+    };
+    let recent: Vec<&RequestRecord> = inputs
+        .requests
+        .unwrap_or_default()
+        .iter()
+        .filter(|r| r.model == model && r.ok())
+        .take(SPEED_WINDOW)
+        .collect();
+    match crate::activity::prompt_cache_rate(recent.iter().copied()) {
+        Some(rate) => Tile {
+            title: "Cache",
+            value: format!("{:.0} %", rate * 100.0),
+            detail: format!("prompt reused · last {}", recent.len()),
+            level: Level::Ok,
+            gauge: Gauge::Meter(rate),
+        },
+        None => Tile::missing("Cache", "no prompts yet"),
+    }
+}
+
+fn gib(mib: u64) -> String {
+    format!("{:.1}", mib as f64 / 1024.0)
+}
+
+fn tiles(inputs: &OverviewInputs) -> Vec<Tile> {
+    let mut tiles = vec![speed_tile(inputs), cache_tile(inputs)];
+    match inputs.gpu {
+        Some(gpu) => {
+            tiles.push(Tile {
+                title: "GPU load",
+                value: format!("{} %", gpu.gpu_util_percent),
+                detail: gpu.name.trim_start_matches("NVIDIA GeForce ").to_owned(),
+                level: Level::Ok,
+                gauge: Gauge::Spark(inputs.gpu_history.to_vec(), 100),
+            });
+            let fraction = ratio(gpu.used_vram_mib, gpu.total_vram_mib);
+            tiles.push(Tile {
+                title: "VRAM",
+                value: format!(
+                    "{} / {} GB",
+                    gib(gpu.used_vram_mib),
+                    gib(gpu.total_vram_mib)
+                ),
+                detail: format!("{} MiB free", gpu.free_vram_mib),
+                level: level(Metric::VramPercent, fraction * 100.0),
+                gauge: Gauge::Meter(fraction),
+            });
+            tiles.push(Tile {
+                title: "GPU temp",
+                value: format!("{} °C", gpu.temperature_c),
+                detail: format!("memory bus {} %", gpu.mem_util_percent),
+                level: level(Metric::GpuTemperatureC, gpu.temperature_c as f64),
+                gauge: Gauge::Meter(gpu.temperature_c as f64 / 100.0),
+            });
+            tiles.push(match gpu.power_limit_watts {
+                Some(limit) => Tile {
+                    title: "Power",
+                    value: format!("{:.0} W", gpu.power_watts),
+                    detail: format!("of {limit:.0} W limit"),
+                    level: Level::Ok,
+                    gauge: Gauge::Meter(gpu.power_watts / limit.max(1.0)),
+                },
+                None => Tile {
+                    gauge: Gauge::Empty,
+                    ..Tile::missing("Power", "limit not reported")
+                },
+            });
+            tiles.push(match gpu.pcie {
+                Some((gen, width, max_gen, max_width)) => Tile {
+                    title: "PCIe",
+                    value: format!("Gen{gen} x{width} of x{max_width}"),
+                    // ASPM parks the link at Gen1 when the card is idle.
+                    detail: if gen < max_gen && gpu.gpu_util_percent < 5 {
+                        format!("idle, max Gen{max_gen}")
+                    } else {
+                        format!("max Gen{max_gen}")
+                    },
+                    level: Level::Ok,
+                    gauge: Gauge::Meter(gen as f64 / max_gen.max(1) as f64),
+                },
+                None => Tile::missing("PCIe", "not reported"),
+            });
+        }
+        None => {
+            for title in ["GPU load", "VRAM", "GPU temp", "Power", "PCIe"] {
+                tiles.push(Tile::missing(title, "not reported"));
+            }
+        }
+    }
+
+    tiles.push(match inputs.cpu_percent {
+        Some(cpu) => Tile {
+            title: "CPU",
+            value: format!("{cpu:.0} %"),
+            detail: match inputs.governor {
+                Some(governor) => format!("{} threads · {governor}", inputs.cpu_threads),
+                None => format!("{} threads", inputs.cpu_threads),
+            },
+            // The bench runbook gates on the performance governor.
+            level: if inputs.governor.is_some_and(|g| g != "performance") {
+                Level::Warn.max(level(Metric::CpuPercent, cpu))
+            } else {
+                level(Metric::CpuPercent, cpu)
+            },
+            gauge: Gauge::Spark(inputs.cpu_history.to_vec(), 100),
+        },
+        None => Tile::missing("CPU", "measuring…"),
+    });
+
+    tiles.push(match inputs.server_read {
+        ServerRead::Rate(rate) => {
+            let mb = rate / (1024.0 * 1024.0);
+            Tile {
+                title: "Disk read",
+                value: format!("{mb:.1} MB/s"),
+                detail: if mb >= 1.0 {
+                    "server reading: expert spill".into()
+                } else {
+                    "server reads, quiet".into()
+                },
+                level: if mb >= 1.0 { Level::Warn } else { Level::Ok },
+                gauge: Gauge::Meter((mb / 500.0).min(1.0)),
+            }
+        }
+        ServerRead::Measuring => Tile::missing("Disk read", "measuring…"),
+        ServerRead::NoServer => Tile::missing("Disk read", "no model server running"),
+    });
+    tiles
+}
+
+struct MemoryBar {
+    label: String,
+    value: String,
+    fraction: f64,
+    level: Level,
+}
+
+fn memory_bars(inputs: &OverviewInputs) -> Vec<MemoryBar> {
+    let mut bars = Vec::new();
+    if let Some(gpu) = inputs.gpu {
+        let fraction = ratio(gpu.used_vram_mib, gpu.total_vram_mib);
+        bars.push(MemoryBar {
+            label: "VRAM".into(),
+            value: format!(
+                "{} / {} GB",
+                gib(gpu.used_vram_mib),
+                gib(gpu.total_vram_mib)
+            ),
+            fraction,
+            level: level(Metric::VramPercent, fraction * 100.0),
+        });
+    }
+    if let Some(memory) = inputs.memory {
+        let fraction = ratio(memory.used_ram_mib, memory.total_ram_mib);
+        bars.push(MemoryBar {
+            label: "System RAM".into(),
+            value: format!(
+                "{} / {} GB",
+                gib(memory.used_ram_mib),
+                gib(memory.total_ram_mib)
+            ),
+            fraction,
+            level: level(Metric::RamPercent, fraction * 100.0),
+        });
+        if memory.total_swap_mib > 0 {
+            bars.push(MemoryBar {
+                label: "Swap (zram)".into(),
+                value: format!(
+                    "{} / {} GB",
+                    gib(memory.used_swap_mib),
+                    gib(memory.total_swap_mib)
+                ),
+                fraction: ratio(memory.used_swap_mib, memory.total_swap_mib),
+                level: Level::Ok,
+            });
+        }
+    }
+    for disk in inputs.disks {
+        let percent = disk.used_percent();
+        bars.push(MemoryBar {
+            label: disk.path.clone(),
+            value: format!("{} GB free", disk.free_bytes / (1024 * 1024 * 1024)),
+            fraction: percent as f64 / 100.0,
+            level: level(Metric::DiskPercent, percent as f64),
+        });
+    }
+    bars
+}
+
+fn draw_memory(frame: &mut Frame, area: Rect, inputs: &OverviewInputs) {
+    let width = area.width as usize;
+    let mut lines = vec![section("Memory and disk", None)];
+    for item in memory_bars(inputs) {
+        lines.extend(bar(
+            &item.label,
+            &item.value,
+            item.fraction,
+            item.level,
+            width,
+        ));
+    }
+    frame.render_widget(Paragraph::new(lines), area);
+}
+
+const REQUEST_COLUMNS: &[Column] = &[
+    Column::left("TIME", 8, 0),
+    Column::left("MODEL", 0, 0),
+    Column::left("STATUS", 6, 1),
+    Column::right("PROMPT", 7, 1),
+    Column::right("CACHE", 5, 2),
+    Column::right("OUTPUT", 6, 1),
+    Column::right("PP/S", 7, 2),
+    Column::right("TOK/S", 6, 0),
+    Column::right("DRAFT", 5, 3),
+    Column::right("DURATION", 8, 2),
+];
+
+fn request_row(record: &RequestRecord) -> Vec<Cell> {
+    let rate = |value: f64, precision: usize| {
+        if value > 0.0 {
+            format!("{value:.precision$}")
+        } else {
+            "–".into()
+        }
+    };
+    vec![
+        Cell::new(record.time.clone()),
+        Cell::new(record.model.clone()),
+        if record.ok() {
+            Cell::styled("Done", theme::good())
+        } else {
+            Cell::styled(record.status_code.to_string(), theme::error())
+        },
+        Cell::new(record.input_tokens.to_string()),
+        Cell::new(
+            crate::activity::prompt_cache_rate([record])
+                .map(|rate| format!("{:.0}%", rate * 100.0))
+                .unwrap_or_else(|| "–".into()),
+        ),
+        Cell::new(record.output_tokens.to_string()),
+        Cell::new(rate(record.prompt_per_second, 0)),
+        Cell::new(rate(record.tokens_per_second, 1)),
+        Cell::new(
+            record
+                .draft_accept_percent()
+                .map(|percent| format!("{percent}%"))
+                .unwrap_or_else(|| "–".into()),
+        ),
+        Cell::new(format!("{:.1} s", record.duration_ms as f64 / 1000.0)),
+    ]
+}
+
+fn draw_requests(frame: &mut Frame, area: Rect, inputs: &OverviewInputs) {
+    if area.height == 0 {
+        return;
+    }
+    let note = inputs.stats.map(|stats| {
+        format!(
+            "{} total · {} in · {} out",
+            stats.total_requests,
+            compact(stats.total_input_tokens),
+            compact(stats.total_output_tokens)
+        )
+    });
+    let heading = section("Recent requests", note);
+    let message = match (inputs.requests, inputs.requests_error) {
+        (Some(records), _) if !records.is_empty() => None,
+        (_, Some(error)) => Some(Line::styled(
+            widgets::clip(error, area.width as usize),
+            theme::warning(),
+        )),
+        (Some(_), None) => Some(Line::styled(
+            "No requests since the router started.",
+            theme::dim(),
+        )),
+        (None, None) => Some(Line::styled("Reading the router log…", theme::dim())),
+    };
+    if let Some(message) = message {
+        frame.render_widget(Paragraph::new(vec![heading, message]), area);
+        return;
+    }
+    frame.render_widget(Paragraph::new(heading), Rect { height: 1, ..area });
+    let rows: Vec<Vec<Cell>> = inputs
+        .requests
+        .unwrap_or_default()
+        .iter()
+        .map(request_row)
+        .collect();
+    widgets::draw_table(
+        frame,
+        Rect {
+            y: area.y + 1,
+            height: area.height - 1,
+            ..area
+        },
+        &Table {
+            columns: REQUEST_COLUMNS,
+            rows: &rows,
+            selected: None,
+            flex_min: 12,
+            flex_max: 28,
+        },
+    );
+}
+
+#[cfg(test)]
+pub(crate) mod tests {
+    use super::*;
+    use ratatui::{backend::TestBackend, Terminal};
+
+    pub(crate) fn record(model: &str, tps: f64) -> RequestRecord {
+        RequestRecord {
+            time: "15:19:19".into(),
+            model: model.into(),
+            status_code: 200,
+            input_tokens: 25_807,
+            cache_tokens: 176,
+            output_tokens: 5_847,
+            prompt_per_second: 1_231.0,
+            tokens_per_second: tps,
+            draft: Some((101, 152)),
+            duration_ms: 89_600,
+        }
+    }
+
+    pub(crate) fn render(width: u16, height: u16, inputs: &OverviewInputs) -> String {
+        let mut terminal = Terminal::new(TestBackend::new(width, height)).unwrap();
+        terminal
+            .draw(|frame| draw(frame, frame.area(), inputs))
+            .unwrap();
+        crate::ui::golden::buffer_text(terminal.backend().buffer())
+    }
+
+    pub(crate) fn inputs<'a>(
+        gpu: &'a GpuTelemetry,
+        memory: &'a SystemMemoryTelemetry,
+        requests: Option<&'a [RequestRecord]>,
+    ) -> OverviewInputs<'a> {
+        OverviewInputs {
+            router: RouterState::Serving("qwen38-flash-next-plat".into()),
+            endpoint: ":8080",
+            gpu: Some(gpu),
+            gpu_history: &[0, 50, 100],
+            memory: Some(memory),
+            cpu_percent: Some(2.0),
+            cpu_history: &[2, 3],
+            cpu_threads: 16,
+            governor: Some("performance"),
+            disks: &[],
+            server_read: ServerRead::Rate(0.0),
+            requests,
+            stats: None,
+            requests_error: None,
+            engine: None,
+        }
+    }
+
+    pub(crate) fn gpu() -> GpuTelemetry {
+        GpuTelemetry {
+            name: "NVIDIA GeForce RTX 4070".into(),
+            total_vram_mib: 12_282,
+            used_vram_mib: 11_678,
+            free_vram_mib: 604,
+            gpu_util_percent: 0,
+            temperature_c: 33,
+            power_watts: 5.0,
+            power_limit_watts: Some(165.0),
+            pcie: Some((1, 16, 4, 16)),
+            ..GpuTelemetry::default()
+        }
+    }
+
+    pub(crate) fn memory() -> SystemMemoryTelemetry {
+        SystemMemoryTelemetry {
+            total_ram_mib: 63_488,
+            used_ram_mib: 41_369,
+            available_ram_mib: 22_119,
+            ..SystemMemoryTelemetry::default()
+        }
+    }
+
+    #[test]
+    fn wide_overview_shows_tiles_memory_and_requests() {
+        let (gpu, memory) = (gpu(), memory());
+        let model = "qwen38-flash-next-plat";
+        let records = [record(model, 86.5), record(model, 85.3)];
+        let text = render(150, 30, &inputs(&gpu, &memory, Some(&records)));
+        for needle in [
+            "[Serving]",
+            "qwen38-flash-next-plat · :8080",
+            "85.9 tok/s",
+            "RTX 4070",
+            "11.4 / 12.0 GB",
+            "Gen1 x16 of x16",
+            "idle, max Gen4",
+            "of 165 W limit",
+            "16 threads · performance",
+            "System RAM",
+            "Recent requests",
+            "DURATION",
+            "25807",
+            "66%",
+            "89.6 s",
+        ] {
+            assert!(text.contains(needle), "missing {needle:?}\n{text}");
+        }
+    }
+
+    #[test]
+    fn speed_counts_only_the_resident_model() {
+        let (gpu, memory) = (gpu(), memory());
+        let records = [
+            record("qwen38-flash-next-plat", 80.0),
+            record("inkling-2-mini", 120.0),
+            record("qwen38-flash-next-plat", 70.0),
+        ];
+        let tile = speed_tile(&inputs(&gpu, &memory, Some(&records)));
+        assert_eq!(tile.value, "75.0 tok/s");
+        assert!(tile.detail.contains("last 2"), "{}", tile.detail);
+        // Idle: the model that answered last.
+        let idle = OverviewInputs {
+            router: RouterState::Idle,
+            ..inputs(&gpu, &memory, Some(&records[1..]))
+        };
+        assert_eq!(speed_tile(&idle).value, "120.0 tok/s");
+        // A resident model with no requests says so instead of borrowing.
+        let fresh = OverviewInputs {
+            router: RouterState::Serving("gemma".into()),
+            ..inputs(&gpu, &memory, Some(&records))
+        };
+        assert_eq!(speed_tile(&fresh).detail, "gemma: no requests yet");
+    }
+
+    #[test]
+    fn narrow_overview_drops_columns_and_tiles_without_overflow() {
+        let (gpu, memory) = (gpu(), memory());
+        let records = [record("qwen38-flash-next-plat", 86.5)];
+        let text = render(60, 18, &inputs(&gpu, &memory, Some(&records)));
+        assert!(text.contains("TOK/S"), "{text}");
+        assert!(!text.contains("CACHED"), "{text}");
+        assert!(text.contains("86.5"), "{text}");
+        // Tiny panes do not panic.
+        render(20, 3, &inputs(&gpu, &memory, None));
+    }
+
+    #[test]
+    fn missing_router_log_gpu_and_server_say_so() {
+        let (gpu, memory) = (gpu(), memory());
+        let inputs = OverviewInputs {
+            router: RouterState::Offline,
+            gpu: None,
+            requests: None,
+            server_read: ServerRead::Measuring,
+            requests_error: Some("Request log unavailable: llama-swap metrics returned 401"),
+            ..inputs(&gpu, &memory, None)
+        };
+        let text = render(150, 30, &inputs);
+        assert!(text.contains("[Offline]"), "{text}");
+        assert!(text.contains("router not answering"), "{text}");
+        assert!(text.contains("returned 401"), "{text}");
+        assert!(text.contains("not reported"), "{text}");
+        assert!(text.contains("measuring…"), "{text}");
+    }
+}

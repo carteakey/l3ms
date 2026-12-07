@@ -29,6 +29,11 @@ pub struct GpuTelemetry {
     pub mem_util_percent: u32,
     pub temperature_c: u32,
     pub power_watts: f64,
+    /// Enforced power limit, when reported.
+    pub power_limit_watts: Option<f64>,
+    /// PCIe link as (current gen, current width, max gen, max width). The
+    /// link drops to Gen1 at idle under ASPM, so read it alongside load.
+    pub pcie: Option<(u32, u32, u32, u32)>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -220,6 +225,17 @@ pub fn snapshot_descendants(parent_pid: u32) -> Result<ResourceSnapshot> {
     let processes = read_process_table()?;
     let pids = descendant_pids(&processes, parent_pid);
     Ok(aggregate(&processes, &pids))
+}
+
+/// The first running process whose command is one of `names`, tried in order.
+pub fn find_first_process_named(names: &[&str]) -> Result<Option<u32>> {
+    let processes = read_process_table()?;
+    Ok(names.iter().find_map(|name| {
+        processes
+            .iter()
+            .find(|process| command_name(&process.command) == *name)
+            .map(|process| process.pid)
+    }))
 }
 
 pub fn find_process_named(name: &str) -> Result<Option<u32>> {
@@ -417,7 +433,7 @@ pub fn query_gpu_telemetry() -> Option<GpuTelemetry> {
         let _fixture_guard = crate::control::process::executable_fixture_guard();
         Command::new("nvidia-smi")
             .args([
-                "--query-gpu=gpu_name,memory.total,memory.used,memory.free,utilization.gpu,utilization.memory,temperature.gpu,power.draw",
+                "--query-gpu=gpu_name,memory.total,memory.used,memory.free,utilization.gpu,utilization.memory,temperature.gpu,power.draw,power.limit,pcie.link.gen.current,pcie.link.width.current,pcie.link.gen.max,pcie.link.width.max",
                 "--format=csv,noheader,nounits",
             ])
             .env("LC_ALL", "C")
@@ -444,8 +460,23 @@ pub fn parse_nvidia_smi_gpu_query(output: &str) -> Option<GpuTelemetry> {
         let free_vram_mib = fields[3].parse().unwrap_or(0);
         let gpu_util_percent = fields[4].parse().unwrap_or(0);
         let mem_util_percent = fields[5].parse().unwrap_or(0);
-        let temperature_c = fields[6].parse().unwrap_or(0);
+        // Newer drivers report a fractional temperature (`48.52`).
+        let temperature_c = fields[6]
+            .parse::<f64>()
+            .map_or(0, |value| value.round().max(0.0) as u32);
         let power_watts = fields[7].parse().unwrap_or(0.0);
+        let power_limit_watts = fields.get(8).and_then(|value| value.parse().ok());
+        let link = |index: usize| {
+            fields
+                .get(index)
+                .and_then(|value| value.parse::<u32>().ok())
+        };
+        let pcie = match (link(9), link(10), link(11), link(12)) {
+            (Some(gen), Some(width), Some(max_gen), Some(max_width)) => {
+                Some((gen, width, max_gen, max_width))
+            }
+            _ => None,
+        };
         if total_vram_mib > 0 || !name.is_empty() {
             return Some(GpuTelemetry {
                 name,
@@ -456,6 +487,8 @@ pub fn parse_nvidia_smi_gpu_query(output: &str) -> Option<GpuTelemetry> {
                 mem_util_percent,
                 temperature_c,
                 power_watts,
+                power_limit_watts,
+                pcie,
             });
         }
     }
@@ -646,6 +679,11 @@ mod tests {
     #[test]
     fn parses_nvidia_smi_gpu_query() {
         let sample = "NVIDIA GeForce RTX 4070, 12282, 11678, 225, 42, 15, 44, 115.5\n";
+        let fractional = "RTX 4070, 12282, 11315, 610, 1, 0, 48.52, 29.1, 165.00, 4, 16, 4, 16\n";
+        let newer = parse_nvidia_smi_gpu_query(fractional).expect("fractional temperature");
+        assert_eq!(newer.temperature_c, 49);
+        assert_eq!(newer.power_limit_watts, Some(165.0));
+        assert_eq!(newer.pcie, Some((4, 16, 4, 16)));
         let gpu = parse_nvidia_smi_gpu_query(sample).expect("valid gpu parse");
         assert_eq!(gpu.name, "NVIDIA GeForce RTX 4070");
         assert_eq!(gpu.total_vram_mib, 12282);

@@ -57,10 +57,10 @@ use crate::{
     script_store::{collect_scripts_in, command_for_script, pretty_name, ScriptMode},
     state_store::{self, ChatSession, ChatSessionList, ChatSessionSummary, SavedChatSession},
     telemetry::{
-        cpu_percent_between, find_process_named, query_gpu_telemetry, query_host_telemetry,
-        query_server_io, query_system_memory, snapshot_descendants, snapshot_process_group,
-        GpuTelemetry, HostTelemetry, ServerIoTelemetry, SystemMemoryTelemetry,
-        SystemTelemetrySnapshot,
+        cpu_percent_between, find_first_process_named, find_process_named, query_gpu_telemetry,
+        query_host_telemetry, query_server_io, query_system_memory, snapshot_descendants,
+        snapshot_process_group, GpuTelemetry, HostTelemetry, ServerIoTelemetry,
+        SystemMemoryTelemetry, SystemTelemetrySnapshot,
     },
     text_buffer::TextBuffer,
     theme,
@@ -68,7 +68,7 @@ use crate::{
         model_view, shell,
         sidebar::{self, JobRow, ModelRow, Section as SidebarSection, SidebarModel},
         statusbar::{self, StatusInputs},
-        toolbar,
+        toolbar, widgets,
     },
 };
 use anyhow::{Context, Result};
@@ -83,8 +83,8 @@ use ratatui::{
     style::{Style, Stylize},
     text::{Line, Span, Text},
     widgets::{
-        Block, Borders, Cell, Clear, Gauge, List, ListItem, ListState, Paragraph, Row, Sparkline,
-        Table, TableState, Wrap,
+        Block, Borders, Cell, Clear, List, ListItem, ListState, Paragraph, Row, Table, TableState,
+        Wrap,
     },
     Frame, Terminal,
 };
@@ -97,6 +97,107 @@ const EVENTS_PER_TICK: usize = 128;
 const MAX_PROCESS_LINE_BYTES: usize = 16 * 1024;
 const MAX_CHAT_PREVIEW_BYTES: usize = 64 * 1024;
 const TELEMETRY_INTERVAL: Duration = Duration::from_secs(1);
+/// Model server commands whose disk reads count as SSD spill. Strata renames
+/// its main thread to `strata-host`.
+const MODEL_SERVER_COMMANDS: &[&str] = &["llama-server", "strata-host", "strata", "strata-poly"];
+/// Requests listed on the Overview.
+/// The Models table. The dot and name never drop; size and speed next.
+const MODEL_COLUMNS: &[widgets::Column] = &[
+    widgets::Column::left("", 1, 0),
+    widgets::Column::left("MODEL", 0, 0),
+    widgets::Column::left("LANE", 9, 3),
+    widgets::Column::left("ENGINE", 14, 2),
+    widgets::Column::left("QUANT", 10, 1),
+    widgets::Column::right("SIZE", 8, 1),
+    widgets::Column::right("CTX", 5, 2),
+    widgets::Column::left("SOURCE", 11, 3),
+    widgets::Column::right("TOK/S", 5, 1),
+];
+
+/// The brief a tuning agent starts with. Points at the skills and the
+/// evidence rather than restating them, so it stays right as they change.
+fn tune_prompt(id: &str, strata: bool, config: Option<&str>) -> String {
+    let skill = if strata {
+        ".agents/skills/strata-tuning/SKILL.md"
+    } else {
+        ".agents/skills/inference-optimisation/SKILL.md"
+    };
+    let config = config
+        .map(|path| format!(" Its engine config is {path}."))
+        .unwrap_or_default();
+    format!(
+        "Tune the llama-swap model `{id}` on this machine for steady decode and prefill speed. \
+         Read AGENTS.md and {skill} first and follow them.{config} \
+         Check docs/strata-tuning-matrix.md and docs/bench-runbook.md so you do not retest rejected switches, \
+         gate every run on maintenance/cpu-power-state.sh check, and run interleaved A/B arms against a baseline. \
+         Report a verdict table (arm, steady tok/s, pp, draft acceptance, spread, verdict). \
+         Do not edit llama-swap.yaml or any engine config until I approve the winner; \
+         when I do, snapshot first and run maintenance/check-serving-configs.py --local-paths."
+    )
+}
+
+/// `herdr tab create`, then `herdr agent start … --kind claude` in its pane
+/// with the brief as the agent's first prompt.
+fn spawn_tuning_agent(root: &Path, id: &str, prompt: &str) -> Result<()> {
+    let run = |args: &[&str]| -> Result<serde_json::Value> {
+        let output = Command::new("herdr")
+            .args(args)
+            .output()
+            .context("herdr is not installed or not on PATH")?;
+        if !output.status.success() {
+            anyhow::bail!(
+                "herdr {} failed: {}",
+                args.first().copied().unwrap_or_default(),
+                String::from_utf8_lossy(&output.stderr).trim()
+            );
+        }
+        Ok(serde_json::from_slice(&output.stdout).unwrap_or(serde_json::Value::Null))
+    };
+    let label = format!("tune {id}");
+    let created = run(&[
+        "tab",
+        "create",
+        "--cwd",
+        &root.display().to_string(),
+        "--label",
+        &label,
+        "--focus",
+    ])?;
+    let pane =
+        find_string(&created, "pane_id").context("herdr did not report the new tab's pane")?;
+    let name = format!("tune-{id}");
+    run(&[
+        "agent", "start", &name, "--kind", "claude", "--pane", &pane, "--", prompt,
+    ])?;
+    Ok(())
+}
+
+/// First string value under `key` anywhere in a JSON document.
+fn find_string(value: &serde_json::Value, key: &str) -> Option<String> {
+    match value {
+        serde_json::Value::Object(map) => map
+            .get(key)
+            .and_then(|found| found.as_str().map(str::to_owned))
+            .or_else(|| map.values().find_map(|child| find_string(child, key))),
+        serde_json::Value::Array(items) => items.iter().find_map(|child| find_string(child, key)),
+        _ => None,
+    }
+}
+
+/// `131072` → `128k`, `262144` → `256k`; anything else as written.
+fn compact_context(raw: &str) -> String {
+    match raw.trim().parse::<u64>() {
+        Ok(0) => "auto".into(),
+        Ok(tokens) if tokens >= 1024 && tokens % 1024 == 0 => format!("{}k", tokens / 1024),
+        Ok(tokens) if tokens >= 1000 => format!("{}k", tokens / 1000),
+        Ok(tokens) => tokens.to_string(),
+        Err(_) => widgets::clip(raw, 5),
+    }
+}
+
+/// Every serving profile binds this port (`inference_port` in llama-swap.yaml).
+const INFERENCE_PORT: u16 = 8089;
+const REQUEST_LOG_ROWS: usize = 25;
 /// Router state refresh. `GET /v1/models` never loads a model, so polling it is
 /// safe; other clients swap models, and the sidebar and the load warning must
 /// not go stale.
@@ -113,10 +214,22 @@ struct DownloadProgressSnapshot {
     speed_bytes_per_second: Option<f64>,
 }
 
-/// What the pane shows. The sidebar is always there; views replace the old
-/// fixed tabs and keep their F-key order.
+/// What a llama-swap entry serves, for the Models table and the editor.
+#[derive(Debug, Clone, Default, PartialEq)]
+struct ServeFile {
+    weights: Option<String>,
+    size: Option<u64>,
+    ctx: Option<String>,
+    /// The Strata JSON config, when the entry reads one.
+    config: Option<String>,
+}
+
+/// What the pane shows. Four primary views are numbered 1–4; the rest are
+/// utility screens opened from the toolbar, a model row or the palette, and
+/// Esc returns from them. See `docs/tui-design-language.md`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum View {
+    Overview,
     Model,
     Chat,
     Jobs,
@@ -124,12 +237,16 @@ enum View {
     Download,
     Browser,
     Maintenance,
-    System,
-    Log,
 }
 
 impl View {
-    const ALL: [Self; 9] = [
+    /// The numbered views, in key order.
+    const PRIMARY: [Self; 4] = [Self::Overview, Self::Model, Self::Chat, Self::Jobs];
+
+    /// Every screen, for tests that render them all.
+    #[cfg(test)]
+    const ALL: [Self; 8] = [
+        Self::Overview,
         Self::Model,
         Self::Chat,
         Self::Jobs,
@@ -137,32 +254,39 @@ impl View {
         Self::Download,
         Self::Browser,
         Self::Maintenance,
-        Self::System,
-        Self::Log,
     ];
 
-    fn index(self) -> usize {
-        Self::ALL
-            .iter()
-            .position(|view| *view == self)
-            .unwrap_or_default()
+    /// Position among the numbered views; `None` for utility screens.
+    fn index(self) -> Option<usize> {
+        Self::PRIMARY.iter().position(|view| *view == self)
     }
 
     fn from_index(index: usize) -> Self {
-        Self::ALL[index % Self::ALL.len()]
+        Self::PRIMARY[index % Self::PRIMARY.len()]
+    }
+
+    fn is_utility(self) -> bool {
+        self.index().is_none()
+    }
+
+    /// The numbered view `step` places away (wrapping); utility screens step
+    /// from Overview.
+    fn step(self, step: isize) -> Self {
+        let count = Self::PRIMARY.len() as isize;
+        let at = self.index().unwrap_or(0) as isize;
+        Self::from_index((at + step).rem_euclid(count) as usize)
     }
 
     fn name(self) -> &'static str {
         match self {
-            Self::Model => "Model",
+            Self::Overview => "Overview",
+            Self::Model => "Models",
             Self::Chat => "Chat",
             Self::Jobs => "Jobs",
             Self::Bench => "Bench",
             Self::Download => "Download",
             Self::Browser => "Model files",
             Self::Maintenance => "Maintenance",
-            Self::System => "System",
-            Self::Log => "Log",
         }
     }
 }
@@ -1085,6 +1209,18 @@ impl Cancellation for DirectNativeCancellation {
 
 enum BackgroundEvent {
     Models(Result<Vec<SwapModel>, String>),
+    EngineLive(Option<crate::activity::EngineLive>),
+    /// A one-line outcome from a helper thread, shown in the status bar.
+    Notice(String),
+    RequestActivity(
+        Result<
+            (
+                Vec<crate::activity::RequestRecord>,
+                crate::activity::RequestStats,
+            ),
+            String,
+        >,
+    ),
     ModelAction {
         job_id: u64,
         model_id: String,
@@ -1275,6 +1411,9 @@ struct App {
     bench_runs: HashMap<String, Vec<crate::bench_results::BenchResult>>,
     /// On-disk size of each entry's GGUF (shard sets summed).
     model_sizes: HashMap<String, u64>,
+    /// What each llama-swap entry serves: weights file, size, context, and
+    /// for Strata entries the JSON config they read. Resolved with the yaml.
+    serve_files: HashMap<String, ServeFile>,
     /// `llama-swap.yaml` macros, to name the build behind `${…_server}`.
     yaml_macros: HashMap<String, String>,
     host: HostTelemetry,
@@ -1283,6 +1422,17 @@ struct App {
     sys_memory: Option<SystemMemoryTelemetry>,
     server_io: Option<ServerIoTelemetry>,
     gpu_util_history: VecDeque<u64>,
+    cpu_history: VecDeque<u64>,
+    /// Router request log for the Overview, newest first.
+    request_records: Option<Vec<crate::activity::RequestRecord>>,
+    request_stats: Option<crate::activity::RequestStats>,
+    requests_error: Option<String>,
+    request_activity_pending: bool,
+    /// The resident Strata server's own metrics (expert cache, prompt cache,
+    /// live state). `None` for llama.cpp or when nothing is resident.
+    engine_live: Option<crate::activity::EngineLive>,
+    /// The numbered view a utility screen returns to on Esc.
+    return_view: View,
     vram_history: VecDeque<u64>,
     last_server_read_bytes: Option<u64>,
     last_server_read_time: Option<Instant>,
@@ -1291,7 +1441,11 @@ struct App {
 impl App {
     fn new(root: PathBuf) -> Result<Self> {
         let data_root = state_store::data_root()?;
-        Self::new_in(root, data_root)
+        let mut app = Self::new_in(root, data_root)?;
+        // Open on the dashboard; tests keep the Model view default.
+        app.view = View::Overview;
+        app.sidebar_focused = false;
+        Ok(app)
     }
 
     fn new_in(root: PathBuf, data_root: PathBuf) -> Result<Self> {
@@ -1460,6 +1614,7 @@ impl App {
             yaml_entries: HashMap::new(),
             bench_runs: HashMap::new(),
             model_sizes: HashMap::new(),
+            serve_files: HashMap::new(),
             yaml_macros: HashMap::new(),
             host: HostTelemetry::default(),
             cpu_percent: None,
@@ -1467,6 +1622,13 @@ impl App {
             sys_memory: None,
             server_io: None,
             gpu_util_history: VecDeque::with_capacity(60),
+            cpu_history: VecDeque::with_capacity(60),
+            request_records: None,
+            request_stats: None,
+            requests_error: None,
+            request_activity_pending: false,
+            engine_live: None,
+            return_view: View::Model,
             vram_history: VecDeque::with_capacity(60),
             last_server_read_bytes: None,
             last_server_read_time: None,
@@ -2063,6 +2225,25 @@ impl App {
                     self.status = format!("Preflight complete; starting {}", pending.name);
                     self.start_process_from_parts(pending.name, "download", pending.parts);
                 }
+                BackgroundEvent::Notice(message) => {
+                    self.status = message;
+                }
+                BackgroundEvent::EngineLive(live) => {
+                    self.engine_live = live;
+                }
+                BackgroundEvent::RequestActivity(result) => {
+                    self.request_activity_pending = false;
+                    match result {
+                        Ok((records, stats)) => {
+                            self.request_records = Some(records);
+                            self.request_stats = Some(stats);
+                            self.requests_error = None;
+                        }
+                        Err(error) => {
+                            self.requests_error = Some(format!("Request log unavailable: {error}"));
+                        }
+                    }
+                }
                 BackgroundEvent::Telemetry(result) => {
                     self.telemetry_pending = false;
                     match result {
@@ -2089,6 +2270,12 @@ impl App {
                                 (self.host.cpu_jiffies, snapshot.host.cpu_jiffies)
                             {
                                 self.cpu_percent = cpu_percent_between(previous, current);
+                                if let Some(cpu) = self.cpu_percent {
+                                    self.cpu_history.push_back(cpu.round() as u64);
+                                    if self.cpu_history.len() > 60 {
+                                        self.cpu_history.pop_front();
+                                    }
+                                }
                             }
                             self.host = snapshot.host;
                         }
@@ -2114,6 +2301,34 @@ impl App {
         paths
     }
 
+    /// Poll the router's request log while the Overview is on screen. It is
+    /// a read of llama-swap's own metrics and never routes to a model.
+    fn refresh_request_activity_if_visible(&mut self) {
+        if self.view != View::Overview || self.request_activity_pending {
+            return;
+        }
+        self.request_activity_pending = true;
+        let sender = self.sender.clone();
+        let resident = self.loaded_model_id.is_some();
+        thread::spawn(move || {
+            // Straight to the inference port, never via the router: cannot load.
+            let live = resident
+                .then(|| {
+                    crate::llama_swap::engine_live(INFERENCE_PORT, Duration::from_millis(800))
+                        .ok()
+                        .flatten()
+                })
+                .flatten();
+            let _ = sender.send(BackgroundEvent::EngineLive(live));
+            let result = SwapClient::from_env()
+                .and_then(|client| {
+                    client.request_activity(REQUEST_LOG_ROWS, Duration::from_millis(1500))
+                })
+                .map_err(|error| format!("{error:#}"));
+            let _ = sender.send(BackgroundEvent::RequestActivity(result));
+        });
+    }
+
     fn refresh_telemetry_if_due(&mut self) {
         if self.telemetry_pending
             || self
@@ -2135,6 +2350,7 @@ impl App {
         });
         let monitor_swap = self.loaded_model_id.is_some();
         let watched_disks = self.watched_disks();
+        self.refresh_request_activity_if_visible();
         let last_server_read = self.last_server_read_bytes;
         let last_server_time = self.last_server_read_time;
 
@@ -2162,7 +2378,8 @@ impl App {
 
             let gpu = query_gpu_telemetry();
             let memory = query_system_memory();
-            let server_io = find_process_named("llama-server")
+            // Whichever model server is up: llama.cpp or a Strata build.
+            let server_io = find_first_process_named(MODEL_SERVER_COMMANDS)
                 .ok()
                 .flatten()
                 .and_then(|pid| {
@@ -2270,6 +2487,15 @@ impl App {
             self.show_help = true;
             return Ok(());
         }
+        // Bare 1–4 switch views whenever nothing is taking typed text, as in
+        // Strata's dashboard. Terminals and multiplexers often swallow the F
+        // keys and Alt+digit, so these are the reliable way to move.
+        if self.input_mode == InputMode::Normal && key.modifiers == KeyModifiers::NONE {
+            if let KeyCode::Char(digit @ '1'..='4') = key.code {
+                self.open_view(View::from_index(digit as usize - '1' as usize));
+                return Ok(());
+            }
+        }
         if self.input_mode != InputMode::Normal {
             return self.handle_input_key(key);
         }
@@ -2279,6 +2505,11 @@ impl App {
         match key.code {
             KeyCode::Char('q') => self.request_quit(),
             KeyCode::Char('?') => self.show_help = true,
+            // Utility screens are a detour: Esc goes back where you were.
+            KeyCode::Esc if self.view.is_utility() => {
+                let back = self.return_view;
+                self.open_view(back);
+            }
             _ => self.handle_tab_key(key)?,
         }
         Ok(())
@@ -2309,12 +2540,12 @@ impl App {
     fn handle_global_navigation_key(&mut self, key: KeyEvent) -> bool {
         let alt = key.modifiers.contains(KeyModifiers::ALT);
         let destination = match key.code {
-            KeyCode::F(number @ 1..=9) => Some(View::from_index(number as usize - 1)),
-            KeyCode::Char(digit @ '1'..='9') if alt => {
+            KeyCode::F(number @ 1..=4) => Some(View::from_index(number as usize - 1)),
+            KeyCode::Char(digit @ '1'..='4') if alt => {
                 Some(View::from_index(digit as usize - '1' as usize))
             }
-            KeyCode::Left if alt => Some(View::from_index(self.view.index() + View::ALL.len() - 1)),
-            KeyCode::Right if alt => Some(View::from_index(self.view.index() + 1)),
+            KeyCode::Left if alt => Some(self.view.step(-1)),
+            KeyCode::Right if alt => Some(self.view.step(1)),
             _ => None,
         };
         let Some(destination) = destination else {
@@ -2327,6 +2558,9 @@ impl App {
     /// Show `view` in the pane and move focus there.
     fn open_view(&mut self, view: View) {
         self.leave_tab_inputs();
+        if view.is_utility() && !self.view.is_utility() {
+            self.return_view = self.view;
+        }
         self.view = view;
         self.sidebar_focused = false;
         match view {
@@ -2356,14 +2590,27 @@ impl App {
         }
     }
 
+    /// Whether a llama-swap entry is an engine media profiles route to
+    /// (ComfyUI, audio.cpp, or an entry backing a media profile such as
+    /// ace-step-1.5) rather than a model. `proxy:` alone does not say: every
+    /// model on the fixed port 8089 declares one.
+    fn is_engine_entry(&self, id: &str) -> bool {
+        matches!(id, "comfyui_auto" | "audiocpp_auto")
+            || self.stack_catalog.as_ref().is_some_and(|catalog| {
+                catalog.list().iter().any(|profile| {
+                    profile.key.lane == Lane::Media && profile.key.profile_id.as_str() == id
+                })
+            })
+    }
+
     /// Sidebar group of a profile: its lane, or `engines` for llama-swap
-    /// entries that proxy a non-OpenAI engine (ComfyUI, audio.cpp).
+    /// entries that media profiles route to.
     fn sidebar_group(&self, profile: &CatalogProfile) -> (&'static str, u8, Style) {
         let engine = profile.key.lane == Lane::Language
             && self
                 .yaml_entries
-                .get(profile.key.profile_id.as_str())
-                .is_some_and(|entry| entry.proxy);
+                .contains_key(profile.key.profile_id.as_str())
+            && self.is_engine_entry(profile.key.profile_id.as_str());
         match profile.key.lane {
             Lane::Language if engine => ("engines", 3, theme::dim()),
             Lane::Language => ("language", 0, theme::lane_language()),
@@ -3356,12 +3603,7 @@ impl App {
             View::Download => self.handle_download_key(key)?,
             View::Browser => self.handle_browser_key(key),
             View::Maintenance => self.handle_maintenance_key(key),
-            View::System => {}
-            View::Log => {
-                if key.code == KeyCode::Char('c') {
-                    self.execute_command(CommandId::ClearLog)?;
-                }
-            }
+            View::Overview => {}
         }
         Ok(())
     }
@@ -3391,8 +3633,7 @@ impl App {
             View::Download => CommandContext::Download,
             View::Browser => CommandContext::Browser,
             View::Maintenance => CommandContext::Maintenance,
-            View::System => CommandContext::System,
-            View::Log => CommandContext::Log,
+            View::Overview => CommandContext::System,
         }
     }
 
@@ -3437,13 +3678,10 @@ impl App {
             OpenDownload => self.open_view(View::Download),
             OpenBrowser => self.open_view(View::Browser),
             OpenMaintenance => self.open_view(View::Maintenance),
-            OpenSystem => self.open_view(View::System),
-            OpenLog => self.open_view(View::Log),
-            PreviousTab => {
-                let count = View::ALL.len();
-                self.open_view(View::from_index(self.view.index() + count - 1));
-            }
-            NextTab => self.open_view(View::from_index(self.view.index() + 1)),
+            OpenSystem => self.open_view(View::Overview),
+            OpenLog => self.open_view(View::Jobs),
+            PreviousTab => self.open_view(self.view.step(-1)),
+            NextTab => self.open_view(self.view.step(1)),
             ToggleFocus => self.toggle_focus(),
             ReloadRouter => self.reload_router_command(),
             Tune => {}
@@ -4297,6 +4535,7 @@ impl App {
             }
             KeyCode::Char('s') => self.stop_active_job(),
             KeyCode::Char('r') => self.retry_selected_job(),
+            KeyCode::Char('C') => self.clear_activity_log("Activity"),
             KeyCode::Char('c') | KeyCode::Delete => {
                 if self.can_clear_job_history() {
                     self.clear_job_history();
@@ -4607,12 +4846,82 @@ impl App {
             KeyCode::Char('r') => Some(CommandId::StackCatalogRefresh),
             KeyCode::Char('f') => Some(CommandId::StackCatalogForm),
             KeyCode::Char('c') => Some(CommandId::StackCatalogCancel),
+            KeyCode::Char('g') | KeyCode::Home => {
+                self.select_model_row(0);
+                None
+            }
+            KeyCode::Char('G') | KeyCode::End => {
+                self.select_model_row(usize::MAX);
+                None
+            }
+            KeyCode::Enter => {
+                self.sidebar_section = SidebarSection::Models;
+                Some(CommandId::SidebarOpen)
+            }
+            KeyCode::Char('/') => Some(CommandId::SidebarFilter),
+            KeyCode::Char('L') => Some(CommandId::ModelLoad),
+            KeyCode::Char('U') => Some(CommandId::ModelUnload),
+            KeyCode::Char('A') => {
+                self.tune_with_agent();
+                None
+            }
+            KeyCode::Esc if !self.model_filter.is_empty() => {
+                self.model_filter.clear();
+                self.status = "Model filter cleared".into();
+                None
+            }
+            KeyCode::Char(character) => toolbar::command_for_key(character),
             _ => None,
         };
         if let Some(command) = command {
             if let Err(error) = self.execute_command(command) {
                 self.status = format!("Model: {error:#}");
             }
+        }
+    }
+
+    /// Open a herdr tab beside this one and start a coding agent there,
+    /// briefed to tune the selected model with the repo's tuning skills. The
+    /// agent measures and proposes; promoting a winner stays its question to
+    /// ask, per the skills.
+    fn tune_with_agent(&mut self) {
+        let Some(profile) = self.selected_stack_profile() else {
+            self.status = "Select a model to tune".into();
+            return;
+        };
+        if profile.key.lane != Lane::Language
+            || self.is_engine_entry(profile.key.profile_id.as_str())
+        {
+            self.status = "Agent tuning covers language models served by llama-swap".into();
+            return;
+        }
+        let id = profile.key.profile_id.as_str().to_owned();
+        let strata = self
+            .serve_files
+            .get(&id)
+            .is_some_and(|file| file.config.is_some());
+        let prompt = tune_prompt(
+            &id,
+            strata,
+            self.serve_files.get(&id).and_then(|f| f.config.as_deref()),
+        );
+        let root = self.root.clone();
+        let sender = self.sender.clone();
+        self.status = format!("Opening a tuning agent for {id}…");
+        thread::spawn(move || {
+            let message = match spawn_tuning_agent(&root, &id, &prompt) {
+                Ok(()) => format!("Tuning agent for {id} started in a new herdr tab"),
+                Err(error) => format!("Could not open a tuning agent: {error:#}"),
+            };
+            let _ = sender.send(BackgroundEvent::Notice(message));
+        });
+    }
+
+    /// Jump to a row of the Models table (clamped to the last row).
+    fn select_model_row(&mut self, row: usize) {
+        let order = self.sidebar_model_indices();
+        if let Some(index) = order.get(row.min(order.len().saturating_sub(1))) {
+            self.stack_catalog_state.select(Some(*index));
         }
     }
 
@@ -6324,10 +6633,22 @@ impl App {
 
     fn draw(&mut self, frame: &mut Frame) {
         frame.render_widget(Block::default().style(theme::surface()), frame.area());
-        let areas = shell::layout(frame.area(), self.sidebar_focused);
+        // The model list sits beside the Models view only; everywhere else
+        // the view takes the full width until Tab brings the list in.
+        // The Models table is the model list, so no view needs the sidebar
+        // until Tab asks for it.
+        let full_width = !self.sidebar_focused;
+        let areas = shell::layout(frame.area(), self.sidebar_focused, full_width);
+        let tabs = View::PRIMARY.map(View::name);
+        let utility = self.view.is_utility().then(|| self.view.name());
         frame.render_widget(
-            Paragraph::new(toolbar::toolbar_line(self.view.name(), areas.toolbar.width))
-                .style(theme::text()),
+            Paragraph::new(toolbar::toolbar_line(
+                &tabs,
+                self.view.index(),
+                utility,
+                areas.toolbar.width,
+            ))
+            .style(theme::text()),
             areas.toolbar,
         );
         if let Some(area) = areas.sidebar {
@@ -6342,8 +6663,7 @@ impl App {
                 View::Download => self.draw_download(frame, area),
                 View::Browser => self.draw_browser(frame, area),
                 View::Maintenance => self.draw_maintenance(frame, area),
-                View::System => self.draw_system(frame, area),
-                View::Log => self.draw_log(frame, area),
+                View::Overview => self.draw_overview(frame, area),
             }
         }
         self.draw_footer(frame, areas.message);
@@ -6441,7 +6761,7 @@ impl App {
                     .unwrap_or_default()
             };
             let detail = match (profile.key.lane, entry) {
-                (Lane::Language, Some(entry)) if entry.proxy => {
+                (Lane::Language, Some(_)) if self.is_engine_entry(id) => {
                     "engine · used by media profiles".to_owned()
                 }
                 (Lane::Language, Some(entry)) => {
@@ -6520,17 +6840,77 @@ impl App {
     /// bench runs (see [`bench_runs_by_entry`]). A result belongs to a model only when its GGUF path is exactly
     /// the `-m` path of that model's yaml entry; anything else stays
     /// "not benched" rather than being guessed.
+    /// Weights, size and context of one entry. llama.cpp entries name them in
+    /// `cmd` (`-m`, `-c`); Strata entries in the JSON config `--config` points
+    /// at (`--native`, `--max-context`).
+    fn resolve_serve_file(&self, entry: &crate::swap_yaml::SwapYamlEntry) -> ServeFile {
+        let (_, flags) = model_view::cmd_facts(&entry.cmd);
+        let flag = |name: &str| {
+            flags
+                .iter()
+                .find(|(label, _)| *label == name)
+                .map(|(_, v)| v.clone())
+        };
+        let mut file = ServeFile {
+            weights: entry.model_path.as_deref().map(expand_tilde),
+            ctx: flag("ctx"),
+            ..ServeFile::default()
+        };
+        if let Some(config) = flag("config") {
+            let path = self
+                .yaml_macros
+                .get(&config)
+                .cloned()
+                .unwrap_or(config)
+                .replace("${env.L3MS_ROOT}", &self.root.display().to_string());
+            if let Ok(text) = fs::read_to_string(&path) {
+                if let Ok(json) = serde_json::from_str::<serde_json::Value>(&text) {
+                    let args: Vec<String> = json["args"]
+                        .as_array()
+                        .map(|args| {
+                            args.iter()
+                                .filter_map(|a| a.as_str().map(str::to_owned))
+                                .collect()
+                        })
+                        .unwrap_or_default();
+                    let arg = |name: &str| {
+                        args.iter()
+                            .position(|a| a == name)
+                            .and_then(|at| args.get(at + 1))
+                            .filter(|value| !value.starts_with("--"))
+                            .cloned()
+                    };
+                    file.weights = file
+                        .weights
+                        .or_else(|| arg("--native").or_else(|| arg("--model")));
+                    file.ctx = file.ctx.or_else(|| arg("--max-context"));
+                }
+                file.config = Some(path);
+            }
+        }
+        file.size = file
+            .weights
+            .as_deref()
+            .and_then(crate::swap_yaml::disk_size);
+        file
+    }
+
     fn refresh_bench_rates(&mut self) {
         self.bench_rates.clear();
         self.unlisted_models.clear();
         self.yaml_entries.clear();
         self.bench_runs.clear();
         self.model_sizes.clear();
+        self.serve_files.clear();
         let Ok(yaml) = fs::read_to_string(self.root.join("llama-swap.yaml")) else {
             return;
         };
         let entries = crate::swap_yaml::parse_entries(&yaml);
         self.yaml_macros = crate::swap_yaml::parse_macros(&yaml);
+        self.serve_files = entries
+            .iter()
+            .map(|entry| (entry.id.clone(), self.resolve_serve_file(entry)))
+            .collect();
         self.unlisted_models = entries
             .iter()
             .filter(|entry| entry.unlisted)
@@ -6558,163 +6938,44 @@ impl App {
             .collect();
     }
 
-    /// System view: GPU, memory and SSD spill in detail.
-    fn draw_system(&self, frame: &mut Frame, area: Rect) {
-        let title = "System · GPU, memory and spill · nvidia-smi and /proc";
-        let block = theme::block().title(title).borders(Borders::ALL);
-        let inner = block.inner(area);
-        frame.render_widget(block, area);
-
-        let cols = Layout::default()
-            .direction(Direction::Horizontal)
-            .constraints([Constraint::Percentage(45), Constraint::Percentage(55)])
-            .split(inner);
-
-        let left_rows = Layout::default()
-            .direction(Direction::Vertical)
-            .constraints([
-                Constraint::Length(6),
-                Constraint::Length(3),
-                Constraint::Length(5),
-                Constraint::Min(2),
-            ])
-            .split(cols[0]);
-
-        let mut status_lines = Vec::new();
-        if let Some(gpu) = &self.gpu_telemetry {
-            status_lines.push(Line::from(vec![
-                Span::styled("Device:  ", theme::title()),
-                Span::styled(&gpu.name, theme::text()),
-            ]));
-            status_lines.push(Line::from(vec![
-                Span::styled("Temp:    ", theme::title()),
-                Span::styled(format!("{} °C", gpu.temperature_c), theme::text()),
-                Span::raw("   Power: "),
-                Span::styled(format!("{:.1} W", gpu.power_watts), theme::text()),
-            ]));
-            status_lines.push(Line::from(vec![
-                Span::styled("GPU Core Util:  ", theme::title()),
-                Span::styled(format!("{}%", gpu.gpu_util_percent), theme::text()),
-                Span::raw("  Memory Controller: "),
-                Span::styled(format!("{}%", gpu.mem_util_percent), theme::text()),
-            ]));
+    /// Overview: router state, stat tiles, memory and recent requests.
+    fn draw_overview(&self, frame: &mut Frame, area: Rect) {
+        use crate::ui::overview::{self, OverviewInputs, RouterState};
+        let router = if self.models_refresh_failing {
+            RouterState::Offline
+        } else if let Some(model) = self.models.iter().find(|model| model.state == "loading") {
+            RouterState::Loading(model.id.clone())
+        } else if let Some(model) = self.models.iter().find(|model| model.state == "loaded") {
+            RouterState::Serving(model.id.clone())
         } else {
-            status_lines.push(Line::from(Span::styled(
-                "No NVIDIA GPU detected via nvidia-smi",
-                theme::warning(),
-            )));
-        }
-        frame.render_widget(
-            Paragraph::new(status_lines).style(theme::text()),
-            left_rows[0],
-        );
-
-        if let Some(gpu) = &self.gpu_telemetry {
-            let vram_pct = (gpu.used_vram_mib * 100)
-                .checked_div(gpu.total_vram_mib)
-                .unwrap_or(0) as u16;
-            let vram_label = format!(
-                "VRAM: {:.2} / {:.2} GiB ({}%)",
-                gpu.used_vram_mib as f64 / 1024.0,
-                gpu.total_vram_mib as f64 / 1024.0,
-                vram_pct
-            );
-            let gauge = Gauge::default()
-                .block(
-                    Block::default()
-                        .title("VRAM Allocation")
-                        .borders(Borders::NONE),
-                )
-                .gauge_style(theme::selected())
-                .percent(vram_pct)
-                .label(vram_label);
-            frame.render_widget(gauge, left_rows[1]);
-        }
-
-        let mut mem_lines = Vec::new();
-        if let Some(mem) = &self.sys_memory {
-            let ram_pct = (mem.used_ram_mib * 100)
-                .checked_div(mem.total_ram_mib)
-                .unwrap_or(0);
-            mem_lines.push(Line::from(vec![
-                Span::styled("Host RAM: ", theme::title()),
-                Span::raw(format!(
-                    "{:.1}/{:.1} GiB ({}%) · Free: {:.1} GiB",
-                    mem.used_ram_mib as f64 / 1024.0,
-                    mem.total_ram_mib as f64 / 1024.0,
-                    ram_pct,
-                    mem.available_ram_mib as f64 / 1024.0
-                )),
-            ]));
-            mem_lines.push(Line::from(vec![
-                Span::styled("Swap/zram:", theme::title()),
-                Span::raw(format!(
-                    " {:.1}/{:.1} GiB (used: {:.1} GiB)",
-                    mem.used_swap_mib as f64 / 1024.0,
-                    mem.total_swap_mib as f64 / 1024.0,
-                    mem.used_swap_mib as f64 / 1024.0
-                )),
-            ]));
-        }
-        if let Some(io) = &self.server_io {
-            mem_lines.push(Line::from(vec![
-                Span::styled("Server Disk Read: ", theme::title()),
-                Span::raw(format!(
-                    "{:.2} GiB cumulative",
-                    io.read_bytes as f64 / (1024.0 * 1024.0 * 1024.0)
-                )),
-            ]));
-            if let Some(rate) = io.read_rate_bytes_per_sec {
-                let status_str = if rate < 1024.0 * 1024.0 {
-                    format!("{:.1} KB/s (Normal PLE traffic)", rate / 1024.0)
-                } else {
-                    format!(
-                        "{:.1} MB/s (HOT EXPERT SPILL / NVMe THRASHING!)",
-                        rate / (1024.0 * 1024.0)
-                    )
-                };
-                mem_lines.push(Line::from(vec![
-                    Span::styled("Spill Rate:       ", theme::title()),
-                    Span::styled(status_str, theme::warning()),
-                ]));
-            }
-        }
-        frame.render_widget(Paragraph::new(mem_lines).style(theme::text()), left_rows[2]);
-
-        let right_rows = Layout::default()
-            .direction(Direction::Vertical)
-            .constraints([Constraint::Percentage(50), Constraint::Percentage(50)])
-            .split(cols[1]);
-
-        let gpu_data: Vec<u64> = self.gpu_util_history.iter().copied().collect();
-        let spark_gpu = Sparkline::default()
-            .block(
-                Block::default()
-                    .title("GPU Utilization Trend (Last 60s)")
-                    .borders(Borders::ALL)
-                    .title_style(theme::title()),
-            )
-            .data(&gpu_data)
-            .max(100)
-            .style(theme::title());
-        frame.render_widget(spark_gpu, right_rows[0]);
-
-        let vram_data: Vec<u64> = self.vram_history.iter().copied().collect();
-        let vram_max = self
-            .gpu_telemetry
-            .as_ref()
-            .map_or(12288, |g| g.total_vram_mib);
-        let spark_vram = Sparkline::default()
-            .block(
-                Block::default()
-                    .title("VRAM History (Last 60s)")
-                    .borders(Borders::ALL)
-                    .title_style(theme::warning()),
-            )
-            .data(&vram_data)
-            .max(vram_max)
-            .style(theme::warning());
-        frame.render_widget(spark_vram, right_rows[1]);
+            RouterState::Idle
+        };
+        let endpoint = self.status_inputs().endpoint;
+        let gpu_history: Vec<u64> = self.gpu_util_history.iter().copied().collect();
+        let cpu_history: Vec<u64> = self.cpu_history.iter().copied().collect();
+        let inputs = OverviewInputs {
+            router,
+            endpoint: &endpoint,
+            gpu: self.gpu_telemetry.as_ref(),
+            gpu_history: &gpu_history,
+            memory: self.sys_memory.as_ref(),
+            cpu_percent: self.cpu_percent,
+            cpu_history: &cpu_history,
+            cpu_threads: thread::available_parallelism().map_or(0, |n| n.get()),
+            governor: self.host.governor.as_deref(),
+            disks: &self.host.disks,
+            server_read: match &self.server_io {
+                None => overview::ServerRead::NoServer,
+                Some(io) => io
+                    .read_rate_bytes_per_sec
+                    .map_or(overview::ServerRead::Measuring, overview::ServerRead::Rate),
+            },
+            requests: self.request_records.as_deref(),
+            stats: self.request_stats.as_ref(),
+            requests_error: self.requests_error.as_deref(),
+            engine: self.engine_live.as_ref(),
+        };
+        overview::draw(frame, area, &inputs);
     }
 
     fn draw_bench_list_widget(&mut self, frame: &mut Frame, area: Rect) {
@@ -6921,14 +7182,14 @@ impl App {
         }
         let mut lines = Vec::new();
         for message in self.chat_history.records().iter().rev().take(14).rev() {
-            let color = if message.role == "user" {
-                theme::AMBER
+            let speaker = if message.role == "user" {
+                theme::speaker_user()
             } else {
-                theme::PHOSPHOR
+                theme::speaker_assistant()
             };
             lines.push(Line::from(Span::styled(
                 format!("{}:", message.role),
-                Style::default().fg(color).bold(),
+                speaker,
             )));
             lines.push(Line::from(message.content.as_str()));
             lines.push(Line::from(""));
@@ -6936,7 +7197,7 @@ impl App {
         if !self.chat_streaming.is_empty() {
             lines.push(Line::from(Span::styled(
                 "assistant (streaming):",
-                Style::default().fg(theme::PHOSPHOR).bold(),
+                theme::speaker_assistant(),
             )));
             lines.push(Line::from(self.chat_streaming.as_str()));
         }
@@ -6963,7 +7224,11 @@ impl App {
                 .style(theme::text())
                 .block(
                     theme::block()
-                        .title("Message · Enter send · Esc stop/exit")
+                        .title(if self.input_mode == InputMode::ChatMessage {
+                            "Message · Enter send · Esc leave the box, then 1–4 views"
+                        } else {
+                            "Message · i or Enter to type · 1–4 views"
+                        })
                         .borders(Borders::ALL),
                 ),
             chunks[2],
@@ -7100,26 +7365,145 @@ impl App {
     /// Model view: what the profile selected in the sidebar is, how it is
     /// served and benched, and (for native task profiles) the foreground task
     /// and its last result. The model list itself is the sidebar.
+    /// Models: every profile as a table row (state, engine, quantization,
+    /// size, context, source, bench speed), the selected one's detail below.
     fn draw_stack_catalog(&mut self, frame: &mut Frame, area: Rect) {
+        let rows = self.models_table_rows();
+        if self.stack_catalog.is_none() || rows.is_empty() || area.height < 12 {
+            self.draw_model_detail(frame, area);
+            return;
+        }
+        let inner = widgets::padded(area);
+        let selected_index = self.stack_catalog_state.selected();
+        let order = self.sidebar_model_indices();
+        let selected = selected_index.and_then(|index| order.iter().position(|i| *i == index));
+        // The table takes what it needs up to a little over half the pane.
+        let table_height = (rows.len() as u16 + 2).min(inner.height * 11 / 20).max(5);
+        let parts = Layout::default()
+            .direction(Direction::Vertical)
+            .constraints([Constraint::Length(table_height), Constraint::Min(0)])
+            .split(inner);
+        let header = Rect::new(parts[0].x, parts[0].y, parts[0].width, 1);
+        let loaded = self
+            .models
+            .iter()
+            .filter(|m| m.model_state().is_loaded())
+            .count();
+        let filter = if self.model_filter.is_empty() {
+            String::new()
+        } else {
+            format!(" · filter “{}”", self.model_filter)
+        };
+        frame.render_widget(
+            Paragraph::new(widgets::section(
+                "Models",
+                Some(format!("{} listed · {loaded} loaded{filter}", rows.len())),
+            )),
+            header,
+        );
+        let table_area = Rect::new(
+            parts[0].x,
+            parts[0].y + 1,
+            parts[0].width,
+            parts[0].height.saturating_sub(1),
+        );
+        widgets::draw_table(
+            frame,
+            table_area,
+            &widgets::Table {
+                columns: MODEL_COLUMNS,
+                rows: &rows,
+                selected,
+                flex_min: 18,
+                flex_max: 40,
+            },
+        );
+        self.draw_model_detail(frame, parts[1]);
+    }
+
+    fn models_table_rows(&self) -> Vec<Vec<widgets::Cell>> {
+        let Some(catalog) = self.stack_catalog.as_ref() else {
+            return Vec::new();
+        };
+        let profiles = catalog.list();
+        self.sidebar_model_indices()
+            .into_iter()
+            .map(|index| {
+                let profile = &profiles[index];
+                let id = profile.key.profile_id.as_str();
+                let (lane, _, lane_style) = self.sidebar_group(profile);
+                let (dot, dot_style) = sidebar::model_dot(self.profile_router_state(profile));
+                let serve = self.serve_files.get(id);
+                let engine = match self.yaml_entries.get(id) {
+                    Some(_) if self.is_engine_entry(id) => "engine".to_owned(),
+                    Some(entry) => model_view::cmd_facts(&entry.cmd)
+                        .0
+                        .map(|server| self.server_display(&server))
+                        .unwrap_or_default(),
+                    None => profile.runtime.as_str().to_owned(),
+                };
+                let weights = serve.and_then(|file| file.weights.as_deref());
+                let dash = || "–".to_owned();
+                let name_style = if profile.disabled {
+                    theme::dim()
+                } else {
+                    Style::default()
+                };
+                vec![
+                    widgets::Cell::styled(dot.to_owned(), dot_style),
+                    widgets::Cell::styled(id.to_owned(), name_style),
+                    widgets::Cell::styled(lane.to_owned(), lane_style),
+                    widgets::Cell::new(engine),
+                    widgets::Cell::new(weights.and_then(model_view::quant_of).unwrap_or_else(dash)),
+                    widgets::Cell::new(
+                        serve
+                            .and_then(|file| file.size)
+                            .map(model_view::human_bytes)
+                            .unwrap_or_else(dash),
+                    ),
+                    widgets::Cell::new(
+                        serve
+                            .and_then(|file| file.ctx.as_deref())
+                            .map(compact_context)
+                            .unwrap_or_else(dash),
+                    ),
+                    widgets::Cell::new(weights.map(model_view::source_of).unwrap_or_else(dash)),
+                    if profile.disabled {
+                        widgets::Cell::styled("off".to_owned(), theme::dim())
+                    } else {
+                        widgets::Cell::new(
+                            self.bench_rates
+                                .get(id)
+                                .map(|rate| format!("{rate:.0}"))
+                                .unwrap_or_else(dash),
+                        )
+                    },
+                ]
+            })
+            .collect()
+    }
+
+    fn draw_model_detail(&mut self, frame: &mut Frame, area: Rect) {
         if self.stack_catalog.is_none() {
             let message = self.stack_catalog_error.as_deref().unwrap_or(
                 "Model manifests have not been loaded. Press r in the sidebar to refresh.",
             );
-            frame.render_widget(
-                Paragraph::new(message)
-                    .style(theme::warning())
-                    .block(theme::block().title("Model").borders(Borders::ALL))
-                    .wrap(Wrap { trim: false }),
-                area,
+            widgets::draw_text_section(
+                frame,
+                widgets::padded(area),
+                "Model",
+                message,
+                theme::warning(),
             );
             return;
         }
         let Some(profile) = self.selected_stack_profile().cloned() else {
-            frame.render_widget(
-                Paragraph::new("No model selected. Pick one in the sidebar.")
-                    .style(theme::dim())
-                    .block(theme::block().title("Model").borders(Borders::ALL)),
-                area,
+            widgets::draw_text_section(
+                frame,
+                widgets::padded(area),
+                "Model",
+                "No model selected. Pick one in the sidebar.",
+                theme::dim(),
             );
             return;
         };
@@ -7228,12 +7612,12 @@ impl App {
                     Constraint::Percentage(35),
                 ])
                 .split(area);
-            frame.render_widget(
-                Paragraph::new(action_text)
-                    .style(theme::text())
-                    .block(theme::block().title(action_title).borders(Borders::ALL))
-                    .wrap(Wrap { trim: false }),
-                sections[1],
+            widgets::draw_text_section(
+                frame,
+                widgets::padded(sections[1]),
+                action_title,
+                &action_text,
+                theme::text(),
             );
             let output_text = if show_direct_native {
                 if direct_result_visible {
@@ -7249,20 +7633,16 @@ impl App {
             } else {
                 "Foreground native results appear here after a supported task completes.".to_owned()
             };
-            frame.render_widget(
-                Paragraph::new(output_text)
-                    .style(theme::text())
-                    .block(
-                        theme::block()
-                            .title(if direct_result_visible {
-                                "Foreground native result"
-                            } else {
-                                "Native task results"
-                            })
-                            .borders(Borders::ALL),
-                    )
-                    .wrap(Wrap { trim: false }),
-                sections[2],
+            widgets::draw_text_section(
+                frame,
+                widgets::padded(sections[2]),
+                if direct_result_visible {
+                    "Foreground native result"
+                } else {
+                    "Native task results"
+                },
+                &output_text,
+                theme::text(),
             );
             sections[0]
         } else {
@@ -7298,14 +7678,18 @@ impl App {
     /// Router state of a profile: its own for language entries, its engine's
     /// for media profiles served through one.
     fn profile_router_state(&self, profile: &CatalogProfile) -> Option<&str> {
-        let id = match profile.key.lane {
-            Lane::Language => profile.key.profile_id.as_str(),
-            _ => self.media_engine(profile)?,
+        let state_of = |id: &str| {
+            self.models
+                .iter()
+                .find(|model| model.id == id)
+                .map(|model| model.state.as_str())
         };
-        self.models
-            .iter()
-            .find(|model| model.id == id)
-            .map(|model| model.state.as_str())
+        // A media profile with its own router entry (kokoro-82m, a
+        // co-resident CPU server) reports its own state, not its engine's.
+        state_of(profile.key.profile_id.as_str()).or_else(|| match profile.key.lane {
+            Lane::Language => None,
+            _ => state_of(self.media_engine(profile)?),
+        })
     }
 
     fn draw_model_facts(&self, frame: &mut Frame, area: Rect, profile: &CatalogProfile) {
@@ -7329,9 +7713,10 @@ impl App {
             }
             path.to_owned()
         };
+        let engine = entry.is_some() && self.is_engine_entry(id);
         let mut facts: Vec<(&'static str, String)> = Vec::new();
         match entry {
-            Some(entry) if entry.proxy => {
+            Some(_) if engine => {
                 facts.push((
                     "engine",
                     "proxied by llama-swap; media profiles route to it".into(),
@@ -7399,7 +7784,7 @@ impl App {
                 ));
             }
         }
-        if !tasks.is_empty() && !entry.is_some_and(|entry| entry.proxy) {
+        if !tasks.is_empty() && !engine {
             facts.push(("tasks", tasks));
         }
         if profile.disabled {
@@ -7431,7 +7816,7 @@ impl App {
                     .collect()
             })
             .unwrap_or_default();
-        if bench.is_empty() && entry.is_some_and(|entry| !entry.proxy) {
+        if bench.is_empty() && entry.is_some() && !engine {
             facts.push((
                 "bench",
                 "no matching runs in bench-models/logs/results".into(),
@@ -7441,16 +7826,22 @@ impl App {
             && profile.tasks.len() == 1
             && profile.tasks.iter().any(|task| task.as_str() == "chat");
         let keys = match (profile.key.lane, entry) {
-            (Lane::Language, Some(entry)) if entry.proxy => "L load · U unload".to_owned(),
-            (Lane::Language, _) if chat => "Enter chat · L load · U unload · b bench".to_owned(),
-            (Lane::Language, _) => "Enter task form · L load · U unload".to_owned(),
+            (Lane::Language, Some(_)) if engine => "L load · U unload".to_owned(),
+            (Lane::Language, _) if chat => {
+                "Enter chat · L load · U unload · b bench · A tune with agent".to_owned()
+            }
+            (Lane::Language, _) => {
+                "Enter task form · L load · U unload · A tune with agent".to_owned()
+            }
             _ => "Enter task form · c cancel a running task".to_owned(),
         };
         let data = model_view::ModelViewData {
             id,
             lane_style: lane_style(profile.key.lane),
             state,
-            routed: profile.key.lane == Lane::Language || self.media_engine(profile).is_some(),
+            routed: profile.key.lane == Lane::Language
+                || self.media_engine(profile).is_some()
+                || self.models.iter().any(|model| model.id == id),
             title: entry
                 .and_then(|entry| entry.name.as_deref())
                 .or(Some(profile.name.as_str()).filter(|name| *name != id)),
@@ -7862,42 +8253,119 @@ impl App {
     }
 
     fn draw_jobs(&mut self, frame: &mut Frame, area: Rect) {
-        let rows = self.job_history.records().iter().map(|job| {
-            Row::new(vec![
-                Cell::from(job.id.to_string()),
-                Cell::from(job.kind.clone()),
-                Cell::from(job.name.clone()),
-                Cell::from(job.status.clone()),
-                Cell::from(job.started_label.clone()),
-                Cell::from(job.elapsed_label.clone()),
-                Cell::from(job.exit_label.clone()),
-            ])
-        });
-        let table = Table::new(
-            rows,
-            [
-                Constraint::Length(5),
-                Constraint::Length(12),
-                Constraint::Percentage(45),
-                Constraint::Length(11),
-                Constraint::Length(10),
-                Constraint::Length(8),
-                Constraint::Length(8),
-            ],
-        )
-        .style(theme::text())
-        .header(
-            Row::new(["ID", "Kind", "Name", "Status", "Started", "Elapsed", "Exit"])
-                .style(theme::title()),
-        )
-        .block(
-            theme::block()
-                .title("Jobs · s stop · r retry · c clear")
-                .borders(Borders::ALL),
-        )
-        .row_highlight_style(theme::selected())
-        .highlight_symbol("▶ ");
-        frame.render_stateful_widget(table, area, &mut self.jobs_state);
+        const COLUMNS: &[widgets::Column] = &[
+            widgets::Column::right("ID", 4, 1),
+            widgets::Column::left("KIND", 10, 2),
+            widgets::Column::left("NAME", 0, 0),
+            widgets::Column::left("STATUS", 11, 0),
+            widgets::Column::left("STARTED", 10, 2),
+            widgets::Column::right("ELAPSED", 8, 1),
+            widgets::Column::right("EXIT", 6, 3),
+        ];
+        let inner = widgets::padded(area);
+        if inner.height < 3 {
+            return;
+        }
+        let records = self.job_history.records();
+        let running = records
+            .iter()
+            .filter(|job| matches!(job.status.as_str(), "running" | "queued"))
+            .count();
+        let rows: Vec<Vec<widgets::Cell>> = records
+            .iter()
+            .map(|job| {
+                let (dot, style) = sidebar::job_dot(&job.status);
+                vec![
+                    widgets::Cell::new(job.id.to_string()),
+                    widgets::Cell::new(job.kind.clone()),
+                    widgets::Cell::new(job.name.clone()),
+                    widgets::Cell::styled(format!("{dot} {}", job.status), style),
+                    widgets::Cell::new(job.started_label.clone()),
+                    widgets::Cell::new(job.elapsed_label.clone()),
+                    widgets::Cell::new(job.exit_label.clone()),
+                ]
+            })
+            .collect();
+        frame.render_widget(
+            Paragraph::new(vec![
+                widgets::section(
+                    "Jobs",
+                    Some(format!("{} recorded · {running} running", rows.len())),
+                ),
+                widgets::rule(inner.width),
+            ]),
+            Rect { height: 2, ..inner },
+        );
+        // Jobs on top; the activity log (app messages) below, a third of the
+        // pane, so both stay in one place.
+        let body_height = inner.height - 3;
+        let activity_height = if body_height >= 10 {
+            body_height / 3
+        } else {
+            0
+        };
+        let body = Rect {
+            y: inner.y + 2,
+            height: body_height - activity_height,
+            ..inner
+        };
+        let activity = Rect {
+            y: body.bottom(),
+            height: activity_height,
+            ..inner
+        };
+        if rows.is_empty() {
+            frame.render_widget(
+                Paragraph::new(Line::styled(
+                    "No jobs yet. Bench, download, reload and task runs are listed here.",
+                    theme::dim(),
+                )),
+                body,
+            );
+        } else {
+            widgets::draw_table(
+                frame,
+                body,
+                &widgets::Table {
+                    columns: COLUMNS,
+                    rows: &rows,
+                    selected: self.jobs_state.selected(),
+                    flex_min: 14,
+                    flex_max: 60,
+                },
+            );
+        }
+        if activity.height > 1 {
+            let shown = activity.height as usize - 2;
+            let mut lines = vec![
+                Line::from(""),
+                widgets::section("Activity", Some(format!("{} messages", self.log.len()))),
+            ];
+            if self.log.is_empty() {
+                lines.push(Line::styled("No activity yet.", theme::dim()));
+            }
+            let skip = self.log.len().saturating_sub(shown);
+            lines.extend(
+                self.log.iter().skip(skip).map(|line| {
+                    Line::styled(widgets::clip(line, inner.width as usize), theme::dim())
+                }),
+            );
+            frame.render_widget(Paragraph::new(lines), activity);
+        }
+        frame.render_widget(
+            Paragraph::new(widgets::key_hints(&[
+                ("j/k", "move"),
+                ("s", "stop"),
+                ("r", "retry"),
+                ("c", "clear jobs"),
+                ("C", "clear activity"),
+            ])),
+            Rect {
+                y: inner.bottom() - 1,
+                height: 1,
+                ..inner
+            },
+        );
     }
 
     fn draw_maintenance(&mut self, frame: &mut Frame, area: Rect) {
@@ -7927,30 +8395,6 @@ impl App {
             .split(panes[0])[0];
         frame.render_stateful_widget(list, list_area, &mut self.maintenance_state);
         self.draw_script_editor(frame, panes[1], ScriptEditorTarget::Maintenance);
-    }
-
-    fn draw_log(&self, frame: &mut Frame, area: Rect) {
-        let height = area.height.saturating_sub(2) as usize;
-        let lines = self
-            .log
-            .iter()
-            .rev()
-            .take(height)
-            .rev()
-            .map(|line| Line::from(line.as_str()))
-            .collect::<Vec<_>>();
-        let lines = if lines.is_empty() {
-            vec![Line::from(Span::styled("No activity yet.", theme::dim()))]
-        } else {
-            lines
-        };
-        frame.render_widget(
-            Paragraph::new(lines)
-                .style(theme::text())
-                .block(theme::block().title("Log · c clear").borders(Borders::ALL))
-                .wrap(Wrap { trim: false }),
-            area,
-        );
     }
 
     /// Message line: the latest status, the active input mode and the keys
@@ -7983,14 +8427,24 @@ impl App {
             "Esc list · Ctrl+P palette"
         } else if self.input_mode == InputMode::TaskForm {
             "Tab fields · Ctrl+Enter run · Esc discard"
+        } else if self.input_mode == InputMode::ChatMessage {
+            "Enter send · Esc leave box, then 1–4"
         } else if self.input_mode == InputMode::ModelFilter {
             "type to filter · Enter keep · Esc done"
+        } else if self.input_mode != InputMode::Normal {
+            "Esc done, then 1–4"
         } else if self.sidebar_focused {
             "j/k · [/] · Enter open · L load · Tab pane"
         } else if self.view == View::Download {
-            "Tab fields · Esc sidebar · Ctrl+P"
+            "Tab fields · Esc back · Ctrl+P"
+        } else if self.view.is_utility() {
+            "Esc back · 1–4 views · Ctrl+P · ? help"
         } else {
-            "Tab sidebar · F1–F9 · Ctrl+P · ? help"
+            if self.view == View::Model {
+                "j/k · / filter · 1–4 views · Ctrl+P · ? help"
+            } else {
+                "1–4 views · Tab models · Ctrl+P · ? help"
+            }
         };
         let mut spans = Vec::new();
         if !input.is_empty() {
@@ -8039,7 +8493,7 @@ impl App {
         let mut help = vec![
             Line::from(Span::styled("L3MS key bindings", theme::title())),
             Line::from(""),
-            Line::from("Tab sidebar ↔ pane · F1–F9/Alt+1–9 views · Alt+←/→ cycle · Ctrl+P palette · q quit"),
+            Line::from("1–4 views (also F1–F4, Alt+1–4) · Tab model list ↔ pane · Esc leaves a utility · Ctrl+P palette · q quit"),
             Line::from(""),
         ];
         let section = |help: &mut Vec<Line<'static>>,
@@ -10161,7 +10615,7 @@ mod tests {
     }
 
     fn focus_stack_profile_by_id(app: &mut App, profile_id: &str) {
-        app.handle_key(KeyEvent::new(KeyCode::F(1), KeyModifiers::NONE))
+        app.handle_key(KeyEvent::new(KeyCode::F(2), KeyModifiers::NONE))
             .unwrap();
         let index = app
             .stack_catalog
@@ -10272,7 +10726,7 @@ mod tests {
 
     #[cfg(target_os = "linux")]
     fn open_direct_cpu_speech_form(app: &mut App, text: &str) {
-        app.handle_key(KeyEvent::new(KeyCode::F(1), KeyModifiers::NONE))
+        app.handle_key(KeyEvent::new(KeyCode::F(2), KeyModifiers::NONE))
             .unwrap();
         let index = app
             .stack_catalog
@@ -10701,7 +11155,7 @@ mod tests {
 
     #[cfg(target_os = "linux")]
     fn open_direct_decision_form_for_profile(app: &mut App, profile_id: &str) {
-        app.handle_key(KeyEvent::new(KeyCode::F(1), KeyModifiers::NONE))
+        app.handle_key(KeyEvent::new(KeyCode::F(2), KeyModifiers::NONE))
             .unwrap();
         let index = app
             .stack_catalog
@@ -12038,7 +12492,7 @@ mod tests {
         let fixture = AppFixture::new();
         write_stack_fixture(&fixture);
         let mut app = fixture.app();
-        app.handle_key(KeyEvent::new(KeyCode::F(1), KeyModifiers::NONE))
+        app.handle_key(KeyEvent::new(KeyCode::F(2), KeyModifiers::NONE))
             .unwrap();
         assert_eq!(app.view, View::Model);
         assert_eq!(app.stack_catalog.as_ref().unwrap().list().len(), 3);
@@ -12064,7 +12518,7 @@ mod tests {
         }
         app.execute_command(CommandId::OpenLog).unwrap();
         app.execute_command(CommandId::NextTab).unwrap();
-        assert_eq!(app.view, View::Model);
+        assert_eq!(app.view, View::Overview);
         app.execute_command(CommandId::OpenStackCatalog).unwrap();
         app.execute_command(CommandId::OpenMaintenance).unwrap();
         app.focus_script_editor(ScriptEditorTarget::Maintenance);
@@ -12090,7 +12544,7 @@ mod tests {
             terminal.draw(|frame| app.draw(frame)).unwrap();
             let text = terminal_text(&terminal);
             assert!(text.contains("local-chat"), "{text}");
-            assert!(text.contains("Enter chat · L load · U unload"), "{text}");
+            assert!(text.contains("Enter chat  L load  U unload"), "{text}");
             assert!(text.contains("tasks     chat"), "{text}");
             assert!(!text.contains("Native task results"), "{text}");
             assert!(!text.contains("Coordinator · observation/cancel only"));
@@ -12288,7 +12742,7 @@ mod tests {
         terminal.draw(|frame| app.draw(frame)).unwrap();
         let text = terminal_text(&terminal);
         assert!(!text.contains("observe"), "removed key still advertised");
-        assert!(text.contains("Enter chat · L load · U unload"), "{text}");
+        assert!(text.contains("Enter chat  L load  U unload"), "{text}");
         let buffer = terminal.backend().buffer();
         let fg_of = |word: &str| {
             for y in 0..buffer.area.height {
@@ -12296,8 +12750,8 @@ mod tests {
                     .map(|x| buffer[(x, y)].symbol().to_string())
                     .collect();
                 let line = row.concat();
-                // Sidebar lane headings start in the first columns.
-                if let Some(x) = line.find(word).filter(|x| *x < 12) {
+                // The Models table's LANE column, as a whole word.
+                if let Some(x) = line.find(&format!(" {word} ")).map(|x| x + 1) {
                     return Some(buffer[(x as u16, y)].fg);
                 }
             }
@@ -13318,7 +13772,7 @@ mod tests {
         let mut app = fixture.app();
         app.chat_client = Some(ChatClient::new("http://chat.example", None).unwrap());
 
-        app.handle_key(KeyEvent::new(KeyCode::F(2), KeyModifiers::NONE))
+        app.handle_key(KeyEvent::new(KeyCode::F(3), KeyModifiers::NONE))
             .unwrap();
         assert_eq!(app.view, View::Chat);
         assert_eq!(app.input_mode, InputMode::ChatMessage);
@@ -13477,7 +13931,8 @@ mod tests {
         app.push_download_log("compact-settings-marker");
 
         // A 100-column pane beside the sidebar.
-        let backend = TestBackend::new(100 + shell::SIDEBAR_WIDTH, 30);
+        // Utility screens take the full width, so 100 columns is the pane.
+        let backend = TestBackend::new(100, 30);
         let mut terminal = Terminal::new(backend).unwrap();
         terminal.draw(|frame| app.draw(frame)).unwrap();
 
@@ -13581,12 +14036,10 @@ mod tests {
         assert_ne!(app.bench_editor.content(), edited);
         let saved = app.bench_editor.content().to_owned();
 
-        app.handle_key(KeyEvent::new(KeyCode::F(7), KeyModifiers::NONE))
-            .unwrap();
+        app.execute_command(CommandId::OpenMaintenance).unwrap();
         assert_eq!(app.view, View::Maintenance);
         assert!(app.bench_editor.is_dirty());
-        app.handle_key(KeyEvent::new(KeyCode::F(4), KeyModifiers::NONE))
-            .unwrap();
+        app.execute_command(CommandId::OpenBench).unwrap();
         app.handle_key(KeyEvent::new(KeyCode::Char('u'), KeyModifiers::CONTROL))
             .unwrap();
         app.handle_key(KeyEvent::new(KeyCode::Char('p'), KeyModifiers::ALT))
@@ -13873,10 +14326,10 @@ mod tests {
     }
 
     #[test]
-    fn system_view_renders_gpu_memory_and_spill() {
+    fn overview_renders_tiles_memory_and_router_state() {
         let fixture = AppFixture::new();
         let mut app = fixture.app();
-        app.view = View::System;
+        app.view = View::Overview;
 
         // Populate sample telemetry
         app.gpu_telemetry = Some(GpuTelemetry {
@@ -13888,6 +14341,8 @@ mod tests {
             total_vram_mib: 12282,
             gpu_util_percent: 0,
             mem_util_percent: 0,
+            power_limit_watts: Some(165.0),
+            pcie: Some((1, 16, 4, 16)),
         });
         app.sys_memory = Some(SystemMemoryTelemetry {
             total_ram_mib: 64000,
@@ -13913,7 +14368,11 @@ mod tests {
         terminal.draw(|frame| app.draw(frame)).unwrap();
         let text = terminal_text(&terminal);
         assert!(text.contains("RTX 4070"), "{text}");
-        assert!(text.contains("PLE"), "{text}");
+        assert!(text.contains("1 Overview"), "{text}");
+        assert!(text.contains("Gen1 x16 of x16"), "{text}");
+        assert!(text.contains("of 165 W limit"), "{text}");
+        assert!(text.contains("Memory and disk"), "{text}");
+        assert!(text.contains("Recent requests"), "{text}");
         // The status bar carries the same readings in compact form.
         assert!(text.contains("11.4/12G"), "{text}");
         assert!(text.contains("RAM"), "{text}");
@@ -14003,7 +14462,7 @@ mod tests {
                 CommandId::ModelUnload,
                 View::Model,
             ),
-            ("workbench.clear-log", CommandId::ClearLog, View::Log),
+            ("workbench.clear-log", CommandId::ClearLog, View::Jobs),
             ("workbench.cycle-layout", CommandId::OpenSystem, View::Model),
             ("model-ops.toggle-mode", CommandId::OpenBench, View::Model),
             (
@@ -14053,7 +14512,7 @@ mod tests {
                 CommandId::BenchRestoreScript,
                 View::Bench,
             ),
-            ("model-ops.clear-log", CommandId::ClearLog, View::Log),
+            ("model-ops.clear-log", CommandId::ClearLog, View::Jobs),
         ];
         for (former, replacement, view) in mapping {
             let spec = command(replacement).unwrap();
@@ -14119,8 +14578,9 @@ mod tests {
         key(&mut app, KeyCode::Char('j'));
         assert!(!app.reload_armed);
         assert!(app.status.contains("Reload cancelled"), "{}", app.status);
-        key(&mut app, KeyCode::Char('h'));
-        assert_eq!(app.view, View::System);
+        // The Overview is view 1, not a toolbar button.
+        key(&mut app, KeyCode::Char('1'));
+        assert_eq!(app.view, View::Overview);
         assert!(!app.sidebar_focused);
 
         // Tab returns to the sidebar; q there still quits.
@@ -14265,10 +14725,12 @@ mod tests {
     }
 
     #[test]
-    fn download_keeps_tab_for_fields_and_esc_reaches_the_sidebar() {
+    fn download_keeps_tab_for_fields_and_esc_returns_from_the_utility() {
         let fixture = AppFixture::new();
         let mut app = fixture.app();
-        app.view = View::Download;
+        app.view = View::Jobs;
+        app.execute_command(CommandId::OpenDownload).unwrap();
+        assert_eq!(app.view, View::Download);
         assert_eq!(app.download.focus(), DownloadFocus::Table);
         app.handle_key(KeyEvent::new(KeyCode::Tab, KeyModifiers::NONE))
             .unwrap();
@@ -14277,13 +14739,11 @@ mod tests {
         app.handle_key(KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE))
             .unwrap();
         assert_eq!(app.download.focus(), DownloadFocus::Table);
+        // Esc on the table leaves the utility for the view it came from.
         app.handle_key(KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE))
             .unwrap();
-        assert!(app.sidebar_focused);
-        app.handle_key(KeyEvent::new(KeyCode::Tab, KeyModifiers::NONE))
-            .unwrap();
+        assert_eq!(app.view, View::Jobs);
         assert!(!app.sidebar_focused);
-        assert_eq!(app.view, View::Download);
     }
 
     #[test]
@@ -14317,7 +14777,7 @@ mod tests {
         app.handle_key(KeyEvent::new(KeyCode::Char('L'), KeyModifiers::NONE))
             .unwrap();
         assert!(app.load_armed.is_some());
-        app.handle_key(KeyEvent::new(KeyCode::F(2), KeyModifiers::NONE))
+        app.handle_key(KeyEvent::new(KeyCode::F(3), KeyModifiers::NONE))
             .unwrap();
         assert_eq!(app.load_armed, None);
         app.handle_key(KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE))
@@ -14384,6 +14844,39 @@ mod tests {
     }
 
     #[test]
+    fn bare_digits_switch_views_unless_typing() {
+        let fixture = AppFixture::new();
+        write_stack_fixture(&fixture);
+        let mut app = fixture.app();
+        app.view = View::Overview;
+        app.sidebar_focused = false;
+        let press = |app: &mut App, c: char| {
+            app.handle_key(KeyEvent::new(KeyCode::Char(c), KeyModifiers::NONE))
+                .unwrap()
+        };
+        press(&mut app, '4');
+        assert_eq!(app.view, View::Jobs);
+        press(&mut app, '1');
+        assert_eq!(app.view, View::Overview);
+        // From the sidebar too.
+        app.sidebar_focused = true;
+        press(&mut app, '2');
+        assert_eq!(app.view, View::Model);
+        // Chat opens in its composer: digits are text there.
+        press(&mut app, '3');
+        assert_eq!(app.view, View::Chat);
+        assert_eq!(app.input_mode, InputMode::ChatMessage);
+        press(&mut app, '1');
+        assert_eq!(app.view, View::Chat);
+        // Esc leaves the composer; then digits switch views again.
+        app.handle_key(KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE))
+            .unwrap();
+        assert_eq!(app.input_mode, InputMode::Normal);
+        press(&mut app, '4');
+        assert_eq!(app.view, View::Jobs);
+    }
+
+    #[test]
     fn engines_get_their_own_group_and_media_shows_its_engine_state() {
         let fixture = AppFixture::new();
         write_stack_fixture(&fixture);
@@ -14403,7 +14896,12 @@ mod tests {
             .iter()
             .find(|profile| profile.key.profile_id.as_str() == "local-chat")
             .unwrap();
-        assert_eq!(app.sidebar_group(chat).0, "engines");
+        // `proxy:` alone does not make an engine: every model on the fixed
+        // port declares one. Engines are what media profiles route to.
+        assert_eq!(app.sidebar_group(chat).0, "language");
+        assert!(!app.is_engine_entry("local-chat"));
+        assert!(app.is_engine_entry("audiocpp_auto"));
+        assert!(app.is_engine_entry("breeze"));
         let breeze = catalog
             .list()
             .iter()
@@ -14413,17 +14911,12 @@ mod tests {
         assert_eq!(app.media_engine(&breeze), Some("audiocpp_auto"));
         app.models = vec![test_chat_model("audiocpp_auto", "loaded", false)];
         assert_eq!(app.profile_router_state(&breeze), Some("loaded"));
-        // Engines sort after every lane.
-        let order: Vec<&str> = app
-            .sidebar_model_indices()
-            .into_iter()
-            .map(|index| {
-                app.stack_catalog.as_ref().unwrap().list()[index]
-                    .key
-                    .profile_id
-                    .as_str()
-            })
-            .collect();
-        assert_eq!(order.last(), Some(&"local-chat"));
+        // A profile with its own router entry (like co-resident kokoro-82m)
+        // reports that entry, not the engine's.
+        app.models = vec![
+            test_chat_model("audiocpp_auto", "unloaded", false),
+            test_chat_model("breeze", "loaded", false),
+        ];
+        assert_eq!(app.profile_router_state(&breeze), Some("loaded"));
     }
 }

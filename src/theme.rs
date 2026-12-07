@@ -100,6 +100,49 @@ pub fn lane_decisions() -> Style {
     Style::default().fg(AMBER)
 }
 
+/// Severity of a reading. Views pick a level; the theme owns its colours.
+/// Every level is also shown as text, never by colour alone.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Level {
+    Ok,
+    Warn,
+    Critical,
+}
+
+impl Level {
+    /// Text style for a value at this level.
+    pub fn style(self) -> Style {
+        match self {
+            Self::Ok => text(),
+            Self::Warn => warning(),
+            Self::Critical => error(),
+        }
+    }
+
+    /// Fill style for meters, bars and sparklines at this level.
+    pub fn fill(self) -> Style {
+        Style::default().fg(match self {
+            Self::Ok => PHOSPHOR,
+            Self::Warn => AMBER,
+            Self::Critical => RED,
+        })
+    }
+}
+
+/// A finished, healthy state such as `Done`.
+pub fn good() -> Style {
+    Style::default().fg(PHOSPHOR)
+}
+
+/// Chat speaker labels.
+pub fn speaker_user() -> Style {
+    Style::default().fg(AMBER).add_modifier(Modifier::BOLD)
+}
+
+pub fn speaker_assistant() -> Style {
+    Style::default().fg(PHOSPHOR).add_modifier(Modifier::BOLD)
+}
+
 /// Bordered block with themed border and title.
 pub fn block<'a>() -> ratatui::widgets::Block<'a> {
     ratatui::widgets::Block::default()

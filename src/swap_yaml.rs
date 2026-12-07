@@ -572,7 +572,14 @@ pub fn startup_preload(text: &str) -> Vec<String> {
 /// the router listing alone.
 fn journal_cursor() -> Option<String> {
     let output = Command::new("journalctl")
-        .args(["--user", "-u", "llama-swap.service", "-n", "0", "--show-cursor"])
+        .args([
+            "--user",
+            "-u",
+            "llama-swap.service",
+            "-n",
+            "0",
+            "--show-cursor",
+        ])
         .output()
         .ok()?;
     String::from_utf8_lossy(&output.stdout)

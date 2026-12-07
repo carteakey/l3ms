@@ -1,0 +1,30 @@
+ qwen38-flash-next-plat ● loaded
+ ────────────────────────────────────────────────────────────────────────────────────────────────────────────
+ Qwen3.8 Flash Next (Strata · 76 t/s)
+ UD-IQ2_XS + Q8_0 PLE on NVMe, 128k KV, MTP.
+
+ server    polystrata-lean
+ model     Qwen3.8-Flash-Next-UD-IQ2_XS.gguf · 46.1 GB
+ config    polystrata-lean/strata-ud-iq2_xs-ple_q8.json
+ idle      never unloads
+ tasks     chat
+
+ Bench history  2 runs
+ DATE        TG T/S   PP T/S SETUP
+ 2026-11-28    76.5   1784.0 mtp · ctx 131072 · kv q8_0/q4_0
+ 2026-11-09    61.2        – ctx 65536
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ Enter chat  L load  U unload  b bench

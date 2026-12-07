@@ -4,13 +4,14 @@
 
 use ratatui::{
     layout::{Constraint, Direction, Layout, Rect},
-    style::Style,
+    style::{Modifier, Style},
     text::{Line, Span},
-    widgets::{Block, Borders, Cell, Paragraph, Row, Table, Wrap},
+    widgets::{Paragraph, Wrap},
     Frame,
 };
 
 use crate::theme;
+use crate::ui::widgets::{self, Cell, Column, Table};
 
 /// Flags worth showing, with their label. Long and short spellings share a
 /// label; the first occurrence wins.
@@ -130,6 +131,78 @@ pub fn human_ttl(seconds: u64) -> String {
     }
 }
 
+/// Quantization named in a GGUF file name: `UD-Q4_K_XL`, `IQ3_S`, `Q8_0`,
+/// `BF16`, `MXFP4` and the like. `None` when the name does not say.
+pub fn quant_of(file: &str) -> Option<String> {
+    let name = file.rsplit('/').next().unwrap_or(file);
+    let stem = name.strip_suffix(".gguf").unwrap_or(name);
+    // Shards end in `-00001-of-00002`; drop that before reading the tail.
+    let stem = match stem.rfind("-of-") {
+        Some(at) => stem[..at].rsplit_once('-').map_or(stem, |(head, _)| head),
+        None => stem,
+    };
+    let parts: Vec<&str> = stem.split(['-', '.', '_']).collect();
+    let upper = stem.to_ascii_uppercase();
+    for (index, part) in parts.iter().enumerate() {
+        let part = part.to_ascii_uppercase();
+        let is_quant = (part.starts_with("IQ") || part.starts_with('Q'))
+            && part[if part.starts_with("IQ") { 2 } else { 1 }..]
+                .chars()
+                .next()
+                .is_some_and(|c| c.is_ascii_digit())
+            || matches!(
+                part.as_str(),
+                "BF16" | "F16" | "F32" | "MXFP4" | "NVFP4" | "FP8"
+            );
+        if !is_quant {
+            continue;
+        }
+        // Rejoin the suffix pieces (`Q4` `K` `XL` → `Q4_K_XL`).
+        let start = upper
+            .match_indices(&part)
+            .map(|(at, _)| at)
+            .find(|at| *at == 0 || !upper.as_bytes()[at - 1].is_ascii_alphanumeric())?;
+        let mut end = start + part.len();
+        for piece in &parts[index + 1..] {
+            let piece = piece.to_ascii_uppercase();
+            if matches!(
+                piece.as_str(),
+                "K" | "S" | "M" | "L" | "XS" | "XL" | "XXS" | "NL" | "0" | "1"
+            ) {
+                end += 1 + piece.len();
+            } else {
+                break;
+            }
+        }
+        let mut quant = upper[start..end.min(upper.len())].replace('-', "_");
+        if upper[..start].ends_with("UD-") || upper[..start].ends_with("UD_") {
+            quant = format!("UD-{quant}");
+        }
+        return Some(quant);
+    }
+    None
+}
+
+/// Where a model file came from: the publisher directory under a `models`
+/// folder (`~/models/unsloth/…` → `unsloth`), `strata pack` for local Strata
+/// packs, otherwise the parent directory.
+pub fn source_of(path: &str) -> String {
+    let parts: Vec<&str> = path.split('/').filter(|part| !part.is_empty()).collect();
+    if parts.iter().any(|part| part.ends_with("-strata-pack")) {
+        return "strata pack".into();
+    }
+    if let Some(at) = parts.iter().position(|part| *part == "models") {
+        if let Some(publisher) = parts.get(at + 1).filter(|_| parts.len() > at + 2) {
+            return (*publisher).to_owned();
+        }
+    }
+    parts
+        .len()
+        .checked_sub(2)
+        .and_then(|at| parts.get(at))
+        .map_or_else(String::new, |part| (*part).to_owned())
+}
+
 /// One bench run as shown in the view.
 #[derive(Debug, Clone, PartialEq)]
 pub struct BenchRow {
@@ -169,29 +242,44 @@ fn state_span(state: Option<&str>, routed: bool) -> Span<'static> {
     }
 }
 
-/// Draw the facts block in `area`; returns nothing. The caller draws any
-/// task or result panel below it.
+/// `Enter chat · L load` → key/action pairs for [`widgets::key_hints`].
+fn hint_pairs(keys: &str) -> Vec<(&str, &str)> {
+    keys.split(" · ")
+        .map(|hint| hint.split_once(' ').unwrap_or((hint, "")))
+        .collect()
+}
+
+const BENCH_COLUMNS: &[Column] = &[
+    Column::left("DATE", 10, 0),
+    Column::right("TG T/S", 7, 0),
+    Column::right("PP T/S", 8, 1),
+    Column::left("SETUP", 0, 2),
+];
+
+/// Draw the profile: a header with its router state, what it is, how it is
+/// served, its bench history and the keys that apply. The caller draws any
+/// task or result section below it.
 pub fn draw(frame: &mut Frame, area: Rect, data: &ModelViewData) {
-    let border = if data.focused {
-        theme::border_focused()
-    } else {
-        data.lane_style
-    };
-    let block = Block::default()
-        .borders(Borders::ALL)
-        .border_style(border)
-        .title(Line::from(vec![
-            Span::styled(format!(" {} ", data.id), theme::title()),
-            state_span(data.state, data.routed),
-            Span::raw(" "),
-        ]));
-    let inner = block.inner(area);
-    frame.render_widget(block, area);
-    if inner.height == 0 {
+    let inner = widgets::padded(area);
+    if inner.height == 0 || inner.width == 0 {
         return;
     }
-
-    let mut lines = Vec::new();
+    let width = inner.width;
+    // The id carries focus: phosphor when the pane has the keys, the lane
+    // colour when the sidebar does.
+    let id_style = if data.focused {
+        theme::title()
+    } else {
+        data.lane_style.add_modifier(Modifier::BOLD)
+    };
+    let mut lines = vec![
+        Line::from(vec![
+            Span::styled(data.id.to_owned(), id_style),
+            Span::raw(" "),
+            state_span(data.state, data.routed),
+        ]),
+        widgets::rule(width),
+    ];
     if let Some(title) = data.title {
         lines.push(Line::from(Span::styled(title.to_owned(), theme::text())));
     }
@@ -201,27 +289,29 @@ pub fn draw(frame: &mut Frame, area: Rect, data: &ModelViewData) {
             theme::dim(),
         )));
     }
-    if !lines.is_empty() {
+    if data.title.is_some() || data.description.is_some() {
         lines.push(Line::from(""));
     }
     for (label, value) in &data.facts {
-        lines.push(Line::from(vec![
-            Span::styled(format!("{label:<9} "), theme::dim()),
-            Span::styled(value.clone(), theme::text()),
-        ]));
+        lines.push(widgets::fact(label, value));
     }
-    lines.push(Line::from(""));
-    lines.push(Line::from(Span::styled(data.keys.clone(), theme::accent())));
 
-    // Bench history takes the bottom when there is any and room for it.
+    // Facts, then bench history right below them, with the key hints pinned
+    // to the last row. Bench rows give way first on short panes.
+    let text_height = widgets::wrapped_height(&lines, width).min(inner.height.saturating_sub(1));
     let bench_height = if data.bench.is_empty() {
         0
     } else {
-        (data.bench.len() as u16 + 2).min(inner.height / 2)
+        (data.bench.len() as u16 + 3).min(inner.height.saturating_sub(text_height + 1))
     };
     let parts = Layout::default()
         .direction(Direction::Vertical)
-        .constraints([Constraint::Min(1), Constraint::Length(bench_height)])
+        .constraints([
+            Constraint::Length(text_height),
+            Constraint::Length(bench_height),
+            Constraint::Min(0),
+            Constraint::Length(1),
+        ])
         .split(inner);
     frame.render_widget(
         Paragraph::new(lines)
@@ -230,32 +320,51 @@ pub fn draw(frame: &mut Frame, area: Rect, data: &ModelViewData) {
         parts[0],
     );
     if bench_height > 0 {
-        let rows = data.bench.iter().map(|run| {
-            let rate = |value: Option<f64>| value.map_or("—".to_owned(), |v| format!("{v:.1}"));
-            Row::new(vec![
-                Cell::from(run.date.clone()),
-                Cell::from(rate(run.tg)).style(theme::title()),
-                Cell::from(rate(run.pp)),
-                Cell::from(run.setup.clone()).style(theme::dim()),
-            ])
-        });
-        let table = Table::new(
-            rows,
-            [
-                Constraint::Length(11),
-                Constraint::Length(8),
-                Constraint::Length(9),
-                Constraint::Min(10),
-            ],
-        )
-        .header(Row::new(["bench", "tg t/s", "pp t/s", "setup"]).style(theme::dim()))
-        .block(
-            Block::default()
-                .borders(Borders::TOP)
-                .border_style(theme::border()),
+        let rows: Vec<Vec<Cell>> = data
+            .bench
+            .iter()
+            .map(|run| {
+                let rate =
+                    |value: Option<f64>| value.map_or("–".to_owned(), |v| format!("{v:.1}"));
+                vec![
+                    Cell::new(run.date.clone()),
+                    Cell::styled(rate(run.tg), theme::title()),
+                    Cell::new(rate(run.pp)),
+                    Cell::styled(run.setup.clone(), theme::dim()),
+                ]
+            })
+            .collect();
+        let bench_area = parts[1];
+        frame.render_widget(
+            Paragraph::new(vec![
+                Line::from(""),
+                widgets::section("Bench history", Some(format!("{} runs", data.bench.len()))),
+            ]),
+            Rect {
+                height: 2.min(bench_area.height),
+                ..bench_area
+            },
         );
-        frame.render_widget(table, parts[1]);
+        widgets::draw_table(
+            frame,
+            Rect {
+                y: bench_area.y + 2,
+                height: bench_area.height.saturating_sub(2),
+                ..bench_area
+            },
+            &Table {
+                columns: BENCH_COLUMNS,
+                rows: &rows,
+                selected: None,
+                flex_min: 10,
+                flex_max: 60,
+            },
+        );
     }
+    frame.render_widget(
+        Paragraph::new(widgets::key_hints(&hint_pairs(&data.keys))),
+        parts[3],
+    );
 }
 
 #[cfg(test)]
@@ -308,6 +417,40 @@ mod tests {
             "strata-v0.1.44.1/strata-iq3_xxs.json"
         );
         assert_eq!(macro_display("/usr/bin/llama-server"), "llama-server");
+    }
+
+    #[test]
+    fn quant_and_source_read_from_paths() {
+        let cases = [
+            ("gemma-4-26B-A4B-it-qat-UD-Q4_K_XL.gguf", Some("UD-Q4_K_XL")),
+            ("Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf", Some("IQ3_S")),
+            (
+                "Qwen3.8-Flash-Next-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf",
+                Some("IQ3_XXS"),
+            ),
+            ("Qwen3.8-27B-UD-IQ3_XXS.gguf", Some("UD-IQ3_XXS")),
+            ("model-IQ4_NL.gguf", Some("IQ4_NL")),
+            ("Qwen4-35B-A3B-Q8_0-00002-of-00002.gguf", Some("Q8_0")),
+            ("qwen4-35b-a3b-ud-q4_k_xl-trunk40.gguf", Some("UD-Q4_K_XL")),
+            ("model-bf16.gguf", Some("BF16")),
+            ("embeddinggemma.gguf", None),
+        ];
+        for (file, quant) in cases {
+            assert_eq!(quant_of(file).as_deref(), quant, "{file}");
+        }
+        assert_eq!(
+            source_of("/home/k/models/unsloth/gemma-GGUF/x.gguf"),
+            "unsloth"
+        );
+        assert_eq!(
+            source_of("/mnt/dev/models/unsloth/Qwen4-GGUF/Q8_0/x.gguf"),
+            "unsloth"
+        );
+        assert_eq!(
+            source_of("/home/k/models/qwen4-strata-pack/trunk.gguf"),
+            "strata pack"
+        );
+        assert_eq!(source_of("/opt/weights/x.gguf"), "weights");
     }
 
     #[test]
