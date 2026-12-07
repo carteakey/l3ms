@@ -5,6 +5,7 @@
 //! keys. Views are built from `widgets` and `theme`; the rules are in
 //! `docs/tui-design-language.md`, guarded by the goldens and lint in `golden`.
 
+pub mod config_editor;
 pub mod model_view;
 pub mod overview;
 pub mod shell;

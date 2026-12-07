@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Added (serve-config editor, 2026-12-07)
+
+- **`e` on a Models row opens the serve-config editor**: the model's llama.cpp flags from its `llama-swap.yaml` `cmd` block, or its Strata JSON `args` and `STRATA_*` env, grouped as in `schemas/serve/overlay.json`. Enter opens a dropdown of the build's allowed values (or the overlay's suggestions plus a custom value) ending with the engine default; toggles flip in place; `i` types a value, `x` removes a setting, `u` undoes one. The side panel shows aliases, the engine default, help, the overlay note and the tuning matrix's verdict for that setting.
+- **Saving shows the diff first**, then backs the file up to `.local/backups/`, writes it, and runs `check-serving-configs.py --local-paths`; a failed check puts the old file back. It refuses to save if the file changed on disk since it was opened. After a save, `a` restarts llama-swap and smoke-tests the model with a 64-token request (both through `l3ms-ctl.sh`), and `u` restores the backup.
+
 ### Added (serve-config schemas, 2026-12-07)
 
 - **Every engine build now describes its own flags.** `maintenance/gen-serve-schema.py` runs `--help` on each `llama-server` and Strata engine that `llama-swap.yaml` serves with and writes `schemas/serve/<build>.json`: flags, aliases, `--no-` negations, type, allowed values (including `--load-mode`'s bullet list), default, env name and help, stamped with the binary and git rev. Strata leaves some parsed flags out of `--help` (`--pcie-frac`, `--expert-cache` on `strata-q4`), so the generator also reads flag names from the binary and marks them `documented: false`. `--check` reports stale schemas after a rebuild.

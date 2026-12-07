@@ -486,7 +486,7 @@ pub fn atomic_write(path: impl AsRef<Path>, content: &str) -> Result<()> {
     anyhow::bail!("could not allocate a temporary file for {}", path.display())
 }
 
-fn format_utc_timestamp(seconds: u64) -> String {
+pub fn format_utc_timestamp(seconds: u64) -> String {
     let days = (seconds / 86_400) as i64;
     let seconds_of_day = seconds % 86_400;
     let hour = seconds_of_day / 3_600;

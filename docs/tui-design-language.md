@@ -112,6 +112,13 @@ the utilities should become forms rather than be restyled.
 
 ## Decision log
 
+- **2026-12-07 (later)**: The serve-config editor is a modal over Models
+  (`e`), not a fifth view. Settings come from the schemas, never typed in
+  the TUI: a build's allowed values become a dropdown, numbers get the
+  overlay's suggestions plus custom, and every dropdown ends with the
+  engine default. Nothing is written without a diff review; saving backs
+  up, writes, runs the config check and restores on failure. Restarting
+  the server is a separate key because it evicts the resident model.
 - **2026-12-07**: Models became a full-width table (the list is the view),
   and the sidebar shows only on Tab. Live engine numbers come from the
   model server's own metrics on the inference port, never through the

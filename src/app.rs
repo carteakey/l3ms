@@ -1212,6 +1212,12 @@ enum BackgroundEvent {
     EngineLive(Option<crate::activity::EngineLive>),
     /// A one-line outcome from a helper thread, shown in the status bar.
     Notice(String),
+    /// The serve-config apply step: a progress line, then `done` with the
+    /// outcome.
+    ServeApply {
+        line: String,
+        done: bool,
+    },
     RequestActivity(
         Result<
             (
@@ -1330,6 +1336,10 @@ struct App {
     chat_sessions: Vec<ChatSessionSummary>,
     chat_sessions_state: TableState,
     show_chat_sessions: bool,
+    /// The serve-config editor (`e` on a Models row).
+    serve_editor: Option<crate::serve_editor::ServeEditor>,
+    /// Progress of the editor's apply step (restart + smoke test).
+    serve_apply: Option<String>,
     chat_session_pending: bool,
     chat_prompts: Vec<String>,
     chat_prompts_state: ListState,
@@ -1550,6 +1560,8 @@ impl App {
             chat_sessions: Vec::new(),
             chat_sessions_state: TableState::default().with_selected(Some(0)),
             show_chat_sessions: false,
+            serve_editor: None,
+            serve_apply: None,
             chat_session_pending: false,
             chat_prompts: Vec::new(),
             chat_prompts_state: ListState::default().with_selected(Some(0)),
@@ -2228,6 +2240,13 @@ impl App {
                 BackgroundEvent::Notice(message) => {
                     self.status = message;
                 }
+                BackgroundEvent::ServeApply { line, done } => {
+                    self.status = line.clone();
+                    self.serve_apply = Some(line);
+                    if done {
+                        self.refresh_models();
+                    }
+                }
                 BackgroundEvent::EngineLive(live) => {
                     self.engine_live = live;
                 }
@@ -2425,6 +2444,10 @@ impl App {
         }
         if self.show_quit_confirmation {
             self.handle_quit_confirmation_key(key);
+            return Ok(());
+        }
+        if self.serve_editor.is_some() {
+            self.handle_serve_editor_key(key);
             return Ok(());
         }
         if key.code == KeyCode::Char('p') && key.modifiers.contains(KeyModifiers::CONTROL) {
@@ -4865,6 +4888,10 @@ impl App {
                 self.tune_with_agent();
                 None
             }
+            KeyCode::Char('e') => {
+                self.open_serve_editor();
+                None
+            }
             KeyCode::Esc if !self.model_filter.is_empty() => {
                 self.model_filter.clear();
                 self.status = "Model filter cleared".into();
@@ -4914,6 +4941,232 @@ impl App {
                 Err(error) => format!("Could not open a tuning agent: {error:#}"),
             };
             let _ = sender.send(BackgroundEvent::Notice(message));
+        });
+    }
+
+    /// Open the serve-config editor on the selected Models row: the
+    /// entry's llama.cpp flags, or its Strata JSON when it reads one.
+    fn open_serve_editor(&mut self) {
+        let Some(profile) = self.selected_stack_profile() else {
+            self.status = "Select a model to edit".into();
+            return;
+        };
+        let id = profile.key.profile_id.as_str().to_owned();
+        if profile.key.lane != Lane::Language || self.is_engine_entry(&id) {
+            self.status = "The config editor covers language models served by llama-swap".into();
+            return;
+        }
+        let Some(entry) = self.yaml_entries.get(&id) else {
+            self.status = format!("{id} has no llama-swap.yaml entry");
+            return;
+        };
+        let config = self
+            .serve_files
+            .get(&id)
+            .and_then(|file| file.config.as_deref())
+            .map(PathBuf::from);
+        let binary = self.server_binary(&entry.cmd);
+        match crate::serve_editor::ServeEditor::open(
+            &self.root,
+            &id,
+            config.as_deref(),
+            binary.as_deref(),
+        ) {
+            Ok(editor) => {
+                self.serve_apply = None;
+                self.serve_editor = Some(editor);
+            }
+            Err(error) => self.status = format!("Config editor: {error:#}"),
+        }
+    }
+
+    /// The server binary a `cmd` runs, with its `${…_server}` macro and
+    /// `${env.L3MS_ROOT}` expanded.
+    fn server_binary(&self, cmd: &str) -> Option<String> {
+        let token = cmd
+            .split_whitespace()
+            .find(|token| token.ends_with("_server}") || token.ends_with("llama-server"))?;
+        let value = token
+            .strip_prefix("${")
+            .and_then(|rest| rest.strip_suffix('}'))
+            .and_then(|name| self.yaml_macros.get(name))
+            .cloned()
+            .unwrap_or_else(|| token.to_owned());
+        Some(value.replace("${env.L3MS_ROOT}", &self.root.display().to_string()))
+    }
+
+    fn handle_serve_editor_key(&mut self, key: KeyEvent) {
+        use crate::serve_editor::{Choice, Mode};
+        let root = self.root.clone();
+        let applying = self
+            .serve_apply
+            .as_deref()
+            .is_some_and(|line| line.ends_with('…'));
+        let Some(editor) = self.serve_editor.as_mut() else {
+            return;
+        };
+        let mut close = false;
+        let mut apply = false;
+        match editor.mode.clone() {
+            Mode::Browse => match key.code {
+                KeyCode::Up | KeyCode::Char('k') => editor.move_selection(-1),
+                KeyCode::Down | KeyCode::Char('j') => editor.move_selection(1),
+                KeyCode::PageUp => editor.move_selection(-10),
+                KeyCode::PageDown => editor.move_selection(10),
+                KeyCode::Home | KeyCode::Char('g') => editor.move_selection(isize::MIN / 2),
+                KeyCode::End | KeyCode::Char('G') => editor.move_selection(isize::MAX / 2),
+                KeyCode::Enter | KeyCode::Char(' ') => editor.activate(),
+                KeyCode::Char('i') => editor.start_typing(),
+                KeyCode::Char('x') | KeyCode::Delete => editor.apply(None),
+                KeyCode::Char('u') => editor.undo_field(),
+                KeyCode::Char('s') => editor.review(),
+                KeyCode::Esc | KeyCode::Char('q') => close = editor.escape(),
+                _ => {}
+            },
+            Mode::Pick { choices, at } => match key.code {
+                KeyCode::Up | KeyCode::Char('k') => {
+                    editor.mode = Mode::Pick {
+                        at: at.saturating_sub(1),
+                        choices,
+                    };
+                }
+                KeyCode::Down | KeyCode::Char('j') => {
+                    editor.mode = Mode::Pick {
+                        at: (at + 1).min(choices.len().saturating_sub(1)),
+                        choices,
+                    };
+                }
+                KeyCode::Enter => {
+                    editor.mode = Mode::Browse;
+                    match &choices[at] {
+                        Choice::Value(value) => editor.apply(Some(value)),
+                        Choice::Default => editor.apply(None),
+                        Choice::Custom => editor.start_typing(),
+                    }
+                }
+                KeyCode::Esc => editor.mode = Mode::Browse,
+                _ => {}
+            },
+            Mode::Type { mut buffer, fresh } => match key.code {
+                KeyCode::Enter => {
+                    editor.mode = Mode::Browse;
+                    let value = buffer.trim().to_owned();
+                    editor.apply((!value.is_empty()).then_some(value.as_str()));
+                }
+                KeyCode::Esc => editor.mode = Mode::Browse,
+                KeyCode::Backspace => {
+                    buffer.pop();
+                    editor.mode = Mode::Type {
+                        buffer,
+                        fresh: false,
+                    };
+                }
+                KeyCode::Char(character) if !key.modifiers.contains(KeyModifiers::CONTROL) => {
+                    if fresh {
+                        buffer.clear();
+                    }
+                    buffer.push(character);
+                    editor.mode = Mode::Type {
+                        buffer,
+                        fresh: false,
+                    };
+                }
+                _ => {}
+            },
+            Mode::Review { .. } => match key.code {
+                KeyCode::Enter | KeyCode::Char('y') => {
+                    if let Err(error) = editor.save(&root) {
+                        editor.mode = Mode::Browse;
+                        editor.message = Some(format!("Not saved: {error:#}"));
+                    }
+                }
+                KeyCode::Esc | KeyCode::Char('n') => editor.mode = Mode::Browse,
+                _ => {}
+            },
+            Mode::Saved(outcome) => match key.code {
+                KeyCode::Char('a') if !outcome.restored && !outcome.reverted && !applying => {
+                    apply = true;
+                }
+                KeyCode::Char('u') if !outcome.restored && !outcome.reverted && !applying => {
+                    if let Err(error) = editor.revert(&root) {
+                        editor.message = Some(format!("Revert failed: {error:#}"));
+                    }
+                }
+                KeyCode::Char('e') => editor.mode = Mode::Browse,
+                KeyCode::Esc | KeyCode::Char('q') => close = true,
+                _ => {}
+            },
+        }
+        let saved = matches!(editor.mode, Mode::Saved(_));
+        let id = editor.id.clone();
+        if close {
+            self.serve_editor = None;
+            if !applying {
+                self.serve_apply = None;
+            }
+        }
+        if saved || close {
+            // The Models table reads sizes, context and configs from disk.
+            self.refresh_bench_rates();
+        }
+        if apply {
+            self.apply_serve_config(id);
+        }
+    }
+
+    /// Restart llama-swap so the saved settings take effect, then load the
+    /// model with a 64-token smoke request. Both go through `l3ms-ctl.sh`,
+    /// which reads the API key itself (AGENTS.md); `restart` rather than
+    /// SIGHUP because `:8089` is shared.
+    fn apply_serve_config(&mut self, id: String) {
+        let script = self.root.join("maintenance/l3ms-ctl.sh");
+        let sender = self.sender.clone();
+        let first = format!("Restarting llama-swap for {id}…");
+        self.serve_apply = Some(first.clone());
+        self.status = first;
+        thread::spawn(move || {
+            let send = |line: String, done: bool| {
+                let _ = sender.send(BackgroundEvent::ServeApply { line, done });
+            };
+            let run = |args: &[&str]| {
+                Command::new(&script)
+                    .args(args)
+                    .output()
+                    .map_err(|error| format!("{error}"))
+                    .and_then(|output| {
+                        let text = String::from_utf8_lossy(&output.stdout).trim().to_owned();
+                        if output.status.success() {
+                            Ok(text)
+                        } else {
+                            let err = String::from_utf8_lossy(&output.stderr).trim().to_owned();
+                            Err(if err.is_empty() { text } else { err })
+                        }
+                    })
+            };
+            if let Err(error) = run(&["restart"]) {
+                send(format!("Restart failed: {error}"), true);
+                return;
+            }
+            send(
+                format!("llama-swap restarted · loading {id} for a smoke test…"),
+                false,
+            );
+            match run(&["smoke", &id]) {
+                Ok(reply) => send(
+                    format!(
+                        "Applied · {id} answered the smoke test: {}",
+                        widgets::clip(&reply, 120)
+                    ),
+                    true,
+                ),
+                Err(error) => send(
+                    format!(
+                        "Smoke test of {id} failed: {} · u reverts",
+                        widgets::clip(&error, 160)
+                    ),
+                    true,
+                ),
+            }
         });
     }
 
@@ -6681,6 +6934,9 @@ impl App {
             self.draw_quit_confirmation(frame);
         } else if self.show_help {
             self.draw_help(frame);
+        } else if let Some(editor) = &self.serve_editor {
+            let area = centered_rect(92, 88, frame.area());
+            crate::ui::config_editor::draw(frame, area, editor, self.serve_apply.as_deref());
         } else if self.show_chat_sessions {
             self.draw_chat_sessions(frame);
         } else if self.show_chat_prompts {
@@ -7828,10 +8084,10 @@ impl App {
         let keys = match (profile.key.lane, entry) {
             (Lane::Language, Some(_)) if engine => "L load · U unload".to_owned(),
             (Lane::Language, _) if chat => {
-                "Enter chat · L load · U unload · b bench · A tune with agent".to_owned()
+                "Enter chat · L load · U unload · b bench · e config · A tune".to_owned()
             }
             (Lane::Language, _) => {
-                "Enter task form · L load · U unload · A tune with agent".to_owned()
+                "Enter task form · L load · U unload · e config · A tune".to_owned()
             }
             _ => "Enter task form · c cancel a running task".to_owned(),
         };
@@ -14919,4 +15175,60 @@ mod tests {
         ];
         assert_eq!(app.profile_router_state(&breeze), Some("loaded"));
     }
+
+    #[test]
+    fn e_opens_the_serve_config_editor_and_saves_through_the_check() {
+        let fixture = AppFixture::new();
+        write_stack_fixture(&fixture);
+        let yaml = "macros:\n  \"local_server\": \"${env.L3MS_ROOT}/vendor/llama.cpp-master/build/bin/llama-server\"\nmodels:\n  local-chat:\n    cmd: |\n      ${local_server}\n      -m /m/x.gguf\n      -c 8192\n      --host 0.0.0.0\n";
+        fs::write(fixture.root.join("llama-swap.yaml"), yaml).unwrap();
+        let serve = fixture.root.join("schemas/serve");
+        fs::create_dir_all(&serve).unwrap();
+        let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("schemas/serve");
+        for file in ["overlay.json", "llama.cpp-master.json"] {
+            fs::copy(repo.join(file), serve.join(file)).unwrap();
+        }
+        fs::write(
+            fixture.root.join("maintenance/check-serving-configs.py"),
+            "print('Serving config check passed')\n",
+        )
+        .unwrap();
+        let mut app = fixture.app();
+        app.refresh_stack_catalog();
+        app.refresh_bench_rates();
+        focus_stack_profile_by_id(&mut app, "local-chat");
+        app.sidebar_focused = false;
+        app.view = View::Model;
+        let key = |app: &mut App, code: KeyCode| {
+            app.handle_key(KeyEvent::new(code, KeyModifiers::NONE))
+                .unwrap();
+        };
+        key(&mut app, KeyCode::Char('e'));
+        let editor = app.serve_editor.as_ref().expect("e opens the editor");
+        assert_eq!(editor.schema.build.as_deref(), Some("llama.cpp-master"));
+        assert_eq!(editor.selected_field().unwrap().spec.key, "--ctx-size");
+        // Digits are not view switches while the editor is open.
+        key(&mut app, KeyCode::Char('i'));
+        for c in "16384".chars() {
+            key(&mut app, KeyCode::Char(c));
+        }
+        key(&mut app, KeyCode::Enter);
+        assert_eq!(app.view, View::Model);
+        key(&mut app, KeyCode::Char('s'));
+        key(&mut app, KeyCode::Enter);
+        let written = fs::read_to_string(fixture.root.join("llama-swap.yaml")).unwrap();
+        assert!(written.contains("      -c 16384\n"), "{written}");
+        let backups: Vec<_> = fs::read_dir(fixture.root.join(".local/backups"))
+            .unwrap()
+            .collect();
+        assert_eq!(backups.len(), 1);
+        let editor = app.serve_editor.as_ref().unwrap();
+        assert!(matches!(
+            &editor.mode,
+            crate::serve_editor::Mode::Saved(outcome) if outcome.passed
+        ));
+        key(&mut app, KeyCode::Esc);
+        assert!(app.serve_editor.is_none());
+    }
+
 }

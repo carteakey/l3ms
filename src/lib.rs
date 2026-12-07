@@ -23,6 +23,7 @@ pub mod script_lint;
 pub mod script_store;
 pub mod serve_bench;
 pub mod serve_config;
+pub mod serve_editor;
 pub mod settings;
 pub mod state_store;
 pub mod swap_yaml;
