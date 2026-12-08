@@ -102,7 +102,7 @@ models:
     def test_unmeasured_profiles_are_listed_but_never_ranked(self):
         meta = json.loads((ROOT / "docs" / "dashboard-meta.json").read_text())
         unmeasured_ids = {k for k, v in meta["models"].items() if v.get("tps") is None}
-        self.assertGreaterEqual(len(unmeasured_ids), 3)
+        self.assertGreaterEqual(len(unmeasured_ids), 2)
         text = (ROOT / "docs" / "generated-models.js").read_text()
         payload = json.loads(text.split("window.L3MS_DASHBOARD = ", 1)[1].rsplit(";", 1)[0])
         ranked = {m["id"] for m in payload["models"]}
@@ -200,17 +200,18 @@ models:
 
         payload = json.loads(js.split("window.L3MS_DASHBOARD = ", 1)[1].rsplit(";", 1)[0])
         by_id = {m["id"]: m for m in payload["models"]}
+        self.assertEqual(by_id["qwen4-35b-a3b"]["tps"], 131.2)
+        self.assertTrue(by_id["qwen4-35b-a3b"]["preload"])
         self.assertEqual(by_id["qwen38-flash-next-plat"]["tps"], 73.0)
-        self.assertTrue(by_id["qwen38-flash-next-plat"]["preload"])
-        self.assertEqual(by_id["inkling-2-mini"]["tps"], 77.5)
-        self.assertEqual(by_id["inkling-2-mini"]["editTps"], 99.7)
-        self.assertEqual(by_id["inkling-2-mini-llama"]["tps"], 68.7)
-        self.assertEqual(by_id["qwen3-8-27b-iq3-xxs"]["ramGb"], 0.0)
+        self.assertFalse(by_id["qwen38-flash-next-plat"]["preload"])
+        self.assertEqual(by_id["inkling-2-mini"]["tps"], 109.6)
+        self.assertEqual(by_id["inkling-2-mini"]["editTps"], 112.5)
         self.assertNotIn("Preload", by_id["gemma-4-26b-qat-mtp"]["tags"])
         self.assertNotIn("startup preload", by_id["gemma-4-26b-qat-mtp"]["description"].lower())
-        self.assertEqual(len(payload["engines"]["engines"]), 10)
+        self.assertEqual(len(payload["engines"]["engines"]), 12)
         self.assertGreaterEqual(len(payload["inklingProgression"]), 8)
         self.assertEqual(payload["roofline"]["hardwareBaselines"][0]["measured"], 455.8)
+        self.assertEqual(payload["roofline"]["hardwareBaselines"][1]["measured"], 78.2)
 
     def test_community_run_requires_reproducibility_fields(self):
         run = valid_community_run()

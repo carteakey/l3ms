@@ -42,6 +42,7 @@ ALLOWED_STACK_META_KEYS = {
 STRATA_PATH_FLAGS = {
     "--pack": "/path/to/strata-pack",
     "--native": "/path/to/model.gguf",
+    "--native-dense-gguf": "/path/to/model.gguf",
     "--ple-gguf": "/path/to/ple-q8.gguf",
     "--expert-profile": "/path/to/expert-profile.bin",
     "--mtp": "/path/to/mtp-draft-dir",
@@ -391,6 +392,7 @@ def portable_command(model: dict) -> str:
     command = re.sub(r"(?m)(--model\s+)\S+", r'\1"$MODEL_PATH"', command, count=1)
     command = re.sub(r"(?m)(--spec-draft-model\s+)\S+", r'\1"$DRAFT_MODEL_PATH"', command)
     command = re.sub(r"(?m)(--mmproj\s+)\S+", r'\1"$MMPROJ_PATH"', command)
+    command = re.sub(r"(?m)(--ple\s+)\S+", r'\1"$PLE_MODEL_PATH"', command)
     command = re.sub(r"(?m)(--config\s+)/(?:home|mnt)/\S+", r'\1"$ENGINE_CONFIG"', command)
     command = command.replace("--host 0.0.0.0", "--host 127.0.0.1")
 
@@ -439,6 +441,8 @@ def portable_command(model: dict) -> str:
         preamble.append('DRAFT_MODEL_PATH="/path/to/draft-model.gguf"')
     if "$MMPROJ_PATH" in shell_command:
         preamble.append('MMPROJ_PATH="/path/to/mmproj.gguf"')
+    if "$PLE_MODEL_PATH" in shell_command:
+        preamble.append('PLE_MODEL_PATH="/path/to/ple-q8.gguf"')
     if "$CHAT_TEMPLATE_PATH" in shell_command:
         preamble.append('CHAT_TEMPLATE_PATH="./chat-template.jinja"')
     for env_value in model.get("env", []):

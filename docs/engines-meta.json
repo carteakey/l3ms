@@ -1,6 +1,39 @@
 {
-  "updated": "2026-11-26",
+  "updated": "2026-12-04",
   "engines": [
+    {
+      "id": "strata-q4",
+      "name": "Strata v0.2.26 (strata-q4)",
+      "role": "Primary Qwen4-35B-A3B Engine",
+      "targets": [
+        "qwen4-35b-a3b",
+        "qwen4-35b-a3b-vision"
+      ],
+      "arch": "Ada Lovelace sm_89 · CUDA 13.0 · vendor/strata-q4/strata (0.1.74)",
+      "commitStack": [
+        "Niko1221/Strata v0.2.26 (strata-q4-lite 0.1.74 CUDA 13)",
+        "17 default Ada sm_89 speed switches + STRATA_GR_NORM_FAST=1",
+        "Native Q8_0 MTP drafter (--spec 3 --spec-min-p 0.5) + strata-vision (BF16 mmproj) + optional Loop add-on tier",
+        "128k elastic K8V4 KV (--kv k8v4 --kv-grow) + Q8_0 PLE direct NVMe I/O"
+      ],
+      "highlights": "Serves Qwen4-35B-A3B UD-Q4_K_XL + Q8_0 PLE at ~119 t/s greedy / ~110 t/s sampled steady decode (--spec 3) and 2,477 / 3,024 t/s pp2k / pp8k inside 11,340 MiB VRAM; Loop + MTP peer tier at ~81 / ~75 t/s.",
+      "policy": "Isolated in vendor/strata-q4/ so vendor/polystrata-lean stays pinned for QFN and Inkling 2 Mini."
+    },
+    {
+      "id": "llama-cpp-qwen4",
+      "name": "llama.cpp b12999 (vendor/llama.cpp-qwen4)",
+      "role": "Qwen4-35B-A3B Mainline Fallback",
+      "targets": [
+        "qwen4-35b-a3b-llama"
+      ],
+      "arch": "Ada Lovelace sm_89 · CUDA 13.5 · ggml-org/llama.cpp 66f43d51f",
+      "commitStack": [
+        "Worktree of vendor/llama.cpp-master at origin/master (b12999, 66f43d51f)",
+        "Native qwen4exp + mmproj-BF16 + --fit on --fit-ctx 65536"
+      ],
+      "highlights": "Mainline llama.cpp fallback (--fit on without -ngl 99, MTP depth 2) at ~56 t/s code / ~50 t/s sampled decode and ~570 / ~800 t/s pp2k / pp8k.",
+      "policy": "Unlisted fallback in llama-swap.yaml; isolated worktree."
+    },
     {
       "id": "strata-lean",
       "name": "strata-lean (carteakey/strata-lean)",
