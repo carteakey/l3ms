@@ -1,0 +1,148 @@
+#!/usr/bin/env python3
+"""Does Strata preserve the model? KL divergence of Strata's logits against llama.cpp's.
+
+The reference is a llama.cpp `--kl-divergence-base` file: the tokens it scored and, for the
+second half of every chunk, each position's full log-softmax as uint16 codes
+(log p = scale * q + min_log_prob; tools/perplexity/perplexity.cpp:log_softmax).
+
+  tokens  write each chunk's token ids for `strata generate --tokens-file`
+  compare read one Strata `--dump-logits` file per chunk and score it against the base
+
+KLD(ref || strata) per position, then mean / p99 / max, top-1 agreement, and the
+probability Strata gives the reference's top token. The same numbers as llama-perplexity
+prints for a llama.cpp arm, so the rows compare directly.
+"""
+import argparse, json, math, struct, sys
+import numpy as np
+
+
+def read_base(path):
+    f = open(path, "rb")
+    if f.read(8) != b"_logits_":
+        sys.exit(f"{path}: not a llama.cpp kl-divergence base file")
+    n_ctx, = struct.unpack("<i", f.read(4))
+    n_vocab, n_chunk = struct.unpack("<ii", f.read(8))
+    tokens = np.frombuffer(f.read(4 * n_ctx * n_chunk), dtype=np.int32).reshape(n_chunk, n_ctx)
+    nv = 2 * ((n_vocab + 1) // 2) + 4
+    first = n_ctx // 2
+    n_scored = n_ctx - 1 - first
+    return f, n_ctx, n_vocab, n_chunk, tokens, nv, first, n_scored
+
+
+def base_chunk(f, nv, n_vocab, n_scored):
+    raw = np.frombuffer(f.read(2 * nv * n_scored), dtype=np.uint16).reshape(n_scored, nv)
+    hdr = raw[:, :4].copy().view(np.float32)          # [scale, min_log_prob] per row
+    q = raw[:, 4:4 + n_vocab].astype(np.float32)
+    logp = q * hdr[:, :1] + hdr[:, 1:2]
+    logp[q == 0] = -np.inf                             # below max-16: llama treats as ~0 mass
+    return logp
+
+
+def read_dump(path, n_vocab):
+    # engine/src/program/generate.cpp: int32 [n_vocab, n_rows], then n_rows float32 rows. Written only
+    # from the per-token path: a batched --prefill leaves the file empty.
+    h = np.fromfile(path, dtype=np.int32, count=2)
+    if h.size < 2 or h[1] == 0:
+        sys.exit(f"{path}: no rows (the prompt went through batched prefill, not the per-token path)")
+    if h[0] != n_vocab:
+        sys.exit(f"{path}: vocab {h[0]}, reference vocab {n_vocab}")
+    return np.memmap(path, dtype=np.float32, mode="r", offset=8, shape=(int(h[1]), int(h[0])))
+
+
+def log_softmax(x):
+    m = x.max(axis=-1, keepdims=True)
+    return x - m - np.log(np.exp(x - m).sum(axis=-1, keepdims=True))
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    t = sub.add_parser("tokens"); t.add_argument("base"); t.add_argument("outdir")
+    c = sub.add_parser("compare"); c.add_argument("base"); c.add_argument("dumps", nargs="+")
+    c.add_argument("--stride", type=int, default=1, help="the --logits-stride the dumps were written with")
+    c.add_argument("--hashes", action="store_true", help="the dumps are --window-hashes files (top-1 only)")
+    c.add_argument("--follow", action="store_true",
+                   help="dumps from --spec-follow: row k is position n_ctx/2 + k (qwen4-strata-kld.sh)")
+    c.add_argument("--label", default="strata"); c.add_argument("--env", default="")
+    c.add_argument("--out", default="")
+    a = ap.parse_args()
+
+    f, n_ctx, n_vocab, n_chunk, tokens, nv, first, n_scored = read_base(a.base)
+    if a.cmd == "tokens":
+        for i in range(n_chunk):
+            with open(f"{a.outdir}/chunk{i}.tok", "w") as o:
+                o.write(",".join(map(str, tokens[i].tolist())))
+        print(f"n_ctx={n_ctx} n_vocab={n_vocab} n_chunk={n_chunk} scored/chunk={n_scored}")
+        return
+
+    if len(a.dumps) > n_chunk:
+        sys.exit(f"{len(a.dumps)} dumps for {n_chunk} chunks")
+    if a.hashes:
+        # --window-hashes under --spec-follow: "index position size hash argmax..." per verify window; argmax k
+        # is the engine's top-1 after position position+k. Qwen4's Strata engine has no logits dump on its
+        # native pack and no logprobs, so top-1 is what it can tell: agreement with the reference's top-1, the
+        # reference's probability of Strata's pick, and how often that pick sits outside the reference's top 5.
+        top1, p_pick, off5, n = [], [], [], 0
+        for ci, path in enumerate(a.dumps):
+            ref = base_chunk(f, nv, n_vocab, n_scored)
+            wins = [w for w in (line.split() for line in open(path)) if len(w) >= 5]
+            for wi, w in enumerate(wins):
+                p0 = int(w[1])
+                # rows past a rejected draft saw the draft, not the followed text; the next window starts at the
+                # first such row, so only rows before it are teacher-forced
+                valid = int(wins[wi + 1][1]) - p0 if wi + 1 < len(wins) else len(w) - 4
+                for k, am in enumerate(int(x) for x in w[4:4 + valid]):
+                    j = p0 + k - first
+                    if not 0 <= j < n_scored:
+                        continue
+                    lp = ref[j]
+                    order = np.argsort(-lp)[:5]
+                    top1.append(am == int(order[0]))
+                    p_pick.append(float(np.exp(lp[am])) if np.isfinite(lp[am]) else 0.0)
+                    off5.append(am not in order)
+                    n += 1
+        res = {"label": a.label, "env": a.env, "metric": "top1-only (window hashes)", "positions": n,
+               "chunks": len(a.dumps), "n_ctx": n_ctx, "top1_agree": float(np.mean(top1)),
+               "p_ref_of_pick_mean": float(np.mean(p_pick)), "pick_outside_ref_top5": float(np.mean(off5))}
+        print(json.dumps(res))
+        if a.out:
+            with open(a.out, "a") as o:
+                o.write(json.dumps(res) + "\n")
+        return
+    klds, top1, p_top, nll = [], [], [], []
+    for ci, path in enumerate(a.dumps):
+        ref = base_chunk(f, nv, n_vocab, n_scored)
+        dump = read_dump(path, n_vocab)
+        # row k holds position k*stride; with stride > 1 the last row is the final input position
+        if a.follow:
+            pos = [first + k for k in range(dump.shape[0])]
+        else:
+            pos = [k * a.stride for k in range(dump.shape[0])]
+            if a.stride > 1:
+                pos[-1] = n_ctx - 1
+        for k, p in enumerate(pos):
+            j = p - first
+            if j < 0 or j >= n_scored:
+                continue
+            lq = log_softmax(dump[k].astype(np.float64))
+            lp = ref[j].astype(np.float64)
+            pr = np.exp(lp); m = np.isfinite(lp)
+            klds.append(float((pr[m] * (lp[m] - lq[m])).sum()))
+            r_top = int(np.argmax(lp))
+            top1.append(int(np.argmax(lq)) == r_top)
+            p_top.append(float(np.exp(lq[r_top])))
+            nll.append(float(-lq[tokens[ci][p + 1]]))
+    k = np.array(klds)
+    res = {"label": a.label, "env": a.env, "positions": int(k.size), "chunks": len(a.dumps), "n_ctx": n_ctx,
+           "kld_mean": float(k.mean()), "kld_median": float(np.median(k)),
+           "kld_p99": float(np.percentile(k, 99)), "kld_max": float(k.max()),
+           "top1_agree": float(np.mean(top1)), "p_ref_top_mean": float(np.mean(p_top)),
+           "ppl": float(math.exp(np.mean(nll)))}
+    print(json.dumps(res))
+    if a.out:
+        with open(a.out, "a") as o:
+            o.write(json.dumps(res) + "\n")
+
+
+if __name__ == "__main__":
+    main()

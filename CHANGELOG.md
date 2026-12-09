@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Changed (llama.cpp b13148 refresh & Strata quality check, 2026-12-09)
+
+- **llama.cpp gold tree `b13043` -> `b13148` (`3a4d30417`)**, staged in `vendor/llama.cpp-master-next` and A/B'd on the served command lines (governor `performance`, interleaved old/new/old/new): `qwen38-flash-next` **23.2 -> 24.2 t/s** (+4.4%, spreads 0.3), `qwen4-35b-a3b-llama` **80.1 -> 83.7 t/s** greedy (+4.4%), sampled prose and prefill flat, same VRAM, needle passes. Smoke-tested through the router: `qwen4-35b-a3b-llama`, `qwen38-flash-next`, `embeddinggemma-2` (768-dim). `vendor/llama.cpp` (Gemma 4) stays on `b13043`. New `bench-models/bench-qwen38-gold-ab.sh` (memory-gated).
+- **Strata 0.1.74 preserves Qwen4-35B-A3B within its structural gap:** 94.3% top-1 agreement with llama.cpp f16 on the same `UD-Q4_K_XL` and token ids (noise floor 99.7%, llama.cpp q8_0 KV 95.3%), next-token accuracy 67.8% vs 68.0%, and no served switch (`k8v4`, `GR_NORM_FAST`, prefill CPU share, `ADAPT_FETCH`, the 17 Ada switches) moves it outside noise. For scale, Unsloth puts `UD-Q4_K_XL` itself at 93.2% top-1 vs BF16. Harness: `bench-models/qwen4-strata-kld.sh` / `qwen4-strata-kld.py` (`--spec-follow` teacher forcing + `--window-hashes`, since the native pack has no logits dump); results in `logs/results/qwen4-kld-20261209/`.
+
 ### Changed (Construct theme & UI pass, 2026-12-09)
 
 - **Construct theme:** near-black surface with `#00FF41` phosphor, digital rain (half-width katakana, deterministic per tick) in unused Overview, hero and Model-view space, a scanline across the wordmark, and a decode effect on the status line when the router state changes. Rain beside data on the Overview is faint and sparse, and all rain holds still while a model reads or generates. `L3MS_RAIN=off` disables the rain; `L3MS_RAIN=ascii` avoids katakana.

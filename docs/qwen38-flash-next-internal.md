@@ -135,6 +135,7 @@ generation speed at 25–27 t/s) + `--spec-type draft-mtp --spec-draft-n-max 2
 | tg (novel prose, spec cold→warm) | 19.1 → 19.8 t/s | 192-tok story gens |
 | tg (novel prose, converged baseline) | **19.5 t/s** (old master) → **20.5–22.1 t/s** (b11241) | 256-tok story, 1.3 MB reads = 5 KB/tok design floor |
 | tg (prose, during spill) | 16.2-16.9 t/s | full box, expert re-faulting |
+| tg (gold, b13148 `3a4d30417`, 2026-12-09) | **24.0–24.5 t/s** (b13043: 23.0–23.5) | served command line, 96k ctx, interleaved A/B, `logs/results/qwen38-gold-ab.jsonl` |
 | pp (gold hot prefill) | **179.8 t/s steady** (up to 356–385 t/s @ ub 2048) | +20.8% over previous 148.8 t/s baseline |
 | pp (cold first prompt, plain master) | 32.9–49.8 t/s | un-prefetched NVMe PLE read faults |
 | pp (cold first prompt, exp V2 #29599) | **135.2 t/s** | Aman Gupta `madvise` row prefetching (3x speedup) |
