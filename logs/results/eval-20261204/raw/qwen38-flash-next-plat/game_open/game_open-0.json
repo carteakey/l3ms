@@ -1,0 +1,47 @@
+{
+ "case": "game_open",
+ "prompt_sha": "d891809e74ba",
+ "html": "games/qwen38-flash-next-plat/game_open-0.html",
+ "error": null,
+ "stats": {
+  "elapsed_s": 2090.23,
+  "finish_reason": "stop",
+  "prompt_tokens": 232,
+  "completion_tokens": 112673,
+  "reasoning_tokens": null,
+  "reasoning_chars": 306227,
+  "tg": 54.0,
+  "pp": 54.4,
+  "draft_acc": 0.5979666958808063
+ },
+ "static": {
+  "bytes": 63513,
+  "lines": 1843,
+  "closed_html": true,
+  "js_syntax_ok": false,
+  "external_urls": false,
+  "audio": true,
+  "title_screen": true,
+  "particles": true,
+  "parallax": false,
+  "powerups": true,
+  "levels": 1,
+  "mario_features": [
+   "brick_break",
+   "castle",
+   "fire_flower",
+   "fireball",
+   "goomba",
+   "koopa",
+   "multi_world",
+   "mushroom",
+   "music",
+   "one_up",
+   "pipe",
+   "shell",
+   "star",
+   "timer",
+   "warp_pipe"
+  ]
+ }
+}

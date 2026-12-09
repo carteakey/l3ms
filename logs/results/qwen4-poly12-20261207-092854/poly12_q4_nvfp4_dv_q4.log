@@ -1,0 +1,53 @@
+[strata] sampling defaults from the config: temperature=1.0, top_p=0.95, top_k=20, min_p=0.0
+loading the model (the first start takes a minute or two) ...
+[strata] starting the engine: reading the model's weights ...
+ready: http://127.0.0.1:8026/v1  (OpenAI: /v1/chat/completions, Anthropic: /v1/messages, context 131072 tokens)
+       Monitor: http://127.0.0.1:8026/ in a browser; close this window to stop the model
+[strata] thinking: 44 of max 256 tokens, 95.4 tok/s, 1 s
+[strata] thinking: 113 of max 256 tokens, 76.8 tok/s, 2 s
+[strata] thinking: 186 of max 256 tokens, 75.1 tok/s, 3 s
+[strata] done: 256 tokens in 4 s (74.7 tok/s) (length, cancel=False), expert cache 88.9% hit
+[strata] the reply reached max tokens while still thinking, so it has no answer: a thinking budget (reasoning_budget_tokens, in the request or in strata-<model>.json for every request) leaves room to answer
+[strata] thinking: 62 of max 256 tokens, 94.1 tok/s, 1 s
+[strata] thinking: 151 of max 256 tokens, 90.9 tok/s, 2 s
+[strata] thinking: 243 of max 256 tokens, 91.3 tok/s, 3 s
+[strata] done: 256 tokens in 3 s (93.0 tok/s) (length, cancel=False), expert cache 94.2% hit
+[strata] the reply reached max tokens while still thinking, so it has no answer: a thinking budget (reasoning_budget_tokens, in the request or in strata-<model>.json for every request) leaves room to answer
+[strata] thinking: 79 of max 256 tokens, 110.8 tok/s, 1 s
+[strata] thinking: 176 of max 256 tokens, 102.3 tok/s, 2 s
+[strata] done: 256 tokens in 3 s (104.0 tok/s) (length, cancel=False), expert cache 93.7% hit
+[strata] the reply reached max tokens while still thinking, so it has no answer: a thinking budget (reasoning_budget_tokens, in the request or in strata-<model>.json for every request) leaves room to answer
+[strata] thinking: 98 of max 256 tokens, 130.0 tok/s, 1 s
+[strata] thinking: 227 of max 256 tokens, 129.2 tok/s, 2 s
+[strata] done: 256 tokens in 2 s (126.5 tok/s) (length, cancel=False), expert cache 93.7% hit
+[strata] the reply reached max tokens while still thinking, so it has no answer: a thinking budget (reasoning_budget_tokens, in the request or in strata-<model>.json for every request) leaves room to answer
+[strata] thinking: 105 of max 256 tokens, 136.4 tok/s, 1 s
+[strata] done: 256 tokens in 2 s (132.5 tok/s) (length, cancel=False), expert cache 93.9% hit
+[strata] the reply reached max tokens while still thinking, so it has no answer: a thinking budget (reasoning_budget_tokens, in the request or in strata-<model>.json for every request) leaves room to answer
+[strata] thinking: 111 of max 256 tokens, 142.3 tok/s, 1 s
+[strata] thinking: 244 of max 256 tokens, 136.6 tok/s, 2 s
+[strata] done: 256 tokens in 2 s (137.6 tok/s) (length, cancel=False), expert cache 93.4% hit
+[strata] the reply reached max tokens while still thinking, so it has no answer: a thinking budget (reasoning_budget_tokens, in the request or in strata-<model>.json for every request) leaves room to answer
+[strata] thinking: 112 of max 256 tokens, 146.6 tok/s, 1 s
+[strata] thinking: 239 of max 256 tokens, 134.5 tok/s, 2 s
+[strata] done: 256 tokens in 2 s (134.6 tok/s) (length, cancel=False), expert cache 92.2% hit
+[strata] the reply reached max tokens while still thinking, so it has no answer: a thinking budget (reasoning_budget_tokens, in the request or in strata-<model>.json for every request) leaves room to answer
+[strata] reading the prompt: 1,349 of 1,730 tokens, 1 s so far
+[strata] done: 4 tokens in 1 s (39.6 tok/s) (length, cancel=False), expert cache 73.0% hit
+[strata] the reply reached max tokens while still thinking, so it has no answer: a thinking budget (reasoning_budget_tokens, in the request or in strata-<model>.json for every request) leaves room to answer
+[strata] reading the prompt: 1,349 of 1,730 tokens, 1 s so far
+[strata] done: 4 tokens in 1 s (51.5 tok/s) (length, cancel=False), expert cache 81.3% hit
+[strata] the reply reached max tokens while still thinking, so it has no answer: a thinking budget (reasoning_budget_tokens, in the request or in strata-<model>.json for every request) leaves room to answer
+[strata] reading the prompt: 2,475 of 6,767 tokens, 1 s so far
+[strata] reading the prompt: 4,950 of 6,767 tokens, 2 s so far
+[strata] done: 4 tokens in 3 s (72.2 tok/s) (length, cancel=False), expert cache 83.0% hit
+[strata] the reply reached max tokens while still thinking, so it has no answer: a thinking budget (reasoning_budget_tokens, in the request or in strata-<model>.json for every request) leaves room to answer
+[strata] reading the prompt: 2,475 of 6,767 tokens, 1 s so far
+[strata] reading the prompt: 4,950 of 6,767 tokens, 2 s so far
+[strata] done: 4 tokens in 3 s (81.8 tok/s) (length, cancel=False), expert cache 83.8% hit
+[strata] the reply reached max tokens while still thinking, so it has no answer: a thinking budget (reasoning_budget_tokens, in the request or in strata-<model>.json for every request) leaves room to answer
+[strata] reading the prompt: 1,828 of 3,408 tokens, 1 s so far
+[strata] done: 26 tokens in 2 s (72.4 tok/s) (stop, cancel=False), expert cache 70.4% hit
+
+[strata] stopping (Ctrl+C again to end the engine at once) ...
+[strata] stopped

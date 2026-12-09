@@ -1,0 +1,568 @@
+---
+# System Environment Frontmatter (l3ms bench standard)
+# bench_sys_json: {"kernel":"7.3.5-2-cachyos","session":"graphical","llama_swap_active":false,"cpu_model":"12th Gen Intel(R) Core(TM) i5-12600K","cpu_governor":"performance","cpu_epp":"performance","hwp_status":"active","hwp_min_perf_pct":17,"hwp_max_perf_pct":100,"hwp_no_turbo":0,"hwp_dynamic_boost":0,"cpu_governors":"performance","power_profile":"performance","cpu_temp_c":42.0,"ram_speed_mts":null,"ram_topology":"4x16 GiB DDR5","mem_total_gib":61.63,"mem_free_gib":39.43,"mem_available_gib":44.1,"mem_active_anon_gib":3.89,"zram_used_mib":20409.53,"thp":"[always] madvise never"}
+sys_env:
+  kernel: "7.3.5-2-cachyos"
+  session: "graphical"
+  llama_swap_active: false
+cpu:
+  model: "12th Gen Intel(R) Core(TM) i5-12600K"
+  governor: "performance"
+  governors_all: "performance"
+  epp: "performance"
+  hwp_status: "active"
+  hwp_min_perf_pct: 17
+  hwp_max_perf_pct: 100
+  hwp_no_turbo: 0
+  hwp_dynamic_boost: 0
+  power_profile: "performance"
+  temp_c: 42.0
+memory:
+  ram_speed_mts: None
+  ram_topology: "4x16 GiB DDR5"
+  mem_total_gib: 61.63
+  mem_free_gib: 39.43
+  mem_available_gib: 44.1
+  mem_active_anon_gib: 3.89
+  zram_used_mib: 20409.53
+  thp: "[always] madvise never"
+gpu:
+  model: null
+  driver: null
+  vram_total_mib: None
+  vram_free_baseline_mib: None
+  vram_used_baseline_mib: None
+  temp_c: None
+  pcie_link: null
+  # pcie_link is sampled once, at harness start. An idle card reports Gen1 through ASPM
+  # downclocking (measured 2026-10-28: Gen1 sampled after the handoff, Gen4 16x with the model
+  # loaded), so re-check with `nvidia-smi -q | grep -A6 "GPU Link Info"` while a model is on the
+  # card before reading a low link gen as the reason an expert-streaming arm lost.
+---
+== arm: base  args: none  env: none  taskset: 0-11
+   args: --pack /home/kchauhan/models/qwen4-35b-a3b-strata-pack/pack --native /home/kchauhan/models/qwen4-35b-a3b-strata-pack/qwen4-35b-a3b-ud-q4_k_xl-trunk40.gguf --native-dense-gguf /home/kchauhan/models/qwen4-35b-a3b-strata-pack/qwen4-35b-a3b-ud-q4_k_xl-trunk40.gguf --ple-gguf /mnt/dev/models/unsloth/Qwen4-35B-A3B-GGUF/Q8_0/Qwen4-35B-A3B-Q8_0-00002-of-00002.gguf --expert-profile /home/kchauhan/models/qwen4-35b-a3b-strata-pack/expert-profile.bin --expert-cache auto --pcie-frac 0.55 --prefill auto --spec 3 --spec-min-p 0.5 --mtp /home/kchauhan/models/qwen4-35b-a3b-strata-pack/mtp-rt --max-context 262144 --kv k8v4 --conversation-cache-mib 3072 --conversation-cache-slots 4 --conversation-cache-min-free-mib 1024 --conversation-cache-min-tokens 1000 --kv-grow
+   env: STRATA_GR_NORM_FAST=1
+{
+ "label": "base",
+ "ts": "2026-12-04 23:55:43",
+ "identity_sha": "235cf1cdf9f791c4"
+}
+   code_small     in 57 out 128 length 2062a572d52cad80
+   code_fix       in 92 out 192 length e65110273ec518e4
+   json_strict    in 65 out 96 length 38513bb02faa657c
+   explain_short  in 56 out 96 length 022bda7853e1e226
+   code_long      in 58 out 384 length 76b50051e3bf707e
+   pp4k           in 4146 out 31 stop dd91197a25cc2c7c
+   pp20k          in 20521 out 31 stop dd91197a25cc2c7c
+{
+ "label": "base-repeat",
+ "ts": "2026-12-04 23:55:53",
+ "identity_sha": "abc53cc859ed9bf8",
+ "identity_prompts": 7,
+ "identity_diff_n": 3,
+ "identity_vs": "base",
+ "identity_pass": false,
+ "identity_diffs": [
+  "code_fix: sha e65110273ec518e4 -> 193f267aab11e73a, tokens 192 -> 192, parted within the first 240 chars",
+  "explain_short: sha 022bda7853e1e226 -> 3bfa2dd53c755aad, tokens 96 -> 96, parted within the first 240 chars",
+  "code_long: sha 76b50051e3bf707e -> a6858b649071e7e0, tokens 384 -> 384, parted after 240, before 960 chars"
+ ]
+}
+   code_small     in 57 out 128 length 2062a572d52cad80
+   code_fix       in 92 out 192 length 193f267aab11e73a
+   json_strict    in 65 out 96 length 38513bb02faa657c
+   explain_short  in 56 out 96 length 3bfa2dd53c755aad
+   code_long      in 58 out 384 length a6858b649071e7e0
+   pp4k           in 4146 out 31 stop dd91197a25cc2c7c
+   pp20k          in 20521 out 31 stop dd91197a25cc2c7c
+   up (engine pid 3568637), VRAM Failed to initialize NVML: Driver/library version mismatch
+NVML library version: 620.85
+{
+ "label": "base",
+ "ts": "2026-12-04 23:56:40",
+ "config": {},
+ "tg_mean": 122.125,
+ "tg_steady_mean": 122.60000000000001,
+ "tg_steady_spread": 0.7999999999999972,
+ "tg_min": 120.7,
+ "tg_max": 123.1,
+ "pp": {
+  "2048": [
+   {
+    "pp": 2359.8,
+    "n": 1730
+   },
+   {
+    "pp": 2439.4,
+    "n": 1730
+   }
+  ],
+  "8192": [
+   {
+    "pp": 3029.4,
+    "n": 6767
+   },
+   {
+    "pp": 2984.5,
+    "n": 6767
+   }
+  ]
+ },
+ "deep": {},
+ "sampled_probes": [
+  {
+   "tg": 112.0,
+   "n": 512,
+   "draft_acc": 0.7387096774193549,
+   "wall": 4.811427354812622
+  },
+  {
+   "tg": 114.0,
+   "n": 512,
+   "draft_acc": 0.6835820895522388,
+   "wall": 4.907241582870483
+  },
+  {
+   "tg": 104.0,
+   "n": 512,
+   "draft_acc": 0.6804511278195489,
+   "wall": 5.333192586898804
+  }
+ ],
+ "sampled_tg_mean": 110.0,
+ "needle_4k": true,
+ "vram_mb": null
+}
+   diag: {"label": "base", "engine_version": "0.1.74", "loaded_gib": 19.92, "load_rate_gibps": 4.65, "expert_slots": "2531", "cache_vram_gib": 4.92, "auto_slots": "2530", "profile_pairs": "10240", "prefill_borrow_slots": "1606", "hit_rate_pct": 86.4, "hits": "9431", "lookups": "10916", "pcie_pct": 14.7, "pcie_probe_gbps": null, "free_vram_mib_start": null, "vram_free_all_loaded_mib": "696", "warning_2065": false, "pool_workers": "5", "pool_placement": "2,4,6,8,10", "draft_vocab_tokens": null, "drafts_accepted": 3246, "drafts_offered": 4183, "draft_accept_pct": 77.6, "window_captures": 6, "min_capture_free_mib": 634, "hugepages_total": 0, "hugepages_free": 0, "mem_available_mib": 21082, "io_read_mb": 263.0, "gen_tokens": 1024, "io_mb_per_token": 0.2568, "slot_values_seen": [2531], "kv_grown_cells": [24576, 24576], "expert_slots_held": [2496, 2462], "kv_notes": [], "arm_args": "", "arm_env": "", "activation_lines": [], "identity_sha": "235cf1cdf9f791c4", "identity_diff_n": null, "identity_prompts": null, "identity_diffs": null, "intra_diff_n": 3, "intra_sha": "abc53cc859ed9bf8"}
+   arena: cudaHostRegister PORTABLE ok; MAP_HUGETLB unavailable (needed 10202 2 MiB pages, vm.nr_hugepages=0); transparent huge pages are on for every mapping (THP always): MADV_HUGEPAGE not requested
+== arm: df2_s8  args: --draft dflash2 --draft-model /mnt/dev/models/RadixArk/Qwen4-35B-A3B-Dflash2/qwen4-dflash2-q8_0.pack --spec 8  env: none  taskset: 0-11
+   args: --pack /home/kchauhan/models/qwen4-35b-a3b-strata-pack/pack --native /home/kchauhan/models/qwen4-35b-a3b-strata-pack/qwen4-35b-a3b-ud-q4_k_xl-trunk40.gguf --native-dense-gguf /home/kchauhan/models/qwen4-35b-a3b-strata-pack/qwen4-35b-a3b-ud-q4_k_xl-trunk40.gguf --ple-gguf /mnt/dev/models/unsloth/Qwen4-35B-A3B-GGUF/Q8_0/Qwen4-35B-A3B-Q8_0-00002-of-00002.gguf --expert-profile /home/kchauhan/models/qwen4-35b-a3b-strata-pack/expert-profile.bin --expert-cache auto --pcie-frac 0.55 --prefill auto --spec-min-p 0.5 --mtp /home/kchauhan/models/qwen4-35b-a3b-strata-pack/mtp-rt --max-context 262144 --kv k8v4 --conversation-cache-mib 3072 --conversation-cache-slots 4 --conversation-cache-min-free-mib 1024 --conversation-cache-min-tokens 1000 --kv-grow --draft dflash2 --draft-model /mnt/dev/models/RadixArk/Qwen4-35B-A3B-Dflash2/qwen4-dflash2-q8_0.pack --spec 8
+   env: STRATA_GR_NORM_FAST=1
+{
+ "label": "df2_s8",
+ "ts": "2026-12-04 23:57:20",
+ "identity_sha": "26c69a51c6144b8a",
+ "identity_prompts": 7,
+ "identity_diff_n": 3,
+ "identity_vs": "base",
+ "identity_pass": false,
+ "identity_diffs": [
+  "code_fix: sha e65110273ec518e4 -> b408d86568fc48f3, tokens 192 -> 192, parted within the first 240 chars",
+  "explain_short: sha 022bda7853e1e226 -> 5d8ddafa747708bc, tokens 96 -> 96, parted within the first 240 chars",
+  "code_long: sha 76b50051e3bf707e -> 105ff1989689238a, tokens 384 -> 384, parted within the first 240 chars"
+ ]
+}
+   code_small     in 57 out 128 length 2062a572d52cad80
+   code_fix       in 92 out 192 length b408d86568fc48f3
+   json_strict    in 65 out 96 length 38513bb02faa657c
+   explain_short  in 56 out 96 length 5d8ddafa747708bc
+   code_long      in 58 out 384 length 105ff1989689238a
+   pp4k           in 4146 out 31 stop dd91197a25cc2c7c
+   pp20k          in 20521 out 31 stop dd91197a25cc2c7c
+{
+ "label": "df2_s8-repeat",
+ "ts": "2026-12-04 23:57:30",
+ "identity_sha": "766f54a4a6a7e3b9",
+ "identity_prompts": 7,
+ "identity_diff_n": 4,
+ "identity_vs": "df2_s8",
+ "identity_pass": false,
+ "identity_diffs": [
+  "code_fix: sha b408d86568fc48f3 -> fa728f8b28c8c185, tokens 192 -> 192, parted within the first 240 chars",
+  "json_strict: sha 38513bb02faa657c -> 02d576002f789eba, tokens 96 -> 96, parted after 240, before 960 chars",
+  "explain_short: sha 5d8ddafa747708bc -> 02dbb5fb7b31affc, tokens 96 -> 96, parted within the first 240 chars",
+  "code_long: sha 105ff1989689238a -> 8bd102a6045dcd78, tokens 384 -> 384, parted within the first 240 chars"
+ ]
+}
+   code_small     in 57 out 128 length 2062a572d52cad80
+   code_fix       in 92 out 192 length fa728f8b28c8c185
+   json_strict    in 65 out 96 length 02d576002f789eba
+   explain_short  in 56 out 96 length 02dbb5fb7b31affc
+   code_long      in 58 out 384 length 8bd102a6045dcd78
+   pp4k           in 4146 out 31 stop dd91197a25cc2c7c
+   pp20k          in 20521 out 31 stop dd91197a25cc2c7c
+   up (engine pid 3573479), VRAM Failed to initialize NVML: Driver/library version mismatch
+NVML library version: 620.85
+{
+ "label": "df2_s8",
+ "ts": "2026-12-04 23:58:18",
+ "config": {},
+ "tg_mean": 114.6,
+ "tg_steady_mean": 115.26666666666665,
+ "tg_steady_spread": 3.5,
+ "tg_min": 112.6,
+ "tg_max": 116.6,
+ "pp": {
+  "2048": [
+   {
+    "pp": 2420.6,
+    "n": 1730
+   },
+   {
+    "pp": 2446.6,
+    "n": 1730
+   }
+  ],
+  "8192": [
+   {
+    "pp": 3029.4,
+    "n": 6767
+   },
+   {
+    "pp": 2993.6,
+    "n": 6767
+   }
+  ]
+ },
+ "deep": {},
+ "sampled_probes": [
+  {
+   "tg": 106.0,
+   "n": 512,
+   "draft_acc": 0.6493150684931507,
+   "wall": 5.087641477584839
+  },
+  {
+   "tg": 109.4,
+   "n": 512,
+   "draft_acc": 0.654434250764526,
+   "wall": 5.101650953292847
+  },
+  {
+   "tg": 109.9,
+   "n": 512,
+   "draft_acc": 0.7435897435897436,
+   "wall": 5.0698561668396
+  }
+ ],
+ "sampled_tg_mean": 108.43333333333334,
+ "needle_4k": true,
+ "vram_mb": null
+}
+   diag: {"label": "df2_s8", "engine_version": "0.1.74", "loaded_gib": 19.92, "load_rate_gibps": 4.65, "expert_slots": "2531", "cache_vram_gib": 4.92, "auto_slots": "2530", "profile_pairs": "10240", "prefill_borrow_slots": "1606", "hit_rate_pct": 84.6, "hits": "8373", "lookups": "9895", "pcie_pct": 16.4, "pcie_probe_gbps": null, "free_vram_mib_start": null, "vram_free_all_loaded_mib": "696", "warning_2065": false, "pool_workers": "5", "pool_placement": "2,4,6,8,10", "draft_vocab_tokens": null, "drafts_accepted": 3347, "drafts_offered": 4694, "draft_accept_pct": 71.3, "window_captures": 11, "min_capture_free_mib": 550, "hugepages_total": 0, "hugepages_free": 0, "mem_available_mib": 22121, "io_read_mb": 306.1, "gen_tokens": 1024, "io_mb_per_token": 0.2989, "slot_values_seen": [2531], "kv_grown_cells": [24576, 24576], "expert_slots_held": [2496, 2462], "kv_notes": [], "arm_args": "--draft dflash2 --draft-model /mnt/dev/models/RadixArk/Qwen4-35B-A3B-Dflash2/qwen4-dflash2-q8_0.pack --spec 8", "arm_env": "", "activation_lines": [], "identity_sha": "26c69a51c6144b8a", "identity_diff_n": 3, "identity_prompts": 7, "identity_diffs": ["code_fix: sha e65110273ec518e4 -> b408d86568fc48f3, tokens 192 -> 192, parted within the first 240 chars", "explain_short: sha 022bda7853e1e226 -> 5d8ddafa747708bc, tokens 96 -> 96, parted within the first 240 chars", "code_long: sha 76b50051e3bf707e -> 105ff1989689238a, tokens 384 -> 384, parted within the first 240 chars"], "intra_diff_n": 4, "intra_sha": "766f54a4a6a7e3b9"}
+   arena: cudaHostRegister PORTABLE ok; MAP_HUGETLB unavailable (needed 10202 2 MiB pages, vm.nr_hugepages=0); transparent huge pages are on for every mapping (THP always): MADV_HUGEPAGE not requested
+== arm: df2_s6  args: --draft dflash2 --draft-model /mnt/dev/models/RadixArk/Qwen4-35B-A3B-Dflash2/qwen4-dflash2-q8_0.pack --spec 6  env: none  taskset: 0-11
+   args: --pack /home/kchauhan/models/qwen4-35b-a3b-strata-pack/pack --native /home/kchauhan/models/qwen4-35b-a3b-strata-pack/qwen4-35b-a3b-ud-q4_k_xl-trunk40.gguf --native-dense-gguf /home/kchauhan/models/qwen4-35b-a3b-strata-pack/qwen4-35b-a3b-ud-q4_k_xl-trunk40.gguf --ple-gguf /mnt/dev/models/unsloth/Qwen4-35B-A3B-GGUF/Q8_0/Qwen4-35B-A3B-Q8_0-00002-of-00002.gguf --expert-profile /home/kchauhan/models/qwen4-35b-a3b-strata-pack/expert-profile.bin --expert-cache auto --pcie-frac 0.55 --prefill auto --spec-min-p 0.5 --mtp /home/kchauhan/models/qwen4-35b-a3b-strata-pack/mtp-rt --max-context 262144 --kv k8v4 --conversation-cache-mib 3072 --conversation-cache-slots 4 --conversation-cache-min-free-mib 1024 --conversation-cache-min-tokens 1000 --kv-grow --draft dflash2 --draft-model /mnt/dev/models/RadixArk/Qwen4-35B-A3B-Dflash2/qwen4-dflash2-q8_0.pack --spec 6
+   env: STRATA_GR_NORM_FAST=1
+{
+ "label": "df2_s6",
+ "ts": "2026-12-04 23:58:58",
+ "identity_sha": "74b65981a42f41cf",
+ "identity_prompts": 7,
+ "identity_diff_n": 4,
+ "identity_vs": "base",
+ "identity_pass": false,
+ "identity_diffs": [
+  "code_fix: sha e65110273ec518e4 -> b62a907dbd8b8880, tokens 192 -> 192, parted within the first 240 chars",
+  "json_strict: sha 38513bb02faa657c -> d267df08f43955c8, tokens 96 -> 96, parted after 240, before 960 chars",
+  "explain_short: sha 022bda7853e1e226 -> 62264f1553fa9991, tokens 96 -> 96, parted within the first 240 chars",
+  "code_long: sha 76b50051e3bf707e -> 70a0e9ed120c6f36, tokens 384 -> 384, parted within the first 240 chars"
+ ]
+}
+   code_small     in 57 out 128 length 2062a572d52cad80
+   code_fix       in 92 out 192 length b62a907dbd8b8880
+   json_strict    in 65 out 96 length d267df08f43955c8
+   explain_short  in 56 out 96 length 62264f1553fa9991
+   code_long      in 58 out 384 length 70a0e9ed120c6f36
+   pp4k           in 4146 out 31 stop dd91197a25cc2c7c
+   pp20k          in 20521 out 31 stop dd91197a25cc2c7c
+{
+ "label": "df2_s6-repeat",
+ "ts": "2026-12-04 23:59:08",
+ "identity_sha": "32dfcc4c16c92128",
+ "identity_prompts": 7,
+ "identity_diff_n": 5,
+ "identity_vs": "df2_s6",
+ "identity_pass": false,
+ "identity_diffs": [
+  "code_small: sha 2062a572d52cad80 -> 593f382ab7a8a95f, tokens 128 -> 128, parted after 240, before 960 chars",
+  "code_fix: sha b62a907dbd8b8880 -> 8fb34eb17fabd16a, tokens 192 -> 192, parted within the first 240 chars",
+  "json_strict: sha d267df08f43955c8 -> 38513bb02faa657c, tokens 96 -> 96, parted after 240, before 960 chars",
+  "explain_short: sha 62264f1553fa9991 -> 1caeecb9e39540fc, tokens 96 -> 96, parted within the first 240 chars",
+  "code_long: sha 70a0e9ed120c6f36 -> 00c2213a0d6d8309, tokens 384 -> 384, parted within the first 240 chars"
+ ]
+}
+   code_small     in 57 out 128 length 593f382ab7a8a95f
+   code_fix       in 92 out 192 length 8fb34eb17fabd16a
+   json_strict    in 65 out 96 length 38513bb02faa657c
+   explain_short  in 56 out 96 length 1caeecb9e39540fc
+   code_long      in 58 out 384 length 00c2213a0d6d8309
+   pp4k           in 4146 out 31 stop dd91197a25cc2c7c
+   pp20k          in 20521 out 31 stop dd91197a25cc2c7c
+   up (engine pid 3578268), VRAM Failed to initialize NVML: Driver/library version mismatch
+NVML library version: 620.85
+{
+ "label": "df2_s6",
+ "ts": "2026-12-04 23:59:57",
+ "config": {},
+ "tg_mean": 113.775,
+ "tg_steady_mean": 115.26666666666667,
+ "tg_steady_spread": 5.199999999999989,
+ "tg_min": 109.3,
+ "tg_max": 118.1,
+ "pp": {
+  "2048": [
+   {
+    "pp": 2419.9,
+    "n": 1730
+   },
+   {
+    "pp": 2464.4,
+    "n": 1730
+   }
+  ],
+  "8192": [
+   {
+    "pp": 3027.1,
+    "n": 6767
+   },
+   {
+    "pp": 2989.5,
+    "n": 6767
+   }
+  ]
+ },
+ "deep": {},
+ "sampled_probes": [
+  {
+   "tg": 105.4,
+   "n": 512,
+   "draft_acc": 0.6782608695652174,
+   "wall": 5.11539363861084
+  },
+  {
+   "tg": 114.9,
+   "n": 512,
+   "draft_acc": 0.7060518731988472,
+   "wall": 4.907289743423462
+  },
+  {
+   "tg": 105.3,
+   "n": 512,
+   "draft_acc": 0.6470588235294118,
+   "wall": 5.270636320114136
+  }
+ ],
+ "sampled_tg_mean": 108.53333333333335,
+ "needle_4k": true,
+ "vram_mb": null
+}
+   diag: {"label": "df2_s6", "engine_version": "0.1.74", "loaded_gib": 19.92, "load_rate_gibps": 4.68, "expert_slots": "2531", "cache_vram_gib": 4.92, "auto_slots": "2530", "profile_pairs": "10240", "prefill_borrow_slots": "1606", "hit_rate_pct": 85.1, "hits": "10243", "lookups": "12033", "pcie_pct": 16.4, "pcie_probe_gbps": null, "free_vram_mib_start": null, "vram_free_all_loaded_mib": "696", "warning_2065": false, "pool_workers": "5", "pool_placement": "2,4,6,8,10", "draft_vocab_tokens": null, "drafts_accepted": 3439, "drafts_offered": 4798, "draft_accept_pct": 71.7, "window_captures": 9, "min_capture_free_mib": 596, "hugepages_total": 0, "hugepages_free": 0, "mem_available_mib": 21619, "io_read_mb": 315.1, "gen_tokens": 1024, "io_mb_per_token": 0.3077, "slot_values_seen": [2531], "kv_grown_cells": [24576, 24576], "expert_slots_held": [2496, 2462], "kv_notes": [], "arm_args": "--draft dflash2 --draft-model /mnt/dev/models/RadixArk/Qwen4-35B-A3B-Dflash2/qwen4-dflash2-q8_0.pack --spec 6", "arm_env": "", "activation_lines": [], "identity_sha": "74b65981a42f41cf", "identity_diff_n": 4, "identity_prompts": 7, "identity_diffs": ["code_fix: sha e65110273ec518e4 -> b62a907dbd8b8880, tokens 192 -> 192, parted within the first 240 chars", "json_strict: sha 38513bb02faa657c -> d267df08f43955c8, tokens 96 -> 96, parted after 240, before 960 chars", "explain_short: sha 022bda7853e1e226 -> 62264f1553fa9991, tokens 96 -> 96, parted within the first 240 chars", "code_long: sha 76b50051e3bf707e -> 70a0e9ed120c6f36, tokens 384 -> 384, parted within the first 240 chars"], "intra_diff_n": 5, "intra_sha": "32dfcc4c16c92128"}
+   arena: cudaHostRegister PORTABLE ok; MAP_HUGETLB unavailable (needed 10202 2 MiB pages, vm.nr_hugepages=0); transparent huge pages are on for every mapping (THP always): MADV_HUGEPAGE not requested
+== arm: df2q4_s8  args: --draft dflash2 --draft-model /mnt/dev/models/RadixArk/Qwen4-35B-A3B-Dflash2/qwen4-dflash2-q4_0.pack --spec 8  env: none  taskset: 0-11
+   args: --pack /home/kchauhan/models/qwen4-35b-a3b-strata-pack/pack --native /home/kchauhan/models/qwen4-35b-a3b-strata-pack/qwen4-35b-a3b-ud-q4_k_xl-trunk40.gguf --native-dense-gguf /home/kchauhan/models/qwen4-35b-a3b-strata-pack/qwen4-35b-a3b-ud-q4_k_xl-trunk40.gguf --ple-gguf /mnt/dev/models/unsloth/Qwen4-35B-A3B-GGUF/Q8_0/Qwen4-35B-A3B-Q8_0-00002-of-00002.gguf --expert-profile /home/kchauhan/models/qwen4-35b-a3b-strata-pack/expert-profile.bin --expert-cache auto --pcie-frac 0.55 --prefill auto --spec-min-p 0.5 --mtp /home/kchauhan/models/qwen4-35b-a3b-strata-pack/mtp-rt --max-context 262144 --kv k8v4 --conversation-cache-mib 3072 --conversation-cache-slots 4 --conversation-cache-min-free-mib 1024 --conversation-cache-min-tokens 1000 --kv-grow --draft dflash2 --draft-model /mnt/dev/models/RadixArk/Qwen4-35B-A3B-Dflash2/qwen4-dflash2-q4_0.pack --spec 8
+   env: STRATA_GR_NORM_FAST=1
+{
+ "label": "df2q4_s8",
+ "ts": "2026-12-05 00:00:36",
+ "identity_sha": "f57f8d23ceb51095",
+ "identity_prompts": 7,
+ "identity_diff_n": 4,
+ "identity_vs": "base",
+ "identity_pass": false,
+ "identity_diffs": [
+  "code_fix: sha e65110273ec518e4 -> 468ece741882f053, tokens 192 -> 192, parted within the first 240 chars",
+  "json_strict: sha 38513bb02faa657c -> f5c00f49d2849ff0, tokens 96 -> 96, parted within the first 240 chars",
+  "explain_short: sha 022bda7853e1e226 -> 1e887cb28c75e4c5, tokens 96 -> 96, parted within the first 240 chars",
+  "code_long: sha 76b50051e3bf707e -> ff2245e5561bc2ea, tokens 384 -> 384, parted within the first 240 chars"
+ ]
+}
+   code_small     in 57 out 128 length 2062a572d52cad80
+   code_fix       in 92 out 192 length 468ece741882f053
+   json_strict    in 65 out 96 length f5c00f49d2849ff0
+   explain_short  in 56 out 96 length 1e887cb28c75e4c5
+   code_long      in 58 out 384 length ff2245e5561bc2ea
+   pp4k           in 4146 out 31 stop dd91197a25cc2c7c
+   pp20k          in 20521 out 31 stop dd91197a25cc2c7c
+{
+ "label": "df2q4_s8-repeat",
+ "ts": "2026-12-05 00:00:46",
+ "identity_sha": "2a2ab62d29aec8da",
+ "identity_prompts": 7,
+ "identity_diff_n": 5,
+ "identity_vs": "df2q4_s8",
+ "identity_pass": false,
+ "identity_diffs": [
+  "code_small: sha 2062a572d52cad80 -> 608eaf23fd7c73e7, tokens 128 -> 128, parted within the first 240 chars",
+  "code_fix: sha 468ece741882f053 -> d3fcee00a5f6c99b, tokens 192 -> 118, parted within the first 240 chars",
+  "json_strict: sha f5c00f49d2849ff0 -> 38513bb02faa657c, tokens 96 -> 96, parted within the first 240 chars",
+  "explain_short: sha 1e887cb28c75e4c5 -> 4704958430e3c9e5, tokens 96 -> 96, parted within the first 240 chars",
+  "code_long: sha ff2245e5561bc2ea -> 338f2a535c5ae964, tokens 384 -> 384, parted within the first 240 chars"
+ ]
+}
+   code_small     in 57 out 128 length 608eaf23fd7c73e7
+   code_fix       in 92 out 118 stop d3fcee00a5f6c99b
+   json_strict    in 65 out 96 length 38513bb02faa657c
+   explain_short  in 56 out 96 length 4704958430e3c9e5
+   code_long      in 58 out 384 length 338f2a535c5ae964
+   pp4k           in 4146 out 31 stop dd91197a25cc2c7c
+   pp20k          in 20521 out 31 stop dd91197a25cc2c7c
+   up (engine pid 3583317), VRAM Failed to initialize NVML: Driver/library version mismatch
+NVML library version: 620.85
+{
+ "label": "df2q4_s8",
+ "ts": "2026-12-05 00:01:34",
+ "config": {},
+ "tg_mean": 115.825,
+ "tg_steady_mean": 116.43333333333334,
+ "tg_steady_spread": 7.5,
+ "tg_min": 112.9,
+ "tg_max": 120.4,
+ "pp": {
+  "2048": [
+   {
+    "pp": 2451.1,
+    "n": 1730
+   },
+   {
+    "pp": 2498.6,
+    "n": 1730
+   }
+  ],
+  "8192": [
+   {
+    "pp": 3015.5,
+    "n": 6767
+   },
+   {
+    "pp": 2985.3,
+    "n": 6767
+   }
+  ]
+ },
+ "deep": {},
+ "sampled_probes": [
+  {
+   "tg": 107.0,
+   "n": 512,
+   "draft_acc": 0.6934523809523809,
+   "wall": 5.018286466598511
+  },
+  {
+   "tg": 114.0,
+   "n": 512,
+   "draft_acc": 0.6832844574780058,
+   "wall": 4.897275447845459
+  },
+  {
+   "tg": 109.4,
+   "n": 512,
+   "draft_acc": 0.7043189368770764,
+   "wall": 5.0908427238464355
+  }
+ ],
+ "sampled_tg_mean": 110.13333333333333,
+ "needle_4k": true,
+ "vram_mb": null
+}
+   diag: {"label": "df2q4_s8", "engine_version": "0.1.74", "loaded_gib": 19.92, "load_rate_gibps": 4.59, "expert_slots": "2531", "cache_vram_gib": 4.92, "auto_slots": "2530", "profile_pairs": "10240", "prefill_borrow_slots": "1606", "hit_rate_pct": 85.0, "hits": "12921", "lookups": "15200", "pcie_pct": 18.1, "pcie_probe_gbps": null, "free_vram_mib_start": null, "vram_free_all_loaded_mib": "696", "warning_2065": false, "pool_workers": "5", "pool_placement": "2,4,6,8,10", "draft_vocab_tokens": null, "drafts_accepted": 3493, "drafts_offered": 4939, "draft_accept_pct": 70.7, "window_captures": 11, "min_capture_free_mib": 550, "hugepages_total": 0, "hugepages_free": 0, "mem_available_mib": 21634, "io_read_mb": 298.8, "gen_tokens": 1024, "io_mb_per_token": 0.2918, "slot_values_seen": [2531], "kv_grown_cells": [24576, 24576], "expert_slots_held": [2496, 2462], "kv_notes": [], "arm_args": "--draft dflash2 --draft-model /mnt/dev/models/RadixArk/Qwen4-35B-A3B-Dflash2/qwen4-dflash2-q4_0.pack --spec 8", "arm_env": "", "activation_lines": [], "identity_sha": "f57f8d23ceb51095", "identity_diff_n": 4, "identity_prompts": 7, "identity_diffs": ["code_fix: sha e65110273ec518e4 -> 468ece741882f053, tokens 192 -> 192, parted within the first 240 chars", "json_strict: sha 38513bb02faa657c -> f5c00f49d2849ff0, tokens 96 -> 96, parted within the first 240 chars", "explain_short: sha 022bda7853e1e226 -> 1e887cb28c75e4c5, tokens 96 -> 96, parted within the first 240 chars", "code_long: sha 76b50051e3bf707e -> ff2245e5561bc2ea, tokens 384 -> 384, parted within the first 240 chars"], "intra_diff_n": 5, "intra_sha": "2a2ab62d29aec8da"}
+   arena: cudaHostRegister PORTABLE ok; MAP_HUGETLB unavailable (needed 10202 2 MiB pages, vm.nr_hugepages=0); transparent huge pages are on for every mapping (THP always): MADV_HUGEPAGE not requested
+== arm: base  args: none  env: none  taskset: 0-11
+   args: --pack /home/kchauhan/models/qwen4-35b-a3b-strata-pack/pack --native /home/kchauhan/models/qwen4-35b-a3b-strata-pack/qwen4-35b-a3b-ud-q4_k_xl-trunk40.gguf --native-dense-gguf /home/kchauhan/models/qwen4-35b-a3b-strata-pack/qwen4-35b-a3b-ud-q4_k_xl-trunk40.gguf --ple-gguf /mnt/dev/models/unsloth/Qwen4-35B-A3B-GGUF/Q8_0/Qwen4-35B-A3B-Q8_0-00002-of-00002.gguf --expert-profile /home/kchauhan/models/qwen4-35b-a3b-strata-pack/expert-profile.bin --expert-cache auto --pcie-frac 0.55 --prefill auto --spec 3 --spec-min-p 0.5 --mtp /home/kchauhan/models/qwen4-35b-a3b-strata-pack/mtp-rt --max-context 262144 --kv k8v4 --conversation-cache-mib 3072 --conversation-cache-slots 4 --conversation-cache-min-free-mib 1024 --conversation-cache-min-tokens 1000 --kv-grow
+   env: STRATA_GR_NORM_FAST=1
+{
+ "label": "base",
+ "ts": "2026-12-05 00:02:13",
+ "identity_sha": "24fa0ad702083b99",
+ "identity_prompts": 7,
+ "identity_diff_n": 4,
+ "identity_vs": "base",
+ "identity_pass": false,
+ "identity_diffs": [
+  "code_fix: sha e65110273ec518e4 -> f0ac92be29e85f29, tokens 192 -> 192, parted within the first 240 chars",
+  "json_strict: sha 38513bb02faa657c -> d267df08f43955c8, tokens 96 -> 96, parted after 240, before 960 chars",
+  "explain_short: sha 022bda7853e1e226 -> 7054044a9d385f98, tokens 96 -> 96, parted within the first 240 chars",
+  "code_long: sha 76b50051e3bf707e -> f702aa69e95c5a6c, tokens 384 -> 384, parted within the first 240 chars"
+ ]
+}
+   code_small     in 57 out 128 length 2062a572d52cad80
+   code_fix       in 92 out 192 length f0ac92be29e85f29
+   json_strict    in 65 out 96 length d267df08f43955c8
+   explain_short  in 56 out 96 length 7054044a9d385f98
+   code_long      in 58 out 384 length f702aa69e95c5a6c
+   pp4k           in 4146 out 31 stop dd91197a25cc2c7c
+   pp20k          in 20521 out 31 stop dd91197a25cc2c7c
+{
+ "label": "base-repeat",
+ "ts": "2026-12-05 00:02:23",
+ "identity_sha": "f28cefb33a5938a8",
+ "identity_prompts": 7,
+ "identity_diff_n": 5,
+ "identity_vs": "base",
+ "identity_pass": false,
+ "identity_diffs": [
+  "code_small: sha 2062a572d52cad80 -> 24e85ba13936c6eb, tokens 128 -> 128, parted after 240, before 960 chars",
+  "code_fix: sha f0ac92be29e85f29 -> 7b988852c2377699, tokens 192 -> 192, parted within the first 240 chars",
+  "json_strict: sha d267df08f43955c8 -> 8b5780e9048a23fb, tokens 96 -> 96, parted after 240, before 960 chars",
+  "explain_short: sha 7054044a9d385f98 -> b2edfceaec55e5f4, tokens 96 -> 96, parted within the first 240 chars",
+  "code_long: sha f702aa69e95c5a6c -> bdbc97c57eb49f68, tokens 384 -> 384, parted within the first 240 chars"
+ ]
+}
+   code_small     in 57 out 128 length 24e85ba13936c6eb
+   code_fix       in 92 out 192 length 7b988852c2377699
+   json_strict    in 65 out 96 length 8b5780e9048a23fb
+   explain_short  in 56 out 96 length b2edfceaec55e5f4
+   code_long      in 58 out 384 length bdbc97c57eb49f68
+   pp4k           in 4146 out 31 stop dd91197a25cc2c7c
+   pp20k          in 20521 out 31 stop dd91197a25cc2c7c
+   up (engine pid 3588079), VRAM Failed to initialize NVML: Driver/library version mismatch
+NVML library version: 620.85
+{
+ "label": "base",
+ "ts": "2026-12-05 00:03:10",
+ "config": {},
+ "tg_mean": 120.55,
+ "tg_steady_mean": 120.46666666666665,
+ "tg_steady_spread": 10.400000000000006,
+ "tg_min": 114.1,
+ "tg_max": 124.5,
+ "pp": {
+  "2048": [
+   {
+    "pp": 2436.6,
+    "n": 1730
+   },
+   {
+    "pp": 2418.9,
+    "n": 1730
+   }
+  ],
+  "8192": [
+   {
+    "pp": 3013.3,
+    "n": 6767
+   },
+   {
+    "pp": 2986.2,
+    "n": 6767
+   }
+  ]
+ },
+ "deep": {},
+ "sampled_probes": [
+  {
+   "tg": 109.4,
+   "n": 512,
+   "draft_acc": 0.7383512544802867,
+   "wall": 4.919222831726074
+  },
+  {
+   "tg": 109.7,
+   "n": 503,
+   "draft_acc": 0.6744186046511628,
+   "wall": 4.992571592330933
+  },
+  {
+   "tg": 110.3,
+   "n": 512,
+   "draft_acc": 0.6870748299319728,
+   "wall": 5.0482494831085205
+  }
+ ],
+ "sampled_tg_mean": 109.8,
+ "needle_4k": true,
+ "vram_mb": null
+}
+   diag: {"label": "base", "engine_version": "0.1.74", "loaded_gib": 19.92, "load_rate_gibps": 4.75, "expert_slots": "2531", "cache_vram_gib": 4.92, "auto_slots": "2530", "profile_pairs": "10240", "prefill_borrow_slots": "1606", "hit_rate_pct": 84.7, "hits": "8136", "lookups": "9603", "pcie_pct": 14.3, "pcie_probe_gbps": null, "free_vram_mib_start": null, "vram_free_all_loaded_mib": "696", "warning_2065": false, "pool_workers": "5", "pool_placement": "2,4,6,8,10", "draft_vocab_tokens": null, "drafts_accepted": 3087, "drafts_offered": 3989, "draft_accept_pct": 77.4, "window_captures": 6, "min_capture_free_mib": 634, "hugepages_total": 0, "hugepages_free": 0, "mem_available_mib": 23545, "io_read_mb": 261.5, "gen_tokens": 1024, "io_mb_per_token": 0.2554, "slot_values_seen": [2531], "kv_grown_cells": [24576, 24576], "expert_slots_held": [2496, 2462], "kv_notes": [], "arm_args": "", "arm_env": "", "activation_lines": [], "identity_sha": "24fa0ad702083b99", "identity_diff_n": 4, "identity_prompts": 7, "identity_diffs": ["code_fix: sha e65110273ec518e4 -> f0ac92be29e85f29, tokens 192 -> 192, parted within the first 240 chars", "json_strict: sha 38513bb02faa657c -> d267df08f43955c8, tokens 96 -> 96, parted after 240, before 960 chars", "explain_short: sha 022bda7853e1e226 -> 7054044a9d385f98, tokens 96 -> 96, parted within the first 240 chars", "code_long: sha 76b50051e3bf707e -> f702aa69e95c5a6c, tokens 384 -> 384, parted within the first 240 chars"], "intra_diff_n": 5, "intra_sha": "f28cefb33a5938a8"}
+   arena: cudaHostRegister PORTABLE ok; MAP_HUGETLB unavailable (needed 10202 2 MiB pages, vm.nr_hugepages=0); transparent huge pages are on for every mapping (THP always): MADV_HUGEPAGE not requested
+done. rows in /home/kchauhan/repos/l3ms/logs/results/strata-tuning-ab.jsonl and /home/kchauhan/repos/l3ms/logs/results/strata-tuning-diag.jsonl

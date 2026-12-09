@@ -1,0 +1,35 @@
+{
+ "case": "game_spec",
+ "prompt_sha": "29fb5ae4510d",
+ "html": "games/qwen4-35b-a3b-loop/game_spec-0.html",
+ "error": null,
+ "stats": {
+  "elapsed_s": 242.0,
+  "finish_reason": "stop",
+  "prompt_tokens": 246,
+  "completion_tokens": 18856,
+  "reasoning_tokens": 12518,
+  "reasoning_chars": 35023,
+  "tg": 78.1,
+  "pp": 451.3,
+  "draft_acc": 0.7805979957286019
+ },
+ "static": {
+  "bytes": 14967,
+  "lines": 379,
+  "closed_html": true,
+  "js_syntax_ok": true,
+  "external_urls": false,
+  "audio": false,
+  "title_screen": true,
+  "particles": false,
+  "parallax": true,
+  "powerups": false,
+  "levels": 0,
+  "mario_features": [
+   "brick_break",
+   "castle",
+   "pipe"
+  ]
+ }
+}

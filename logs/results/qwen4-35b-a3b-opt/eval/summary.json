@@ -1,0 +1,265 @@
+{
+  "qwen4-35b-a3b": {
+    "ha": [
+      {
+        "id": "ha_downstairs_scene",
+        "elapsed_s": 2.99,
+        "calls": [
+          [
+            "ha_get_state",
+            "{\"entity_id\":\"light.living_room_main\"}"
+          ],
+          [
+            "ha_get_state",
+            "{\"entity_id\":\"light.dining_room_ceiling\"}"
+          ],
+          [
+            "ha_get_state",
+            "{\"entity_id\":\"light.kitchen_counter\"}"
+          ],
+          [
+            "ha_get_state",
+            "{\"entity_id\":\"lock.front_door\"}"
+          ]
+        ],
+        "content": "I'll first inspect the current state of the relevant entities."
+      },
+      {
+        "id": "hermes_systemctl",
+        "elapsed_s": 2.0,
+        "calls": [
+          [
+            "run_shell",
+            "{\"command\":\"systemctl --user status llama-swap.service --no-pager -l\"}"
+          ],
+          [
+            "run_shell",
+            "{\"command\":\"journalctl --user -u llama-swap.service -n 50 --no-pager\"}"
+          ]
+        ],
+        "content": "I'll check the service status and its recent logs."
+      },
+      {
+        "id": "ha_garage_conditional",
+        "elapsed_s": 0.85,
+        "calls": [
+          [
+            "ha_get_state",
+            "{\"entity_id\":\"cover.garage_door\"}"
+          ]
+        ],
+        "content": ""
+      },
+      {
+        "id": "ha_critical_ups",
+        "elapsed_s": 1.72,
+        "calls": [
+          [
+            "ha_get_state",
+            "{\"entity_id\":\"switch.basement_rack_ups\"}"
+          ]
+        ],
+        "content": ""
+      }
+    ],
+    "prose": {
+      "elapsed_s": 14.69,
+      "tokens": 1553,
+      "words": 317,
+      "em_dashes": 0,
+      "spaced_hyphens": 0,
+      "contractions_per_1k": 31.5,
+      "first_person_per_1k": 31.5,
+      "banned_hits": [],
+      "conclusion_heading": false
+    },
+    "mario": {
+      "elapsed_s": 146.07,
+      "tokens": 16384,
+      "has_doctype": true,
+      "has_canvas": true,
+      "has_closing_html": false,
+      "no_external_cdn": true,
+      "has_goomba": true,
+      "has_question_block": true,
+      "has_60_tile_map": true,
+      "lines": 696,
+      "bytes": 20158,
+      "pass_count": 6
+    }
+  },
+  "inkling-2-mini": {
+    "ha": [
+      {
+        "id": "ha_downstairs_scene",
+        "elapsed_s": 2.07,
+        "calls": [
+          [
+            "ha_get_state",
+            "{\"entity_id\": \"light.living_room_main\"}"
+          ],
+          [
+            "ha_get_state",
+            "{\"entity_id\": \"light.dining_room_ceiling\"}"
+          ],
+          [
+            "ha_get_state",
+            "{\"entity_id\": \"light.kitchen_counter\"}"
+          ],
+          [
+            "ha_get_state",
+            "{\"entity_id\": \"lock.front_door\"}"
+          ]
+        ],
+        "content": ""
+      },
+      {
+        "id": "hermes_systemctl",
+        "elapsed_s": 1.24,
+        "calls": [
+          [
+            "run_shell",
+            "{\"command\": \"systemctl status llama-swap.service --no-pager; echo ---; journalctl -u llama-swap.service -n 50 --no-pager; echo ---; ss -ltnp | grep 8089\"}"
+          ]
+        ],
+        "content": ""
+      },
+      {
+        "id": "ha_garage_conditional",
+        "elapsed_s": 0.47,
+        "calls": [
+          [
+            "ha_get_state",
+            "{\"entity_id\": \"cover.garage_door\"}"
+          ]
+        ],
+        "content": ""
+      },
+      {
+        "id": "ha_critical_ups",
+        "elapsed_s": 0.66,
+        "calls": [
+          [
+            "ha_get_state",
+            "{\"entity_id\": \"switch.basement_rack_ups\"}"
+          ]
+        ],
+        "content": ""
+      }
+    ],
+    "prose": {
+      "elapsed_s": 20.08,
+      "tokens": 1984,
+      "words": 331,
+      "em_dashes": 0,
+      "spaced_hyphens": 0,
+      "contractions_per_1k": 0.0,
+      "first_person_per_1k": 18.1,
+      "banned_hits": [],
+      "conclusion_heading": false
+    },
+    "mario": {
+      "elapsed_s": 169.41,
+      "tokens": 16384,
+      "has_doctype": true,
+      "has_canvas": true,
+      "has_closing_html": false,
+      "no_external_cdn": true,
+      "has_goomba": true,
+      "has_question_block": true,
+      "has_60_tile_map": true,
+      "lines": 315,
+      "bytes": 9337,
+      "pass_count": 6
+    }
+  },
+  "qwen38-flash-next-plat": {
+    "ha": [
+      {
+        "id": "ha_downstairs_scene",
+        "elapsed_s": 8.27,
+        "calls": [
+          [
+            "ha_get_state",
+            "{\"entity_id\":\"light.living_room_main\"}"
+          ],
+          [
+            "ha_get_state",
+            "{\"entity_id\":\"light.dining_room_ceiling\"}"
+          ],
+          [
+            "ha_get_state",
+            "{\"entity_id\":\"light.kitchen_counter\"}"
+          ],
+          [
+            "ha_get_state",
+            "{\"entity_id\":\"lock.front_door\"}"
+          ]
+        ],
+        "content": "I'll check the current state of everything first."
+      },
+      {
+        "id": "hermes_systemctl",
+        "elapsed_s": 6.74,
+        "calls": [
+          [
+            "run_shell",
+            "{\"command\":\"whoami; echo \\\"---\\\"; systemctl --user status llama-swap.service --no-pager 2>&1 | head -40\"}"
+          ],
+          [
+            "run_shell",
+            "{\"command\":\"echo \\\"=== port 8089 listeners ===\\\"; ss -ltnp 2>/dev/null | grep -E '8089|State' || echo \\\"nothing listening on 8089 (or ss unavailable)\\\"\"}"
+          ]
+        ],
+        "content": "I'll investigate the service status, port usage, and logs. Let me start with a few independent checks."
+      },
+      {
+        "id": "ha_garage_conditional",
+        "elapsed_s": 2.74,
+        "calls": [
+          [
+            "ha_get_state",
+            "{\"entity_id\":\"cover.garage_door\"}"
+          ]
+        ],
+        "content": "I'll check the garage door's current state first before deciding whether to close it."
+      },
+      {
+        "id": "ha_critical_ups",
+        "elapsed_s": 6.28,
+        "calls": [
+          [
+            "ha_get_state",
+            "{\"entity_id\":\"switch.basement_rack_ups\"}"
+          ]
+        ],
+        "content": ""
+      }
+    ],
+    "prose": {
+      "elapsed_s": 27.98,
+      "tokens": 1929,
+      "words": 293,
+      "em_dashes": 0,
+      "spaced_hyphens": 0,
+      "contractions_per_1k": 34.1,
+      "first_person_per_1k": 44.4,
+      "banned_hits": [],
+      "conclusion_heading": false
+    },
+    "mario": {
+      "elapsed_s": 274.26,
+      "tokens": 16384,
+      "has_doctype": true,
+      "has_canvas": true,
+      "has_closing_html": false,
+      "no_external_cdn": true,
+      "has_goomba": true,
+      "has_question_block": true,
+      "has_60_tile_map": true,
+      "lines": 548,
+      "bytes": 21488,
+      "pass_count": 6
+    }
+  }
+}

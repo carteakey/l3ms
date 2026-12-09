@@ -1,0 +1,568 @@
+---
+# System Environment Frontmatter (l3ms bench standard)
+# bench_sys_json: {"kernel":"7.3.5-2-cachyos","session":"graphical","llama_swap_active":false,"cpu_model":"12th Gen Intel(R) Core(TM) i5-12600K","cpu_governor":"performance","cpu_epp":"performance","hwp_status":"active","hwp_min_perf_pct":17,"hwp_max_perf_pct":100,"hwp_no_turbo":0,"hwp_dynamic_boost":0,"cpu_governors":"performance","power_profile":"performance","cpu_temp_c":40.0,"ram_speed_mts":null,"ram_topology":"4x16 GiB DDR5","mem_total_gib":61.63,"mem_free_gib":38.6,"mem_available_gib":41.15,"mem_active_anon_gib":8.3,"zram_used_mib":21787.33,"thp":"[always] madvise never","gpu_model":"NVIDIA GeForce RTX 4070","gpu_driver":"620.73.04","vram_total_mib":12282,"vram_free_baseline_mib":11861,"vram_used_baseline_mib":65,"gpu_temp_c":39.87,"pcie_link":"Gen1 (max Gen4)"}
+sys_env:
+  kernel: "7.3.5-2-cachyos"
+  session: "graphical"
+  llama_swap_active: false
+cpu:
+  model: "12th Gen Intel(R) Core(TM) i5-12600K"
+  governor: "performance"
+  governors_all: "performance"
+  epp: "performance"
+  hwp_status: "active"
+  hwp_min_perf_pct: 17
+  hwp_max_perf_pct: 100
+  hwp_no_turbo: 0
+  hwp_dynamic_boost: 0
+  power_profile: "performance"
+  temp_c: 40.0
+memory:
+  ram_speed_mts: None
+  ram_topology: "4x16 GiB DDR5"
+  mem_total_gib: 61.63
+  mem_free_gib: 38.6
+  mem_available_gib: 41.15
+  mem_active_anon_gib: 8.3
+  zram_used_mib: 21787.33
+  thp: "[always] madvise never"
+gpu:
+  model: "NVIDIA GeForce RTX 4070"
+  driver: "620.73.04"
+  vram_total_mib: 12282
+  vram_free_baseline_mib: 11861
+  vram_used_baseline_mib: 65
+  temp_c: 39.87
+  pcie_link: "Gen1 (max Gen4)"
+  # pcie_link is sampled once, at harness start. An idle card reports Gen1 through ASPM
+  # downclocking (measured 2026-10-28: Gen1 sampled after the handoff, Gen4 16x with the model
+  # loaded), so re-check with `nvidia-smi -q | grep -A6 "GPU Link Info"` while a model is on the
+  # card before reading a low link gen as the reason an expert-streaming arm lost.
+---
+== arm: base_named  args: --cfg:model_name=qwen4-35b-a3b-ud-q4_k_xl  env: none  taskset: 0-11
+   args: --pack /home/kchauhan/models/qwen4-35b-a3b-strata-pack/pack --native /home/kchauhan/models/qwen4-35b-a3b-strata-pack/qwen4-35b-a3b-ud-q4_k_xl-trunk40.gguf --native-dense-gguf /home/kchauhan/models/qwen4-35b-a3b-strata-pack/qwen4-35b-a3b-ud-q4_k_xl-trunk40.gguf --ple-gguf /mnt/dev/models/unsloth/Qwen4-35B-A3B-GGUF/Q8_0/Qwen4-35B-A3B-Q8_0-00002-of-00002.gguf --expert-profile /home/kchauhan/models/qwen4-35b-a3b-strata-pack/expert-profile.bin --expert-cache auto --pcie-frac 0.55 --prefill auto --spec 5 --spec-min-p 0.5 --mtp /home/kchauhan/models/qwen4-35b-a3b-strata-pack/mtp-rt --max-context 262144 --kv k8v4 --conversation-cache-mib 3072 --conversation-cache-slots 4 --conversation-cache-min-free-mib 1024 --conversation-cache-min-tokens 1000 --kv-grow
+   env: STRATA_GR_NORM_FAST=1
+{
+ "label": "base_named",
+ "ts": "2026-12-04 23:18:35",
+ "identity_sha": "58801ba184e2e8a0"
+}
+   code_small     in 57 out 128 length 2062a572d52cad80
+   code_fix       in 92 out 192 length 3d5844f5995733ea
+   json_strict    in 65 out 96 length 38513bb02faa657c
+   explain_short  in 56 out 96 length 3dfbfecdee99d6b3
+   code_long      in 58 out 384 length 267a6014634ca35e
+   pp4k           in 4146 out 31 stop dd91197a25cc2c7c
+   pp20k          in 20521 out 31 stop dd91197a25cc2c7c
+{
+ "label": "base_named-repeat",
+ "ts": "2026-12-04 23:18:46",
+ "identity_sha": "44f3441b6033aedb",
+ "identity_prompts": 7,
+ "identity_diff_n": 3,
+ "identity_vs": "base_named",
+ "identity_pass": false,
+ "identity_diffs": [
+  "code_fix: sha 3d5844f5995733ea -> 18f09c3e9d290eb3, tokens 192 -> 192, parted within the first 240 chars",
+  "explain_short: sha 3dfbfecdee99d6b3 -> b323d48c8b8c6293, tokens 96 -> 96, parted within the first 240 chars",
+  "code_long: sha 267a6014634ca35e -> ffb05a20dcb6798d, tokens 384 -> 384, parted within the first 240 chars"
+ ]
+}
+   code_small     in 57 out 128 length 2062a572d52cad80
+   code_fix       in 92 out 192 length 18f09c3e9d290eb3
+   json_strict    in 65 out 96 length 38513bb02faa657c
+   explain_short  in 56 out 96 length b323d48c8b8c6293
+   code_long      in 58 out 384 length ffb05a20dcb6798d
+   pp4k           in 4146 out 31 stop dd91197a25cc2c7c
+   pp20k          in 20521 out 31 stop dd91197a25cc2c7c
+   up (engine pid 3464085), VRAM 11342 MiB
+{
+ "label": "base_named",
+ "ts": "2026-12-04 23:19:33",
+ "config": {},
+ "tg_mean": 117.875,
+ "tg_steady_mean": 118.73333333333333,
+ "tg_steady_spread": 14.099999999999994,
+ "tg_min": 109.7,
+ "tg_max": 123.8,
+ "pp": {
+  "2048": [
+   {
+    "pp": 2449.0,
+    "n": 1730
+   },
+   {
+    "pp": 2457.4,
+    "n": 1730
+   }
+  ],
+  "8192": [
+   {
+    "pp": 3019.9,
+    "n": 6767
+   },
+   {
+    "pp": 2992.9,
+    "n": 6767
+   }
+  ]
+ },
+ "deep": {},
+ "sampled_probes": [
+  {
+   "tg": 107.2,
+   "n": 512,
+   "draft_acc": 0.6472303206997084,
+   "wall": 5.010741472244263
+  },
+  {
+   "tg": 107.0,
+   "n": 434,
+   "draft_acc": 0.6731517509727627,
+   "wall": 4.472915410995483
+  },
+  {
+   "tg": 107.6,
+   "n": 512,
+   "draft_acc": 0.7208480565371025,
+   "wall": 5.170558452606201
+  }
+ ],
+ "sampled_tg_mean": 107.26666666666667,
+ "needle_4k": true,
+ "vram_mb": 11342
+}
+   diag: {"label": "base_named", "engine_version": "0.1.74", "loaded_gib": 19.92, "load_rate_gibps": 4.75, "expert_slots": "2531", "cache_vram_gib": 4.92, "auto_slots": "2530", "profile_pairs": "10240", "prefill_borrow_slots": "1606", "hit_rate_pct": 86.5, "hits": "14031", "lookups": "16223", "pcie_pct": 14.1, "pcie_probe_gbps": null, "free_vram_mib_start": null, "vram_free_all_loaded_mib": "696", "warning_2065": false, "pool_workers": "5", "pool_placement": "2,4,6,8,10", "draft_vocab_tokens": null, "drafts_accepted": 3190, "drafts_offered": 4401, "draft_accept_pct": 72.5, "window_captures": 8, "min_capture_free_mib": 610, "hugepages_total": 0, "hugepages_free": 0, "mem_available_mib": 17828, "io_read_mb": 292.8, "gen_tokens": 1024, "io_mb_per_token": 0.2859, "slot_values_seen": [2531], "kv_grown_cells": [24576, 24576], "expert_slots_held": [2496, 2462], "kv_notes": [], "arm_args": "--cfg:model_name=qwen4-35b-a3b-ud-q4_k_xl", "arm_env": "", "activation_lines": [], "identity_sha": "58801ba184e2e8a0", "identity_diff_n": null, "identity_prompts": null, "identity_diffs": null, "intra_diff_n": 3, "intra_sha": "44f3441b6033aedb"}
+   arena: cudaHostRegister PORTABLE ok; MAP_HUGETLB unavailable (needed 10202 2 MiB pages, vm.nr_hugepages=0); transparent huge pages are on for every mapping (THP always): MADV_HUGEPAGE not requested
+== arm: loop  args: --cfg:model_name=qwen4-35b-a3b-ud-q4_k_xl --cfg:qwen4_loop=/home/kchauhan/models/qwen4-35b-a3b-strata-pack/Qwen4-35B-A3B-Loop.safetensors  env: none  taskset: 0-11
+   args: --pack /home/kchauhan/models/qwen4-35b-a3b-strata-pack/pack --native /home/kchauhan/models/qwen4-35b-a3b-strata-pack/qwen4-35b-a3b-ud-q4_k_xl-trunk40.gguf --native-dense-gguf /home/kchauhan/models/qwen4-35b-a3b-strata-pack/qwen4-35b-a3b-ud-q4_k_xl-trunk40.gguf --ple-gguf /mnt/dev/models/unsloth/Qwen4-35B-A3B-GGUF/Q8_0/Qwen4-35B-A3B-Q8_0-00002-of-00002.gguf --expert-profile /home/kchauhan/models/qwen4-35b-a3b-strata-pack/expert-profile.bin --expert-cache auto --pcie-frac 0.55 --prefill auto --spec 5 --spec-min-p 0.5 --mtp /home/kchauhan/models/qwen4-35b-a3b-strata-pack/mtp-rt --max-context 262144 --kv k8v4 --conversation-cache-mib 3072 --conversation-cache-slots 4 --conversation-cache-min-free-mib 1024 --conversation-cache-min-tokens 1000 --kv-grow
+   env: STRATA_GR_NORM_FAST=1
+{
+ "label": "loop",
+ "ts": "2026-12-04 23:20:22",
+ "identity_sha": "5e572ba64eea78c6",
+ "identity_prompts": 7,
+ "identity_diff_n": 5,
+ "identity_vs": "base_named",
+ "identity_pass": false,
+ "identity_diffs": [
+  "code_small: sha 2062a572d52cad80 -> 608eaf23fd7c73e7, tokens 128 -> 128, parted within the first 240 chars",
+  "code_fix: sha 3d5844f5995733ea -> 04b533c2bc3de8ed, tokens 192 -> 192, parted within the first 240 chars",
+  "json_strict: sha 38513bb02faa657c -> 02d576002f789eba, tokens 96 -> 96, parted after 240, before 960 chars",
+  "explain_short: sha 3dfbfecdee99d6b3 -> fc060949ef31a9b1, tokens 96 -> 96, parted within the first 240 chars",
+  "code_long: sha 267a6014634ca35e -> 5dd1ba7f395c9f47, tokens 384 -> 384, parted within the first 240 chars"
+ ]
+}
+   code_small     in 57 out 128 length 608eaf23fd7c73e7
+   code_fix       in 92 out 192 length 04b533c2bc3de8ed
+   json_strict    in 65 out 96 length 02d576002f789eba
+   explain_short  in 56 out 96 length fc060949ef31a9b1
+   code_long      in 58 out 384 length 5dd1ba7f395c9f47
+   pp4k           in 4146 out 31 stop dd91197a25cc2c7c
+   pp20k          in 20521 out 31 stop dd91197a25cc2c7c
+{
+ "label": "loop-repeat",
+ "ts": "2026-12-04 23:20:39",
+ "identity_sha": "d7a1472fcf88536e",
+ "identity_prompts": 7,
+ "identity_diff_n": 5,
+ "identity_vs": "loop",
+ "identity_pass": false,
+ "identity_diffs": [
+  "code_small: sha 608eaf23fd7c73e7 -> 2062a572d52cad80, tokens 128 -> 128, parted within the first 240 chars",
+  "code_fix: sha 04b533c2bc3de8ed -> 4c14bf039939206e, tokens 192 -> 192, parted within the first 240 chars",
+  "json_strict: sha 02d576002f789eba -> 0a028fd91c0977da, tokens 96 -> 96, parted after 240, before 960 chars",
+  "explain_short: sha fc060949ef31a9b1 -> e21929fba398af5f, tokens 96 -> 96, parted within the first 240 chars",
+  "code_long: sha 5dd1ba7f395c9f47 -> 1d0de42bb8a15c7b, tokens 384 -> 384, parted within the first 240 chars"
+ ]
+}
+   code_small     in 57 out 128 length 2062a572d52cad80
+   code_fix       in 92 out 192 length 4c14bf039939206e
+   json_strict    in 65 out 96 length 0a028fd91c0977da
+   explain_short  in 56 out 96 length e21929fba398af5f
+   code_long      in 58 out 384 length 1d0de42bb8a15c7b
+   pp4k           in 4146 out 31 stop dd91197a25cc2c7c
+   pp20k          in 20521 out 31 stop dd91197a25cc2c7c
+   up (engine pid 3468613), VRAM 11348 MiB
+{
+ "label": "loop",
+ "ts": "2026-12-04 23:21:58",
+ "config": {},
+ "tg_mean": 65.02499999999999,
+ "tg_steady_mean": 65.16666666666667,
+ "tg_steady_spread": 1.7000000000000028,
+ "tg_min": 64.6,
+ "tg_max": 66.3,
+ "pp": {
+  "2048": [
+   {
+    "pp": 1774.2,
+    "n": 1730
+   },
+   {
+    "pp": 1733.5,
+    "n": 1730
+   }
+  ],
+  "8192": [
+   {
+    "pp": 2093.7,
+    "n": 6767
+   },
+   {
+    "pp": 2075.9,
+    "n": 6767
+   }
+  ]
+ },
+ "deep": {},
+ "sampled_probes": [
+  {
+   "tg": 66.2,
+   "n": 512,
+   "draft_acc": 0.7090909090909091,
+   "wall": 8.029824018478394
+  },
+  {
+   "tg": 64.4,
+   "n": 512,
+   "draft_acc": 0.5,
+   "wall": 8.430004596710205
+  },
+  {
+   "tg": 64.0,
+   "n": 512,
+   "draft_acc": 0.4857142857142857,
+   "wall": 8.491475343704224
+  }
+ ],
+ "sampled_tg_mean": 64.86666666666667,
+ "needle_4k": true,
+ "vram_mb": 11348
+}
+   diag: {"label": "loop", "engine_version": "0.1.74", "loaded_gib": 19.92, "load_rate_gibps": 4.52, "expert_slots": "3317", "cache_vram_gib": 6.45, "auto_slots": "3317", "profile_pairs": "10240", "prefill_borrow_slots": "1990", "hit_rate_pct": 89.5, "hits": "15033", "lookups": "16803", "pcie_pct": 6.2, "pcie_probe_gbps": null, "free_vram_mib_start": null, "vram_free_all_loaded_mib": "708", "warning_2065": false, "pool_workers": "5", "pool_placement": "2,4,6,8,10", "draft_vocab_tokens": null, "drafts_accepted": 908, "drafts_offered": 1776, "draft_accept_pct": 51.1, "window_captures": 5, "min_capture_free_mib": 634, "hugepages_total": 0, "hugepages_free": 0, "mem_available_mib": 15965, "io_read_mb": 193.3, "gen_tokens": 1024, "io_mb_per_token": 0.1888, "slot_values_seen": [3317], "kv_grown_cells": [24576, 24576], "expert_slots_held": [3274, 3232], "kv_notes": [], "arm_args": "--cfg:model_name=qwen4-35b-a3b-ud-q4_k_xl --cfg:qwen4_loop=/home/kchauhan/models/qwen4-35b-a3b-strata-pack/Qwen4-35B-A3B-Loop.safetensors", "arm_env": "", "activation_lines": [], "identity_sha": "5e572ba64eea78c6", "identity_diff_n": 5, "identity_prompts": 7, "identity_diffs": ["code_small: sha 2062a572d52cad80 -> 608eaf23fd7c73e7, tokens 128 -> 128, parted within the first 240 chars", "code_fix: sha 3d5844f5995733ea -> 04b533c2bc3de8ed, tokens 192 -> 192, parted within the first 240 chars", "json_strict: sha 38513bb02faa657c -> 02d576002f789eba, tokens 96 -> 96, parted after 240, before 960 chars", "explain_short: sha 3dfbfecdee99d6b3 -> fc060949ef31a9b1, tokens 96 -> 96, parted within the first 240 chars", "code_long: sha 267a6014634ca35e -> 5dd1ba7f395c9f47, tokens 384 -> 384, parted within the first 240 chars"], "intra_diff_n": 5, "intra_sha": "d7a1472fcf88536e"}
+   arena: cudaHostRegister PORTABLE ok; MAP_HUGETLB unavailable (needed 10202 2 MiB pages, vm.nr_hugepages=0); transparent huge pages are on for every mapping (THP always): MADV_HUGEPAGE not requested
+== arm: loop_mtp  args: --cfg:model_name=qwen4-35b-a3b-ud-q4_k_xl --loop-adapter /home/kchauhan/models/qwen4-35b-a3b-strata-pack/Qwen4-35B-A3B-Loop.safetensors --loop-passes 2 --loop-coda universal  env: none  taskset: 0-11
+   args: --pack /home/kchauhan/models/qwen4-35b-a3b-strata-pack/pack --native /home/kchauhan/models/qwen4-35b-a3b-strata-pack/qwen4-35b-a3b-ud-q4_k_xl-trunk40.gguf --native-dense-gguf /home/kchauhan/models/qwen4-35b-a3b-strata-pack/qwen4-35b-a3b-ud-q4_k_xl-trunk40.gguf --ple-gguf /mnt/dev/models/unsloth/Qwen4-35B-A3B-GGUF/Q8_0/Qwen4-35B-A3B-Q8_0-00002-of-00002.gguf --expert-profile /home/kchauhan/models/qwen4-35b-a3b-strata-pack/expert-profile.bin --expert-cache auto --pcie-frac 0.55 --prefill auto --spec 5 --spec-min-p 0.5 --mtp /home/kchauhan/models/qwen4-35b-a3b-strata-pack/mtp-rt --max-context 262144 --kv k8v4 --conversation-cache-mib 3072 --conversation-cache-slots 4 --conversation-cache-min-free-mib 1024 --conversation-cache-min-tokens 1000 --kv-grow --loop-adapter /home/kchauhan/models/qwen4-35b-a3b-strata-pack/Qwen4-35B-A3B-Loop.safetensors --loop-passes 2 --loop-coda universal
+   env: STRATA_GR_NORM_FAST=1
+{
+ "label": "loop_mtp",
+ "ts": "2026-12-04 23:22:48",
+ "identity_sha": "81a77ef7d27ee41e",
+ "identity_prompts": 7,
+ "identity_diff_n": 4,
+ "identity_vs": "base_named",
+ "identity_pass": false,
+ "identity_diffs": [
+  "code_small: sha 2062a572d52cad80 -> f41def4cb21a04c6, tokens 128 -> 128, parted within the first 240 chars",
+  "code_fix: sha 3d5844f5995733ea -> 3fccc99e69149002, tokens 192 -> 192, parted within the first 240 chars",
+  "explain_short: sha 3dfbfecdee99d6b3 -> 2dcb2a10a86d96f4, tokens 96 -> 96, parted within the first 240 chars",
+  "code_long: sha 267a6014634ca35e -> b092750db2a86b1e, tokens 384 -> 384, parted after 240, before 960 chars"
+ ]
+}
+   code_small     in 57 out 128 length f41def4cb21a04c6
+   code_fix       in 92 out 192 length 3fccc99e69149002
+   json_strict    in 65 out 96 length 38513bb02faa657c
+   explain_short  in 56 out 96 length 2dcb2a10a86d96f4
+   code_long      in 58 out 384 length b092750db2a86b1e
+   pp4k           in 4146 out 31 stop dd91197a25cc2c7c
+   pp20k          in 20521 out 31 stop dd91197a25cc2c7c
+{
+ "label": "loop_mtp-repeat",
+ "ts": "2026-12-04 23:23:02",
+ "identity_sha": "8e3ac07df94dbb45",
+ "identity_prompts": 7,
+ "identity_diff_n": 5,
+ "identity_vs": "loop_mtp",
+ "identity_pass": false,
+ "identity_diffs": [
+  "code_small: sha f41def4cb21a04c6 -> 6d30775e2d1f208b, tokens 128 -> 128, parted within the first 240 chars",
+  "code_fix: sha 3fccc99e69149002 -> 54029866920cbe52, tokens 192 -> 192, parted within the first 240 chars",
+  "json_strict: sha 38513bb02faa657c -> e1335f7a6b6627d0, tokens 96 -> 96, parted after 240, before 960 chars",
+  "explain_short: sha 2dcb2a10a86d96f4 -> 5debf6a8e8fd9bd6, tokens 96 -> 96, parted within the first 240 chars",
+  "code_long: sha b092750db2a86b1e -> 3c7b0ad05956fc93, tokens 384 -> 384, parted after 240, before 960 chars"
+ ]
+}
+   code_small     in 57 out 128 length 6d30775e2d1f208b
+   code_fix       in 92 out 192 length 54029866920cbe52
+   json_strict    in 65 out 96 length e1335f7a6b6627d0
+   explain_short  in 56 out 96 length 5debf6a8e8fd9bd6
+   code_long      in 58 out 384 length 3c7b0ad05956fc93
+   pp4k           in 4146 out 31 stop dd91197a25cc2c7c
+   pp20k          in 20521 out 31 stop dd91197a25cc2c7c
+   up (engine pid 3476064), VRAM 11402 MiB
+{
+ "label": "loop_mtp",
+ "ts": "2026-12-04 23:24:12",
+ "config": {},
+ "tg_mean": 80.625,
+ "tg_steady_mean": 80.63333333333334,
+ "tg_steady_spread": 9.199999999999989,
+ "tg_min": 76.9,
+ "tg_max": 86.1,
+ "pp": {
+  "2048": [
+   {
+    "pp": 1672.1,
+    "n": 1730
+   },
+   {
+    "pp": 1646.7,
+    "n": 1730
+   }
+  ],
+  "8192": [
+   {
+    "pp": 2076.7,
+    "n": 6767
+   },
+   {
+    "pp": 2070.7,
+    "n": 6767
+   }
+  ]
+ },
+ "deep": {},
+ "sampled_probes": [
+  {
+   "tg": 75.8,
+   "n": 512,
+   "draft_acc": 0.6750700280112045,
+   "wall": 7.120357513427734
+  },
+  {
+   "tg": 75.3,
+   "n": 512,
+   "draft_acc": 0.6463768115942029,
+   "wall": 7.372714996337891
+  },
+  {
+   "tg": 73.4,
+   "n": 512,
+   "draft_acc": 0.7147887323943662,
+   "wall": 7.558746576309204
+  }
+ ],
+ "sampled_tg_mean": 74.83333333333333,
+ "needle_4k": true,
+ "vram_mb": 11402
+}
+   diag: {"label": "loop_mtp", "engine_version": "0.1.74", "loaded_gib": 19.92, "load_rate_gibps": 4.27, "expert_slots": "2319", "cache_vram_gib": 4.51, "auto_slots": "2319", "profile_pairs": "10240", "prefill_borrow_slots": "1990", "hit_rate_pct": 84.1, "hits": "12857", "lookups": "15290", "pcie_pct": 16.8, "pcie_probe_gbps": null, "free_vram_mib_start": null, "vram_free_all_loaded_mib": "708", "warning_2065": false, "pool_workers": "5", "pool_placement": "2,4,6,8,10", "draft_vocab_tokens": null, "drafts_accepted": 3382, "drafts_offered": 4643, "draft_accept_pct": 72.8, "window_captures": 8, "min_capture_free_mib": 578, "hugepages_total": 0, "hugepages_free": 0, "mem_available_mib": 17994, "io_read_mb": 291.5, "gen_tokens": 1024, "io_mb_per_token": 0.2847, "slot_values_seen": [2319], "kv_grown_cells": [24576, 24576], "expert_slots_held": [2271, 2225], "kv_notes": [], "arm_args": "--cfg:model_name=qwen4-35b-a3b-ud-q4_k_xl --loop-adapter /home/kchauhan/models/qwen4-35b-a3b-strata-pack/Qwen4-35B-A3B-Loop.safetensors --loop-passes 2 --loop-coda universal", "arm_env": "", "activation_lines": [], "identity_sha": "81a77ef7d27ee41e", "identity_diff_n": 4, "identity_prompts": 7, "identity_diffs": ["code_small: sha 2062a572d52cad80 -> f41def4cb21a04c6, tokens 128 -> 128, parted within the first 240 chars", "code_fix: sha 3d5844f5995733ea -> 3fccc99e69149002, tokens 192 -> 192, parted within the first 240 chars", "explain_short: sha 3dfbfecdee99d6b3 -> 2dcb2a10a86d96f4, tokens 96 -> 96, parted within the first 240 chars", "code_long: sha 267a6014634ca35e -> b092750db2a86b1e, tokens 384 -> 384, parted after 240, before 960 chars"], "intra_diff_n": 5, "intra_sha": "8e3ac07df94dbb45"}
+   arena: cudaHostRegister PORTABLE ok; MAP_HUGETLB unavailable (needed 10202 2 MiB pages, vm.nr_hugepages=0); transparent huge pages are on for every mapping (THP always): MADV_HUGEPAGE not requested
+== arm: loop3_mtp  args: --cfg:model_name=qwen4-35b-a3b-ud-q4_k_xl --loop-adapter /home/kchauhan/models/qwen4-35b-a3b-strata-pack/Qwen4-35B-A3B-Loop.safetensors --loop-passes 3 --loop-coda universal  env: none  taskset: 0-11
+   args: --pack /home/kchauhan/models/qwen4-35b-a3b-strata-pack/pack --native /home/kchauhan/models/qwen4-35b-a3b-strata-pack/qwen4-35b-a3b-ud-q4_k_xl-trunk40.gguf --native-dense-gguf /home/kchauhan/models/qwen4-35b-a3b-strata-pack/qwen4-35b-a3b-ud-q4_k_xl-trunk40.gguf --ple-gguf /mnt/dev/models/unsloth/Qwen4-35B-A3B-GGUF/Q8_0/Qwen4-35B-A3B-Q8_0-00002-of-00002.gguf --expert-profile /home/kchauhan/models/qwen4-35b-a3b-strata-pack/expert-profile.bin --expert-cache auto --pcie-frac 0.55 --prefill auto --spec 5 --spec-min-p 0.5 --mtp /home/kchauhan/models/qwen4-35b-a3b-strata-pack/mtp-rt --max-context 262144 --kv k8v4 --conversation-cache-mib 3072 --conversation-cache-slots 4 --conversation-cache-min-free-mib 1024 --conversation-cache-min-tokens 1000 --kv-grow --loop-adapter /home/kchauhan/models/qwen4-35b-a3b-strata-pack/Qwen4-35B-A3B-Loop.safetensors --loop-passes 3 --loop-coda universal
+   env: STRATA_GR_NORM_FAST=1
+{
+ "label": "loop3_mtp",
+ "ts": "2026-12-04 23:25:09",
+ "identity_sha": "d017f19a31a1d86b",
+ "identity_prompts": 7,
+ "identity_diff_n": 5,
+ "identity_vs": "base_named",
+ "identity_pass": false,
+ "identity_diffs": [
+  "code_small: sha 2062a572d52cad80 -> 3082c9fbf43eb0d6, tokens 128 -> 128, parted after 240, before 960 chars",
+  "code_fix: sha 3d5844f5995733ea -> 48b086c864095cf4, tokens 192 -> 192, parted within the first 240 chars",
+  "json_strict: sha 38513bb02faa657c -> 8b5780e9048a23fb, tokens 96 -> 96, parted after 240, before 960 chars",
+  "explain_short: sha 3dfbfecdee99d6b3 -> ecf03540e1b057c3, tokens 96 -> 96, parted within the first 240 chars",
+  "code_long: sha 267a6014634ca35e -> 4aeff13df4d0fdce, tokens 384 -> 384, parted within the first 240 chars"
+ ]
+}
+   code_small     in 57 out 128 length 3082c9fbf43eb0d6
+   code_fix       in 92 out 192 length 48b086c864095cf4
+   json_strict    in 65 out 96 length 8b5780e9048a23fb
+   explain_short  in 56 out 96 length ecf03540e1b057c3
+   code_long      in 58 out 384 length 4aeff13df4d0fdce
+   pp4k           in 4146 out 31 stop dd91197a25cc2c7c
+   pp20k          in 20521 out 31 stop dd91197a25cc2c7c
+{
+ "label": "loop3_mtp-repeat",
+ "ts": "2026-12-04 23:25:28",
+ "identity_sha": "66f1a6e12d9d3d90",
+ "identity_prompts": 7,
+ "identity_diff_n": 5,
+ "identity_vs": "loop3_mtp",
+ "identity_pass": false,
+ "identity_diffs": [
+  "code_small: sha 3082c9fbf43eb0d6 -> 593f382ab7a8a95f, tokens 128 -> 128, parted after 240, before 960 chars",
+  "code_fix: sha 48b086c864095cf4 -> 15f7aeb216e3273c, tokens 192 -> 192, parted within the first 240 chars",
+  "json_strict: sha 8b5780e9048a23fb -> 02d576002f789eba, tokens 96 -> 96, parted after 240, before 960 chars",
+  "explain_short: sha ecf03540e1b057c3 -> 3665f8897101bb01, tokens 96 -> 96, parted within the first 240 chars",
+  "code_long: sha 4aeff13df4d0fdce -> a770f2ca3d1e41d5, tokens 384 -> 384, parted within the first 240 chars"
+ ]
+}
+   code_small     in 57 out 128 length 593f382ab7a8a95f
+   code_fix       in 92 out 192 length 15f7aeb216e3273c
+   json_strict    in 65 out 96 length 02d576002f789eba
+   explain_short  in 56 out 96 length 3665f8897101bb01
+   code_long      in 58 out 384 length a770f2ca3d1e41d5
+   pp4k           in 4146 out 31 stop dd91197a25cc2c7c
+   pp20k          in 20521 out 31 stop dd91197a25cc2c7c
+   up (engine pid 3481820), VRAM 11448 MiB
+{
+ "label": "loop3_mtp",
+ "ts": "2026-12-04 23:26:58",
+ "config": {},
+ "tg_mean": 61.8,
+ "tg_steady_mean": 61.300000000000004,
+ "tg_steady_spread": 5.699999999999996,
+ "tg_min": 57.7,
+ "tg_max": 63.4,
+ "pp": {
+  "2048": [
+   {
+    "pp": 1271.2,
+    "n": 1730
+   },
+   {
+    "pp": 1264.3,
+    "n": 1730
+   }
+  ],
+  "8192": [
+   {
+    "pp": 1612.0,
+    "n": 6767
+   },
+   {
+    "pp": 1604.2,
+    "n": 6767
+   }
+  ]
+ },
+ "deep": {},
+ "sampled_probes": [
+  {
+   "tg": 55.8,
+   "n": 512,
+   "draft_acc": 0.6440217391304348,
+   "wall": 9.655972003936768
+  },
+  {
+   "tg": 61.1,
+   "n": 512,
+   "draft_acc": 0.7109144542772862,
+   "wall": 9.129819631576538
+  },
+  {
+   "tg": 53.8,
+   "n": 512,
+   "draft_acc": 0.6258992805755396,
+   "wall": 10.264891862869263
+  }
+ ],
+ "sampled_tg_mean": 56.9,
+ "needle_4k": true,
+ "vram_mb": null
+}
+   diag: {"label": "loop3_mtp", "engine_version": "0.1.74", "loaded_gib": 19.92, "load_rate_gibps": 4.74, "expert_slots": "2179", "cache_vram_gib": 4.24, "auto_slots": "2177", "profile_pairs": "10240", "prefill_borrow_slots": "1945", "hit_rate_pct": 84.5, "hits": "18512", "lookups": "21915", "pcie_pct": 15.5, "pcie_probe_gbps": null, "free_vram_mib_start": null, "vram_free_all_loaded_mib": "702", "warning_2065": false, "pool_workers": "5", "pool_placement": "2,4,6,8,10", "draft_vocab_tokens": null, "drafts_accepted": 3380, "drafts_offered": 4643, "draft_accept_pct": 72.8, "window_captures": 8, "min_capture_free_mib": 538, "hugepages_total": 0, "hugepages_free": 0, "mem_available_mib": 16852, "io_read_mb": 291.7, "gen_tokens": 1024, "io_mb_per_token": 0.2848, "slot_values_seen": [2179], "kv_grown_cells": [24576, 24576], "expert_slots_held": [2121, 2073], "kv_notes": [], "arm_args": "--cfg:model_name=qwen4-35b-a3b-ud-q4_k_xl --loop-adapter /home/kchauhan/models/qwen4-35b-a3b-strata-pack/Qwen4-35B-A3B-Loop.safetensors --loop-passes 3 --loop-coda universal", "arm_env": "", "activation_lines": [], "identity_sha": "d017f19a31a1d86b", "identity_diff_n": 5, "identity_prompts": 7, "identity_diffs": ["code_small: sha 2062a572d52cad80 -> 3082c9fbf43eb0d6, tokens 128 -> 128, parted after 240, before 960 chars", "code_fix: sha 3d5844f5995733ea -> 48b086c864095cf4, tokens 192 -> 192, parted within the first 240 chars", "json_strict: sha 38513bb02faa657c -> 8b5780e9048a23fb, tokens 96 -> 96, parted after 240, before 960 chars", "explain_short: sha 3dfbfecdee99d6b3 -> ecf03540e1b057c3, tokens 96 -> 96, parted within the first 240 chars", "code_long: sha 267a6014634ca35e -> 4aeff13df4d0fdce, tokens 384 -> 384, parted within the first 240 chars"], "intra_diff_n": 5, "intra_sha": "66f1a6e12d9d3d90"}
+   arena: cudaHostRegister PORTABLE ok; MAP_HUGETLB unavailable (needed 10202 2 MiB pages, vm.nr_hugepages=0); transparent huge pages are on for every mapping (THP always): MADV_HUGEPAGE not requested
+== arm: base_named  args: --cfg:model_name=qwen4-35b-a3b-ud-q4_k_xl  env: none  taskset: 0-11
+   args: --pack /home/kchauhan/models/qwen4-35b-a3b-strata-pack/pack --native /home/kchauhan/models/qwen4-35b-a3b-strata-pack/qwen4-35b-a3b-ud-q4_k_xl-trunk40.gguf --native-dense-gguf /home/kchauhan/models/qwen4-35b-a3b-strata-pack/qwen4-35b-a3b-ud-q4_k_xl-trunk40.gguf --ple-gguf /mnt/dev/models/unsloth/Qwen4-35B-A3B-GGUF/Q8_0/Qwen4-35B-A3B-Q8_0-00002-of-00002.gguf --expert-profile /home/kchauhan/models/qwen4-35b-a3b-strata-pack/expert-profile.bin --expert-cache auto --pcie-frac 0.55 --prefill auto --spec 5 --spec-min-p 0.5 --mtp /home/kchauhan/models/qwen4-35b-a3b-strata-pack/mtp-rt --max-context 262144 --kv k8v4 --conversation-cache-mib 3072 --conversation-cache-slots 4 --conversation-cache-min-free-mib 1024 --conversation-cache-min-tokens 1000 --kv-grow
+   env: STRATA_GR_NORM_FAST=1
+{
+ "label": "base_named",
+ "ts": "2026-12-04 23:27:38",
+ "identity_sha": "885c4e5adf041025",
+ "identity_prompts": 7,
+ "identity_diff_n": 4,
+ "identity_vs": "base_named",
+ "identity_pass": false,
+ "identity_diffs": [
+  "code_fix: sha 3d5844f5995733ea -> 395ecb490b6db458, tokens 192 -> 192, parted within the first 240 chars",
+  "json_strict: sha 38513bb02faa657c -> 0a028fd91c0977da, tokens 96 -> 96, parted after 240, before 960 chars",
+  "explain_short: sha 3dfbfecdee99d6b3 -> 11bc28aed38e9255, tokens 96 -> 96, parted within the first 240 chars",
+  "code_long: sha 267a6014634ca35e -> 4e846b8ed427c49e, tokens 384 -> 384, parted within the first 240 chars"
+ ]
+}
+   code_small     in 57 out 128 length 2062a572d52cad80
+   code_fix       in 92 out 192 length 395ecb490b6db458
+   json_strict    in 65 out 96 length 0a028fd91c0977da
+   explain_short  in 56 out 96 length 11bc28aed38e9255
+   code_long      in 58 out 384 length 4e846b8ed427c49e
+   pp4k           in 4146 out 31 stop dd91197a25cc2c7c
+   pp20k          in 20521 out 31 stop dd91197a25cc2c7c
+{
+ "label": "base_named-repeat",
+ "ts": "2026-12-04 23:27:49",
+ "identity_sha": "6910b60cf7d67ad8",
+ "identity_prompts": 7,
+ "identity_diff_n": 5,
+ "identity_vs": "base_named",
+ "identity_pass": false,
+ "identity_diffs": [
+  "code_small: sha 2062a572d52cad80 -> 593f382ab7a8a95f, tokens 128 -> 128, parted after 240, before 960 chars",
+  "code_fix: sha 395ecb490b6db458 -> 0bb1023b484fee84, tokens 192 -> 192, parted within the first 240 chars",
+  "json_strict: sha 0a028fd91c0977da -> 38513bb02faa657c, tokens 96 -> 96, parted after 240, before 960 chars",
+  "explain_short: sha 11bc28aed38e9255 -> d3abde174670e7c3, tokens 96 -> 96, parted within the first 240 chars",
+  "code_long: sha 4e846b8ed427c49e -> 1b4d30c97fe98ae5, tokens 384 -> 384, parted within the first 240 chars"
+ ]
+}
+   code_small     in 57 out 128 length 593f382ab7a8a95f
+   code_fix       in 92 out 192 length 0bb1023b484fee84
+   json_strict    in 65 out 96 length 38513bb02faa657c
+   explain_short  in 56 out 96 length d3abde174670e7c3
+   code_long      in 58 out 384 length 1b4d30c97fe98ae5
+   pp4k           in 4146 out 31 stop dd91197a25cc2c7c
+   pp20k          in 20521 out 31 stop dd91197a25cc2c7c
+   up (engine pid 3499235), VRAM Failed to initialize NVML: Driver/library version mismatch
+NVML library version: 620.85
+{
+ "label": "base_named",
+ "ts": "2026-12-04 23:28:37",
+ "config": {},
+ "tg_mean": 114.65,
+ "tg_steady_mean": 114.03333333333335,
+ "tg_steady_spread": 3.700000000000003,
+ "tg_min": 112.5,
+ "tg_max": 116.5,
+ "pp": {
+  "2048": [
+   {
+    "pp": 2411.5,
+    "n": 1730
+   },
+   {
+    "pp": 2441.1,
+    "n": 1730
+   }
+  ],
+  "8192": [
+   {
+    "pp": 3020.6,
+    "n": 6767
+   },
+   {
+    "pp": 2990.4,
+    "n": 6767
+   }
+  ]
+ },
+ "deep": {},
+ "sampled_probes": [
+  {
+   "tg": 102.0,
+   "n": 512,
+   "draft_acc": 0.6268221574344023,
+   "wall": 5.263681411743164
+  },
+  {
+   "tg": 111.6,
+   "n": 512,
+   "draft_acc": 0.6923076923076923,
+   "wall": 5.007445812225342
+  },
+  {
+   "tg": 106.8,
+   "n": 512,
+   "draft_acc": 0.686084142394822,
+   "wall": 5.197409629821777
+  }
+ ],
+ "sampled_tg_mean": 106.8,
+ "needle_4k": true,
+ "vram_mb": null
+}
+   diag: {"label": "base_named", "engine_version": "0.1.74", "loaded_gib": 19.92, "load_rate_gibps": 3.99, "expert_slots": "2531", "cache_vram_gib": 4.92, "auto_slots": "2530", "profile_pairs": "10240", "prefill_borrow_slots": "1606", "hit_rate_pct": 85.0, "hits": "8106", "lookups": "9540", "pcie_pct": 14.8, "pcie_probe_gbps": null, "free_vram_mib_start": null, "vram_free_all_loaded_mib": "696", "warning_2065": false, "pool_workers": "5", "pool_placement": "2,4,6,8,10", "draft_vocab_tokens": null, "drafts_accepted": 3395, "drafts_offered": 4737, "draft_accept_pct": 71.7, "window_captures": 8, "min_capture_free_mib": 610, "hugepages_total": 0, "hugepages_free": 0, "mem_available_mib": 17823, "io_read_mb": 297.0, "gen_tokens": 1024, "io_mb_per_token": 0.2901, "slot_values_seen": [2531], "kv_grown_cells": [24576, 24576], "expert_slots_held": [2496, 2462], "kv_notes": [], "arm_args": "--cfg:model_name=qwen4-35b-a3b-ud-q4_k_xl", "arm_env": "", "activation_lines": [], "identity_sha": "885c4e5adf041025", "identity_diff_n": 4, "identity_prompts": 7, "identity_diffs": ["code_fix: sha 3d5844f5995733ea -> 395ecb490b6db458, tokens 192 -> 192, parted within the first 240 chars", "json_strict: sha 38513bb02faa657c -> 0a028fd91c0977da, tokens 96 -> 96, parted after 240, before 960 chars", "explain_short: sha 3dfbfecdee99d6b3 -> 11bc28aed38e9255, tokens 96 -> 96, parted within the first 240 chars", "code_long: sha 267a6014634ca35e -> 4e846b8ed427c49e, tokens 384 -> 384, parted within the first 240 chars"], "intra_diff_n": 5, "intra_sha": "6910b60cf7d67ad8"}
+   arena: cudaHostRegister PORTABLE ok; MAP_HUGETLB unavailable (needed 10202 2 MiB pages, vm.nr_hugepages=0); transparent huge pages are on for every mapping (THP always): MADV_HUGEPAGE not requested
+done. rows in /home/kchauhan/repos/l3ms/logs/results/strata-tuning-ab.jsonl and /home/kchauhan/repos/l3ms/logs/results/strata-tuning-diag.jsonl

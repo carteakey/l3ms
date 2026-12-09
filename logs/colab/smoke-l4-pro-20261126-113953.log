@@ -1,0 +1,70 @@
+https://colab.research.google.com/tun/m/assign?nbh=a19ba913_f38f_459e_aa69_2f771
+5479eb2........&variant=GPU&accelerator=L4: Service Unavailable
+no L4 capacity (try 1/6), retrying in 90s
+[colab] Creating session 'l3ms-smoke-2836888'...
+[colab] Session READY.
+boot: 332 s
+╭───────────────────── Traceback (most recent call last) ──────────────────────╮
+│ /home/kchauhan/.local/share/uv/tools/google-colab-cli/lib/python3.13/site-pa │
+│ ckages/colab_cli/commands/execution.py:235 in exec_command                   │
+│                                                                              │
+│   232 │   │   │   )                                                          │
+│   233 │   │   │   state.prune_session(name)                                  │
+│   234 │   │   │   raise typer.Exit(1)                                        │
+│ ❱ 235 │   │   raise e                                                        │
+│   236 │                                                                      │
+│   237 │   try:                                                               │
+│   238 │   │   is_nb = file and file.endswith(".ipynb")                       │
+│                                                                              │
+│ /home/kchauhan/.local/share/uv/tools/google-colab-cli/lib/python3.13/site-pa │
+│ ckages/colab_cli/commands/execution.py:225 in exec_command                   │
+│                                                                              │
+│   222 │   )                                                                  │
+│   223 │   try:                                                               │
+│   224 │   │   # Ensure we are in /content which is the standard Colab        │
+│       working directory                                                      │
+│ ❱ 225 │   │   runtime.execute_code(                                          │
+│   226 │   │   │   "import os; os.makedirs('/content', exist_ok=True);        │
+│       os.chdir('/content')"                                                  │
+│   227 │   │   )                                                              │
+│   228 │   except Exception as e:                                             │
+│                                                                              │
+│ /home/kchauhan/.local/share/uv/tools/google-colab-cli/lib/python3.13/site-pa │
+│ ckages/colab_cli/runtime.py:259 in execute_code                              │
+│                                                                              │
+│   256 │   │   │   │   │   │   if idx < len(outputs):                         │
+│   257 │   │   │   │   │   │   │   output_hook(outputs[idx])                  │
+│   258 │   │   │                                                              │
+│ ❱ 259 │   │   │   reply = self._execute_streaming(code, wrapped_output_hook, │
+│       timeout)                                                               │
+│   260 │   │   │   reply_content = reply["content"] if reply else {"status":  │
+│       "error"}                                                               │
+│   261 │   │                                                                  │
+│   262 │   │   # If there's an error status but no error in outputs,          │
+│       synthesize one                                                         │
+│                                                                              │
+│ /home/kchauhan/.local/share/uv/tools/google-colab-cli/lib/python3.13/site-pa │
+│ ckages/colab_cli/runtime.py:329 in _execute_streaming                        │
+│                                                                              │
+│   326 │   │   │   │   │   return msg                                         │
+│   327 │   │                                                                  │
+│   328 │   │   while True:                                                    │
+│ ❱ 329 │   │   │   msg = next_message(client.get_iopub_msg, "output")         │
+│   330 │   │   │   output_hook(msg)                                           │
+│   331 │   │   │   if (                                                       │
+│   332 │   │   │   │   msg["header"]["msg_type"] == "status"                  │
+│                                                                              │
+│ /home/kchauhan/.local/share/uv/tools/google-colab-cli/lib/python3.13/site-pa │
+│ ckages/colab_cli/runtime.py:305 in next_message                              │
+│                                                                              │
+│   302 │   │   │   deadline = (time.monotonic() + timeout) if timeout is not  │
+│       None else None                                                         │
+│   303 │   │   │   while True:                                                │
+│   304 │   │   │   │   if not client.connection_ready.is_set():               │
+│ ❱ 305 │   │   │   │   │   raise RuntimeError("Connection was lost.")         │
+│   306 │   │   │   │   wait = _WAIT_SLICE_SEC                                 │
+│   307 │   │   │   │   if deadline is not None:                               │
+│   308 │   │   │   │   │   left = deadline - time.monotonic()                 │
+╰──────────────────────────────────────────────────────────────────────────────╯
+RuntimeError: Connection was lost.
+Terminated                 GOOGLE_APPLICATION_CREDENTIALS="$cred" colab --auth adc --config "$sessions" "$@"

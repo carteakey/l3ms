@@ -1,0 +1,29 @@
+[strata] sampling defaults from the config: temperature=1.0, top_p=0.95, top_k=20, min_p=0.05, presence_penalty=0.0, repetition_penalty=1.0
+loading the model (the first start takes a minute or two) ...
+[strata] Drafting: MTP (the DFlash2 drafter isn't downloaded yet)
+[strata] starting the engine: reading the model's weights ...
+Traceback (most recent call last):
+  File "/home/kchauhan/repos/l3ms/vendor/polystrata/terminal/serve/server.py", line 10696, in <module>
+    sys.exit(main())
+             ~~~~^^
+  File "/home/kchauhan/repos/l3ms/vendor/polystrata/terminal/serve/server.py", line 9741, in main
+    return _main(argv, lifecycle_event=lifecycle_event, interrupt_exit_code=interrupt_exit_code)
+  File "/home/kchauhan/repos/l3ms/vendor/polystrata/terminal/serve/server.py", line 10384, in _main
+    engine, vision, sampling_defaults, effort_end, groups = start_model(cfg, tok, lazy)
+                                                            ~~~~~~~~~~~^^^^^^^^^^^^^^^^
+  File "/home/kchauhan/repos/l3ms/vendor/polystrata/terminal/serve/server.py", line 9962, in start_model
+    engine = start_engine_or_fallback(cfg, exe, effort_end, env, lazy, tok, offline=offline, batch_telemetry=batch_telemetry)
+  File "/home/kchauhan/repos/l3ms/vendor/polystrata/terminal/serve/server.py", line 9525, in start_engine_or_fallback
+    return StrataEngine(exe, engine_args(cfg, exe) + (effort_end or []), cwd=cfg.get("cwd"), log=cfg.get("log"), env=env, lazy=lazy,
+                        retry_args=mtp_retry_args(cfg, exe, effort_end), retry_vram_args=nodraft_retry_args(cfg, exe, effort_end))
+  File "/home/kchauhan/repos/l3ms/vendor/polystrata/terminal/serve/server.py", line 1069, in __init__
+    raise EngineDied(why + (f" (see {log})" if log else "") + note +
+                     start_failure_hint(log, log_start) + tail)
+serve.server_parts.engines.EngineDied: the engine exited before it was ready (see /home/kchauhan/repos/l3ms/logs/results/qwen38-v0220-ab-20261128-125039/v0220_base.engine.log)
+the engine process ended: exit code 2
+the engine log's last lines:
+  [strata] 2026-11-28 12:52:31 engine started: /home/kchauhan/repos/l3ms/vendor/polystrata/build/strata --serve --pack /home/kchauhan/repos/l3ms/vendor/Strata-data/packs/ud-iq2_xs --native /mnt/dev/models/unsloth/UD-IQ2_XS/Qwen3.8-Flash-Next-UD-IQ2_XS-00001-of-00003.gguf --ple-gguf /mnt/dev/models/PLE-Q8/Qwen3.8-Flash-Next-GSQ-RCO-Q8_0-PLE-00002-of-00002.gguf --expert-profile /home/kchauhan/repos/l3ms/logs/results/qwen38-v0220-ab-20261128-125039/v0220_base.expert-profile.bin --expert-cache auto --prefill auto --spec 4 --spec-min-p 0.5 --mtp /home/kchauhan/repos/l3ms/vendor/Strata-data/mtp/rt --max-context 131072 --kv k8v4 --conversation-cache-mib 3072 --conversation-cache-slots 4 --conversation-cache-min-free-mib 1024 --conversation-cache-min-tokens 1000 --kv-grow
+  strata: sm_89 (Ada): 15 exact speed switches on by default (STRATA_SM89_PERF=0 turns them off, as does STRATA_DEFAULTS=026; a switch you set is kept): ADAPT_LAG ATTN_DAILY GR_UP75 GU_SWIGLU QSA_ROWS B6_MMVQ_ROWS HC_UPMIX Q80_ROWS1 EXP_MODE SIDE_MIXER DEQUANT_SIDE LFUSE PLE_COMPACT PLE_COPY_STREAM PREFILL_CPU_SHARE_NT
+  strata generate: NVIDIA (11.6 GiB): --prefill auto stays at 8192 so prompt loans do not cannibalize hot expert slots (#5199; STRATA_NV_CHUNK=16 or 1 raises it)
+  strata generate: memory guard: limit 61.6 GiB (source: meminfo), current 14.3 GiB, reclaimable cache credited 0.0 GiB; available 47.4 GiB (MemAvailable 47.4 GiB), floor 1024 MiB
+  strata generate: --native /mnt/dev/models/unsloth/UD-IQ2_XS/Qwen3.8-Flash-Next-UD-IQ2_XS-00001-of-00003.gguf: GGUF: /mnt/dev/models/unsloth/UD-IQ2_XS/Qwen3.8-Flash-Next-UD-IQ2_XS-00003-of-00003.gguf does not declare itself shard 3 of 3 of this model (split.count / split.no / split.tensors.count)

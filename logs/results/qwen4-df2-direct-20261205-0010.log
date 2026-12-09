@@ -1,0 +1,23 @@
+44 [248045, 846, 198] [248068, 271, 248069, 271]
+47 [248045, 846, 198] [248068, 271, 248069, 271]
+== mtp_s3 (code)
+   rc=2    --draft-cap N        the widest verify window with --draft dflash2 (default by card: 8 on Strix Halo / iGPU and on Blackwell cc 12.0 with 48 GB or more, 6 on other Blackwell, --spec as given elsewhere)                        and the LM head, so it is NOT the GPU floor (R0.3, Memory/ERRORS.md A4)                        accept the drafts that match it, so speculation settings compare on the   --no
+== df2_s8 (code)
+   rc=2    --draft-cap N        the widest verify window with --draft dflash2 (default by card: 8 on Strix Halo / iGPU and on Blackwell cc 12.0 with 48 GB or more, 6 on other Blackwell, --spec as given elsewhere)                        and the LM head, so it is NOT the GPU floor (R0.3, Memory/ERRORS.md A4)                        accept the drafts that match it, so speculation settings compare on the   --no
+== df2_s6 (code)
+   rc=2    --draft-cap N        the widest verify window with --draft dflash2 (default by card: 8 on Strix Halo / iGPU and on Blackwell cc 12.0 with 48 GB or more, 6 on other Blackwell, --spec as given elsewhere)                        and the LM head, so it is NOT the GPU floor (R0.3, Memory/ERRORS.md A4)                        accept the drafts that match it, so speculation settings compare on the   --no
+== df2q4_s8 (code)
+   rc=2    --draft-cap N        the widest verify window with --draft dflash2 (default by card: 8 on Strix Halo / iGPU and on Blackwell cc 12.0 with 48 GB or more, 6 on other Blackwell, --spec as given elsewhere)                        and the LM head, so it is NOT the GPU floor (R0.3, Memory/ERRORS.md A4)                        accept the drafts that match it, so speculation settings compare on the   --no
+== mtp_s3b (code)
+   rc=2    --draft-cap N        the widest verify window with --draft dflash2 (default by card: 8 on Strix Halo / iGPU and on Blackwell cc 12.0 with 48 GB or more, 6 on other Blackwell, --spec as given elsewhere)                        and the LM head, so it is NOT the GPU floor (R0.3, Memory/ERRORS.md A4)                        accept the drafts that match it, so speculation settings compare on the   --no
+== mtp_s3 (prose)
+   rc=2    --draft-cap N        the widest verify window with --draft dflash2 (default by card: 8 on Strix Halo / iGPU and on Blackwell cc 12.0 with 48 GB or more, 6 on other Blackwell, --spec as given elsewhere)                        and the LM head, so it is NOT the GPU floor (R0.3, Memory/ERRORS.md A4)                        accept the drafts that match it, so speculation settings compare on the   --no
+== df2_s8 (prose)
+   rc=2    --draft-cap N        the widest verify window with --draft dflash2 (default by card: 8 on Strix Halo / iGPU and on Blackwell cc 12.0 with 48 GB or more, 6 on other Blackwell, --spec as given elsewhere)                        and the LM head, so it is NOT the GPU floor (R0.3, Memory/ERRORS.md A4)                        accept the drafts that match it, so speculation settings compare on the   --no
+== df2_s6 (prose)
+   rc=2    --draft-cap N        the widest verify window with --draft dflash2 (default by card: 8 on Strix Halo / iGPU and on Blackwell cc 12.0 with 48 GB or more, 6 on other Blackwell, --spec as given elsewhere)                        and the LM head, so it is NOT the GPU floor (R0.3, Memory/ERRORS.md A4)                        accept the drafts that match it, so speculation settings compare on the   --no
+== df2q4_s8 (prose)
+   rc=2    --draft-cap N        the widest verify window with --draft dflash2 (default by card: 8 on Strix Halo / iGPU and on Blackwell cc 12.0 with 48 GB or more, 6 on other Blackwell, --spec as given elsewhere)                        and the LM head, so it is NOT the GPU floor (R0.3, Memory/ERRORS.md A4)                        accept the drafts that match it, so speculation settings compare on the   --no
+== mtp_s3b (prose)
+   rc=2    --draft-cap N        the widest verify window with --draft dflash2 (default by card: 8 on Strix Halo / iGPU and on Blackwell cc 12.0 with 48 GB or more, 6 on other Blackwell, --spec as given elsewhere)                        and the LM head, so it is NOT the GPU floor (R0.3, Memory/ERRORS.md A4)                        accept the drafts that match it, so speculation settings compare on the   --no
+logs in /home/kchauhan/repos/l3ms/logs/results/qwen4-df2-direct-20261205-001030

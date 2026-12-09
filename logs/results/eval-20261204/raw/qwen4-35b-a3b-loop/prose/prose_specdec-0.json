@@ -1,0 +1,26 @@
+{
+ "case": "prose_specdec",
+ "text": "I burned three weekends chasing quants before I admitted the bottleneck was never the bits. My box is an RTX 3060 12 GB over PCIe 4.0 with 38 GB/s of usable dual channel DDR4, and I was running Qwen3-30B-A3B at Q4_K_M, which wants 18.6 GB. So about 7 GB of expert tensors sat in system RAM and got streamed across the bus on every single token. That is a memory bandwidth problem, not a precision problem, and no amount of importance matrix tuning fixes arithmetic.\n\nWhat I actually measured, on a 40 prompt coding harness, single stream: Q4_K_M with 32 of 48 layers' FFN offloaded gave 21 tok/s. I dropped to IQ3_XXS, 12.9 GB, which let me keep more in VRAM and push it to 29 tok/s. Nice gain. But my task success rate fell from 71% to 58%, and broken JSON in tool calls went from roughly 1 in 20 responses to 1 in 6. I was trading correctness for eight tokens a second.\n\nThen I went the other direction. I moved six more layers to CPU, freeing about 1.2 GB, and loaded Qwen3-0.6B at Q8_0 (640 MB) as a draft model with draft max 6 and draft min 2. Same Q4_K_M target weights, 54 tok/s average. My llama.cpp logs showed 3.1 tokens accepted per draft round, of which the drafter supplied 2.1, plus the bonus token from verification.\n\nHere's the part that sold me. When the target model generates one token, it has to drag its expert weights out of RAM, and that dominates the whole forward pass. The router, attention, and shared layers are already resident and cost almost nothing extra. So verifying six candidate tokens in one pass takes barely more wall time than verifying one. You're amortizing an expensive RAM read across several tokens instead of one. That's why speculation gave me 2.5x on this MoE while on my dense Llama 3.1 8B the same setup only netted 1.4x, since every token there already touches all 8B parameters in VRAM.\n\nTwo caveats. It's batch size 1 only, so if you're serving three people at once this buys you nothing. And acceptance is very domain dependent: structured output and code sat at 4 to 5 accepted, open ended prose collapsed to 2.2. The quant dial moved me 8 tok/s. The draft model moved me 33.",
+ "error": null,
+ "stats": {
+  "elapsed_s": 27.06,
+  "finish_reason": "stop",
+  "prompt_tokens": 160,
+  "completion_tokens": 1902,
+  "reasoning_tokens": 1324,
+  "reasoning_chars": 4508,
+  "tg": 71.8,
+  "pp": 274.6,
+  "draft_acc": 0.7335610589239966
+ },
+ "metrics": {
+  "words": 417,
+  "em_dashes": 0,
+  "contractions_per_1k": 12.0,
+  "first_person_per_1k": 36.0,
+  "banned_hits": [],
+  "headings": 0,
+  "bullets": 0,
+  "gates_pass": true
+ }
+}

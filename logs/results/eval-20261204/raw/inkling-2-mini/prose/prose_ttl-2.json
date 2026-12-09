@@ -1,0 +1,26 @@
+{
+ "case": "prose_ttl",
+ "text": "I pinned my main local model with ttl 0, which in my router means \u201cnever expire this entry,\u201d and it looked tidy the first week. I wanted every chat, summarization, and background job to hit the same model: an 8B Q4_K_M build, about 4.9 GB of VRAM before context, maybe 7 GB once I gave it prompts with 4k tokens. With a 16 GB card, that sounded safe. No mystery cold starts, no surprise failovers, no weird per-request differences. If a request came in at 8 p.m. or 3 a.m., my router treated the main model like a permanent fixture.\n\nThe cost showed up fast. Flexibility meant more than \u201cI can swap models someday.\u201d It meant matching model size to job. A messy forum thread needed the 8B; a simple JSON cleanup could have gone to a 3B that used 2.1 GB and moved much faster, maybe 25 to 30 tokens per second instead of 9 to 12. It meant letting a second 8B join for a burst of 10 requests in a minute, then retiring it when I only needed one slot. With ttl 0, that choice was gone. My main model stayed glued in the router table, so even when I was benchmarking a new build or debugging a prompt template, the old answer still won.\n\nThe bigger price was operational. I could not tell the router to warm the 3B after lunch, or pin a tiny model for a quick classification path. I could not lean on TTL-style expiry to clean up stale routes after I changed backends. When I experimented with quantization, I had to restart the service or edit config by hand instead of letting the router drift toward whatever fit. That meant more edits by me, less feedback from the system, and a setup that aged badly. A fixed route is comfy when traffic is boring. Mine is not boring.\n\nI still like the single-path behavior because it makes results repeatable: same model, same quant, fewer \u201cwhy did it change?\u201d moments. But ttl 0 turned a convenience into a cage. I now treat the pin as a deliberate lock, not a permanent default. If the route changes, the model gets tested, the config gets versioned, and I re-check VRAM after resets. The convenience was worth having once, not every day.",
+ "error": null,
+ "stats": {
+  "elapsed_s": 14.88,
+  "finish_reason": "stop",
+  "prompt_tokens": 153,
+  "completion_tokens": 1244,
+  "reasoning_tokens": null,
+  "reasoning_chars": 2443,
+  "tg": 85.1,
+  "pp": 130.1,
+  "draft_acc": 0.4694104560622914
+ },
+ "metrics": {
+  "words": 396,
+  "em_dashes": 0,
+  "contractions_per_1k": 0.0,
+  "first_person_per_1k": 45.5,
+  "banned_hits": [],
+  "headings": 0,
+  "bullets": 0,
+  "gates_pass": false
+ }
+}

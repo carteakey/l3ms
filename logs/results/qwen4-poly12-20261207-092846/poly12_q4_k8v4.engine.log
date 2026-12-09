@@ -1,0 +1,2 @@
+[strata] 2026-12-07 09:28:46 engine started: /home/kchauhan/repos/l3ms/vendor/polystrata-poly12/build/strata-poly --serve --model /mnt/dev/models/unsloth/Qwen4-35B-A3B-GGUF/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf --max-context 131072 --vram-pool --threads 10 --kv k8v4
+strata-poly: --kv k8v4: unknown format (use fp16, q8_0, q4_0, nvfp4, int8, int8k or fp8)

@@ -1,0 +1,9 @@
+ggml_cuda_init: found 1 CUDA devices (Total VRAM: 11924 MiB):
+  Device 0: NVIDIA GeForce RTX 4070, compute capability 8.9, VMM: yes, VRAM: 11924 MiB
+| model                          |       size |     params | backend    | ngl | threads | type_k | type_v |  fa | ot                    |            test |                  t/s |
+| ------------------------------ | ---------: | ---------: | ---------- | --: | ------: | -----: | -----: | --: | --------------------- | --------------: | -------------------: |
+| qwen4exp 35B.A3B Q4_K - Medium |  43.28 GiB |    56.38 B | CUDA       |  99 |      12 |   q8_0 |   q8_0 |   1 | per_layer_token_embd\.weight=CPU;blk\.[0-9]+\.ffn_.*_exps\.weight=CPU |           pp512 |       523.34 ± 16.29 |
+| qwen4exp 35B.A3B Q4_K - Medium |  43.28 GiB |    56.38 B | CUDA       |  99 |      12 |   q8_0 |   q8_0 |   1 | per_layer_token_embd\.weight=CPU;blk\.[0-9]+\.ffn_.*_exps\.weight=CPU |          pp2048 |       533.72 ± 65.68 |
+| qwen4exp 35B.A3B Q4_K - Medium |  43.28 GiB |    56.38 B | CUDA       |  99 |      12 |   q8_0 |   q8_0 |   1 | per_layer_token_embd\.weight=CPU;blk\.[0-9]+\.ffn_.*_exps\.weight=CPU |           tg128 |         36.95 ± 0.59 |
+
+build: 66f43d51f (12999)

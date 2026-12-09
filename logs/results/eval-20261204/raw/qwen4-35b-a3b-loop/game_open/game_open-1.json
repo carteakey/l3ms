@@ -1,0 +1,23 @@
+{
+ "case": "game_open",
+ "prompt_sha": "d891809e74ba",
+ "html": "games/qwen4-35b-a3b-loop/game_open-1.html",
+ "error": "HTTP 400: {\"error\": {\"type\": \"invalid_request_error\", \"message\": \"the K/V cannot grow: no VRAM is left\"}}",
+ "stats": {
+  "elapsed_s": 833.7829391956329
+ },
+ "static": {
+  "bytes": 0,
+  "lines": 1,
+  "closed_html": false,
+  "js_syntax_ok": null,
+  "external_urls": false,
+  "audio": false,
+  "title_screen": false,
+  "particles": false,
+  "parallax": false,
+  "powerups": false,
+  "levels": 0,
+  "mario_features": []
+ }
+}

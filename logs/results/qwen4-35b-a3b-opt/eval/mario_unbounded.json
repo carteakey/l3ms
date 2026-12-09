@@ -1,0 +1,29 @@
+{
+  "qwen4-35b-a3b": {
+    "elapsed_s": 176.8,
+    "finish_reason": "stop",
+    "completion_tokens": 17918,
+    "has_closing_html": true,
+    "js_syntax_ok": true,
+    "lines": 791,
+    "bytes": 24287
+  },
+  "inkling-2-mini": {
+    "elapsed_s": 667.09,
+    "finish_reason": "stop",
+    "completion_tokens": 59594,
+    "has_closing_html": true,
+    "js_syntax_ok": true,
+    "lines": 792,
+    "bytes": 21798
+  },
+  "qwen38-flash-next-plat": {
+    "elapsed_s": 458.07,
+    "finish_reason": "stop",
+    "completion_tokens": 25937,
+    "has_closing_html": true,
+    "js_syntax_ok": false,
+    "lines": 1221,
+    "bytes": 42752
+  }
+}

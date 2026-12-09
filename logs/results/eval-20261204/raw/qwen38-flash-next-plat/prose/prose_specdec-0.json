@@ -1,0 +1,26 @@
+{
+ "case": "prose_specdec",
+ "text": "For me, the turning point on my 12 GB GPU was realizing that speculative decoding gave me more useful speed than chasing lower quantization levels. I tried an 8x7B Mixture of Experts style model, q4_0, with most experts offloaded to CPU. It fit, but only just. GPU used about 10.9 GB, tokens/sec hovered around 4.2, and the model spent a lot of time waiting for expert weights to arrive. Dropping to q4_1 or q3_0 changed almost nothing in wall clock speed, because my bottleneck wasn't arithmetic or bandwidth at the GPU level. It was getting the right experts into memory for each token.\n\nI switched to speculative decoding with a small 1.5B draft model that lived entirely in VRAM alongside the router, KV cache, and the active experts. The draft generated about 70 tok/s on its own, and the target model verified its suggestions at 4.2 tok/s. With an average accept rate of 47%, I got 16.5 tok/s end to end. That was nearly four times faster. The draft model used about 1.1 GB extra, which I carved out by trimming KV cache from 4096 to 2560 tokens. My 12 GB card was full again, but it was full with work that actually completed.\n\nThe quant comparison felt small after that. Moving from q4_0 to q5_K_M cost me 3.8 GB and slowed generation to 3.6 tok/s. Going to q3_0 saved 1.4 GB and nudged speed to 4.5. Those numbers matter, but not if I'm still reading one sentence every 20 seconds. Speculative decoding changed the interaction. I could chat, run local RAG, and watch code generation without the session feeling broken. A 12 word answer went from about 14 seconds to 3.5 seconds, and that was the difference between using the model and ignoring it.",
+ "error": null,
+ "stats": {
+  "elapsed_s": 62.37,
+  "finish_reason": "stop",
+  "prompt_tokens": 186,
+  "completion_tokens": 5068,
+  "reasoning_tokens": null,
+  "reasoning_chars": 12154,
+  "tg": 83.1,
+  "pp": 135.5,
+  "draft_acc": 0.8662207357859532
+ },
+ "metrics": {
+  "words": 318,
+  "em_dashes": 0,
+  "contractions_per_1k": 6.3,
+  "first_person_per_1k": 34.6,
+  "banned_hits": [],
+  "headings": 0,
+  "bullets": 0,
+  "gates_pass": false
+ }
+}

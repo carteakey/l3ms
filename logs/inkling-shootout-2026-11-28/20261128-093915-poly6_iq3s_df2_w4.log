@@ -1,0 +1,27 @@
+strata-poly: STRATA_BLOCK_GUESS: the model guesses its own blocks
+strata-poly: VRAM pool: 7592 MiB claimed for the run (the card had 7965 MiB free; margin left outside it 372 MiB, of the card's free VRAM; the most the model can use: 13823 MiB)
+strata-poly: the 505 experts outside VRAM in 1.7 GiB of pinned memory in 0.9 s
+strata-poly: --lock-experts: copied the 505 experts outside VRAM into 1.7 GiB of RAM and locked all of it: pinned for the card, which the system does not page out; `ulimit -l` (8192 here) does not limit it; one that leaves VRAM later is copied in too, from the model file, between requests
+strata-poly: loaded in 8.2 s; 2567 of 3072 routed experts in VRAM (7.4 GiB), 12 CPU threads
+strata-poly: ready for requests (context 262144); an engine that waits for one uses no CPU
+strata serve: prompt 31 tokens = 0 reused + 31 read in 629 ms (49.3 tok/s), 256 generated in 2364 ms (108.3 tok/s), drafts accepted 140 of 206
+strata serve: prompt 31 tokens = 0 reused + 31 read in 159 ms (194.6 tok/s), 256 generated in 2544 ms (100.6 tok/s), drafts accepted 129 of 228
+strata serve: prompt 31 tokens = 0 reused + 31 read in 158 ms (195.6 tok/s), 256 generated in 1984 ms (129.0 tok/s), drafts accepted 158 of 198
+strata serve: prompt 31 tokens = 0 reused + 31 read in 159 ms (195.5 tok/s), 256 generated in 2494 ms (102.7 tok/s), drafts accepted 126 of 211
+strata serve: prompt 31 tokens = 0 reused + 31 read in 159 ms (195.3 tok/s), 256 generated in 2438 ms (105.0 tok/s), drafts accepted 138 of 232
+strata serve: prompt 31 tokens = 0 reused + 31 read in 159 ms (194.9 tok/s), 256 generated in 2482 ms (103.1 tok/s), drafts accepted 131 of 222
+strata serve: prompt 335 tokens = 0 reused + 335 read in 375 ms (894.2 tok/s), 256 generated in 2375 ms (107.8 tok/s), drafts accepted 145 of 214
+strata-poly: --lock-experts: 23 MiB of experts that left VRAM copied from the model file into locked RAM (0.1 GiB more in all); 1015 MiB more wait for the end of the request under way
+strata serve: prompt 335 tokens = 0 reused + 335 read in 333 ms (1006.1 tok/s), 256 generated in 2173 ms (117.8 tok/s), drafts accepted 154 of 200
+strata-poly: --lock-experts: 72 MiB of experts that left VRAM copied from the model file into locked RAM (0.2 GiB more in all); 1575 MiB more wait for the end of the request under way
+strata serve: prompt 2455 tokens = 0 reused + 2455 read in 1104 ms (2223.3 tok/s), 16 generated in 284 ms (56.4 tok/s), drafts accepted 6 of 18
+strata-poly: --lock-experts: 78 MiB of experts that left VRAM copied from the model file into locked RAM (0.3 GiB more in all); 2107 MiB more wait for the end of the request under way
+strata serve: prompt 2455 tokens = 0 reused + 2455 read in 1102 ms (2228.4 tok/s), 16 generated in 279 ms (57.4 tok/s), drafts accepted 6 of 18
+strata-poly: --lock-experts: 64 MiB of experts that left VRAM copied from the model file into locked RAM (0.4 GiB more in all); 2324 MiB more wait for the end of the request under way
+strata serve: prompt 9751 tokens = 0 reused + 9751 read in 4000 ms (2437.7 tok/s), 16 generated in 301 ms (53.1 tok/s), drafts accepted 5 of 8
+strata-poly: --lock-experts: 56 MiB of experts that left VRAM copied from the model file into locked RAM (0.4 GiB more in all); 2761 MiB more wait for the end of the request under way
+strata serve: prompt 9751 tokens = 0 reused + 9751 read in 3966 ms (2458.4 tok/s), 16 generated in 323 ms (49.5 tok/s), drafts accepted 5 of 13
+strata-poly: --lock-experts: 153 MiB of experts that left VRAM copied from the model file into locked RAM (0.6 GiB more in all); 2845 MiB more wait for the end of the request under way
+strata serve: prompt 24343 tokens = 0 reused + 24343 read in 10590 ms (2298.7 tok/s), 128 generated in 1270 ms (100.8 tok/s), drafts accepted 81 of 97
+strata-poly: 0 of 49611 prompt tokens were not read again (0.0%); 0 conversations parked in 0 MiB, 0 pushed out; 211 MiB of VRAM free at the end
+strata-poly: the engine ends (exit code 0)

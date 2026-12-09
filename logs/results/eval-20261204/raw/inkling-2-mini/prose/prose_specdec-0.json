@@ -1,0 +1,26 @@
+{
+ "case": "prose_specdec",
+ "text": "I think the headline I would take away is simple: once an MoE model fits in 12 GB, the next win is usually decoding, not one more quant step. A plausible setup: a 24B-parameter MoE with about 3.5B active per token, served mostly by fp16-ish activations and a 4-bit weight layout. At Q4_K_M, the weights land around 13 GB before KV cache and runtime overhead, so I would feel the pain immediately. Dropping to Q3_K_M might relieve that pressure, maybe down toward 9 to 10 GB, and that helps footprint. But the quality dip is visible: worse code formatting, more hesitant math, a little more stubborn refusals on niche questions. I noticed the biggest loss not on a single answer, but on long generations where the model has to hold a plan for 60, 80 tokens.\n\nSpeculative decoding flipped the tradeoff for me. I used a small draft, something around 1.5B parameters at Q4 or Q8, roughly 0.8 to 1.5 GB. The draft guesses several tokens, the big MoE verifies in parallel, and accepted length maybe lands around 2.3 to 3.1 tokens per target step on familiar tasks. If acceptance is 0.68 and the draft costs about 15 percent of a full pass, the measured speedup is closer to 1.75x than to a 1.1x from squeezing the quant. On a chatgy prompt acceptance might be only 0.55, so maybe 1.35x; on repetitive code or structured JSON it hits 0.78 and gets closer to 2.1x. That spread matters.\n\nThe reason quantization underperforms is that MoE memory is still full-model memory even when only a slice is active. You are loading the whole expert set into VRAM, while only a few experts light up per token. Q3 squeezes bytes, but it does not change the arithmetic pattern much; the big model still has to run the same number of expert paths on each accepted token. Speculative decoding does not shrink weights either, but it reduces how many times the big model has to run per output token. That is the lever that matters for latency.\n\nSo my advice: do not bounce from Q4 straight to Q2 just to make the model fit. Spend the extra few hundred megabytes on a decent draft, keep the main model at Q4_K_M or Q5, and measure acceptance on your real workload, not on a clean toy prompt. Keep a fallback plan: if the draft busts VRAM, tighten the draft first, not the main model. Rough rule I use: a 0.8 GB draft that buys a 1.6x speedup beats a 2.5 GB weight reduction that buys a rough 0.1x to 0.2x difference in wall clock once the model is actually running.",
+ "error": null,
+ "stats": {
+  "elapsed_s": 16.95,
+  "finish_reason": "stop",
+  "prompt_tokens": 163,
+  "completion_tokens": 1459,
+  "reasoning_tokens": null,
+  "reasoning_chars": 2720,
+  "tg": 89.0,
+  "pp": 295.7,
+  "draft_acc": 0.5118829981718465
+ },
+ "metrics": {
+  "words": 472,
+  "em_dashes": 0,
+  "contractions_per_1k": 0.0,
+  "first_person_per_1k": 16.9,
+  "banned_hits": [],
+  "headings": 0,
+  "bullets": 0,
+  "gates_pass": false
+ }
+}

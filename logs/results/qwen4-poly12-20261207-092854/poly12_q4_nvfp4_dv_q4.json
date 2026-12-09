@@ -1,0 +1,35 @@
+{
+ "exe": "/home/kchauhan/repos/l3ms/vendor/polystrata-poly12/build/strata-poly",
+ "args": [
+  "--model",
+  "/mnt/dev/models/unsloth/Qwen4-35B-A3B-GGUF/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf",
+  "--max-context",
+  "131072",
+  "--vram-pool",
+  "--threads",
+  "10",
+  "--kv",
+  "nvfp4",
+  "--draft-vocab-file",
+  "/home/kchauhan/repos/l3ms/vendor/polystrata-poly12/terminal/data/draft_vocab.bin",
+  "--draft-head-q4"
+ ],
+ "cwd": "/home/kchauhan/repos/l3ms/vendor/polystrata-poly12/terminal",
+ "tokenizer": "/home/kchauhan/models/qwen4-35b-a3b-strata-pack/pack/tokenizer",
+ "model_name": "qwen4-35b-a3b-ud-q4_k_xl",
+ "log": "/home/kchauhan/repos/l3ms/logs/results/qwen4-poly12-20261207-092854/poly12_q4_nvfp4_dv_q4.engine.log",
+ "lib_dirs": [
+  "/opt/cuda/bin",
+  "/opt/cuda/lib64"
+ ],
+ "port": 8026,
+ "gpu": 0,
+ "gpus_asked": true,
+ "fit_max_tokens": true,
+ "sampling": {
+  "temperature": 1.0,
+  "top_p": 0.95,
+  "top_k": 20,
+  "min_p": 0.0
+ }
+}

@@ -1,0 +1,13 @@
+[colab] Creating session 'l3ms-smoke-3918393'...
+[colab] Session READY.
+boot: 45 s
+NVIDIA L4, 23034 MiB, 580.82.07, 8.9
+Build cuda_13.0.r13.0/compiler.36424714_0
+12
+52 GiB RAM
+torch 2.14.1+cu130 cuda 13.0 capability (8, 9) SM89_MATCH
+--- usage while allocated ---
+Current balance: 396.35 compute units
+Usage rate: 2.33/hr
+Active assignments: 1
+wall: 53 s

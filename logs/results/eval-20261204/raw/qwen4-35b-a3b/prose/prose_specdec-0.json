@@ -1,0 +1,26 @@
+{
+ "case": "prose_specdec",
+ "text": "I spent two solid weeks climbing quantization ladders before I admitted I'd been optimizing the wrong knob. The model was Qwen3-30B-A3B, 30 billion total parameters with 3B active per token, which is the dream shape for a 12 GB card as long as you're willing to keep the experts in system RAM. I had 64 GB of DDR5 and an RTX 3060 12 GB, so attention and the shared layers lived on the GPU and roughly 19 GB of expert tensors sat in memory. Decode ran at 6.1 tokens/sec at Q4_K_M. That is usable, and it is also glacial.\n\nSo I went down the ladder. Q3_K_M shaved about 4 GB off the expert footprint and moved me from 6.1 to 7.3 tokens/sec, which is 20 percent. I also lost something I could feel: my structured extraction prompt, perfect for three months straight, started dropping the second line item on documents with more than four entities. Q2_K got me to 8.4 tokens/sec and was no longer a model I'd let anywhere near a JSON schema. Total win across three quant tiers: 38 percent, plus a slow degradation in output I trust.\n\nThen I tried speculation. I wired up Qwen3-0.6B at Q8_0 as the draft model, four draft tokens per step, and measured an acceptance rate of about 68 percent on my normal mix of prompts. Throughput went from 6.1 to 14.8 tokens/sec. Same target weights, same quantization, same RAM, 2.4x.\n\nThe reason MoE makes this trade so lopsided is that decode on a sparse model is a memory-bandwidth problem, not a compute problem. Each token only touches 3B of the 30B, so the GPU spends most of its time waiting on PCIe to drag experts back from system RAM. Verifying four draft tokens instead of one barely moves that number, because the draft pass is 50x smaller than the target and the extra experts it wakes up fit in bandwidth slack I already had sitting there idle. Quantizing does something different and much weaker. It makes the tensors I'm waiting for smaller. It doesn't make me wait fewer times.\n\nIf I only get one afternoon on a 12 GB card with an MoE, I'm keeping Q4_K_M and spending it on a draft model instead.",
+ "error": null,
+ "stats": {
+  "elapsed_s": 17.22,
+  "finish_reason": "stop",
+  "prompt_tokens": 160,
+  "completion_tokens": 2037,
+  "reasoning_tokens": 1509,
+  "reasoning_chars": 5170,
+  "tg": 121.0,
+  "pp": 424.2,
+  "draft_acc": 0.7808417997097242
+ },
+ "metrics": {
+  "words": 397,
+  "em_dashes": 0,
+  "contractions_per_1k": 15.1,
+  "first_person_per_1k": 50.4,
+  "banned_hits": [],
+  "headings": 0,
+  "bullets": 0,
+  "gates_pass": true
+ }
+}

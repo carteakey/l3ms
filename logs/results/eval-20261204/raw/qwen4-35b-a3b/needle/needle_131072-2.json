@@ -1,0 +1,18 @@
+{
+ "case": "needle_131072",
+ "depth": 0.75,
+ "found": true,
+ "answer": "CEDAR-69571",
+ "error": null,
+ "stats": {
+  "elapsed_s": 44.94,
+  "finish_reason": "stop",
+  "prompt_tokens": 122801,
+  "completion_tokens": 9,
+  "reasoning_tokens": 0,
+  "reasoning_chars": 0,
+  "tg": 69.4,
+  "pp": 2744.6,
+  "draft_acc": 0.6666666666666666
+ }
+}

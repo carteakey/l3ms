@@ -1,0 +1,26 @@
+{
+ "case": "prose_ttl",
+ "text": "I pinned my main model with `ttl: 0` about three weeks ago and haven't looked back, though \"haven't looked back\" is generous. What I really mean is that I stopped looking forward.\n\nThe reason is load time. The model in question is a 32B at Q4_K_M, 19.6 GB on disk, and my cold load off NVMe takes 47 seconds. That was fine when I used the router a couple times a day. It stopped being fine once I started using it as the thing that answers every request from my phone, my terminal, and a small script that summarizes my RSS feeds. With eviction on by default, the router unloaded the model after five minutes idle, so the first request of every working session was a coin flip between instant and forty seven seconds of watching a progress bar. Setting `ttl: 0` means the weights never leave VRAM. Median time to first token went from 31 seconds to 1.1 seconds across my last 340 logged requests. That's the whole argument.\n\nHere's what it cost me. The pin occupies essentially my entire 24 GB card, weights plus a 12k context KV cache at around 2.1 GB. So the router has no headroom for a second model, which means my cheap tier, the one supposed to catch classification and routing jobs and hand them to a 3B, doesn't exist anymore. Every request hits the big model. When I wanted to run Whisper for voice notes I had to move it to CPU, where transcription that used to take 4 seconds now takes 38. I also lost the ability to A/B two candidate models side by side without a reboot of the router process and a full restart of the serving layer, which is roughly a two minute dance I now do maybe twice a month.\n\nThe other cost is subtle. When one model is always resident, you stop noticing which model you're talking to. I've been running the same quantization for six weeks and I've forgotten what it's bad at. Last month a task needed a 128k context window and I found out the hard way that mine caps at 12k, because the alternative was evicting the pinned model and paying 47 seconds per load. So I just... didn't do that task locally.\n\nTTL 0 bought me responsiveness and sold me optionality. For a single-user homelab that trades well. If I were serving more than myself I'd think harder about it.",
+ "error": null,
+ "stats": {
+  "elapsed_s": 11.74,
+  "finish_reason": "stop",
+  "prompt_tokens": 154,
+  "completion_tokens": 796,
+  "reasoning_tokens": 266,
+  "reasoning_chars": 963,
+  "tg": 70.4,
+  "pp": 356.6,
+  "draft_acc": 0.7025862068965517
+ },
+ "metrics": {
+  "words": 416,
+  "em_dashes": 0,
+  "contractions_per_1k": 26.4,
+  "first_person_per_1k": 62.5,
+  "banned_hits": [],
+  "headings": 0,
+  "bullets": 0,
+  "gates_pass": true
+ }
+}

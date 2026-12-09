@@ -1,0 +1,6 @@
+https://colab.research.google.com/tun/m/assign?nbh=40df8676_23f0_452c_b8ca_81edb
+9eb567b........&variant=GPU&accelerator=G4: Service Unavailable
+no G4 capacity (try 1/2), retrying in 60s
+https://colab.research.google.com/tun/m/assign?nbh=c18a5997_46c5_422b_926a_5421f
+60ebed3........&variant=GPU&accelerator=G4: Service Unavailable
+ERROR: no G4 capacity after 2 tries

@@ -1,0 +1,35 @@
+{
+ "case": "game_spec",
+ "prompt_sha": "29fb5ae4510d",
+ "html": "games/inkling-2-mini/game_spec-0.html",
+ "error": null,
+ "stats": {
+  "elapsed_s": 434.11,
+  "finish_reason": "stop",
+  "prompt_tokens": 250,
+  "completion_tokens": 41019,
+  "reasoning_tokens": null,
+  "reasoning_chars": 85206,
+  "tg": 94.6,
+  "pp": 368.5,
+  "draft_acc": 0.6854000850598457
+ },
+ "static": {
+  "bytes": 18522,
+  "lines": 541,
+  "closed_html": true,
+  "js_syntax_ok": true,
+  "external_urls": false,
+  "audio": true,
+  "title_screen": true,
+  "particles": false,
+  "parallax": false,
+  "powerups": false,
+  "levels": 0,
+  "mario_features": [
+   "music",
+   "question_block",
+   "star"
+  ]
+ }
+}

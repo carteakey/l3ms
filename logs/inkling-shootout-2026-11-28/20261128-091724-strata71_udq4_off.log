@@ -1,0 +1,9 @@
+strata-inkling: the drafter file /mnt/dev/models/unsloth/Inkling-2-Mini-GGUF/dspark-Inkling-2-Mini-Q8_0.gguf is in a layout this engine cannot read yet (missing 'fuse_weight' (the llama.cpp mainline dflash layout: ctx_mix / markov_w2)); drafting is off for this start and the model starts normally. A drafter this engine reads: Unsloth's dspark-Inkling-2-Mini-Q8_0_Old.gguf, or the original mtp.safetensors.
+[InkTier] adaptive expert tier on: 2 classes, pool 6.56 GiB, slots 1343 x 4.48 MB (of 2560 experts) 122 x 8.46 MB (of 512 experts); a round every 4 tokens, 16 swaps
+[InkHybrid] host expert arena 15.80 GB pinned (under 45% of the available RAM; available RAM 45.0 GB): the card reads the cold experts itself
+[InkCUDA] Loaded /mnt/dev/models/unsloth/Inkling-2-Mini-GGUF/Inkling-2-Mini-UD-Q4_K_XL.gguf (GGUF-NVFP4, fmt=gguf): trunk=3.29 GB (0.97s), experts=1465 GPU0 + 0 GPU-1 / 1607 host (19.42s, ep2=0, p2p=0, hyb=1), sm120_tc=0
+[InkCUDA] prefill chunk 512 (auto: 1635 MiB free after the experts, 2079 MiB of K/V still to grow, 1 slot(s); --chunk N sets it)
+[InkCUDA] Auto Host KV Offload (kv_fmt=1, 1.41 GiB free VRAM): global KV = 19456 VRAM + 111616 mapped host tokens (1798.5 MiB host RAM, max_ctx=131072)
+[InkCUDA] memory: 1635 MiB free after load, runner+KV took 1384 MiB (max_batch=512), DSpark took 0 MiB, 251 MiB free now
+[InkHybrid] cold experts: launch probe (18 decode steps each): CPU lane 29.8 ms/token, copy into the card 40.1 ms/token -> computed on the CPU where they are (the answer can differ from an all-resident run in rounding) (STRATA_INK_EXACT=1 or 0 forces a lane)
+[InkTier] 559 rounds, 7367 swaps

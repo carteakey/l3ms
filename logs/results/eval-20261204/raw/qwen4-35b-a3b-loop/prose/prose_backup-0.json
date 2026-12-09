@@ -1,0 +1,26 @@
+{
+ "case": "prose_backup",
+ "text": "The thing that finally caught it was boring. I wanted a photo from my niece's third birthday, mid March, and when I pulled up the NAS share I noticed every file date in that folder stopped on the 11th. Then I walked over to the little backup box on the desk, an external SSD I'd been rsyncing to for two years, and it had reverted to its factory volume name. A kernel update somewhere in there had changed how the device was named, the mount started failing, and rsync dutifully wrote everything into an empty directory that didn't exist yet, then exited with a code I was piping straight to /dev/null.\n\nThree weeks. 21 nights. 340 GB across 1.4 million files with no copy anywhere. And I slept through all of it because my nightly email summary said, and I quote, \"nothing to report.\"\n\nThat phrase is the villain. Silence and success look identical from the outside.\n\nSo I rebuilt the thing around absence instead of failure. The script now pings a healthchecks.io endpoint on every successful run, and if that ping doesn't arrive within 26 hours I get an actual push notification on my phone, not an email I'd eventually read. The 26 hours is deliberate so Saturday's run doesn't page me at midnight on Sunday. Then I added the part I'd skipped the first time: a second check that fires if the healthchecks ping *stops* happening for 30 hours, because the first failure mode I fixed was still vulnerable to cron itself dying.\n\nI also stopped trusting \"it ran.\" Every Sunday restic runs a check against a 5 percent subset of the repo, and the first Saturday of the month I actually restore something. Last month that was 12 GB of photos and it took 47 minutes, during which I sat there watching the progress bar and felt nothing, which is exactly the feeling I want more of.\n\nThe second copy went to B2 at about $6 a month for a terabyte, which is cheaper than the six hours I spent reconstructing what I'd have lost.\n\nNo dashboard has ever made me feel safer. A completed restore does.",
+ "error": null,
+ "stats": {
+  "elapsed_s": 19.35,
+  "finish_reason": "stop",
+  "prompt_tokens": 153,
+  "completion_tokens": 1351,
+  "reasoning_tokens": 896,
+  "reasoning_chars": 3606,
+  "tg": 71.2,
+  "pp": 421.0,
+  "draft_acc": 0.7302204928664072
+ },
+ "metrics": {
+  "words": 363,
+  "em_dashes": 0,
+  "contractions_per_1k": 24.8,
+  "first_person_per_1k": 68.9,
+  "banned_hits": [],
+  "headings": 0,
+  "bullets": 0,
+  "gates_pass": true
+ }
+}

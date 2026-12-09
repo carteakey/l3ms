@@ -1,0 +1,30 @@
+[15:44:41] lock acquired; out=/home/kchauhan/repos/l3ms/logs/results/qwen38-gold-tune-20261207-154441
+[15:44:41] building 5c28615b8
+version: 1.1.1-dev (build 13082, commit 5c28615b8)
+built with GNU 16.2.1 for Linux x86_64
+   note: governor=performance but intel_pstate min_perf_pct is 17; check the row's tg probes for a ramp before trusting it.
+   governor performance, EPP performance, no_turbo 0, min_perf_pct 17: a t/s row taken now is comparable to other runs in this state.
+[15:54:05] stopping llama-swap
+[15:54:11] idle VRAM 141 MiB
+[15:54:12] == base#1  bin=commit 6606b17dd  fit-target=512
+[15:54:50] base#1 up after 40s, VRAM 11361 MiB
+[16:00:15] base#1 done: steady 23.29 spread 3.28 pp {'2048': [100, 413], '8192': [484, 606]} deep {'32768': [(20.81, 656), (21.52, 699)]} needle True
+[16:00:22] == new#2  bin=commit 5c28615b8  fit-target=512
+[16:00:36] new#2 up after 16s, VRAM 11361 MiB
+[16:05:36] new#2 done: steady 22.21 spread 1.88 pp {'2048': [81, 303], '8192': [508, 617]} deep {'32768': [(21.72, 647), (21.79, 647)]} needle True
+[16:05:42] == new_fit256#3  bin=commit 5c28615b8  fit-target=256
+[16:05:56] new_fit256#3 up after 16s, VRAM 11361 MiB
+[16:10:58] new_fit256#3 done: steady 23.39 spread 2.52 pp {'2048': [87, 408], '8192': [443, 585]} deep {'32768': [(21.52, 650), (21.72, 685)]} needle True
+[16:11:04] == base#4  bin=commit 6606b17dd  fit-target=512
+[16:11:18] base#4 up after 16s, VRAM 11361 MiB
+[16:16:22] base#4 done: steady 22.88 spread 4.27 pp {'2048': [98, 338], '8192': [530, 616]} deep {'32768': [(20.05, 628), (18.7, 647)]} needle True
+[16:16:29] == new#5  bin=commit 5c28615b8  fit-target=512
+[16:16:43] new#5 up after 16s, VRAM 11361 MiB
+[16:21:52] new#5 done: steady 19.76 spread 1.52 pp {'2048': [83, 413], '8192': [477, 580]} deep {'32768': [(18.93, 616), (21.32, 649)]} needle True
+[16:21:59] == new_fit256#6  bin=commit 5c28615b8  fit-target=256
+[16:22:13] new_fit256#6 up after 16s, VRAM 11361 MiB
+[16:27:31] new_fit256#6 done: steady 22.08 spread 4.27 pp {'2048': [85, 361], '8192': [479, 580]} deep {'32768': [(14.21, 621), (20.45, 643)]} needle True
+[16:27:37] ladder complete
+[16:27:37] restoring llama-swap
+[16:27:45] llama-swap: active
+OK

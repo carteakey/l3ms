@@ -92,6 +92,10 @@ TG_WARMUP="${TG_WARMUP:-6}"          # Strata is still climbing at the third mea
 TG_TOKENS="${TG_TOKENS:-256}"
 DEEP_SIZES="${DEEP_SIZES:-}"           # e.g. 98304: decode throughput with a deep context live, which is
                                       # where an elastic K/V gives back the expert slots it borrowed
+SAMPLED_PROBES="${SAMPLED_PROBES:-0}"   # prose probes at temperature 1.0 (see the probe's PROSE_PROMPTS)
+DF2_PACK="${DF2_PACK:-/mnt/dev/models/RadixArk/Qwen4-35B-A3B-Dflash2/qwen4-dflash2-q8_0.pack}"
+Q4_NAME="${Q4_NAME:-qwen4-35b-a3b-ud-q4_k_xl}"
+LOOP_FILE="${LOOP_FILE:-$HOME/models/qwen4-35b-a3b-strata-pack/Qwen4-35B-A3B-Loop.safetensors}"
 LOAD_WAIT_STEPS="${LOAD_WAIT_STEPS:-600}"     # 600 * 2 s = 20 min ceiling (huge-pages arm)
 
 if [ ! -x "$ENGINE" ]; then echo "engine binary missing: $ENGINE"; exit 1; fi
@@ -137,6 +141,27 @@ arm_spec() { # label -> fills ARGS/ENV/MASK for one arm
     # clears the floor at the same slot count, the Lamina head is not needed for the headroom either.
     base_r960)     ARGS="--vram-reserve-mib 960" ;;
     spec5)         ARGS="--spec 5" ;;
+    spec3)         ARGS="--spec 3" ;;
+    spec4)         ARGS="--spec 4" ;;
+    # Qwen4 Loop add-on (strata-q4 0.1.74, Qwen4-35B-A3B-Loop.safetensors, 147 MB): a 2-pass
+    # recurrent-depth adapter. Strata's own launcher drops the MTP drafter on the GGUF build and runs
+    # plain --spec 2 (strata_control/qwen4_family.py loop_drops_mtp), so loop does the same;
+    # loop_mtp keeps the drafter (untested upstream, the identity probe shows if it breaks).
+    # serve/qwen4_kind.py only treats the start as a Qwen4 build it knows when model_name is exactly
+    # qwen4-35b-a3b-<build> (strata_control/qwen4_family.py build_of_model_name). The served config says
+    # ...-ud-q4_k_xl-ple_q8, so loop_ready() is False and the server silently strips every Loop flag
+    # (2026-12-04: the first loop arms ran without Loop). base_named is the control for the rename.
+    base_named)    ARGS="--cfg:model_name=$Q4_NAME" ;;
+    loop)          ARGS="--cfg:model_name=$Q4_NAME --cfg:qwen4_loop=$LOOP_FILE" ;;
+    loop_mtp)      ARGS="--cfg:model_name=$Q4_NAME --loop-adapter $LOOP_FILE --loop-passes 2 --loop-coda universal" ;;
+    # Qwen4 DFlash 2 (RadixArk/Qwen4-35B-A3B-Dflash2, packed with tools/dflash2_pack.py). The engine's
+    # dflash2 path is documented for Flash-Next only; Qwen4's drafter has the same architecture with
+    # smaller dims (2048 hidden, 2 KV heads, taps 19..35) and causal attention. --draft-fallback none
+    # skips loading the MTP layer, so its ~0.9 GiB goes to experts; --mtp stays for draft_vocab.bin.
+    df2_s8)        ARGS="--draft dflash2 --draft-model $DF2_PACK --spec 8" ;;
+    df2_s6)        ARGS="--draft dflash2 --draft-model $DF2_PACK --spec 6" ;;
+    df2q4_s8)      ARGS="--draft dflash2 --draft-model ${DF2_PACK%-q8_0.pack}-q4_0.pack --spec 8" ;;
+    loop3_mtp)     ARGS="--cfg:model_name=$Q4_NAME --loop-adapter $LOOP_FILE --loop-passes 3 --loop-coda universal" ;;
     specprob)      ARGS="--spec 5"; ENV="STRATA_SPEC_PROB=1" ;;
     no_suffix)     ARGS="--suffix-draft 0" ;;
     lookup)        ARGS="--lookup-chain 5" ;;
@@ -241,6 +266,17 @@ tok = shlex.split(extra)
 i = 0
 while i < len(tok):
     f = tok[i]
+    if f.startswith("--cfg:"):               # --cfg:key=value sets a run-config key (value parsed as JSON when it parses)
+        k, _, v = f[len("--cfg:"):].partition("=")
+        try:
+            c[k] = json.loads(v)
+        except ValueError:
+            c[k] = v
+        i += 1
+        continue
+    if f.startswith("--drop:"):              # --drop:--mtp removes a production flag and its value
+        args = strip(args, f[len("--drop:"):]); i += 1
+        continue
     args = strip(args, f)
     if f in BOOL:
         args.append(f); i += 1
@@ -427,7 +463,7 @@ run_arm() { # label
 
   python3 "$REPO/bench-models/bench-qwen38-refresh-probe.py" --url "http://127.0.0.1:$PORT" \
     --label "$label" --out "$OUT" --warmups "$TG_WARMUP" --tg-probes "$TG_PROBES" --tg-tokens "$TG_TOKENS" --pp-sizes "$PP_SIZES" \
-    ${DEEP_SIZES:+--deep-sizes "$DEEP_SIZES"}
+    --sampled-probes "$SAMPLED_PROBES" ${DEEP_SIZES:+--deep-sizes "$DEEP_SIZES"}
 
   if [ -n "$pid" ] && [ -d "/proc/$pid" ]; then
     io1="$(io_read_bytes "$pid")"

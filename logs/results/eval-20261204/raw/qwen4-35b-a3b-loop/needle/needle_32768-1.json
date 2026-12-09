@@ -1,0 +1,10 @@
+{
+ "case": "needle_32768",
+ "depth": 0.5,
+ "found": false,
+ "answer": "",
+ "error": "HTTP 503: {\"error\": {\"type\": \"server_error\", \"message\": \"the engine stopped unexpectedly (exit code 1): the K/V cannot grow: no VRAM is left; the next request restarts it\"}}",
+ "stats": {
+  "elapsed_s": 1.0448641777038574
+ }
+}

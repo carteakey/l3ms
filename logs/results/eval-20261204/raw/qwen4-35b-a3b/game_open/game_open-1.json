@@ -1,0 +1,44 @@
+{
+ "case": "game_open",
+ "prompt_sha": "d891809e74ba",
+ "html": "games/qwen4-35b-a3b/game_open-1.html",
+ "error": null,
+ "stats": {
+  "elapsed_s": 1034.87,
+  "finish_reason": "stop",
+  "prompt_tokens": 203,
+  "completion_tokens": 124857,
+  "reasoning_tokens": 66243,
+  "reasoning_chars": 187792,
+  "tg": 120.7,
+  "pp": 278.0,
+  "draft_acc": 0.8128686079052663
+ },
+ "static": {
+  "bytes": 125981,
+  "lines": 3132,
+  "closed_html": true,
+  "js_syntax_ok": true,
+  "external_urls": false,
+  "audio": true,
+  "title_screen": true,
+  "particles": false,
+  "parallax": false,
+  "powerups": false,
+  "levels": 0,
+  "mario_features": [
+   "brick_break",
+   "castle",
+   "goomba",
+   "koopa",
+   "multi_world",
+   "music",
+   "one_up",
+   "pipe",
+   "shell",
+   "star",
+   "timer",
+   "warp_pipe"
+  ]
+ }
+}

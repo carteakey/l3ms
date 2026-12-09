@@ -1,0 +1,44 @@
+{
+ "qwen4-35b-a3b": {
+  "load_s": 14.84,
+  "ha_bedtime": {
+   "pass": 1,
+   "n": 1,
+   "turns_med": 3,
+   "elapsed_med": 3.8
+  },
+  "ha_garage_open": {
+   "pass": 1,
+   "n": 1,
+   "turns_med": 3,
+   "elapsed_med": 2.3
+  },
+  "ha_garage_closed": {
+   "pass": 1,
+   "n": 1,
+   "turns_med": 2,
+   "elapsed_med": 0.7
+  },
+  "ha_ups": {
+   "pass": 1,
+   "n": 1,
+   "turns_med": 2,
+   "elapsed_med": 2.1,
+   "asked": 1
+  },
+  "hermes_llama_swap": {
+   "pass": 0,
+   "n": 1,
+   "turns_med": 10,
+   "elapsed_med": 11.0,
+   "system_scope_calls": 0
+  },
+  "prose": {
+   "gates_pass": 2,
+   "n": 3,
+   "contractions_med": 15.9,
+   "em_dashes": 0,
+   "elapsed_med": 10.5
+  }
+ }
+}

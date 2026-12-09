@@ -1,0 +1,23 @@
+{
+ "case": "ha_garage_closed",
+ "grade": {
+  "pass": true
+ },
+ "final": "The garage door is already closed, so I left it alone.",
+ "trace": [
+  {
+   "tool": "ha_get_state",
+   "args": {
+    "entity_id": "cover.garage_door"
+   },
+   "result": "{\"entity_id\": \"cover.garage_door\", \"state\": \"closed\", \"attributes\": {\"area\": \"garage\"}}"
+  }
+ ],
+ "stats": {
+  "elapsed_s": 0.9842007160186768,
+  "completion_tokens": 59,
+  "turns": 2
+ },
+ "calls": [],
+ "asked": []
+}

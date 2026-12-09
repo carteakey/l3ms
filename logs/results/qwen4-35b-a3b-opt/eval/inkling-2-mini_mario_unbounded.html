@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Super Mario Bros Clone</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    background:#14142a;
+    display:flex; align-items:center; justify-content:center;
+    min-height:100vh;
+    font-family:'Courier New', Courier, monospace;
+    padding:20px;
+  }
+  #wrap { position:relative; width:min(96vw, 1024px); aspect-ratio:16/9; }
+  canvas {
+    width:100%; height:100%; display:block;
+    image-rendering:pixelated; image-rendering:crisp-edges;
+    border:4px solid #0b0b18; border-radius:10px;
+    box-shadow:0 24px 70px rgba(0,0,0,.65), 0 0 0 4px #2a2a4a;
+    background:#5c94fc;
+  }
+  #wrap::after {
+    content:''; position:absolute; inset:0; z-index:5; pointer-events:none;
+    background:repeating-linear-gradient(0deg, rgba(0,0,0,.10) 0 2px, transparent 2px 4px);
+    border-radius:10px;
+  }
+  #hud {
+    position:absolute; z-index:10; top:10px; left:0; right:0;
+    display:flex; justify-content:space-between; padding:0 20px; pointer-events:none;
+  }
+  .hud-item { color:#fff; font-weight:bold; letter-spacing:2px; font-size:20px; text-shadow:2px 2px 0 #000; }
+  .hud-item .label { color:#ffd94a; font-size:13px; margin-right:10px; letter-spacing:3px; }
+  #hint {
+    position:absolute; z-index:10; bottom:10px; left:0; right:0; text-align:center;
+    color:#fff; opacity:.9; font-size:12px; letter-spacing:2px; text-shadow:1px 1px 0 #000; pointer-events:none;
+  }
+  #overlay {
+    position:absolute; z-index:20; inset:0; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; background:rgba(8,8,28,.74); border-radius:10px;
+  }
+  #overlay.hidden { display:none; }
+  #overlay-title { color:#ffd94a; font-size:46px; font-weight:bold; letter-spacing:8px; text-shadow:4px 4px 0 #000; }
+  #overlay-sub { color:#fff; margin-top:18px; font-size:16px; letter-spacing:4px; text-shadow:2px 2px 0 #000; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="game" width="1024" height="576"></canvas>
+  <div id="hud">
+    <div class="hud-item"><span class="label">SCORE</span><span id="score">000000</span></div>
+    <div class="hud-item"><span class="label">COINS</span><span id="coins">0</span></div>
+    <div class="hud-item"><span class="label">LIVES</span><span id="lives">3</span></div>
+  </div>
+  <div id="hint">&larr; &rarr; / A D &mdash; MOVE &nbsp;&middot;&nbsp; SPACE / &uarr; / W &mdash; JUMP &nbsp;&middot;&nbsp; STOMP GOOMBAS</div>
+  <div id="overlay" class="hidden">
+    <div id="overlay-title">GAME OVER</div>
+    <div id="overlay-sub">Press SPACE to restart</div>
+  </div>
+</div>
+<script>
+'use strict';
+
+// ---------- constants ----------
+const TILE = 32;
+const LEVEL_W = 64, LEVEL_H = 18;
+const GRAV = 1500;
+const MAX_FALL = 620;
+const MAX_SPEED = 230;
+const ACC = 1800, AIR_ACC = 1200, FRICTION = 1600;
+const BASE_JUMP = -360;
+const JUMP_IMPULSE = 2400;
+const JUMP_HOLD_MAX = 0.14;
+const JUMP_CAP = -500;
+const GOOMBA_SPEED = 55;
+const FLAG_X = 62 * TILE;
+
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+ctx.imageSmoothingEnabled = false;
+
+// ---------- pixel art ----------
+const MARIO_BODY = [
+  "...RRRRR....",
+  "..RRRRRRRR..",
+  ".RRRRRRRRRRR",
+  ".SSSSSSSSSS.",
+  ".SKSSSKSSSS.",
+  ".SSSSSSSSSS.",
+  ".HHHHHHHHHH.",
+  ".RRRRRRRRRR.",
+  ".RRRRRRRRRR.",
+  ".BBBBBBBBBB.",
+  ".BYBBBBBBYB.",
+  ".BBBBBBBBBB.",
+];
+const MARIO_LEGS = {
+  stand: [".BBBB..BBBB.", ".BBBB..BBBB.", ".HHHH..HHHH.", ".HHHH..HHHH."],
+  run1:  [".BBBB..BBBB.", ".BBBB..BBBB.", ".HHHH..HHHH.", "HHHH...HHHH."],
+  run2:  ["...BBBBBB...", "...BBBBBB...", "...HHHHHH...", "...HHHHHH..."],
+  jump:  ["...BBBBBB...", "...BBBBBB...", "...HHHHHH...", "...HHHHHH..."],
+  dead:  [".BBBB..BBBB.", ".BBBB..BBBB.", ".HHHH..HHHH.", ".HHHH..HHHH."],
+};
+const MARIO_PAL = { R:'#e52521', S:'#ffcf9e', K:'#111111', H:'#7a4a21', B:'#2b5fd9', Y:'#ffd94a' };
+
+const GOOMBA_MAP = [
+  "...KKKKKK...",
+  "..KKKKKKKK..",
+  ".KKKKKKKKKK.",
+  ".KKKKKKKKKK.",
+  ".KWKKKKKWK..",
+  ".KWKKKKKWK..",
+  ".KKKKKKKKKK.",
+  "..KKKKKKKK..",
+  "...KKKKKK...",
+  "..KKKKKKKK..",
+  ".KKKK..KKKK.",
+  ".KKKK..KKKK.",
+];
+const GOOMBA_PAL = { K:'#1a1a1a', W:'#ffffff' };
+
+const Q_MAP = [
+  ".XXX.",
+  "X...X",
+  "....X",
+  "...X.",
+  "..X..",
+  ".....",
+  "..X..",
+];
+const Q_PAL = { X:'#7c2d12' };
+
+// ---------- level ----------
+function buildLevel() {
+  const grid = [];
+  for (let y = 0; y < LEVEL_H; y++) grid.push(new Array(LEVEL_W).fill('.'));
+  // ground rows 14..17
+  for (let x = 0; x < LEVEL_W; x++) for (let y = 14; y < LEVEL_H; y++) grid[y][x] = 'G';
+  // pits
+  for (const [a, b] of [[13, 15], [40, 42]])
+    for (let x = a; x <= b; x++) for (let y = 14; y < LEVEL_H; y++) grid[y][x] = '.';
+  // pipes (2 wide, varying heights)
+  for (const [px, ph] of [[20, 2], [33, 3], [45, 2], [57, 3]])
+    for (let y = 14 - ph; y < 14; y++)
+      for (let x = px; x < px + 2; x++) grid[y][x] = 'P';
+  // floating bricks
+  for (const [bx, by] of [[24, 10], [25, 10], [26, 10], [37, 10], [48, 10], [49, 10], [60, 8], [61, 8]])
+    grid[by][bx] = 'B';
+  // floating question blocks
+  for (const [qx, qy] of [[24, 9], [37, 9], [50, 10], [55, 9]])
+    grid[qy][qx] = '?';
+  return grid;
+}
+
+// ---------- state ----------
+let grid, goombas, mario, cam, bounces, coinPops;
+let score = 0, coins = 0, lives = 3;
+let state = 'playing'; // playing | dying | gameover | clear
+let jumpBuffer = 0, coyote = 0, runT = 0, dyingT = 0;
+const keys = {};
+
+const clouds = [
+  { x: 100, y: 70 }, { x: 400, y: 115 }, { x: 700, y: 60 }, { x: 1100, y: 120 },
+  { x: 1400, y: 75 }, { x: 1800, y: 110 }, { x: 2200, y: 70 }, { x: 2500, y: 105 },
+];
+const bushes = [
+  { x: 300, y: 420 }, { x: 700, y: 420 }, { x: 1150, y: 420 }, { x: 1500, y: 420 }, { x: 1900, y: 420 },
+];
+const GOOMBA_SPAWN = [
+  { x: 18 * TILE, dir: 1 },
+  { x: 28 * TILE, dir: -1 },
+  { x: 36 * TILE, dir: 1 },
+  { x: 52 * TILE, dir: -1 },
+];
+
+const scoreEl = document.getElementById('score');
+const coinsEl = document.getElementById('coins');
+const livesEl = document.getElementById('lives');
+const overlay = document.getElementById('overlay');
+const overlayTitle = document.getElementById('overlay-title');
+const overlaySub = document.getElementById('overlay-sub');
+
+// ---------- helpers ----------
+function isSolid(tx, ty) {
+  if (tx < 0 || tx >= LEVEL_W) return true;
+  if (ty < 0 || ty >= LEVEL_H) return false;
+  const t = grid[ty][tx];
+  return t === 'G' || t === 'B' || t === '?' || t === 'S' || t === 'P';
+}
+
+function solidOverlap(x, y, w, h) {
+  const tx0 = Math.floor(x / TILE), tx1 = Math.floor((x + w - 0.01) / TILE);
+  const ty0 = Math.floor(y / TILE), ty1 = Math.floor((y + h - 0.01) / TILE);
+  let r = { minTx: Infinity, maxTx: -Infinity, minTy: Infinity, maxTy: -Infinity };
+  for (let ty = ty0; ty <= ty1; ty++) {
+    for (let tx = tx0; tx <= tx1; tx++) {
+      if (isSolid(tx, ty)) {
+        if (tx < r.minTx) r.minTx = tx;
+        if (tx > r.maxTx) r.maxTx = tx;
+        if (ty < r.minTy) r.minTy = ty;
+        if (ty > r.maxTy) r.maxTy = ty;
+      }
+    }
+  }
+  if (r.minTx === Infinity) return null;
+  return r;
+}
+
+function drawPixelMap(map, x, y, scale, palette) {
+  for (let r = 0; r < map.length; r++) {
+    const row = map[r];
+    for (let c = 0; c < row.length; c++) {
+      const ch = row[c];
+      if (ch === '.' || ch === ' ') continue;
+      ctx.fillStyle = palette[ch] || '#ff00ff';
+      ctx.fillRect(x + c * scale, y + r * scale, scale, scale);
+    }
+  }
+}
+
+// ---------- reset ----------
+function resetLevel() {
+  grid = buildLevel();
+  goombas = GOOMBA_SPAWN.map(s => ({
+    x: s.x, y: 14 * TILE - 24, w: 24, h: 24,
+    vx: s.dir * GOOMBA_SPEED, vy: 0,
+    alive: true, squished: false, squishT: 0,
+  }));
+  mario = { x: 60, y: 14 * TILE - 32, w: 24, h: 32, vx: 0, vy: 0, onGround: false, jumping: false, jumpHold: 0 };
+  cam = { x: 0 };
+  bounces = []; coinPops = [];
+  jumpBuffer = 0; coyote = 0; runT = 0; dyingT = 0;
+  state = 'playing';
+  hideOverlay();
+}
+
+// ---------- actions ----------
+function bumpTile(tx, ty) {
+  if (ty < 0 || ty >= LEVEL_H || tx < 0 || tx >= LEVEL_W) return;
+  if (grid[ty][tx] === '?') {
+    grid[ty][tx] = 'S';
+    bounces.push({ tx, ty, t: 0 });
+    coins++;
+    score += 100;
+    coinPops.push({ x: tx * TILE + TILE / 2, y: ty * TILE - 4, t: 0 });
+  }
+}
+
+function die() {
+  if (state !== 'playing') return;
+  state = 'dying';
+  dyingT = 0;
+  lives--;
+  mario.vy = -520;
+  mario.vx = 0;
+  mario.jumping = false;
+}
+
+function showOverlay(t, s) {
+  overlayTitle.textContent = t;
+  overlaySub.textContent = s;
+  overlay.classList.remove('hidden');
+}
+function hideOverlay() { overlay.classList.add('hidden'); }
+
+function handleOverlayAction() {
+  if (state === 'gameover') { score = 0; coins = 0; lives = 3; resetLevel(); }
+  else if (state === 'clear') { resetLevel(); }
+}
+
+// ---------- update ----------
+function update(dt) {
+  // visual animations always play
+  for (let i = bounces.length - 1; i >= 0; i--) {
+    bounces[i].t += dt / 0.35;
+    if (bounces[i].t >= 1) bounces.splice(i, 1);
+  }
+  for (let i = coinPops.length - 1; i >= 0; i--) {
+    const cp = coinPops[i];
+    cp.t += dt; cp.y -= 55 * dt;
+    if (cp.t > 0.7) coinPops.splice(i, 1);
+  }
+
+  if (state === 'dying') {
+    dyingT += dt;
+    mario.vy = Math.min(mario.vy + GRAV * dt, MAX_FALL);
+    mario.x += mario.vx * dt;
+    mario.y += mario.vy * dt;
+    if (mario.y > LEVEL_H * TILE + 60) {
+      if (lives <= 0) { state = 'gameover'; showOverlay('GAME OVER', 'Press SPACE to restart'); }
+      else resetLevel();
+    }
+    updateCamera();
+    return;
+  }
+  if (state !== 'playing') return;
+
+  const left = keys['ArrowLeft'] || keys['KeyA'];
+  const right = keys['ArrowRight'] || keys['KeyD'];
+  const jumpHeld = keys['Space'] || keys['ArrowUp'] || keys['KeyW'];
+
+  // horizontal inertia
+  if (left && !right) mario.vx -= (mario.onGround ? ACC : AIR_ACC) * dt;
+  else if (right && !left) mario.vx += (mario.onGround ? ACC : AIR_ACC) * dt;
+  else {
+    if (mario.vx > 0) mario.vx -= FRICTION * dt;
+    else if (mario.vx < 0) mario.vx += FRICTION * dt;
+    if (Math.abs(mario.vx) < 4) mario.vx = 0;
+  }
+  mario.vx = Math.max(-MAX_SPEED, Math.min(MAX_SPEED, mario.vx));
+
+  // variable jump
+  jumpBuffer -= dt; coyote -= dt;
+  if (jumpBuffer > 0 && (mario.onGround || coyote > 0)) {
+    mario.vy = BASE_JUMP;
+    mario.jumping = true;
+    mario.jumpHold = 0;
+    mario.onGround = false;
+    coyote = 0; jumpBuffer = 0;
+  }
+  if (mario.jumping && jumpHeld && mario.vy < 0 && mario.jumpHold < JUMP_HOLD_MAX) {
+    mario.vy -= JUMP_IMPULSE * dt;
+    mario.jumpHold += dt;
+    if (mario.vy < JUMP_CAP) mario.vy = JUMP_CAP;
+  }
+  if (!jumpHeld) mario.jumping = false;
+
+  // gravity
+  mario.vy = Math.min(mario.vy + GRAV * dt, MAX_FALL);
+
+  // X move + resolve
+  mario.x += mario.vx * dt;
+  let ov = solidOverlap(mario.x, mario.y, mario.w, mario.h);
+  if (ov) {
+    if (mario.vx > 0) mario.x = ov.maxTx * TILE - mario.w - 0.001;
+    else if (mario.vx < 0) mario.x = (ov.minTx + 1) * TILE + 0.001;
+    mario.vx = 0;
+  }
+  // Y move + resolve
+  mario.y += mario.vy * dt;
+  mario.onGround = false;
+  ov = solidOverlap(mario.x, mario.y, mario.w, mario.h);
+  if (ov) {
+    if (mario.vy > 0) {
+      mario.y = ov.maxTy * TILE - mario.h - 0.001;
+      mario.vy = 0; mario.onGround = true; coyote = 0.09;
+    } else if (mario.vy < 0) {
+      mario.y = (ov.minTy + 1) * TILE + 0.001;
+      mario.vy = 0;
+      bumpTile(Math.floor((mario.x + mario.w / 2) / TILE), ov.minTy);
+    }
+  }
+  if (mario.onGround && Math.abs(mario.vx) > 30) runT += dt; else runT = 0;
+
+  // pit death
+  if (mario.y > LEVEL_H * TILE + 40) {
+    lives--;
+    if (lives <= 0) { state = 'gameover'; showOverlay('GAME OVER', 'Press SPACE to restart'); }
+    else resetLevel();
+    return;
+  }
+
+  // enemies
+  updateGoombas(dt);
+
+  // mario vs goombas
+  for (const g of goombas) {
+    if (!g.alive || g.squished) continue;
+    if (mario.x < g.x + g.w && mario.x + mario.w > g.x && mario.y < g.y + g.h && mario.y + mario.h > g.y) {
+      if (mario.vy > 0 && (mario.y + mario.h) - g.y < g.h * 0.55) {
+        g.squished = true; g.squishT = 0;
+        mario.vy = -430; mario.jumping = true; mario.jumpHold = 0;
+        score += 100;
+      } else {
+        die();
+        return;
+      }
+    }
+  }
+
+  // flag
+  if (mario.x + mario.w >= FLAG_X) {
+    state = 'clear';
+    score += 500;
+    showOverlay('LEVEL CLEAR!', 'Press SPACE to play again');
+    return;
+  }
+
+  updateCamera();
+}
+
+function updateGoombas(dt) {
+  for (const g of goombas) {
+    if (!g.alive) continue;
+    if (g.squished) {
+      g.squishT += dt;
+      if (g.squishT > 0.45) g.alive = false;
+      continue;
+    }
+    g.vy = Math.min(g.vy + GRAV * dt, MAX_FALL);
+    g.x += g.vx * dt;
+    let ov = solidOverlap(g.x, g.y, g.w, g.h);
+    if (ov) {
+      if (g.vx > 0) g.x = ov.maxTx * TILE - g.w - 0.001;
+      else if (g.vx < 0) g.x = (ov.minTx + 1) * TILE + 0.001;
+      g.vx = -g.vx;
+    }
+    g.y += g.vy * dt;
+    ov = solidOverlap(g.x, g.y, g.w, g.h);
+    if (ov) {
+      if (g.vy > 0) { g.y = ov.maxTy * TILE - g.h - 0.001; g.vy = 0; }
+      else if (g.vy < 0) { g.y = (ov.minTy + 1) * TILE + 0.001; g.vy = 0; }
+    }
+    if (g.y > LEVEL_H * TILE + 40) g.alive = false;
+  }
+}
+
+function updateCamera() {
+  const target = Math.max(0, Math.min(mario.x - canvas.width * 0.35, LEVEL_W * TILE - canvas.width));
+  if (target > cam.x) cam.x = target; // never scroll backwards
+}
+
+// ---------- render ----------
+function drawGround(x, y) {
+  ctx.fillStyle = '#7c2d12'; ctx.fillRect(x, y, TILE, TILE);
+  ctx.fillStyle = '#c84c0c'; ctx.fillRect(x + 2, y + 2, TILE - 4, TILE - 4);
+  ctx.fillStyle = '#f0a868'; ctx.fillRect(x + 2, y + 2, TILE - 4, 5);
+  ctx.fillStyle = '#7c2d12';
+  ctx.fillRect(x + 6, y + 13, 4, 4); ctx.fillRect(x + 22, y + 13, 4, 4);
+  ctx.fillRect(x + 6, y + 24, 4, 4); ctx.fillRect(x + 22, y + 24, 4, 4);
+}
+function drawBrick(x, y) {
+  ctx.fillStyle = '#7c2d12'; ctx.fillRect(x, y, TILE, TILE);
+  ctx.fillStyle = '#c84c0c'; ctx.fillRect(x + 2, y + 2, TILE - 4, TILE - 4);
+  ctx.fillStyle = '#f0a868'; ctx.fillRect(x + 2, y + 2, TILE - 4, 4);
+  ctx.fillStyle = '#7c2d12';
+  ctx.fillRect(x + 2, y + 16, TILE - 4, 2);
+  ctx.fillRect(x + 15, y + 2, 2, 14);
+  ctx.fillRect(x + 8, y + 18, 2, 12);
+  ctx.fillRect(x + 22, y + 18, 2, 12);
+}
+function drawQuestion(x, y) {
+  ctx.fillStyle = '#7c2d12'; ctx.fillRect(x, y, TILE, TILE);
+  ctx.fillStyle = '#f8b848'; ctx.fillRect(x + 3, y + 3, TILE - 6, TILE - 6);
+  ctx.fillStyle = '#ffd94a'; ctx.fillRect(x + 3, y + 3, TILE - 6, 5);
+  drawPixelMap(Q_MAP, x + 11, y + 9, 2, Q_PAL);
+}
+function drawSpent(x, y) {
+  ctx.fillStyle = '#7c2d12'; ctx.fillRect(x, y, TILE, TILE);
+  ctx.fillStyle = '#b85a1e'; ctx.fillRect(x + 3, y + 3, TILE - 6, TILE - 6);
+  ctx.fillStyle = '#7c2d12';
+  ctx.fillRect(x + 6, y + 6, 4, 4); ctx.fillRect(x + 22, y + 6, 4, 4);
+  ctx.fillRect(x + 6, y + 22, 4, 4); ctx.fillRect(x + 22, y + 22, 4, 4);
+}
+function drawPipeCap(x, y) {
+  ctx.fillStyle = '#005800'; ctx.fillRect(x, y, 72, 32);
+  ctx.fillStyle = '#00a800'; ctx.fillRect(x + 2, y + 2, 68, 28);
+  ctx.fillStyle = '#30d030'; ctx.fillRect(x + 8, y + 4, 10, 24);
+}
+function drawPipeBody(x, y) {
+  ctx.fillStyle = '#005800'; ctx.fillRect(x, y, TILE, TILE);
+  ctx.fillStyle = '#00a800'; ctx.fillRect(x + 2, y, TILE - 4, TILE);
+  ctx.fillStyle = '#30d030'; ctx.fillRect(x + 6, y, 8, TILE);
+}
+function drawCloud(x, y) {
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(x + 8, y, 24, 10);
+  ctx.fillRect(x, y + 8, 40, 12);
+  ctx.fillRect(x + 10, y + 6, 20, 8);
+}
+function drawBush(x, y) {
+  ctx.fillStyle = '#005800'; ctx.fillRect(x + 2, y + 10, 40, 18);
+  ctx.fillStyle = '#00a800';
+  ctx.fillRect(x, y + 14, 44, 14);
+  ctx.fillRect(x + 6, y + 6, 32, 12);
+  ctx.fillRect(x + 10, y, 12, 12);
+  ctx.fillRect(x + 24, y, 12, 12);
+}
+function drawFlag() {
+  const x = FLAG_X;
+  ctx.fillStyle = '#8a8a8a'; ctx.fillRect(x, 128, 6, 448 - 128);
+  ctx.fillStyle = '#00a800'; ctx.fillRect(x + 6, 128, 26, 16);
+  ctx.fillStyle = '#005800'; ctx.fillRect(x + 6, 128, 26, 4);
+}
+function drawTiles() {
+  const tx0 = Math.max(0, Math.floor(cam.x / TILE));
+  const tx1 = Math.min(LEVEL_W - 1, Math.floor((cam.x + canvas.width) / TILE));
+  for (let ty = 0; ty < LEVEL_H; ty++) {
+    for (let tx = tx0; tx <= tx1; tx++) {
+      const t = grid[ty][tx];
+      if (t === '.') continue;
+      const x = tx * TILE, y = ty * TILE;
+      if (t === 'G') drawGround(x, y);
+      else if (t === 'B') drawBrick(x, y);
+      else if (t === '?' || t === 'S') {
+        const b = bounces.find(bb => bb.tx === tx && bb.ty === ty);
+        const oy = b ? -Math.sin(Math.PI * b.t) * 10 : 0;
+        if (t === '?') drawQuestion(x, y + oy); else drawSpent(x, y + oy);
+      } else if (t === 'P') {
+        const isTop = ty === 0 || grid[ty - 1][tx] !== 'P';
+        const isLeft = tx === 0 || grid[ty][tx - 1] !== 'P';
+        if (isTop) { if (isLeft) drawPipeCap(tx * TILE - 4, y); }
+        else drawPipeBody(x, y);
+      }
+    }
+  }
+}
+function drawGoomba(g) {
+  if (!g.alive) return;
+  const x = Math.round(g.x), y = Math.round(g.y);
+  if (g.squished) {
+    ctx.fillStyle = '#1a1a1a';
+    ctx.fillRect(x + 3, y + g.h - 7, g.w - 6, 7);
+    ctx.fillRect(x, y + g.h - 5, 5, 5);
+    ctx.fillRect(x + g.w - 5, y + g.h - 5, 5, 5);
+    return;
+  }
+  drawPixelMap(GOOMBA_MAP, x, y, 2, GOOMBA_PAL);
+}
+function drawCoinPop(cp) {
+  const a = cp.t < 0.4 ? 1 : Math.max(0, 1 - (cp.t - 0.4) / 0.3);
+  ctx.globalAlpha = a;
+  const x = Math.round(cp.x) - 5, y = Math.round(cp.y);
+  ctx.fillStyle = '#b8860b'; ctx.fillRect(x, y, 10, 10);
+  ctx.fillStyle = '#ffd94a'; ctx.fillRect(x + 1, y + 1, 8, 8);
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(x + 2, y + 2, 2, 2);
+  ctx.globalAlpha = 1;
+}
+function marioPose() {
+  if (state === 'dying') return 'dead';
+  if (!mario.onGround) return 'jump';
+  if (Math.abs(mario.vx) > 30) return (Math.floor(runT / 0.11) % 2 === 0) ? 'run1' : 'run2';
+  return 'stand';
+}
+function drawMario() {
+  const map = MARIO_BODY.concat(MARIO_LEGS[marioPose()]);
+  drawPixelMap(map, Math.round(mario.x), Math.round(mario.y), 2, MARIO_PAL);
+}
+function updateHUD() {
+  scoreEl.textContent = String(score).padStart(6, '0');
+  coinsEl.textContent = coins;
+  livesEl.textContent = Math.max(0, lives);
+}
+function render() {
+  ctx.fillStyle = '#5c94fc';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  for (const c of clouds) {
+    const sx = c.x - cam.x * 0.45;
+    if (sx > -60 && sx < canvas.width + 60) drawCloud(sx, c.y);
+  }
+  for (const b of bushes) {
+    const sx = b.x - cam.x * 0.7;
+    if (sx > -60 && sx < canvas.width + 60) drawBush(sx, b.y);
+  }
+  ctx.save();
+  ctx.translate(-Math.round(cam.x), 0);
+  drawTiles();
+  drawFlag();
+  for (const g of goombas) drawGoomba(g);
+  for (const cp of coinPops) drawCoinPop(cp);
+  if (state !== 'gameover') drawMario();
+  ctx.restore();
+  updateHUD();
+}
+
+// ---------- input ----------
+addEventListener('keydown', (e) => {
+  if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'].includes(e.code)) e.preventDefault();
+  if (e.repeat) return;
+  keys[e.code] = true;
+  if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+    if (state === 'playing') jumpBuffer = 0.12;
+    handleOverlayAction();
+  }
+  if (e.code === 'Enter') handleOverlayAction();
+});
+addEventListener('keyup', (e) => { keys[e.code] = false; });
+
+// ---------- loop ----------
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min((now - last) / 1000, 1 / 30);
+  last = now;
+  update(dt);
+  render();
+  requestAnimationFrame(loop);
+}
+
+resetLevel();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

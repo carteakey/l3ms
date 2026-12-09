@@ -1,0 +1,26 @@
+{
+ "started": "2026-12-04 23:44:20",
+ "runs": [
+  {
+   "ts": "2026-12-04 23:44:20",
+   "models": "qwen4-35b-a3b,qwen4-35b-a3b-loop,inkling-2-mini,qwen38-flash-next-plat",
+   "tasks": "ha,prose,game_spec,game_open,needle",
+   "n": 3,
+   "git": "e5cd2b1"
+  },
+  {
+   "ts": "2026-12-04 23:47:59",
+   "models": "qwen4-35b-a3b,qwen4-35b-a3b-loop,inkling-2-mini,qwen38-flash-next-plat",
+   "tasks": "ha,prose,game_spec,game_open,needle",
+   "n": 3,
+   "git": "e5cd2b1"
+  },
+  {
+   "ts": "2026-12-05 00:10:34",
+   "models": "qwen4-35b-a3b,qwen4-35b-a3b-loop,inkling-2-mini,qwen38-flash-next-plat",
+   "tasks": "ha,prose,game_spec,game_open,needle",
+   "n": 3,
+   "git": "e5cd2b1"
+  }
+ ]
+}

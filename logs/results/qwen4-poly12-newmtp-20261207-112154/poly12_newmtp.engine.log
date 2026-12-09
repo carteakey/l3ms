@@ -1,0 +1,22 @@
+[strata] 2026-12-07 11:21:54 engine started: /home/kchauhan/repos/l3ms/vendor/polystrata-poly12/build/strata-poly --serve --model /mnt/dev/models/unsloth/Qwen4-35B-A3B-GGUF/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf --max-context 131072 --vram-pool --threads 10 --kv nvfp4 --draft-vocab-file /home/kchauhan/repos/l3ms/vendor/polystrata-poly12/terminal/data/draft_vocab.bin --draft-head-q4
+strata-poly: qwen4: MTP Q4_0 draft head (106299/248320 rows, curated vocab, 116.8 MiB vs 170.3 MiB native; target output.weight untouched)
+strata-poly: Qwen4 nvfp4 KV cache: 576 bytes a row (288 K + 288 V)
+strata-poly: Qwen4 STRATA_GDN_MMA: prefill through chunked GDN MMA (sigmoid gate)
+strata-poly: VRAM pool: 7688 MiB claimed for the run (the card had 8060 MiB free; margin left outside it 372 MiB, of the card's free VRAM; the most the model can use: 22443 MiB)
+strata-poly: the 7223 experts outside VRAM in 14.3 GiB of pinned memory in 11.9 s
+strata-poly: loaded in 21.1 s; 3849 of 10496 routed experts in VRAM (7.5 GiB), 10 CPU threads
+strata-poly: ready for requests (context 131072); an engine that waits for one uses no CPU
+strata serve: prompt 66 tokens = 0 reused + 66 read in 798 ms (82.7 tok/s), 256 generated in 2266 ms (113.0 tok/s), drafts accepted 136 of 192
+strata serve: prompt 72 tokens = 0 reused + 72 read in 255 ms (282.3 tok/s), 256 generated in 1854 ms (138.1 tok/s), drafts accepted 141 of 203
+strata serve: prompt 69 tokens = 0 reused + 69 read in 238 ms (289.9 tok/s), 256 generated in 1676 ms (152.7 tok/s), drafts accepted 159 of 206
+strata serve: prompt 66 tokens = 0 reused + 66 read in 243 ms (271.7 tok/s), 256 generated in 1625 ms (157.5 tok/s), drafts accepted 167 of 215
+strata serve: prompt 72 tokens = 0 reused + 72 read in 245 ms (294.3 tok/s), 256 generated in 1700 ms (150.6 tok/s), drafts accepted 161 of 229
+strata serve: prompt 69 tokens = 0 reused + 69 read in 236 ms (292.8 tok/s), 256 generated in 1663 ms (154.0 tok/s), drafts accepted 164 of 224
+strata serve: prompt 73 tokens = 0 reused + 73 read in 247 ms (295.4 tok/s), 256 generated in 1926 ms (132.9 tok/s), drafts accepted 151 of 222
+strata serve: prompt 1730 tokens = 0 reused + 1730 read in 1338 ms (1293.0 tok/s), 4 generated in 87 ms (45.9 tok/s), drafts accepted 2 of 4
+strata serve: prompt 1730 tokens = 0 reused + 1730 read in 1356 ms (1276.2 tok/s), 4 generated in 53 ms (75.6 tok/s), drafts accepted 2 of 4
+strata serve: prompt 6767 tokens = 0 reused + 6767 read in 2984 ms (2267.7 tok/s), 4 generated in 60 ms (67.0 tok/s), drafts accepted 2 of 4
+strata serve: prompt 6767 tokens = 0 reused + 6767 read in 2974 ms (2275.0 tok/s), 4 generated in 49 ms (80.9 tok/s), drafts accepted 2 of 4
+strata serve: prompt 3407 tokens = 0 reused + 3407 read in 1978 ms (1722.1 tok/s), 30 generated in 500 ms (60.0 tok/s), drafts accepted 20 of 26
+strata-poly: 0 of 20888 prompt tokens were not read again (0.0%); 0 conversations parked in 0 MiB, 0 pushed out; 236 MiB of VRAM free at the end
+strata-poly: the engine ends (exit code 0)

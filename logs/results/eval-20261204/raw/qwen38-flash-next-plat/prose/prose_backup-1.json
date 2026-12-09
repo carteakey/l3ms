@@ -1,0 +1,26 @@
+{
+ "case": "prose_backup",
+ "text": "For three weeks, my homelab backups were doing exactly nothing, and the only thing that told me was a coffee mug I almost didn\u2019t drink. I\u2019d been assuming my nightly job copied the NAS share to an encrypted external drive because it had worked since 2022. On a Thursday morning, I opened the backup log because I was looking for something unrelated, and the last successful entry was 21 days old. The job had been running at 01:30, writing a tiny error line to stdout, then exiting with code 1. My dashboard showed green because it only checked whether the script process existed, not whether it produced a file newer than the last run.\n\nI went straight to the backup drive and saw the newest tarball from 21 days ago. It was 43 GB, while my daily increment should have been 1.2 GB. My database server had accumulated 9.4 GB of logs in that window, and my photo library had 1,743 new files. If the NVMe drive had died during those three weeks, I would have lost every document I\u2019d edited, every config change I\u2019d made, and 23 days of family photos.\n\nAfter that, I changed four things. I moved the job to systemd timers, then added a post-run check that refuses success unless the destination file is at least 100 MB and has an mtime within the last 26 hours. I also added a separate verification step that restores a random 500 MB subset to a scratch volume every Sunday and checks a SHA-256 digest list. Now the dashboard gets a heartbeat from the verification job, not the backup job, so a silent failure becomes red after 26 hours. I bought a second external drive for a 3-2-1 rule, with one copy kept in my parents' house 18 miles away. Most importantly, I added a monthly fire-drill calendar invite that says, \"Restore one file you care about, or mark the backup broken.\" It sounds obvious, but the lesson is that a backup only counts when something proves it can be read.",
+ "error": null,
+ "stats": {
+  "elapsed_s": 33.37,
+  "finish_reason": "stop",
+  "prompt_tokens": 179,
+  "completion_tokens": 2653,
+  "reasoning_tokens": null,
+  "reasoning_chars": 6207,
+  "tg": 80.2,
+  "pp": 18.7,
+  "draft_acc": 0.8540076335877863
+ },
+ "metrics": {
+  "words": 351,
+  "em_dashes": 0,
+  "contractions_per_1k": 11.4,
+  "first_person_per_1k": 54.1,
+  "banned_hits": [],
+  "headings": 0,
+  "bullets": 0,
+  "gates_pass": true
+ }
+}

@@ -1,0 +1,33 @@
+== mtp2: --lazy-mode on --spec-type draft-mtp --spec-draft-n-max 2
+   up, VRAM Failed to initialize NVML: Driver/library version mismatch
+NVML library version: 620.85, RSS 18.7 GiB
+ "tg_steady_mean": 59.18262430453896,
+ "tg_steady_spread": 0.7800405506377004,
+ "sampled_tg_mean": 52.13414073152489,
+ "needle_4k": true,
+ "vram_mb": null
+== cache6g: --fit off -ngl 99 --cpu-moe --moe-cache-mib 6144 --moe-cache-cpu-share 0.0 -ot per_layer_token_embd\.weight=CPU --spec-type draft-mtp --spec-draft-n-max 2
+   up, VRAM Failed to initialize NVML: Driver/library version mismatch
+NVML library version: 620.85, RSS 23.4 GiB
+ "tg_steady_mean": 65.17097640104795,
+ "tg_steady_spread": 4.900403561428,
+ "sampled_tg_mean": 60.015304504002394,
+ "needle_4k": true,
+ "vram_mb": null
+== cache7g: --fit off -ngl 99 --cpu-moe --moe-cache-mib 7168 --moe-cache-cpu-share 0.0 -ot per_layer_token_embd\.weight=CPU --spec-type draft-mtp --spec-draft-n-max 2
+   up, VRAM Failed to initialize NVML: Driver/library version mismatch
+NVML library version: 620.85, RSS 23.1 GiB
+ "tg_steady_mean": 70.62809685038216,
+ "tg_steady_spread": 8.537225779349427,
+ "sampled_tg_mean": 65.87966153903427,
+ "needle_4k": true,
+ "vram_mb": null
+== mtp2: --lazy-mode on --spec-type draft-mtp --spec-draft-n-max 2
+   up, VRAM Failed to initialize NVML: Driver/library version mismatch
+NVML library version: 620.85, RSS 18.9 GiB
+ "tg_steady_mean": 62.370345891590965,
+ "tg_steady_spread": 5.13015706364277,
+ "sampled_tg_mean": 51.950884542411636,
+ "needle_4k": true,
+ "vram_mb": null
+rows in /home/kchauhan/repos/l3ms/logs/results/qwen4-fallback-ab.jsonl, logs in /home/kchauhan/repos/l3ms/logs/results/qwen4-fallback-20261205-000329

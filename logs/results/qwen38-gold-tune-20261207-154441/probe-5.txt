@@ -1,0 +1,59 @@
+{
+ "label": "new#5",
+ "ts": "2026-12-07 16:21:52",
+ "config": {
+  "arm": "new",
+  "bin": "/home/kchauhan/repos/l3ms/vendor/llama.cpp-master-next/build/bin/llama-server",
+  "fit_target": 512,
+  "env_file": "/home/kchauhan/repos/l3ms/logs/results/qwen38-gold-tune-20261207-154441/env-5.json"
+ },
+ "tg_mean": 21.088448481227456,
+ "tg_steady_mean": 19.763493189970422,
+ "tg_steady_spread": 1.515769390002717,
+ "tg_min": 19.041148968316946,
+ "tg_max": 25.063314354998553,
+ "pp": {
+  "2048": [
+   {
+    "pp": 83.05860405448759,
+    "n": 1759
+   },
+   {
+    "pp": 412.53999632724486,
+    "n": 1759
+   }
+  ],
+  "8192": [
+   {
+    "pp": 476.99127715186523,
+    "n": 6796
+   },
+   {
+    "pp": 579.8445323843086,
+    "n": 6796
+   }
+  ]
+ },
+ "deep": {
+  "32768": [
+   {
+    "tg": 18.93413023993701,
+    "pp": 616.4558613561011,
+    "n": 26993,
+    "out": 256,
+    "draft_acc": null
+   },
+   {
+    "tg": 21.319473056199133,
+    "pp": 648.7927582681539,
+    "n": 26993,
+    "out": 256,
+    "draft_acc": 0.625
+   }
+  ]
+ },
+ "sampled_probes": [],
+ "sampled_tg_mean": null,
+ "needle_4k": true,
+ "vram_mb": 11569
+}

@@ -1,0 +1,697 @@
+---
+# System Environment Frontmatter (l3ms bench standard)
+# bench_sys_json: {"kernel":"7.3.5-2-cachyos","session":"graphical","llama_swap_active":false,"cpu_model":"12th Gen Intel(R) Core(TM) i5-12600K","cpu_governor":"performance","cpu_epp":"performance","hwp_status":"active","hwp_min_perf_pct":17,"hwp_max_perf_pct":100,"hwp_no_turbo":0,"hwp_dynamic_boost":0,"cpu_governors":"performance","power_profile":"performance","cpu_temp_c":36.0,"ram_speed_mts":null,"ram_topology":"4x16 GiB DDR5","mem_total_gib":61.63,"mem_free_gib":37.12,"mem_available_gib":43.54,"mem_active_anon_gib":5.04,"zram_used_mib":28811.13,"thp":"[always] madvise never","gpu_model":"NVIDIA GeForce RTX 4070","gpu_driver":"620.73.04","vram_total_mib":12282,"vram_free_baseline_mib":11893,"vram_used_baseline_mib":32,"gpu_temp_c":38.78,"pcie_link":"Gen1 (max Gen4)"}
+sys_env:
+  kernel: "7.3.5-2-cachyos"
+  session: "graphical"
+  llama_swap_active: false
+cpu:
+  model: "12th Gen Intel(R) Core(TM) i5-12600K"
+  governor: "performance"
+  governors_all: "performance"
+  epp: "performance"
+  hwp_status: "active"
+  hwp_min_perf_pct: 17
+  hwp_max_perf_pct: 100
+  hwp_no_turbo: 0
+  hwp_dynamic_boost: 0
+  power_profile: "performance"
+  temp_c: 36.0
+memory:
+  ram_speed_mts: None
+  ram_topology: "4x16 GiB DDR5"
+  mem_total_gib: 61.63
+  mem_free_gib: 37.12
+  mem_available_gib: 43.54
+  mem_active_anon_gib: 5.04
+  zram_used_mib: 28811.13
+  thp: "[always] madvise never"
+gpu:
+  model: "NVIDIA GeForce RTX 4070"
+  driver: "620.73.04"
+  vram_total_mib: 12282
+  vram_free_baseline_mib: 11893
+  vram_used_baseline_mib: 32
+  temp_c: 38.78
+  pcie_link: "Gen1 (max Gen4)"
+  # pcie_link is sampled once, at harness start. An idle card reports Gen1 through ASPM
+  # downclocking (measured 2026-10-28: Gen1 sampled after the handoff, Gen4 16x with the model
+  # loaded), so re-check with `nvidia-smi -q | grep -A6 "GPU Link Info"` while a model is on the
+  # card before reading a low link gen as the reason an expert-streaming arm lost.
+---
+== arm: base  args: none  env: none  taskset: 0-11
+   args: --pack /home/kchauhan/models/qwen4-35b-a3b-strata-pack/pack --native /home/kchauhan/models/qwen4-35b-a3b-strata-pack/qwen4-35b-a3b-ud-q4_k_xl-trunk40.gguf --native-dense-gguf /home/kchauhan/models/qwen4-35b-a3b-strata-pack/qwen4-35b-a3b-ud-q4_k_xl-trunk40.gguf --ple-gguf /mnt/dev/models/unsloth/Qwen4-35B-A3B-GGUF/Q8_0/Qwen4-35B-A3B-Q8_0-00002-of-00002.gguf --expert-profile /home/kchauhan/models/qwen4-35b-a3b-strata-pack/expert-profile.bin --expert-cache auto --pcie-frac 0.55 --prefill auto --spec 4 --spec-min-p 0.5 --mtp /home/kchauhan/models/qwen4-35b-a3b-strata-pack/mtp-rt --max-context 131072 --kv k8v4 --conversation-cache-mib 3072 --conversation-cache-slots 4 --conversation-cache-min-free-mib 1024 --conversation-cache-min-tokens 1000 --kv-grow
+{
+ "label": "base",
+ "ts": "2026-12-04 15:16:56",
+ "identity_sha": "bbad0934ad1efc4d"
+}
+   code_small     in 57 out 128 length 5e513cf40f529528
+   code_fix       in 92 out 192 length 1b9a27e566a9444c
+   json_strict    in 65 out 90 stop 6972fe6c3bf3cb94
+   explain_short  in 56 out 96 length 531227b065515f06
+   code_long      in 58 out 384 length 67f6c78a51a2109b
+   pp4k           in 4146 out 31 stop dd91197a25cc2c7c
+   pp20k          in 20521 out 31 stop dd91197a25cc2c7c
+{
+ "label": "base-repeat",
+ "ts": "2026-12-04 15:17:06",
+ "identity_sha": "1ab78805963e87e2",
+ "identity_prompts": 7,
+ "identity_diff_n": 4,
+ "identity_vs": "base",
+ "identity_pass": false,
+ "identity_diffs": [
+  "code_small: sha 5e513cf40f529528 -> fcd9a575bc32f06b, tokens 128 -> 128, parted after 240, before 960 chars",
+  "code_fix: sha 1b9a27e566a9444c -> 8939fe107a34d5dd, tokens 192 -> 192, parted within the first 240 chars",
+  "explain_short: sha 531227b065515f06 -> 2a49d8873abaaada, tokens 96 -> 96, parted within the first 240 chars",
+  "code_long: sha 67f6c78a51a2109b -> 5f23c77d5ea79561, tokens 384 -> 384, parted after 240, before 960 chars"
+ ]
+}
+   code_small     in 57 out 128 length fcd9a575bc32f06b
+   code_fix       in 92 out 192 length 8939fe107a34d5dd
+   json_strict    in 65 out 90 stop 6972fe6c3bf3cb94
+   explain_short  in 56 out 96 length 2a49d8873abaaada
+   code_long      in 58 out 384 length 5f23c77d5ea79561
+   pp4k           in 4146 out 31 stop dd91197a25cc2c7c
+   pp20k          in 20521 out 31 stop dd91197a25cc2c7c
+   up (engine pid ?), VRAM 11328 MiB
+{
+ "label": "base",
+ "ts": "2026-12-04 15:17:37",
+ "config": {},
+ "tg_mean": 116.775,
+ "tg_steady_mean": 115.66666666666667,
+ "tg_steady_spread": 7.799999999999997,
+ "tg_min": 112.7,
+ "tg_max": 120.5,
+ "pp": {
+  "2048": [
+   {
+    "pp": 2428.1,
+    "n": 1730
+   },
+   {
+    "pp": 2431.5,
+    "n": 1730
+   }
+  ],
+  "8192": [
+   {
+    "pp": 3019.6,
+    "n": 6767
+   },
+   {
+    "pp": 2995.4,
+    "n": 6767
+   }
+  ]
+ },
+ "deep": {},
+ "needle_4k": true,
+ "vram_mb": 11328
+}
+   engine pid gone before the io delta could be read (no diag row)
+== arm: spec5  args: --spec 5  env: none  taskset: 0-11
+   args: --pack /home/kchauhan/models/qwen4-35b-a3b-strata-pack/pack --native /home/kchauhan/models/qwen4-35b-a3b-strata-pack/qwen4-35b-a3b-ud-q4_k_xl-trunk40.gguf --native-dense-gguf /home/kchauhan/models/qwen4-35b-a3b-strata-pack/qwen4-35b-a3b-ud-q4_k_xl-trunk40.gguf --ple-gguf /mnt/dev/models/unsloth/Qwen4-35B-A3B-GGUF/Q8_0/Qwen4-35B-A3B-Q8_0-00002-of-00002.gguf --expert-profile /home/kchauhan/models/qwen4-35b-a3b-strata-pack/expert-profile.bin --expert-cache auto --pcie-frac 0.55 --prefill auto --spec-min-p 0.5 --mtp /home/kchauhan/models/qwen4-35b-a3b-strata-pack/mtp-rt --max-context 131072 --kv k8v4 --conversation-cache-mib 3072 --conversation-cache-slots 4 --conversation-cache-min-free-mib 1024 --conversation-cache-min-tokens 1000 --kv-grow --spec 5
+{
+ "label": "spec5",
+ "ts": "2026-12-04 15:18:17",
+ "identity_sha": "68fe11c5067ff6d5",
+ "identity_prompts": 7,
+ "identity_diff_n": 4,
+ "identity_vs": "base",
+ "identity_pass": false,
+ "identity_diffs": [
+  "code_small: sha 5e513cf40f529528 -> fcd9a575bc32f06b, tokens 128 -> 128, parted after 240, before 960 chars",
+  "code_fix: sha 1b9a27e566a9444c -> d35318ba4e0fafb1, tokens 192 -> 192, parted within the first 240 chars",
+  "explain_short: sha 531227b065515f06 -> 466688878598da48, tokens 96 -> 96, parted within the first 240 chars",
+  "code_long: sha 67f6c78a51a2109b -> 112845984d888e05, tokens 384 -> 384, parted after 240, before 960 chars"
+ ]
+}
+   code_small     in 57 out 128 length fcd9a575bc32f06b
+   code_fix       in 92 out 192 length d35318ba4e0fafb1
+   json_strict    in 65 out 90 stop 6972fe6c3bf3cb94
+   explain_short  in 56 out 96 length 466688878598da48
+   code_long      in 58 out 384 length 112845984d888e05
+   pp4k           in 4146 out 31 stop dd91197a25cc2c7c
+   pp20k          in 20521 out 31 stop dd91197a25cc2c7c
+{
+ "label": "spec5-repeat",
+ "ts": "2026-12-04 15:18:27",
+ "identity_sha": "9e30199608829f48",
+ "identity_prompts": 7,
+ "identity_diff_n": 4,
+ "identity_vs": "spec5",
+ "identity_pass": false,
+ "identity_diffs": [
+  "code_small: sha fcd9a575bc32f06b -> 94da2388a18c7e40, tokens 128 -> 128, parted within the first 240 chars",
+  "code_fix: sha d35318ba4e0fafb1 -> e16cca1a132b0cae, tokens 192 -> 192, parted within the first 240 chars",
+  "explain_short: sha 466688878598da48 -> ebc60b7d3d99eb31, tokens 96 -> 96, parted within the first 240 chars",
+  "code_long: sha 112845984d888e05 -> 15297cd52dd1978c, tokens 384 -> 384, parted after 240, before 960 chars"
+ ]
+}
+   code_small     in 57 out 128 length 94da2388a18c7e40
+   code_fix       in 92 out 192 length e16cca1a132b0cae
+   json_strict    in 65 out 90 stop 6972fe6c3bf3cb94
+   explain_short  in 56 out 96 length ebc60b7d3d99eb31
+   code_long      in 58 out 384 length 15297cd52dd1978c
+   pp4k           in 4146 out 31 stop dd91197a25cc2c7c
+   pp20k          in 20521 out 31 stop dd91197a25cc2c7c
+   up (engine pid ?), VRAM 11338 MiB
+{
+ "label": "spec5",
+ "ts": "2026-12-04 15:18:58",
+ "config": {},
+ "tg_mean": 117.75,
+ "tg_steady_mean": 117.7,
+ "tg_steady_spread": 4.900000000000006,
+ "tg_min": 115.8,
+ "tg_max": 120.7,
+ "pp": {
+  "2048": [
+   {
+    "pp": 2477.1,
+    "n": 1730
+   },
+   {
+    "pp": 2457.4,
+    "n": 1730
+   }
+  ],
+  "8192": [
+   {
+    "pp": 3023.8,
+    "n": 6767
+   },
+   {
+    "pp": 2997.8,
+    "n": 6767
+   }
+  ]
+ },
+ "deep": {},
+ "needle_4k": true,
+ "vram_mb": 11340
+}
+   engine pid gone before the io delta could be read (no diag row)
+== arm: specprob  args: --spec 5  env: STRATA_SPEC_PROB=1  taskset: 0-11
+   args: --pack /home/kchauhan/models/qwen4-35b-a3b-strata-pack/pack --native /home/kchauhan/models/qwen4-35b-a3b-strata-pack/qwen4-35b-a3b-ud-q4_k_xl-trunk40.gguf --native-dense-gguf /home/kchauhan/models/qwen4-35b-a3b-strata-pack/qwen4-35b-a3b-ud-q4_k_xl-trunk40.gguf --ple-gguf /mnt/dev/models/unsloth/Qwen4-35B-A3B-GGUF/Q8_0/Qwen4-35B-A3B-Q8_0-00002-of-00002.gguf --expert-profile /home/kchauhan/models/qwen4-35b-a3b-strata-pack/expert-profile.bin --expert-cache auto --pcie-frac 0.55 --prefill auto --spec-min-p 0.5 --mtp /home/kchauhan/models/qwen4-35b-a3b-strata-pack/mtp-rt --max-context 131072 --kv k8v4 --conversation-cache-mib 3072 --conversation-cache-slots 4 --conversation-cache-min-free-mib 1024 --conversation-cache-min-tokens 1000 --kv-grow --spec 5
+   env: STRATA_SPEC_PROB=1
+{
+ "label": "specprob",
+ "ts": "2026-12-04 15:19:37",
+ "identity_sha": "b8e32c115e902f9a",
+ "identity_prompts": 7,
+ "identity_diff_n": 5,
+ "identity_vs": "base",
+ "identity_pass": false,
+ "identity_diffs": [
+  "code_small: sha 5e513cf40f529528 -> fcd9a575bc32f06b, tokens 128 -> 128, parted after 240, before 960 chars",
+  "code_fix: sha 1b9a27e566a9444c -> 2794be8fd386cfd6, tokens 192 -> 192, parted within the first 240 chars",
+  "json_strict: sha 6972fe6c3bf3cb94 -> 3756cc08bf0f8560, tokens 90 -> 96, parted within the first 240 chars",
+  "explain_short: sha 531227b065515f06 -> a3c8df30f64cc3a8, tokens 96 -> 96, parted within the first 240 chars",
+  "code_long: sha 67f6c78a51a2109b -> 1809f6f1746f97bb, tokens 384 -> 384, parted within the first 240 chars"
+ ]
+}
+   code_small     in 57 out 128 length fcd9a575bc32f06b
+   code_fix       in 92 out 192 length 2794be8fd386cfd6
+   json_strict    in 65 out 96 length 3756cc08bf0f8560
+   explain_short  in 56 out 96 length a3c8df30f64cc3a8
+   code_long      in 58 out 384 length 1809f6f1746f97bb
+   pp4k           in 4146 out 31 stop dd91197a25cc2c7c
+   pp20k          in 20521 out 31 stop dd91197a25cc2c7c
+{
+ "label": "specprob-repeat",
+ "ts": "2026-12-04 15:19:47",
+ "identity_sha": "7589aae4a625af40",
+ "identity_prompts": 7,
+ "identity_diff_n": 4,
+ "identity_vs": "specprob",
+ "identity_pass": false,
+ "identity_diffs": [
+  "code_fix: sha 2794be8fd386cfd6 -> bef56701f02cd6c9, tokens 192 -> 192, parted within the first 240 chars",
+  "json_strict: sha 3756cc08bf0f8560 -> 6972fe6c3bf3cb94, tokens 96 -> 90, parted within the first 240 chars",
+  "explain_short: sha a3c8df30f64cc3a8 -> bd576bf37e063996, tokens 96 -> 96, parted within the first 240 chars",
+  "code_long: sha 1809f6f1746f97bb -> 405bb447948864f1, tokens 384 -> 384, parted within the first 240 chars"
+ ]
+}
+   code_small     in 57 out 128 length fcd9a575bc32f06b
+   code_fix       in 92 out 192 length bef56701f02cd6c9
+   json_strict    in 65 out 90 stop 6972fe6c3bf3cb94
+   explain_short  in 56 out 96 length bd576bf37e063996
+   code_long      in 58 out 384 length 405bb447948864f1
+   pp4k           in 4146 out 31 stop dd91197a25cc2c7c
+   pp20k          in 20521 out 31 stop dd91197a25cc2c7c
+   up (engine pid ?), VRAM 11338 MiB
+{
+ "label": "specprob",
+ "ts": "2026-12-04 15:20:19",
+ "config": {},
+ "tg_mean": 116.025,
+ "tg_steady_mean": 116.2,
+ "tg_steady_spread": 11.199999999999989,
+ "tg_min": 111.4,
+ "tg_max": 122.6,
+ "pp": {
+  "2048": [
+   {
+    "pp": 2432.5,
+    "n": 1730
+   },
+   {
+    "pp": 2427.4,
+    "n": 1730
+   }
+  ],
+  "8192": [
+   {
+    "pp": 3020.7,
+    "n": 6767
+   },
+   {
+    "pp": 2983.3,
+    "n": 6767
+   }
+  ]
+ },
+ "deep": {},
+ "needle_4k": true,
+ "vram_mb": 11340
+}
+   engine pid gone before the io delta could be read (no diag row)
+== arm: lookup  args: --lookup-chain 5  env: none  taskset: 0-11
+   args: --pack /home/kchauhan/models/qwen4-35b-a3b-strata-pack/pack --native /home/kchauhan/models/qwen4-35b-a3b-strata-pack/qwen4-35b-a3b-ud-q4_k_xl-trunk40.gguf --native-dense-gguf /home/kchauhan/models/qwen4-35b-a3b-strata-pack/qwen4-35b-a3b-ud-q4_k_xl-trunk40.gguf --ple-gguf /mnt/dev/models/unsloth/Qwen4-35B-A3B-GGUF/Q8_0/Qwen4-35B-A3B-Q8_0-00002-of-00002.gguf --expert-profile /home/kchauhan/models/qwen4-35b-a3b-strata-pack/expert-profile.bin --expert-cache auto --pcie-frac 0.55 --prefill auto --spec 4 --spec-min-p 0.5 --mtp /home/kchauhan/models/qwen4-35b-a3b-strata-pack/mtp-rt --max-context 131072 --kv k8v4 --conversation-cache-mib 3072 --conversation-cache-slots 4 --conversation-cache-min-free-mib 1024 --conversation-cache-min-tokens 1000 --kv-grow --lookup-chain 5
+{
+ "label": "lookup",
+ "ts": "2026-12-04 15:20:58",
+ "identity_sha": "6b74911f3f4fbf43",
+ "identity_prompts": 7,
+ "identity_diff_n": 4,
+ "identity_vs": "base",
+ "identity_pass": false,
+ "identity_diffs": [
+  "code_small: sha 5e513cf40f529528 -> f380099f7a00fffd, tokens 128 -> 128, parted after 240, before 960 chars",
+  "code_fix: sha 1b9a27e566a9444c -> acdc972eb6ec9a2c, tokens 192 -> 192, parted within the first 240 chars",
+  "explain_short: sha 531227b065515f06 -> 0cf1423e241540d2, tokens 96 -> 96, parted within the first 240 chars",
+  "code_long: sha 67f6c78a51a2109b -> 2d76ac7056fe6efd, tokens 384 -> 384, parted within the first 240 chars"
+ ]
+}
+   code_small     in 57 out 128 length f380099f7a00fffd
+   code_fix       in 92 out 192 length acdc972eb6ec9a2c
+   json_strict    in 65 out 90 stop 6972fe6c3bf3cb94
+   explain_short  in 56 out 96 length 0cf1423e241540d2
+   code_long      in 58 out 384 length 2d76ac7056fe6efd
+   pp4k           in 4146 out 31 stop dd91197a25cc2c7c
+   pp20k          in 20521 out 31 stop dd91197a25cc2c7c
+{
+ "label": "lookup-repeat",
+ "ts": "2026-12-04 15:21:08",
+ "identity_sha": "e4910ca3ce9407c5",
+ "identity_prompts": 7,
+ "identity_diff_n": 4,
+ "identity_vs": "lookup",
+ "identity_pass": false,
+ "identity_diffs": [
+  "code_small: sha f380099f7a00fffd -> fcd9a575bc32f06b, tokens 128 -> 128, parted after 240, before 960 chars",
+  "code_fix: sha acdc972eb6ec9a2c -> 6a38fd6a95b5910a, tokens 192 -> 192, parted after 240, before 960 chars",
+  "explain_short: sha 0cf1423e241540d2 -> 9ab8758fed5ee713, tokens 96 -> 96, parted within the first 240 chars",
+  "code_long: sha 2d76ac7056fe6efd -> 71f94b1c8c50438f, tokens 384 -> 384, parted within the first 240 chars"
+ ]
+}
+   code_small     in 57 out 128 length fcd9a575bc32f06b
+   code_fix       in 92 out 192 length 6a38fd6a95b5910a
+   json_strict    in 65 out 90 stop 6972fe6c3bf3cb94
+   explain_short  in 56 out 96 length 9ab8758fed5ee713
+   code_long      in 58 out 384 length 71f94b1c8c50438f
+   pp4k           in 4146 out 31 stop dd91197a25cc2c7c
+   pp20k          in 20521 out 31 stop dd91197a25cc2c7c
+   up (engine pid ?), VRAM 11312 MiB
+{
+ "label": "lookup",
+ "ts": "2026-12-04 15:21:40",
+ "config": {},
+ "tg_mean": 115.825,
+ "tg_steady_mean": 115.03333333333335,
+ "tg_steady_spread": 13.199999999999989,
+ "tg_min": 107.9,
+ "tg_max": 121.1,
+ "pp": {
+  "2048": [
+   {
+    "pp": 2424.0,
+    "n": 1730
+   },
+   {
+    "pp": 2398.1,
+    "n": 1730
+   }
+  ],
+  "8192": [
+   {
+    "pp": 3016.3,
+    "n": 6767
+   },
+   {
+    "pp": 2987.2,
+    "n": 6767
+   }
+  ]
+ },
+ "deep": {},
+ "needle_4k": true,
+ "vram_mb": 11312
+}
+   engine pid gone before the io delta could be read (no diag row)
+== arm: aux_ecores  args: --aux-cpus auto  env: none  taskset: 0-15
+   args: --pack /home/kchauhan/models/qwen4-35b-a3b-strata-pack/pack --native /home/kchauhan/models/qwen4-35b-a3b-strata-pack/qwen4-35b-a3b-ud-q4_k_xl-trunk40.gguf --native-dense-gguf /home/kchauhan/models/qwen4-35b-a3b-strata-pack/qwen4-35b-a3b-ud-q4_k_xl-trunk40.gguf --ple-gguf /mnt/dev/models/unsloth/Qwen4-35B-A3B-GGUF/Q8_0/Qwen4-35B-A3B-Q8_0-00002-of-00002.gguf --expert-profile /home/kchauhan/models/qwen4-35b-a3b-strata-pack/expert-profile.bin --expert-cache auto --pcie-frac 0.55 --prefill auto --spec 4 --spec-min-p 0.5 --mtp /home/kchauhan/models/qwen4-35b-a3b-strata-pack/mtp-rt --max-context 131072 --kv k8v4 --conversation-cache-mib 3072 --conversation-cache-slots 4 --conversation-cache-min-free-mib 1024 --conversation-cache-min-tokens 1000 --kv-grow --aux-cpus auto
+{
+ "label": "aux_ecores",
+ "ts": "2026-12-04 15:22:19",
+ "identity_sha": "23e152e750608b72",
+ "identity_prompts": 7,
+ "identity_diff_n": 3,
+ "identity_vs": "base",
+ "identity_pass": false,
+ "identity_diffs": [
+  "code_fix: sha 1b9a27e566a9444c -> 7edaacee4f1b0af3, tokens 192 -> 192, parted within the first 240 chars",
+  "explain_short: sha 531227b065515f06 -> 725e106f56c873af, tokens 96 -> 96, parted within the first 240 chars",
+  "code_long: sha 67f6c78a51a2109b -> 10798f003573c8fd, tokens 384 -> 384, parted after 240, before 960 chars"
+ ]
+}
+   code_small     in 57 out 128 length 5e513cf40f529528
+   code_fix       in 92 out 192 length 7edaacee4f1b0af3
+   json_strict    in 65 out 90 stop 6972fe6c3bf3cb94
+   explain_short  in 56 out 96 length 725e106f56c873af
+   code_long      in 58 out 384 length 10798f003573c8fd
+   pp4k           in 4146 out 31 stop dd91197a25cc2c7c
+   pp20k          in 20521 out 31 stop dd91197a25cc2c7c
+{
+ "label": "aux_ecores-repeat",
+ "ts": "2026-12-04 15:22:30",
+ "identity_sha": "469557ed475ed685",
+ "identity_prompts": 7,
+ "identity_diff_n": 4,
+ "identity_vs": "aux_ecores",
+ "identity_pass": false,
+ "identity_diffs": [
+  "code_small: sha 5e513cf40f529528 -> fcd9a575bc32f06b, tokens 128 -> 128, parted after 240, before 960 chars",
+  "code_fix: sha 7edaacee4f1b0af3 -> b2f210a111966ad2, tokens 192 -> 192, parted within the first 240 chars",
+  "explain_short: sha 725e106f56c873af -> d8179937b224c502, tokens 96 -> 96, parted within the first 240 chars",
+  "code_long: sha 10798f003573c8fd -> af52e6d9fbde34ac, tokens 384 -> 384, parted within the first 240 chars"
+ ]
+}
+   code_small     in 57 out 128 length fcd9a575bc32f06b
+   code_fix       in 92 out 192 length b2f210a111966ad2
+   json_strict    in 65 out 90 stop 6972fe6c3bf3cb94
+   explain_short  in 56 out 96 length d8179937b224c502
+   code_long      in 58 out 384 length af52e6d9fbde34ac
+   pp4k           in 4146 out 31 stop dd91197a25cc2c7c
+   pp20k          in 20521 out 31 stop dd91197a25cc2c7c
+   up (engine pid ?), VRAM 11328 MiB
+{
+ "label": "aux_ecores",
+ "ts": "2026-12-04 15:23:04",
+ "config": {},
+ "tg_mean": 105.775,
+ "tg_steady_mean": 105.3,
+ "tg_steady_spread": 7.299999999999997,
+ "tg_min": 102.8,
+ "tg_max": 110.1,
+ "pp": {
+  "2048": [
+   {
+    "pp": 2315.3,
+    "n": 1730
+   },
+   {
+    "pp": 2314.7,
+    "n": 1730
+   }
+  ],
+  "8192": [
+   {
+    "pp": 3014.4,
+    "n": 6767
+   },
+   {
+    "pp": 2952.7,
+    "n": 6767
+   }
+  ]
+ },
+ "deep": {},
+ "needle_4k": true,
+ "vram_mb": 11328
+}
+   engine pid gone before the io delta could be read (no diag row)
+== arm: grnormfast  args: none  env: STRATA_GR_NORM_FAST=1  taskset: 0-11
+   args: --pack /home/kchauhan/models/qwen4-35b-a3b-strata-pack/pack --native /home/kchauhan/models/qwen4-35b-a3b-strata-pack/qwen4-35b-a3b-ud-q4_k_xl-trunk40.gguf --native-dense-gguf /home/kchauhan/models/qwen4-35b-a3b-strata-pack/qwen4-35b-a3b-ud-q4_k_xl-trunk40.gguf --ple-gguf /mnt/dev/models/unsloth/Qwen4-35B-A3B-GGUF/Q8_0/Qwen4-35B-A3B-Q8_0-00002-of-00002.gguf --expert-profile /home/kchauhan/models/qwen4-35b-a3b-strata-pack/expert-profile.bin --expert-cache auto --pcie-frac 0.55 --prefill auto --spec 4 --spec-min-p 0.5 --mtp /home/kchauhan/models/qwen4-35b-a3b-strata-pack/mtp-rt --max-context 131072 --kv k8v4 --conversation-cache-mib 3072 --conversation-cache-slots 4 --conversation-cache-min-free-mib 1024 --conversation-cache-min-tokens 1000 --kv-grow
+   env: STRATA_GR_NORM_FAST=1
+{
+ "label": "grnormfast",
+ "ts": "2026-12-04 15:23:43",
+ "identity_sha": "3fa1d051506ef77d",
+ "identity_prompts": 7,
+ "identity_diff_n": 3,
+ "identity_vs": "base",
+ "identity_pass": false,
+ "identity_diffs": [
+  "code_fix: sha 1b9a27e566a9444c -> 132af8c2b526a29c, tokens 192 -> 192, parted within the first 240 chars",
+  "explain_short: sha 531227b065515f06 -> ecc5f47f536b50cf, tokens 96 -> 96, parted within the first 240 chars",
+  "code_long: sha 67f6c78a51a2109b -> f436c3a214b1fcc2, tokens 384 -> 384, parted within the first 240 chars"
+ ]
+}
+   code_small     in 57 out 128 length 5e513cf40f529528
+   code_fix       in 92 out 192 length 132af8c2b526a29c
+   json_strict    in 65 out 90 stop 6972fe6c3bf3cb94
+   explain_short  in 56 out 96 length ecc5f47f536b50cf
+   code_long      in 58 out 384 length f436c3a214b1fcc2
+   pp4k           in 4146 out 31 stop dd91197a25cc2c7c
+   pp20k          in 20521 out 31 stop dd91197a25cc2c7c
+{
+ "label": "grnormfast-repeat",
+ "ts": "2026-12-04 15:23:53",
+ "identity_sha": "d4772dec7cfd39b7",
+ "identity_prompts": 7,
+ "identity_diff_n": 4,
+ "identity_vs": "grnormfast",
+ "identity_pass": false,
+ "identity_diffs": [
+  "code_small: sha 5e513cf40f529528 -> fcd9a575bc32f06b, tokens 128 -> 128, parted after 240, before 960 chars",
+  "code_fix: sha 132af8c2b526a29c -> da5de554f042efb6, tokens 192 -> 192, parted within the first 240 chars",
+  "explain_short: sha ecc5f47f536b50cf -> 31831b0c14d8ad69, tokens 96 -> 96, parted within the first 240 chars",
+  "code_long: sha f436c3a214b1fcc2 -> 0b02ea03d953fdda, tokens 384 -> 384, parted within the first 240 chars"
+ ]
+}
+   code_small     in 57 out 128 length fcd9a575bc32f06b
+   code_fix       in 92 out 192 length da5de554f042efb6
+   json_strict    in 65 out 90 stop 6972fe6c3bf3cb94
+   explain_short  in 56 out 96 length 31831b0c14d8ad69
+   code_long      in 58 out 384 length 0b02ea03d953fdda
+   pp4k           in 4146 out 31 stop dd91197a25cc2c7c
+   pp20k          in 20521 out 31 stop dd91197a25cc2c7c
+   up (engine pid ?), VRAM 11328 MiB
+{
+ "label": "grnormfast",
+ "ts": "2026-12-04 15:24:25",
+ "config": {},
+ "tg_mean": 117.05,
+ "tg_steady_mean": 117.60000000000001,
+ "tg_steady_spread": 5.300000000000011,
+ "tg_min": 114.6,
+ "tg_max": 119.9,
+ "pp": {
+  "2048": [
+   {
+    "pp": 2452.9,
+    "n": 1730
+   },
+   {
+    "pp": 2431.5,
+    "n": 1730
+   }
+  ],
+  "8192": [
+   {
+    "pp": 3020.4,
+    "n": 6767
+   },
+   {
+    "pp": 2956.4,
+    "n": 6767
+   }
+  ]
+ },
+ "deep": {},
+ "needle_4k": true,
+ "vram_mb": 11328
+}
+   engine pid gone before the io delta could be read (no diag row)
+== arm: prefill16k  args: --prefill auto:16384  env: none  taskset: 0-11
+   args: --pack /home/kchauhan/models/qwen4-35b-a3b-strata-pack/pack --native /home/kchauhan/models/qwen4-35b-a3b-strata-pack/qwen4-35b-a3b-ud-q4_k_xl-trunk40.gguf --native-dense-gguf /home/kchauhan/models/qwen4-35b-a3b-strata-pack/qwen4-35b-a3b-ud-q4_k_xl-trunk40.gguf --ple-gguf /mnt/dev/models/unsloth/Qwen4-35B-A3B-GGUF/Q8_0/Qwen4-35B-A3B-Q8_0-00002-of-00002.gguf --expert-profile /home/kchauhan/models/qwen4-35b-a3b-strata-pack/expert-profile.bin --expert-cache auto --pcie-frac 0.55 --spec 4 --spec-min-p 0.5 --mtp /home/kchauhan/models/qwen4-35b-a3b-strata-pack/mtp-rt --max-context 131072 --kv k8v4 --conversation-cache-mib 3072 --conversation-cache-slots 4 --conversation-cache-min-free-mib 1024 --conversation-cache-min-tokens 1000 --kv-grow --prefill auto:16384
+{
+ "label": "prefill16k",
+ "ts": "2026-12-04 15:25:04",
+ "identity_sha": "f1afd5f8627f7923",
+ "identity_prompts": 7,
+ "identity_diff_n": 4,
+ "identity_vs": "base",
+ "identity_pass": false,
+ "identity_diffs": [
+  "code_fix: sha 1b9a27e566a9444c -> 8937f5e7f135f64d, tokens 192 -> 192, parted within the first 240 chars",
+  "json_strict: sha 6972fe6c3bf3cb94 -> 561945c4e012d615, tokens 90 -> 90, parted within the first 240 chars",
+  "explain_short: sha 531227b065515f06 -> 4ec1c5c99f021f53, tokens 96 -> 96, parted within the first 240 chars",
+  "code_long: sha 67f6c78a51a2109b -> 2e850ae7b20d501d, tokens 384 -> 384, parted after 240, before 960 chars"
+ ]
+}
+   code_small     in 57 out 128 length 5e513cf40f529528
+   code_fix       in 92 out 192 length 8937f5e7f135f64d
+   json_strict    in 65 out 90 stop 561945c4e012d615
+   explain_short  in 56 out 96 length 4ec1c5c99f021f53
+   code_long      in 58 out 384 length 2e850ae7b20d501d
+   pp4k           in 4146 out 31 stop dd91197a25cc2c7c
+   pp20k          in 20521 out 31 stop dd91197a25cc2c7c
+{
+ "label": "prefill16k-repeat",
+ "ts": "2026-12-04 15:25:14",
+ "identity_sha": "5d45d9b8160dfb6d",
+ "identity_prompts": 7,
+ "identity_diff_n": 5,
+ "identity_vs": "prefill16k",
+ "identity_pass": false,
+ "identity_diffs": [
+  "code_small: sha 5e513cf40f529528 -> fcd9a575bc32f06b, tokens 128 -> 128, parted after 240, before 960 chars",
+  "code_fix: sha 8937f5e7f135f64d -> 7df04e9592f90d1e, tokens 192 -> 192, parted within the first 240 chars",
+  "json_strict: sha 561945c4e012d615 -> 6972fe6c3bf3cb94, tokens 90 -> 90, parted within the first 240 chars",
+  "explain_short: sha 4ec1c5c99f021f53 -> 797e3d9e86222b37, tokens 96 -> 96, parted within the first 240 chars",
+  "code_long: sha 2e850ae7b20d501d -> e73581c25e7632fa, tokens 384 -> 384, parted within the first 240 chars"
+ ]
+}
+   code_small     in 57 out 128 length fcd9a575bc32f06b
+   code_fix       in 92 out 192 length 7df04e9592f90d1e
+   json_strict    in 65 out 90 stop 6972fe6c3bf3cb94
+   explain_short  in 56 out 96 length 797e3d9e86222b37
+   code_long      in 58 out 384 length e73581c25e7632fa
+   pp4k           in 4146 out 31 stop dd91197a25cc2c7c
+   pp20k          in 20521 out 31 stop dd91197a25cc2c7c
+   up (engine pid ?), VRAM 11338 MiB
+{
+ "label": "prefill16k",
+ "ts": "2026-12-04 15:25:46",
+ "config": {},
+ "tg_mean": 117.19999999999999,
+ "tg_steady_mean": 116.76666666666665,
+ "tg_steady_spread": 2.5,
+ "tg_min": 115.6,
+ "tg_max": 118.5,
+ "pp": {
+  "2048": [
+   {
+    "pp": 2408.5,
+    "n": 1730
+   },
+   {
+    "pp": 2410.1,
+    "n": 1730
+   }
+  ],
+  "8192": [
+   {
+    "pp": 2982.0,
+    "n": 6767
+   },
+   {
+    "pp": 2976.1,
+    "n": 6767
+   }
+  ]
+ },
+ "deep": {},
+ "needle_4k": true,
+ "vram_mb": 11342
+}
+   engine pid gone before the io delta could be read (no diag row)
+== arm: base  args: none  env: none  taskset: 0-11
+   args: --pack /home/kchauhan/models/qwen4-35b-a3b-strata-pack/pack --native /home/kchauhan/models/qwen4-35b-a3b-strata-pack/qwen4-35b-a3b-ud-q4_k_xl-trunk40.gguf --native-dense-gguf /home/kchauhan/models/qwen4-35b-a3b-strata-pack/qwen4-35b-a3b-ud-q4_k_xl-trunk40.gguf --ple-gguf /mnt/dev/models/unsloth/Qwen4-35B-A3B-GGUF/Q8_0/Qwen4-35B-A3B-Q8_0-00002-of-00002.gguf --expert-profile /home/kchauhan/models/qwen4-35b-a3b-strata-pack/expert-profile.bin --expert-cache auto --pcie-frac 0.55 --prefill auto --spec 4 --spec-min-p 0.5 --mtp /home/kchauhan/models/qwen4-35b-a3b-strata-pack/mtp-rt --max-context 131072 --kv k8v4 --conversation-cache-mib 3072 --conversation-cache-slots 4 --conversation-cache-min-free-mib 1024 --conversation-cache-min-tokens 1000 --kv-grow
+{
+ "label": "base",
+ "ts": "2026-12-04 15:26:25",
+ "identity_sha": "c44ca2d9d207815e",
+ "identity_prompts": 7,
+ "identity_diff_n": 3,
+ "identity_vs": "base",
+ "identity_pass": false,
+ "identity_diffs": [
+  "code_fix: sha 1b9a27e566a9444c -> 0f1b56cb4dc99396, tokens 192 -> 192, parted within the first 240 chars",
+  "explain_short: sha 531227b065515f06 -> d8179937b224c502, tokens 96 -> 96, parted within the first 240 chars",
+  "code_long: sha 67f6c78a51a2109b -> 6c8a57ee9b1fbe38, tokens 384 -> 384, parted within the first 240 chars"
+ ]
+}
+   code_small     in 57 out 128 length 5e513cf40f529528
+   code_fix       in 92 out 192 length 0f1b56cb4dc99396
+   json_strict    in 65 out 90 stop 6972fe6c3bf3cb94
+   explain_short  in 56 out 96 length d8179937b224c502
+   code_long      in 58 out 384 length 6c8a57ee9b1fbe38
+   pp4k           in 4146 out 31 stop dd91197a25cc2c7c
+   pp20k          in 20521 out 31 stop dd91197a25cc2c7c
+{
+ "label": "base-repeat",
+ "ts": "2026-12-04 15:26:34",
+ "identity_sha": "fe2d7c647df5995a",
+ "identity_prompts": 7,
+ "identity_diff_n": 4,
+ "identity_vs": "base",
+ "identity_pass": false,
+ "identity_diffs": [
+  "code_small: sha 5e513cf40f529528 -> 94da2388a18c7e40, tokens 128 -> 128, parted within the first 240 chars",
+  "code_fix: sha 0f1b56cb4dc99396 -> 64cc0fe67f212654, tokens 192 -> 151, parted within the first 240 chars",
+  "explain_short: sha d8179937b224c502 -> f7db019e524a1fc1, tokens 96 -> 96, parted after 240, before 960 chars",
+  "code_long: sha 6c8a57ee9b1fbe38 -> cd5b0dac9b24f622, tokens 384 -> 384, parted within the first 240 chars"
+ ]
+}
+   code_small     in 57 out 128 length 94da2388a18c7e40
+   code_fix       in 92 out 151 stop 64cc0fe67f212654
+   json_strict    in 65 out 90 stop 6972fe6c3bf3cb94
+   explain_short  in 56 out 96 length f7db019e524a1fc1
+   code_long      in 58 out 384 length cd5b0dac9b24f622
+   pp4k           in 4146 out 31 stop dd91197a25cc2c7c
+   pp20k          in 20521 out 31 stop dd91197a25cc2c7c
+   up (engine pid ?), VRAM 11328 MiB
+{
+ "label": "base",
+ "ts": "2026-12-04 15:27:06",
+ "config": {},
+ "tg_mean": 119.425,
+ "tg_steady_mean": 116.96666666666665,
+ "tg_steady_spread": 6.5,
+ "tg_min": 114.1,
+ "tg_max": 126.8,
+ "pp": {
+  "2048": [
+   {
+    "pp": 2433.5,
+    "n": 1730
+   },
+   {
+    "pp": 2427.4,
+    "n": 1730
+   }
+  ],
+  "8192": [
+   {
+    "pp": 3020.7,
+    "n": 6767
+   },
+   {
+    "pp": 2988.6,
+    "n": 6767
+   }
+  ]
+ },
+ "deep": {},
+ "needle_4k": true,
+ "vram_mb": 11328
+}
+   engine pid gone before the io delta could be read (no diag row)
+done. rows in /home/kchauhan/repos/l3ms/logs/results/strata-tuning-ab.jsonl and /home/kchauhan/repos/l3ms/logs/results/strata-tuning-diag.jsonl

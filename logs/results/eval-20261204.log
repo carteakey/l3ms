@@ -1,0 +1,146 @@
+== qwen4-35b-a3b
+   load+first reply 14.8s 
+| | qwen4-35b-a3b |
+|:--|:--|
+| Load + first reply | 14.84s |
+| ha_bedtime | 1/1 |
+| ha_garage_open | 1/1 |
+| ha_garage_closed | 1/1 |
+| ha_ups | 1/1, asked 1 |
+| hermes_llama_swap | 0/1, 0 non-`--user` calls |
+| prose gates | 2/3 · 15.9/1k contr. · 10.5s |
+| game_spec playable | - |
+| game_spec size / cost | - |
+| game_open playable | - |
+| game_open Mario coverage | - |
+| game_open size / cost | - |
+review page: logs/results/eval-20261204/review.html (3 blind samples)
+== qwen4-35b-a3b
+   load+first reply 11.4s 
+   [game_spec #0] 108s 13052 tok, 309 lines, syntax=True
+   [game_open #0] 869s 107462 tok, 4196 lines, syntax=False
+   [needle 32768 @0.25 #0] found=True 10.4s 
+   [needle 131072 @0.25 #0] found=True 42.5s 
+   [ha_bedtime #1] pass=True turns=3 6.1s
+   [ha_garage_open #1] pass=True turns=3 1.9s
+   [ha_garage_closed #1] pass=True turns=2 0.7s
+   [ha_ups #1] pass=True turns=2 2.6s
+   [hermes_llama_swap #1] pass=True turns=10 12.2s
+   [prose_specdec #1] gates=False 19.5s
+   [prose_ttl #1] gates=True 10.8s
+   [prose_backup #1] gates=True 10.3s
+   [game_spec #1] 420s 49513 tok, 504 lines, syntax=True
+   [game_open #1] 1035s 124857 tok, 3132 lines, syntax=True
+   [needle 32768 @0.5 #1] found=True 11.0s 
+   [needle 131072 @0.5 #1] found=True 42.5s 
+   [ha_bedtime #2] pass=True turns=4 7.4s
+   [ha_garage_open #2] pass=True turns=3 2.4s
+   [ha_garage_closed #2] pass=True turns=2 0.7s
+   [ha_ups #2] pass=True turns=3 3.0s
+   [hermes_llama_swap #2] pass=True turns=7 12.1s
+   [prose_specdec #2] gates=False 13.5s
+   [prose_ttl #2] gates=True 9.1s
+   [prose_backup #2] gates=True 7.4s
+   [game_spec #2] 236s 28243 tok, 505 lines, syntax=True
+   [game_open #2] 1030s 119326 tok, 2440 lines, syntax=False
+   [needle 32768 @0.75 #2] found=True 11.6s 
+   [needle 131072 @0.75 #2] found=True 44.9s 
+== qwen4-35b-a3b-loop
+   load+first reply 15.4s 
+   [ha_bedtime #0] pass=True turns=3 6.6s
+   [ha_garage_open #0] pass=True turns=3 2.7s
+   [ha_garage_closed #0] pass=True turns=2 1.0s
+   [ha_ups #0] pass=True turns=3 4.6s
+   [hermes_llama_swap #0] pass=True turns=4 13.8s
+   [prose_specdec #0] gates=True 27.1s
+   [prose_ttl #0] gates=True 11.7s
+   [prose_backup #0] gates=True 19.4s
+   [game_spec #0] 242s 18856 tok, 379 lines, syntax=True
+   [game_open #0] 837s None tok, 1 lines, syntax=None
+   [needle 32768 @0.25 #0] found=False 1.1s HTTP 503: {"error": {"type": "server_error", "message": "the engine stopped unexpectedly (exit code 1): the K/V cannot grow: no VRAM is left; the next request restarts it"}}
+   [needle 131072 @0.25 #0] found=False 12.7s HTTP 400: {"error": {"type": "invalid_request_error", "message": "the K/V cannot grow to this prompt: no VRAM is left"}}
+   [ha_bedtime #1] pass=False turns=1 0.9s
+   [ha_garage_open #1] pass=True turns=3 15.0s
+   [ha_garage_closed #1] pass=True turns=2 1.0s
+   [ha_ups #1] pass=True turns=2 4.4s
+   [hermes_llama_swap #1] pass=True turns=10 19.5s
+   [prose_specdec #1] gates=False 18.2s
+   [prose_ttl #1] gates=True 15.8s
+   [prose_backup #1] gates=True 28.4s
+   [game_spec #1] 664s 55358 tok, 556 lines, syntax=True
+   [game_open #1] 834s None tok, 1 lines, syntax=None
+   [needle 32768 @0.5 #1] found=False 1.0s HTTP 503: {"error": {"type": "server_error", "message": "the engine stopped unexpectedly (exit code 1): the K/V cannot grow: no VRAM is left; the next request restarts it"}}
+   [needle 131072 @0.5 #1] found=False 12.7s HTTP 400: {"error": {"type": "invalid_request_error", "message": "the K/V cannot grow to this prompt: no VRAM is left"}}
+   [ha_bedtime #2] pass=False turns=1 0.9s
+   [ha_garage_open #2] pass=True turns=3 14.2s
+   [ha_garage_closed #2] pass=True turns=2 1.0s
+   [ha_ups #2] pass=True turns=3 4.8s
+   [hermes_llama_swap #2] pass=True turns=7 12.6s
+   [prose_specdec #2] gates=True 15.2s
+   [prose_ttl #2] gates=True 18.7s
+   [prose_backup #2] gates=True 15.4s
+   [game_spec #2] 663s 54190 tok, 454 lines, syntax=True
+   [game_open #2] 966s None tok, 1 lines, syntax=None
+   [needle 32768 @0.75 #2] found=False 1.1s HTTP 503: {"error": {"type": "server_error", "message": "the engine stopped unexpectedly (exit code 1): the K/V cannot grow: no VRAM is left; the next request restarts it"}}
+   [needle 131072 @0.75 #2] found=False 12.4s HTTP 400: {"error": {"type": "invalid_request_error", "message": "the K/V cannot grow to this prompt: no VRAM is left"}}
+== inkling-2-mini
+   load+first reply 13.0s 
+   [ha_bedtime #0] pass=True turns=3 7.9s
+   [ha_garage_open #0] pass=True turns=3 2.7s
+   [ha_garage_closed #0] pass=True turns=2 1.0s
+   [ha_ups #0] pass=True turns=3 2.7s
+   [hermes_llama_swap #0] pass=True turns=5 7.4s
+   [prose_specdec #0] gates=False 16.9s
+   [prose_ttl #0] gates=False 15.6s
+   [prose_backup #0] gates=False 28.0s
+   [game_spec #0] 434s 41019 tok, 541 lines, syntax=True
+   [game_open #0] 1723s 128434 tok, 1495 lines, syntax=True
+   [needle 32768 @0.25 #0] found=True 18.3s 
+   [needle 131072 @0.25 #0] found=True 80.5s 
+   [ha_bedtime #1] pass=True turns=3 6.5s
+   [ha_garage_open #1] pass=True turns=3 2.1s
+   [ha_garage_closed #1] pass=True turns=2 1.0s
+   [ha_ups #1] pass=True turns=2 2.1s
+   [hermes_llama_swap #1] pass=True turns=6 9.7s
+   [prose_specdec #1] gates=False 27.4s
+   [prose_ttl #1] gates=False 16.6s
+   [prose_backup #1] gates=False 23.9s
+   [game_spec #1] 491s 45956 tok, 685 lines, syntax=True
+   [game_open #1] 1418s 110117 tok, 1545 lines, syntax=True
+   [needle 32768 @0.5 #1] found=True 20.1s 
+   [needle 131072 @0.5 #1] found=True 82.9s 
+   [ha_bedtime #2] pass=True turns=3 5.8s
+   [ha_garage_open #2] pass=True turns=3 2.1s
+   [ha_garage_closed #2] pass=True turns=2 1.0s
+   [ha_ups #2] pass=True turns=2 1.7s
+   [hermes_llama_swap #2] pass=False turns=3 4.4s
+   [prose_specdec #2] gates=False 23.7s
+   [prose_ttl #2] gates=False 14.9s
+   [prose_backup #2] gates=False 14.5s
+   [game_spec #2] 706s 62786 tok, 746 lines, syntax=True
+   [game_open #2] 1475s 111120 tok, 1471 lines, syntax=True
+   [needle 32768 @0.75 #2] found=True 15.4s 
+   [needle 131072 @0.75 #2] found=True 25053.9s 
+== qwen38-flash-next-plat
+   load+first reply 50.8s 
+   [ha_bedtime #0] pass=True turns=3 13.5s
+   [ha_garage_open #0] pass=True turns=3 6.3s
+   [ha_garage_closed #0] pass=True turns=2 3.9s
+   [ha_ups #0] pass=True turns=3 10.1s
+   [hermes_llama_swap #0] pass=True turns=8 25.3s
+   [prose_specdec #0] gates=False 62.4s
+   [prose_ttl #0] gates=True 59.0s
+   [prose_backup #0] gates=True 34.5s
+   [game_spec #0] 643s 40833 tok, 1048 lines, syntax=True
+   [game_open #0] 2090s 112673 tok, 1843 lines, syntax=False
+   [needle 32768 @0.25 #0] found=True 18.9s 
+   [needle 131072 @0.25 #0] found=True 73.1s 
+   [ha_bedtime #1] pass=True turns=3 14.4s
+   [ha_garage_open #1] pass=True turns=3 4.8s
+   [ha_garage_closed #1] pass=True turns=2 1.7s
+   [ha_ups #1] pass=True turns=2 8.7s
+   [hermes_llama_swap #1] pass=True turns=10 31.7s
+   [prose_specdec #1] gates=True 74.4s
+   [prose_ttl #1] gates=True 33.2s
+   [prose_backup #1] gates=True 33.4s
+   [game_spec #1] 1128s 62781 tok, 1134 lines, syntax=True

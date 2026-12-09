@@ -1,0 +1,28 @@
+{
+ "case": "prose_backup",
+ "text": "I found out on a Tuesday night, while shrinking a drive that was not my backup target. My homelab has six Proxmox VMs, about 82 GB of data once I count Docker volumes and the small files that make every backup feel serious. The nightly job ran at 03:10 and logged success, but the \u201clast verified\u201d number in my dashboard said 21 days ago, which was three weeks long. That gap did not show up because the wrapper script ended cleanly, even when the destination drive was full and reads came back with ugly errors. I did not trust the log either, since the same wrapper had once printed \u201cdone\u201d on a failed prune.\n\nWhat I changed started with the noise around the job. I made the backup script fail loudly if less than 500 GB free, or if more than 2% of expected chunks were missing, then wired the exit code into Grafana and a small email alert. Now if the last verified backup is more than 26 hours old, I get a message before breakfast, not after a disk event. I also split the job into two passes: one for files, one for verification, and the verify pass counts objects instead of trusting a count coming back from the uploader.\n\nThe bigger change was restoration. I restored a 9 GB VM from the latest snapshot on Saturday and watched the whole thing. It took 18 minutes and finished with a clean grub prompt and a normal Ubuntu boot, not just a green log line. Then I restored two Docker volumes from an older snapshot to make sure the backup covered application state, not only disks. I also mounted the backup drive as read only and moved the normal copy to a separate 3 TB disk with power-on self tests and a small spare drive. If the main target was full, the alert should fire while there were still free sectors, not after the job had gone quiet.\n\nI set a monthly restore drill, with one VM and one volume, and I wrote down the time, the size, and the exact date of the snapshot. I removed the old cron job that \u201csucceeded\u201d even when it had saved nothing, and I changed the storage check to compare free space, file count, and age in one page. I am not chasing perfection. I am trying to stop trusting a green log line. After the outage, a three-week gap became a Saturday test, a read only mount, a 26 hour alarm, and a page I actually read.",
+ "error": null,
+ "stats": {
+  "elapsed_s": 28.01,
+  "finish_reason": "stop",
+  "prompt_tokens": 153,
+  "completion_tokens": 2833,
+  "reasoning_tokens": null,
+  "reasoning_chars": 8848,
+  "tg": 102.2,
+  "pp": 119.3,
+  "draft_acc": 0.6513243595310465
+ },
+ "metrics": {
+  "words": 429,
+  "em_dashes": 0,
+  "contractions_per_1k": 0.0,
+  "first_person_per_1k": 44.3,
+  "banned_hits": [
+   "not just"
+  ],
+  "headings": 0,
+  "bullets": 0,
+  "gates_pass": false
+ }
+}

@@ -1,0 +1,116 @@
+== power gate (start)
+   note: governor=performance but intel_pstate min_perf_pct is 17; check the row's tg probes for a ramp before trusting it.
+   governor performance, EPP performance, no_turbo 0, min_perf_pct 17: a t/s row taken now is comparable to other runs in this state.
+141 MiB
+Prepared tokens: tg=31, edit=335, pp2k=2455, pp8k=9751, pp20k=24343
+
+=== ARM: base_1 (poly) ===
+  bin:  /home/kchauhan/repos/l3ms/vendor/polystrata-lean/build/strata-poly
+  args: --max-context 262144 --kv fp8 --vram-pool --loop-bf16 --prompt-batch 2048 --lock-experts --threads 12 --window 4 --lookup 3 --draft-model /mnt/dev/models/ISTA-DASLab/Inkling-2-Mini-GSQ-RCO-GGUF/dflash2-Inkling-2-Mini-Q8_0.gguf --expert-profile /tmp/inkling-ab-prof-20261207-153216-base_1.bin
+  READY 262144 stop (6.96s, vram_load=11557 MiB)
+  [sample DONE] DONE 256 31 721.3 2132.5 length 158 199 0 123971 125952 0 0 0.0 31 0
+  tg256 all=[119.7, 92.91, 96.33, 102.05, 96.21, 92.81] -> steady(last4)=96.85 tok/s
+  edit256 all=[96.07, 139.0] -> mean=117.53 tok/s
+  pp2k=2078.4 ([2066.3, 2090.5]) | pp8k=2317.1 ([2321.2, 2312.9]) | pp20k=2201.2 | post20k_tg=89.12 | vram_peak=11715 MiB
+
+=== ARM: p12_1 (poly) ===
+  bin:  /home/kchauhan/repos/l3ms/vendor/polystrata-poly12/build/strata-poly
+  args: --max-context 262144 --kv fp8 --vram-pool --loop-bf16 --prompt-batch 2048 --lock-experts --threads 12 --window 4 --lookup 3 --draft-model /mnt/dev/models/ISTA-DASLab/Inkling-2-Mini-GSQ-RCO-GGUF/dflash2-Inkling-2-Mini-Q8_0.gguf --expert-profile /tmp/inkling-ab-prof-20261207-153216-p12_1.bin
+  READY 262144 stop (5.1s, vram_load=11561 MiB)
+  [sample DONE] DONE 256 31 757.5 2321.9 length 138 189 0 127336 129408 0 0 0.0 31 0
+  tg256 all=[109.92, 94.36, 124.96, 101.46, 104.17, 101.13] -> steady(last4)=107.93 tok/s
+  edit256 all=[110.37, 125.75] -> mean=118.06 tok/s
+  pp2k=2139.8 ([2134.0, 2145.5]) | pp8k=2395.4 ([2391.8, 2399.1]) | pp20k=2321.1 | post20k_tg=108.94 | vram_peak=11715 MiB
+
+=== ARM: base_2 (poly) ===
+  bin:  /home/kchauhan/repos/l3ms/vendor/polystrata-lean/build/strata-poly
+  args: --max-context 262144 --kv fp8 --vram-pool --loop-bf16 --prompt-batch 2048 --lock-experts --threads 12 --window 4 --lookup 3 --draft-model /mnt/dev/models/ISTA-DASLab/Inkling-2-Mini-GSQ-RCO-GGUF/dflash2-Inkling-2-Mini-Q8_0.gguf --expert-profile /tmp/inkling-ab-prof-20261207-153216-base_2.bin
+  READY 262144 stop (2.3s, vram_load=11557 MiB)
+  [sample DONE] DONE 256 31 528.4 2403.8 length 143 213 0 134723 136704 0 0 0.0 31 0
+  tg256 all=[106.18, 102.98, 118.03, 102.52, 99.99, 100.4] -> steady(last4)=105.23 tok/s
+  edit256 all=[106.87, 139.65] -> mean=123.26 tok/s
+  pp2k=2107.3 ([2098.2, 2116.5]) | pp8k=2371.6 ([2370.4, 2372.7]) | pp20k=2299.5 | post20k_tg=87.64 | vram_peak=11713 MiB
+
+=== ARM: p12_2 (poly) ===
+  bin:  /home/kchauhan/repos/l3ms/vendor/polystrata-poly12/build/strata-poly
+  args: --max-context 262144 --kv fp8 --vram-pool --loop-bf16 --prompt-batch 2048 --lock-experts --threads 12 --window 4 --lookup 3 --draft-model /mnt/dev/models/ISTA-DASLab/Inkling-2-Mini-GSQ-RCO-GGUF/dflash2-Inkling-2-Mini-Q8_0.gguf --expert-profile /tmp/inkling-ab-prof-20261207-153216-p12_2.bin
+  READY 262144 stop (1.71s, vram_load=11561 MiB)
+  [sample DONE] DONE 256 31 504.1 2335.8 length 135 181 0 125413 127488 0 0 0.0 31 0
+  tg256 all=[109.27, 88.92, 100.83, 100.71, 105.13, 98.75] -> steady(last4)=101.35 tok/s
+  edit256 all=[105.11, 105.01] -> mean=105.06 tok/s
+  pp2k=2129.4 ([2115.4, 2143.5]) | pp8k=2377.7 ([2370.5, 2384.8]) | pp20k=2301.8 | post20k_tg=99.06 | vram_peak=11715 MiB
+
+=== ARM: base_3 (poly) ===
+  bin:  /home/kchauhan/repos/l3ms/vendor/polystrata-lean/build/strata-poly
+  args: --max-context 262144 --kv fp8 --vram-pool --loop-bf16 --prompt-batch 2048 --lock-experts --threads 12 --window 4 --lookup 3 --draft-model /mnt/dev/models/ISTA-DASLab/Inkling-2-Mini-GSQ-RCO-GGUF/dflash2-Inkling-2-Mini-Q8_0.gguf --expert-profile /tmp/inkling-ab-prof-20261207-153216-base_3.bin
+  READY 262144 stop (2.03s, vram_load=11557 MiB)
+  [sample DONE] DONE 256 31 577.4 2369.2 length 150 220 0 135113 137088 0 0 0.0 31 0
+  tg256 all=[107.73, 91.36, 97.21, 96.14, 95.29, 98.57] -> steady(last4)=96.8 tok/s
+  edit256 all=[95.48, 102.09] -> mean=98.78 tok/s
+  pp2k=2140.2 ([2134.6, 2145.9]) | pp8k=2363.8 ([2367.0, 2360.5]) | pp20k=2265.4 | post20k_tg=93.52 | vram_peak=11715 MiB
+
+=== ARM: p12_3 (poly) ===
+  bin:  /home/kchauhan/repos/l3ms/vendor/polystrata-poly12/build/strata-poly
+  args: --max-context 262144 --kv fp8 --vram-pool --loop-bf16 --prompt-batch 2048 --lock-experts --threads 12 --window 4 --lookup 3 --draft-model /mnt/dev/models/ISTA-DASLab/Inkling-2-Mini-GSQ-RCO-GGUF/dflash2-Inkling-2-Mini-Q8_0.gguf --expert-profile /tmp/inkling-ab-prof-20261207-153216-p12_3.bin
+  READY 262144 stop (4.99s, vram_load=11561 MiB)
+  [sample DONE] DONE 256 31 751.5 2343.6 length 137 186 0 126954 129024 0 0 0.0 31 0
+  tg256 all=[108.91, 90.42, 99.61, 100.06, 104.14, 99.1] -> steady(last4)=100.73 tok/s
+  edit256 all=[105.48, 115.49] -> mean=110.48 tok/s
+  pp2k=2128.5 ([2124.0, 2133.0]) | pp8k=2382.8 ([2381.0, 2384.5]) | pp20k=2310.3 | post20k_tg=105.12 | vram_peak=11715 MiB
+
+=== ARM: p12_ring (poly) ===
+  bin:  /home/kchauhan/repos/l3ms/vendor/polystrata-poly12/build/strata-poly
+  args: --max-context 262144 --kv fp8 --vram-pool --loop-bf16 --prompt-batch 2048 --lock-experts --threads 12 --window 4 --lookup 3 --draft-model /mnt/dev/models/ISTA-DASLab/Inkling-2-Mini-GSQ-RCO-GGUF/dflash2-Inkling-2-Mini-Q8_0.gguf --stage-ring 1 --expert-profile /tmp/inkling-ab-prof-20261207-153216-p12_ring.bin
+  READY 262144 stop (2.84s, vram_load=11561 MiB)
+  [sample DONE] DONE 256 31 629.9 2323.2 length 136 184 0 126570 128640 0 0 0.0 31 0
+  tg256 all=[109.87, 95.39, 117.4, 101.98, 91.81, 101.47] -> steady(last4)=103.17 tok/s
+  edit256 all=[99.24, 116.06] -> mean=107.65 tok/s
+  pp2k=2072.6 ([2014.2, 2130.9]) | pp8k=2375.1 ([2365.7, 2384.4]) | pp20k=2275.9 | post20k_tg=97.34 | vram_peak=11715 MiB
+
+=== ARM: p12_4 (poly) ===
+  bin:  /home/kchauhan/repos/l3ms/vendor/polystrata-poly12/build/strata-poly
+  args: --max-context 262144 --kv fp8 --vram-pool --loop-bf16 --prompt-batch 2048 --lock-experts --threads 12 --window 4 --lookup 3 --draft-model /mnt/dev/models/ISTA-DASLab/Inkling-2-Mini-GSQ-RCO-GGUF/dflash2-Inkling-2-Mini-Q8_0.gguf --expert-profile /tmp/inkling-ab-prof-20261207-153216-p12_4.bin
+  READY 262144 stop (5.75s, vram_load=11561 MiB)
+  [sample DONE] DONE 256 31 741.4 2441.4 length 133 194 0 131172 133248 0 0 0.0 31 0
+  tg256 all=[104.54, 96.9, 128.06, 98.92, 99.09, 101.34] -> steady(last4)=106.85 tok/s
+  edit256 all=[105.27, 137.79] -> mean=121.53 tok/s
+  pp2k=2147.6 ([2138.1, 2157.1]) | pp8k=2398.8 ([2399.5, 2398.2]) | pp20k=2282.1 | post20k_tg=87.73 | vram_peak=11715 MiB
+
+=== ARM: p12_ringnext (poly) ===
+  bin:  /home/kchauhan/repos/l3ms/vendor/polystrata-poly12/build/strata-poly
+  args: --max-context 262144 --kv fp8 --vram-pool --loop-bf16 --prompt-batch 2048 --lock-experts --threads 12 --window 4 --lookup 3 --draft-model /mnt/dev/models/ISTA-DASLab/Inkling-2-Mini-GSQ-RCO-GGUF/dflash2-Inkling-2-Mini-Q8_0.gguf --stage-ring 1 --stage-next 1 --expert-profile /tmp/inkling-ab-prof-20261207-153216-p12_ringnext.bin
+  READY 262144 stop (6.58s, vram_load=11563 MiB)
+  [sample DONE] DONE 256 31 707.9 2411.8 length 135 199 0 132709 134784 0 0 0.0 31 0
+  tg256 all=[105.82, 99.34, 105.03, 103.32, 95.8, 96.56] -> steady(last4)=100.18 tok/s
+  edit256 all=[121.6, 142.49] -> mean=132.05 tok/s
+  pp2k=2145.3 ([2099.4, 2191.2]) | pp8k=2416.5 ([2401.2, 2431.8]) | pp20k=2334.4 | post20k_tg=103.65 | vram_peak=11715 MiB
+
+=== ARM: p12_5 (poly) ===
+  bin:  /home/kchauhan/repos/l3ms/vendor/polystrata-poly12/build/strata-poly
+  args: --max-context 262144 --kv fp8 --vram-pool --loop-bf16 --prompt-batch 2048 --lock-experts --threads 12 --window 4 --lookup 3 --draft-model /mnt/dev/models/ISTA-DASLab/Inkling-2-Mini-GSQ-RCO-GGUF/dflash2-Inkling-2-Mini-Q8_0.gguf --expert-profile /tmp/inkling-ab-prof-20261207-153216-p12_5.bin
+  READY 262144 stop (7.78s, vram_load=11561 MiB)
+  [sample DONE] DONE 256 31 657.7 2693.0 length 127 239 0 151145 153216 0 0 0.0 31 0
+  tg256 all=[94.77, 102.58, 116.32, 101.56, 109.23, 101.29] -> steady(last4)=107.1 tok/s
+  edit256 all=[107.07, 111.27] -> mean=109.17 tok/s
+  pp2k=2173.8 ([2150.6, 2196.9]) | pp8k=2439.8 ([2432.7, 2446.8]) | pp20k=2371.1 | post20k_tg=111.42 | vram_peak=11715 MiB
+
+=== SUMMARY TABLE ===
+Arm                |  tg_std | edit_tg |    pp2k |    pp8k |   pp20k | p20_tg |   VRAM |   Exp
+--------------------------------------------------------------------------------------------
+base_1             |   96.85 |  117.53 |  2078.4 |  2317.1 |  2201.2 |  89.12 |  11715 |  2530
+p12_1              |  107.93 |  118.06 |  2139.8 |  2395.4 |  2321.1 | 108.94 |  11715 |  2521
+base_2             |  105.23 |  123.26 |  2107.3 |  2371.6 |  2299.5 |  87.64 |  11713 |  2530
+p12_2              |  101.35 |  105.06 |  2129.4 |  2377.7 |  2301.8 |  99.06 |  11715 |  2521
+base_3             |   96.80 |   98.78 |  2140.2 |  2363.8 |  2265.4 |  93.52 |  11715 |  2530
+p12_3              |  100.73 |  110.48 |  2128.5 |  2382.8 |  2310.3 | 105.12 |  11715 |  2521
+p12_ring           |  103.17 |  107.65 |  2072.6 |  2375.1 |  2275.9 |  97.34 |  11715 |  2521
+p12_4              |  106.85 |  121.53 |  2147.6 |  2398.8 |  2282.1 |  87.73 |  11715 |  2521
+p12_ringnext       |  100.18 |  132.05 |  2145.3 |  2416.5 |  2334.4 | 103.65 |  11715 |  2521
+p12_5              |  107.10 |  109.17 |  2173.8 |  2439.8 |  2371.1 | 111.42 |  11715 |  2521
+== power gate (end)
+   note: governor=performance but intel_pstate min_perf_pct is 17; check the row's tg probes for a ramp before trusting it.
+   governor performance, EPP performance, no_turbo 0, min_perf_pct 17: a t/s row taken now is comparable to other runs in this state.
+power start=[performance performance ] end=[performance performance ]
+bench rc=0
+active
+OK

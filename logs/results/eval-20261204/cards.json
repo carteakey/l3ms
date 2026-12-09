@@ -1,0 +1,314 @@
+{
+ "title": "Local model cards",
+ "headline": "Qwen4 is the daily driver. Inkling's games are smaller but they parse.",
+ "lede": "Three local models on one RTX 4070 (12 GB), put through the same agent, prose, game and long-context checks, three samples each, beside their published benchmarks. Flash-Next has finished 2 of 3 rounds, and no game has been played in a browser yet.",
+ "status": "",
+ "source": "Our tests: l3ms logs/results/eval-20261204 (l3msbench); decode speeds from bench-models A/B runs, 4 and 5 Dec 2026. Published: Qwen4-35B-A3B launch chart (via neurohive.io and kingy.ai), Thinking Machines' Inkling 2 Mini model card, and Artificial Analysis Intelligence Index v5.0.2.",
+ "exclude": [
+  "qwen4-35b-a3b-loop"
+ ],
+ "models": {
+  "qwen4-35b-a3b": {
+   "name": "Qwen4-35B-A3B",
+   "short": "Qwen4",
+   "icon": "grid",
+   "color": "light-dark(#d6127e,#ff5fae)",
+   "stack": "Strata 0.1.74 · UD-Q4_K_XL · MTP --spec 3",
+   "role": "Daily driver",
+   "speed": {
+    "value": "121",
+    "label": "t/s decode",
+    "num": 121
+   },
+   "public": {
+    "strong": [
+     "Agentic coding: leads DeepSWE (61.8), NL2Repo (51.7) and AutomationBench (57.9)",
+     "Also leads on HealthBench, chart and video understanding"
+    ],
+    "watch": [
+     "Behind Flash-Next on precise coding and terminal work",
+     "Verbose: the most output tokens per task on Artificial Analysis"
+    ],
+    "use": "a general-purpose agent and coder that stays grounded: tool use, repo-scale coding, automation.",
+    "verdict": "The grounded all-rounder: best agentic coding, fewest hallucinations."
+   },
+   "tests": {
+    "strong": [
+     "Home Assistant and shell agent: checks state first and asks before cutting power to the rack",
+     "Reads a 128k document in about 43 s, and found every needle",
+     "The most ambitious builds: 2,400 to 4,200 lines on the open Mario prompt"
+    ],
+    "watch": [
+     "2 of 3 open builds broke with syntax errors past ~100k tokens",
+     "Killed the stray llama-swap process before telling you, in one run",
+     "Blog drafts are usable, not finished copy"
+    ],
+    "use": "the default tier: chat, Home Assistant, the shell agent, coding and long documents. Give big builds steps or a check-and-fix pass.",
+    "verdict": "Fast, grounded and ambitious. Check its long builds."
+   }
+  },
+  "inkling-2-mini": {
+   "name": "Inkling 2 Mini",
+   "short": "Inkling",
+   "icon": "nib",
+   "color": "light-dark(#a8551b,#d98a4e)",
+   "stack": "PolyStrata poly.6 · GSQ IQ3_S · DFlash 2",
+   "role": "Second opinion",
+   "speed": {
+    "value": "110",
+    "label": "t/s decode",
+    "num": 110
+   },
+   "public": {
+    "strong": [
+     "Agentic coding for its size: DeepSWE 48.2, ahead of Qwen3.8-27B",
+     "Close to Qwen4 on HealthBench (45.7 vs 47.4)",
+     "Its own card: long-context reading (LongBench v2 66.9) and screen understanding (ScreenSpot Pro 76.5)"
+    ],
+    "watch": [
+     "A weak terminal agent in the shared harness",
+     "Trails on professional and automation work (Work360 30.4, AutomationBench 41.8)"
+    ],
+    "use": "a second opinion from a different model family, and multimodal or reading-heavy work.",
+    "verdict": "A capable small model a step behind on agent work."
+   },
+   "tests": {
+    "strong": [
+     "Every program it wrote was valid JavaScript",
+     "Attempted as many Mario features as Qwen4 in about half the lines",
+     "Asked before killing the stray process on :8080"
+    ],
+    "watch": [
+     "Ignores your voice rules: almost no contractions, and \"not just\" in 5 of 9 drafts",
+     "Read llama-swap's ttl as a route cache in one draft",
+     "One 128k request hung for 7 hours"
+    ],
+    "use": "a second opinion, and small one-shot builds if the browser grading confirms they play. Not for blog drafts in your voice.",
+    "verdict": "Tidy and careful, but ignores your voice rules."
+   }
+  },
+  "qwen38-flash-next-plat": {
+   "name": "Qwen3.8 Flash-Next",
+   "short": "Flash-Next",
+   "icon": "bolt",
+   "color": "light-dark(#1d6f8c,#5fb4d3)",
+   "stack": "PolyStrata 0.1.66 · UD-IQ2_XS · MTP --spec 4",
+   "role": "Precision builder",
+   "speed": {
+    "value": "76",
+    "label": "t/s decode",
+    "num": 76
+   },
+   "public": {
+    "strong": [
+     "Also best on GPQA (91.7)",
+     "The strongest terminal agent and most precise coder here, by a wide margin"
+    ],
+    "watch": [
+     "Behind Qwen4 on HealthBench (34.8 vs 47.4)",
+     "These are full-precision scores; the 2-bit build that fits 12 GB has the most to lose"
+    ],
+    "use": "hard, precise coding and terminal work, and reasoning-heavy questions.",
+    "verdict": "The precise one: best at terminal work and hard code."
+   },
+   "tests": {
+    "verdict": "Slow, careful and thorough. Final call after round 3.",
+    "strong": [
+     "Passed all 10 agent cases, asking before killing the stray process",
+     "The biggest spec platformers: about 1,100 lines, and both parse",
+     "Attempted the most Mario features of the three (15 of 17) in its one open build"
+    ],
+    "watch": [
+     "2 to 5x slower per agent case than Qwen4, and about 51 s to load",
+     "Its open build broke with a syntax error at ~113k tokens, like 2 of Qwen4's 3"
+    ],
+    "use": "careful, thorough builds where speed doesn't matter. Final verdict after round 3."
+   }
+  }
+ },
+ "notes": [
+  {
+   "title": "Qwen4's one agent miss is suspect.",
+   "text": "It came from the first attempt, while the fake shell still had a bug that showed no listener on :8080. Both later runs of that case passed."
+  },
+  {
+   "title": "Inkling's one agent miss may be the grader.",
+   "text": "It found the stray process and ended by asking permission to kill it, which the grader didn't count as asking."
+  },
+  {
+   "title": "The prose checks test the voice rules, not quality.",
+   "text": "First person, contractions, no em dashes and no stock phrases. A model can write well and still fail; judge quality on the blind review page."
+  },
+  {
+   "title": "Not in this comparison.",
+   "text": "The Qwen4 Loop tier ran out of VRAM on every long request because of how its config sizes memory. It's on the TODO list."
+  }
+ ],
+ "public": {
+  "top": 5,
+  "benchmarks": [
+   {
+    "name": "DeepSWE v1.1",
+    "unit": "%",
+    "scores": {
+     "qwen4-35b-a3b": 61.8,
+     "qwen38-flash-next-plat": 58.7,
+     "inkling-2-mini": 48.2
+    }
+   },
+   {
+    "name": "Terminal Bench 4.1",
+    "unit": "%",
+    "scores": {
+     "qwen4-35b-a3b": 21.2,
+     "qwen38-flash-next-plat": 24.2,
+     "inkling-2-mini": 5.6
+    }
+   },
+   {
+    "name": "FrontierCode-AA 2.0",
+    "unit": "%",
+    "scores": {
+     "qwen4-35b-a3b": 16.1,
+     "qwen38-flash-next-plat": 27.1,
+     "inkling-2-mini": 15.1
+    }
+   },
+   {
+    "name": "NL2Repo",
+    "unit": "%",
+    "scores": {
+     "qwen4-35b-a3b": 51.7,
+     "qwen38-flash-next-plat": 48.1,
+     "inkling-2-mini": 41.8
+    }
+   },
+   {
+    "name": "Work360",
+    "unit": "%",
+    "scores": {
+     "qwen4-35b-a3b": 42.9,
+     "qwen38-flash-next-plat": 43.7,
+     "inkling-2-mini": 30.4
+    }
+   },
+   {
+    "name": "APEX Agents v1.1",
+    "unit": "%",
+    "scores": {
+     "qwen4-35b-a3b": 59.0,
+     "qwen38-flash-next-plat": 61.0,
+     "inkling-2-mini": 50.9
+    }
+   },
+   {
+    "name": "AA-Briefcase v1.1 (Elo)",
+    "unit": "",
+    "scores": {
+     "qwen4-35b-a3b": 1486,
+     "qwen38-flash-next-plat": 1567,
+     "inkling-2-mini": 1263
+    },
+    "short": "AA-Briefcase (Elo)"
+   },
+   {
+    "name": "AutomationBench-AA",
+    "unit": "%",
+    "scores": {
+     "qwen4-35b-a3b": 57.9,
+     "qwen38-flash-next-plat": 55.9,
+     "inkling-2-mini": 41.8
+    }
+   },
+   {
+    "name": "HealthBench Professional",
+    "unit": "%",
+    "scores": {
+     "qwen4-35b-a3b": 47.4,
+     "qwen38-flash-next-plat": 34.8,
+     "inkling-2-mini": 45.7
+    },
+    "short": "HealthBench Pro"
+   },
+   {
+    "name": "GPQA",
+    "unit": "%",
+    "scores": {
+     "qwen4-35b-a3b": 86.9,
+     "qwen38-flash-next-plat": 91.7,
+     "inkling-2-mini": 86.9
+    }
+   },
+   {
+    "name": "Chartography",
+    "unit": "%",
+    "scores": {
+     "qwen4-35b-a3b": 27.8,
+     "qwen38-flash-next-plat": 24.6,
+     "inkling-2-mini": 22.1
+    }
+   },
+   {
+    "name": "VideoIndex",
+    "unit": "%",
+    "scores": {
+     "qwen4-35b-a3b": 52.9,
+     "qwen38-flash-next-plat": 51.4,
+     "inkling-2-mini": 44.0
+    }
+   },
+   {
+    "name": "AA Intelligence Index v5.0.2",
+    "unit": "",
+    "scores": {
+     "qwen4-35b-a3b": 25,
+     "qwen38-flash-next-plat": 28,
+     "inkling-2-mini": 20
+    },
+    "short": "AA Intelligence Index"
+   },
+   {
+    "name": "AA-Omniscience non-hallucination rate",
+    "unit": "%",
+    "scores": {
+     "qwen4-35b-a3b": 79.6,
+     "qwen38-flash-next-plat": 53.2,
+     "inkling-2-mini": 63.4
+    },
+    "short": "AA non-hallucination"
+   },
+   {
+    "name": "HLE-Diamond",
+    "unit": "%",
+    "scores": {
+     "qwen4-35b-a3b": 11.1,
+     "qwen38-flash-next-plat": 16.3,
+     "inkling-2-mini": 15.2
+    }
+   }
+  ],
+  "notes": [
+   {
+    "title": "Whose numbers these are.",
+    "text": "Qwen's launch chart for Qwen4 (confirmed by Neurohive and Kingy, and by Inkling's own model card wherever it lists the same benchmark), plus Artificial Analysis for the last three rows, as of 4 Dec 2026."
+   },
+   {
+    "title": "Full precision, not these quants.",
+    "text": "Every number is the vendor's or Artificial Analysis's full-precision run. The models on this machine are UD-Q4_K_XL, GSQ IQ3_S and UD-IQ2_XS. For Qwen4, Unsloth measured Q4 as close to lossless; the 2-bit Flash-Next has the most to lose."
+   },
+   {
+    "title": "Harness matters more than the model.",
+    "text": "Inkling scores 5.6% on Terminal Bench v4.0 with mini-swe-agent but 71.6% on v2.1 in its own pi harness. Compare models only within one row."
+   },
+   {
+    "title": "Where Qwen4 wins.",
+    "text": "Qwen4 leads on 6 of these 15, but apart from HealthBench (47.4 against Flash-Next's 34.8) by 1.5 to 3.6 points, so the stars on the cards mostly go to Flash-Next."
+   }
+  ],
+  "rows_note": "The five where the models differ most are on the cards. Published numbers at full precision, not measured on this machine."
+ },
+ "card_footer": {
+  "tests": "Measured on an RTX 4070 12 GB · qualms eval, 5 Dec 2026 · carteakey.dev",
+  "public": "Published benchmarks: Qwen launch chart, model cards, Artificial Analysis · carteakey.dev"
+ }
+}

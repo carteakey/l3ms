@@ -1,0 +1,26 @@
+{
+ "case": "prose_specdec",
+ "text": "I spent about three weeks chasing bytes before I chased speed, and that was backwards. The setup was Qwen3-30B-A3B on a 12 GB RTX 3060 with 32 GB of DDR4 in the desktop. At Q4_K_M the file was 18.6 GB, so llama.cpp parked the expert FFNs on the CPU and kept attention plus the shared layers on the GPU. That ran at 11 t/s. Dropping to IQ3_XXS squeezed the file to about 12.4 GB, which still didn't fit alongside the KV cache, so I got 14 t/s for a measly 27 percent and a model that started repeating itself on Python and got noticeably mushy in German. Half the bytes bought a fifth of the speed because I wasn't actually bound by VRAM capacity anymore. I was bound by the CPU expert matmuls and the PCIe hop.\n\nThen I turned on speculative decoding with a Qwen3-0.6B draft in Q8, roughly 640 MB, pinned to a couple of CPU threads so it never touched the GPU. Same target quant, same file hash, no quality change at all. Four draft tokens proposed, target verifies them in one pass. That verification step is the whole trick with MoE: at batch 1 a 3B-active model is reading weights, not doing arithmetic, so checking four tokens instead of one costs maybe 1.3x the wall time instead of 4x. I measured 31 t/s, a 2.2x multiplier, and the outputs were bit-comparable to the greedy baseline because spec decoding is exact when you verify properly.\n\nAcceptance rate mattered more than the draft size. At temp 0.7 for chat I saw about 62 percent of drafted tokens survive, which is where the 2.2x came from. At temp 0.1 for structured extraction it climbed to 84 percent and I got 38 t/s. I also tried a 1.7B draft and it was worse, not better, because the draft itself was slow enough to eat the win.\n\nThe lesson I keep relearning: quant ladders help when you are capacity-bound and then they stop paying, while a small dense drafter exploits the one structural quirk MoE gives you, which is that active parameters are tiny relative to total. I should have tried the draft model first.",
+ "error": null,
+ "stats": {
+  "elapsed_s": 13.53,
+  "finish_reason": "stop",
+  "prompt_tokens": 160,
+  "completion_tokens": 1446,
+  "reasoning_tokens": 930,
+  "reasoning_chars": 3246,
+  "tg": 110.3,
+  "pp": 382.0,
+  "draft_acc": 0.6926454445664105
+ },
+ "metrics": {
+  "words": 387,
+  "em_dashes": 0,
+  "contractions_per_1k": 5.2,
+  "first_person_per_1k": 31.0,
+  "banned_hits": [],
+  "headings": 0,
+  "bullets": 0,
+  "gates_pass": false
+ }
+}

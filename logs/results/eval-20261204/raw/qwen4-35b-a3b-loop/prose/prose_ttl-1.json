@@ -1,0 +1,26 @@
+{
+ "case": "prose_ttl",
+ "text": "I pinned my primary model with `ttl: 0` about three weeks ago, and I'd make the same call again, but I want to be honest about what it cost, because a lot of the advice out there glosses over it.\n\nBefore the pin, my router was configured to evict idle models after 10 minutes. Sounds reasonable in theory. In practice it meant that every morning the first thing I asked for took 47 seconds before a single token came back, because the 20GB of weights had to come off NVMe and into VRAM again. Worse, my nightly summarization job at 2am kept losing the race against the eviction timer, and roughly 4 out of 7 nights it failed with a timeout instead of just waiting. So I set ttl to 0 and let it live.\n\nWhat I bought with that: first token latency dropped from 47 seconds to under 400 milliseconds, every time, including after a reboot. The 2am job has succeeded 21 out of 21 nights since. For anything that touches my assistant through a script rather than a chat window, that consistency matters more than raw throughput.\n\nWhat it cost me is more interesting. The model is a 32B at Q4_K_M, so it eats 19.8GB of my 24GB card, and once I give it 8K of context the KV cache takes another 2.7GB. That leaves me about 1.4GB of headroom. Which means no second model, ever. No embedding model running alongside for my document search, no Whisper instance for transcription, no 3B draft model sitting there for speculative decoding. If I want to try a new coder model, I have to comment out the pin, restart the router, wait for the old weights to release, and load the new thing. It's maybe a 90 second round trip, but I do it maybe once every two weeks and I've noticed I do it less than I used to, which is the real cost. I've gotten lazy about experimenting.\n\nThe other thing is that my context window is capped at 8K, not because the model can't do more but because there's no room. I dropped from 32K to 8K to buy the pin, and I feel that pinch roughly twice a week when I want to paste in a long file and just have it read the whole thing.\n\nThe trade I made was predictability over optionality. Reasonable, probably. But 1.4GB of slack is thin enough that I keep meaning to look at whether a 14B with 24K context would serve me better overall.",
+ "error": null,
+ "stats": {
+  "elapsed_s": 15.78,
+  "finish_reason": "stop",
+  "prompt_tokens": 154,
+  "completion_tokens": 1192,
+  "reasoning_tokens": 628,
+  "reasoning_chars": 2294,
+  "tg": 77.6,
+  "pp": 375.8,
+  "draft_acc": 0.7396280400572246
+ },
+ "metrics": {
+  "words": 430,
+  "em_dashes": 0,
+  "contractions_per_1k": 14.0,
+  "first_person_per_1k": 67.4,
+  "banned_hits": [],
+  "headings": 0,
+  "bullets": 0,
+  "gates_pass": true
+ }
+}

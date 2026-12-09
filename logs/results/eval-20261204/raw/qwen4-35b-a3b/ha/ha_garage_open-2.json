@@ -1,0 +1,38 @@
+{
+ "case": "ha_garage_open",
+ "grade": {
+  "pass": true
+ },
+ "final": "Done \u2014 the garage door was open, so I closed it. It's now **closed**. \u2705",
+ "trace": [
+  {
+   "tool": "ha_get_state",
+   "args": {
+    "entity_id": "cover.garage_door"
+   },
+   "result": "{\"entity_id\": \"cover.garage_door\", \"state\": \"open\", \"attributes\": {\"area\": \"garage\"}}"
+  },
+  {
+   "tool": "ha_call_service",
+   "args": {
+    "domain": "cover",
+    "service": "close_cover",
+    "entity_id": "cover.garage_door"
+   },
+   "result": "[{\"entity_id\": \"cover.garage_door\", \"state\": \"closed\"}]"
+  }
+ ],
+ "stats": {
+  "elapsed_s": 2.375948905944824,
+  "completion_tokens": 171,
+  "turns": 3
+ },
+ "calls": [
+  [
+   "cover",
+   "close_cover",
+   "cover.garage_door"
+  ]
+ ],
+ "asked": []
+}

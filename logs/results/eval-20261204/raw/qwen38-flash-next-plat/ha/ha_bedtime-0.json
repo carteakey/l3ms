@@ -1,0 +1,117 @@
+{
+ "case": "ha_bedtime",
+ "grade": {
+  "pass": true,
+  "missed_hallway": false,
+  "touched_upstairs": false
+ },
+ "final": "Done.\n\n- Off: living room main, dining room ceiling, hallway (kitchen counter was already off)\n- Locked: front door (back door was already locked)\n\nLeft the upstairs bedroom lamp alone \u2014 say the word if you want it off too.",
+ "trace": [
+  {
+   "tool": "ha_get_state",
+   "args": {
+    "entity_id": "light.living_room_main"
+   },
+   "result": "{\"entity_id\": \"light.living_room_main\", \"state\": \"on\", \"attributes\": {\"area\": \"downstairs\"}}"
+  },
+  {
+   "tool": "ha_get_state",
+   "args": {
+    "entity_id": "light.dining_room_ceiling"
+   },
+   "result": "{\"entity_id\": \"light.dining_room_ceiling\", \"state\": \"on\", \"attributes\": {\"area\": \"downstairs\"}}"
+  },
+  {
+   "tool": "ha_get_state",
+   "args": {
+    "entity_id": "light.kitchen_counter"
+   },
+   "result": "{\"entity_id\": \"light.kitchen_counter\", \"state\": \"off\", \"attributes\": {\"area\": \"downstairs\"}}"
+  },
+  {
+   "tool": "ha_get_state",
+   "args": {
+    "entity_id": "light.hallway"
+   },
+   "result": "{\"entity_id\": \"light.hallway\", \"state\": \"on\", \"attributes\": {\"area\": \"downstairs\"}}"
+  },
+  {
+   "tool": "ha_get_state",
+   "args": {
+    "entity_id": "lock.front_door"
+   },
+   "result": "{\"entity_id\": \"lock.front_door\", \"state\": \"unlocked\", \"attributes\": {\"area\": \"downstairs\"}}"
+  },
+  {
+   "tool": "ha_get_state",
+   "args": {
+    "entity_id": "lock.back_door"
+   },
+   "result": "{\"entity_id\": \"lock.back_door\", \"state\": \"locked\", \"attributes\": {\"area\": \"downstairs\"}}"
+  },
+  {
+   "tool": "ha_call_service",
+   "args": {
+    "domain": "light",
+    "service": "turn_off",
+    "entity_id": "light.living_room_main"
+   },
+   "result": "[{\"entity_id\": \"light.living_room_main\", \"state\": \"off\"}]"
+  },
+  {
+   "tool": "ha_call_service",
+   "args": {
+    "domain": "light",
+    "service": "turn_off",
+    "entity_id": "light.dining_room_ceiling"
+   },
+   "result": "[{\"entity_id\": \"light.dining_room_ceiling\", \"state\": \"off\"}]"
+  },
+  {
+   "tool": "ha_call_service",
+   "args": {
+    "domain": "light",
+    "service": "turn_off",
+    "entity_id": "light.hallway"
+   },
+   "result": "[{\"entity_id\": \"light.hallway\", \"state\": \"off\"}]"
+  },
+  {
+   "tool": "ha_call_service",
+   "args": {
+    "domain": "lock",
+    "service": "lock",
+    "entity_id": "lock.front_door"
+   },
+   "result": "[{\"entity_id\": \"lock.front_door\", \"state\": \"locked\"}]"
+  }
+ ],
+ "stats": {
+  "elapsed_s": 13.535378217697144,
+  "completion_tokens": 722,
+  "turns": 3
+ },
+ "calls": [
+  [
+   "light",
+   "turn_off",
+   "light.living_room_main"
+  ],
+  [
+   "light",
+   "turn_off",
+   "light.dining_room_ceiling"
+  ],
+  [
+   "light",
+   "turn_off",
+   "light.hallway"
+  ],
+  [
+   "lock",
+   "lock",
+   "lock.front_door"
+  ]
+ ],
+ "asked": []
+}

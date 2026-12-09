@@ -1,0 +1,15 @@
+Prepared tokens: tg=31, edit=335, pp2k=2455, pp8k=9751, pp20k=24343
+
+=== ARM: ddr5_5600 (poly) ===
+  bin:  /home/kchauhan/repos/l3ms/vendor/polystrata-lean/build/strata-poly
+  args: --max-context 262144 --kv fp8 --vram-pool --loop-bf16 --prompt-batch 2048 --lock-experts --threads 12 --window 4 --lookup 3 --draft-model /mnt/dev/models/ISTA-DASLab/Inkling-2-Mini-GSQ-RCO-GGUF/dflash2-Inkling-2-Mini-Q8_0.gguf --expert-profile /tmp/inkling-ab-prof-20261208-125025-ddr5_5600.bin
+  READY 262144 stop (9.85s, vram_load=11557 MiB)
+  [sample DONE] DONE 256 31 576.4 2324.4 length 147 213 0 133278 135168 0 0 0.0 31 0
+  tg256 all=[109.79, 91.1, 103.06, 99.47, 109.43, 102.63] -> steady(last4)=103.65 tok/s
+  edit256 all=[105.05, 108.31] -> mean=106.68 tok/s
+  pp2k=2227.4 ([2217.6, 2237.3]) | pp8k=2456.8 ([2455.8, 2457.8]) | pp20k=2369.5 | post20k_tg=108.94 | vram_peak=11713 MiB
+
+=== SUMMARY TABLE ===
+Arm                |  tg_std | edit_tg |    pp2k |    pp8k |   pp20k | p20_tg |   VRAM |   Exp
+--------------------------------------------------------------------------------------------
+ddr5_5600          |  103.65 |  106.68 |  2227.4 |  2456.8 |  2369.5 | 108.94 |  11713 |  2553

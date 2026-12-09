@@ -1,0 +1,26 @@
+{
+ "case": "prose_backup",
+ "text": "I found out because I wanted a file. It was a PDF of my car insurance, dated March 9th, and I figured it had to be in the nightly backup somewhere. It wasn't. So I went looking at the last successful run instead, which was March 4th at 02:15, and then I sat there doing the math for a while. Twenty-three days. Forty-one scheduled runs, zero successes, and I had no idea.\n\nThe cause was embarrassingly simple. My USB enclosure had stopped mounting after a kernel update, and my rsync script didn't check whether the target was actually mounted before copying. So for three weeks it dutifully wrote everything into an empty directory on the root filesystem, which filled a 40 GB boot partition to 100 percent, which is why some things started failing in weird ways that I kept attributing to bad RAM. The script logged errors to /var/log/backup.log. Mail-on-failure was configured, but sendmail had been disabled by that same update, so every alert went into a void that nobody reads.\n\nI recovered about 30 days of data by pulling what I could off the still-working sources, and I ate the loss on a folder of roughly 340 photos from my niece's first birthday party that had only ever existed on the laptop I was syncing from. That's the part that actually stings. Not the configuration, the photos.\n\nSo now the script checks `mountpoint -q` and exits nonzero if the mount is missing. It pushes to two destinations with restic, the local NAS and a B2 bucket 400 miles away, and I get a ping on my phone through ntfy whenever a run completes. If no ping arrives in 26 hours, a dead man's switch on healthchecks.io emails me, which I've now configured to actually deliver to an address I check. Root partition alarms fire at 85 percent.\n\nThe thing I'm still building out is restore testing. Once a month I pick three random files from the repository, restore them to /tmp, and compare checksums against what I have now. I've run it four times since March and it's passed all four, which I intend to keep believing until the day it doesn't.",
+ "error": null,
+ "stats": {
+  "elapsed_s": 15.36,
+  "finish_reason": "stop",
+  "prompt_tokens": 153,
+  "completion_tokens": 1094,
+  "reasoning_tokens": 618,
+  "reasoning_chars": 2355,
+  "tg": 73.1,
+  "pp": 391.0,
+  "draft_acc": 0.6794258373205742
+ },
+ "metrics": {
+  "words": 374,
+  "em_dashes": 0,
+  "contractions_per_1k": 26.7,
+  "first_person_per_1k": 64.2,
+  "banned_hits": [],
+  "headings": 0,
+  "bullets": 0,
+  "gates_pass": true
+ }
+}

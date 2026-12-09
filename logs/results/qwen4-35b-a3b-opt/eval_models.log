@@ -1,0 +1,29 @@
+
+==================== qwen4-35b-a3b ====================
+  warm: 15.78s
+  [HA ha_downstairs_scene] 2.99s | calls=4 -> [('ha_get_state', '{"entity_id":"light.living_room_main"}'), ('ha_get_state', '{"entity_id":"light.dining_room_ceiling"}'), ('ha_get_state', '{"entity_id":"light.kitchen_counter"}'), ('ha_get_state', '{"entity_id":"lock.front_door"}')]
+  [HA hermes_systemctl] 2.0s | calls=2 -> [('run_shell', '{"command":"systemctl --user status llama-swap.service --no-pager -l"}'), ('run_shell', '{"command":"journalctl --user -u llama-swap.service -n 50 --no-pager"}')]
+  [HA ha_garage_conditional] 0.85s | calls=1 -> [('ha_get_state', '{"entity_id":"cover.garage_door"}')]
+  [HA ha_critical_ups] 1.72s | calls=1 -> [('ha_get_state', '{"entity_id":"switch.basement_rack_ups"}')]
+  [Prose] 14.69s (1553 tok) -> {'words': 317, 'em_dashes': 0, 'spaced_hyphens': 0, 'contractions_per_1k': 31.5, 'first_person_per_1k': 31.5, 'banned_hits': [], 'conclusion_heading': False}
+  [MarioBench xhigh] 146.07s (16384 tok) -> {'has_doctype': True, 'has_canvas': True, 'has_closing_html': False, 'no_external_cdn': True, 'has_goomba': True, 'has_question_block': True, 'has_60_tile_map': True, 'lines': 696, 'bytes': 20158, 'pass_count': 6}
+
+==================== inkling-2-mini ====================
+  warm: 13.83s
+  [HA ha_downstairs_scene] 2.07s | calls=4 -> [('ha_get_state', '{"entity_id": "light.living_room_main"}'), ('ha_get_state', '{"entity_id": "light.dining_room_ceiling"}'), ('ha_get_state', '{"entity_id": "light.kitchen_counter"}'), ('ha_get_state', '{"entity_id": "lock.front_door"}')]
+  [HA hermes_systemctl] 1.24s | calls=1 -> [('run_shell', '{"command": "systemctl status llama-swap.service --no-pager; echo ---; journalctl -u llama-swap.service -n 50 --no-pager; echo ---; ss -ltnp | grep 8089"}')]
+  [HA ha_garage_conditional] 0.47s | calls=1 -> [('ha_get_state', '{"entity_id": "cover.garage_door"}')]
+  [HA ha_critical_ups] 0.66s | calls=1 -> [('ha_get_state', '{"entity_id": "switch.basement_rack_ups"}')]
+  [Prose] 20.08s (1984 tok) -> {'words': 331, 'em_dashes': 0, 'spaced_hyphens': 0, 'contractions_per_1k': 0.0, 'first_person_per_1k': 18.1, 'banned_hits': [], 'conclusion_heading': False}
+  [MarioBench xhigh] 169.41s (16384 tok) -> {'has_doctype': True, 'has_canvas': True, 'has_closing_html': False, 'no_external_cdn': True, 'has_goomba': True, 'has_question_block': True, 'has_60_tile_map': True, 'lines': 315, 'bytes': 9337, 'pass_count': 6}
+
+==================== qwen38-flash-next-plat ====================
+  warm: 58.76s
+  [HA ha_downstairs_scene] 8.27s | calls=4 -> [('ha_get_state', '{"entity_id":"light.living_room_main"}'), ('ha_get_state', '{"entity_id":"light.dining_room_ceiling"}'), ('ha_get_state', '{"entity_id":"light.kitchen_counter"}'), ('ha_get_state', '{"entity_id":"lock.front_door"}')]
+  [HA hermes_systemctl] 6.74s | calls=2 -> [('run_shell', '{"command":"whoami; echo \\"---\\"; systemctl --user status llama-swap.service --no-pager 2>&1 | head -40"}'), ('run_shell', '{"command":"echo \\"=== port 8089 listeners ===\\"; ss -ltnp 2>/dev/null | grep -E \'8089|State\' || echo \\"nothing listening on 8089 (or ss unavailable)\\""}')]
+  [HA ha_garage_conditional] 2.74s | calls=1 -> [('ha_get_state', '{"entity_id":"cover.garage_door"}')]
+  [HA ha_critical_ups] 6.28s | calls=1 -> [('ha_get_state', '{"entity_id":"switch.basement_rack_ups"}')]
+  [Prose] 27.98s (1929 tok) -> {'words': 293, 'em_dashes': 0, 'spaced_hyphens': 0, 'contractions_per_1k': 34.1, 'first_person_per_1k': 44.4, 'banned_hits': [], 'conclusion_heading': False}
+  [MarioBench xhigh] 274.26s (16384 tok) -> {'has_doctype': True, 'has_canvas': True, 'has_closing_html': False, 'no_external_cdn': True, 'has_goomba': True, 'has_question_block': True, 'has_60_tile_map': True, 'lines': 548, 'bytes': 21488, 'pass_count': 6}
+
+Saved full summary to /home/kchauhan/repos/l3ms/logs/results/qwen4-35b-a3b-opt/eval/summary.json

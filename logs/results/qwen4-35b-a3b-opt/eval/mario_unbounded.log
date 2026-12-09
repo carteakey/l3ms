@@ -1,0 +1,11 @@
+
+=== MarioBench xhigh unbounded: qwen4-35b-a3b ===
+  {'elapsed_s': 176.8, 'finish_reason': 'stop', 'completion_tokens': 17918, 'has_closing_html': True, 'js_syntax_ok': True, 'lines': 791, 'bytes': 24287}
+
+=== MarioBench xhigh unbounded: inkling-2-mini ===
+  {'elapsed_s': 667.09, 'finish_reason': 'stop', 'completion_tokens': 59594, 'has_closing_html': True, 'js_syntax_ok': True, 'lines': 792, 'bytes': 21798}
+
+=== MarioBench xhigh unbounded: qwen38-flash-next-plat ===
+  {'elapsed_s': 458.07, 'finish_reason': 'stop', 'completion_tokens': 25937, 'has_closing_html': True, 'js_syntax_ok': False, 'lines': 1221, 'bytes': 42752}
+
+Done: {'qwen4-35b-a3b': {'elapsed_s': 176.8, 'finish_reason': 'stop', 'completion_tokens': 17918, 'has_closing_html': True, 'js_syntax_ok': True, 'lines': 791, 'bytes': 24287}, 'inkling-2-mini': {'elapsed_s': 667.09, 'finish_reason': 'stop', 'completion_tokens': 59594, 'has_closing_html': True, 'js_syntax_ok': True, 'lines': 792, 'bytes': 21798}, 'qwen38-flash-next-plat': {'elapsed_s': 458.07, 'finish_reason': 'stop', 'completion_tokens': 25937, 'has_closing_html': True, 'js_syntax_ok': False, 'lines': 1221, 'bytes': 42752}}

@@ -1,0 +1,26 @@
+{
+ "case": "prose_specdec",
+ "text": "I spent most of one December chasing quants on a 12 GB card, and I have very little to show for it. The model in question was Qwen3-30B-A3B, which has 30 billion total parameters but only about 3 billion active per token, so it's the perfect kind of thing to pin in VRAM with the experts spilling into system RAM. At Q4_K_M the whole thing wanted roughly 18 GB. I ground my way down through IQ3_XXS and Q2_K, and each step cost me both quality and time in ways that didn't balance.\n\nThe Q2 build fit in 10.4 GB, leaving room for context. Generation went from 9.1 tokens per second to 9.8. That's an 8 percent gain, and I measured it, twice. Meanwhile my structured-output eval, the little 200-prompt JSON harness I keep for sanity checks, fell from 96 to 91 percent valid. So I traded real accuracy for less than a tenth of a speedup. The reason is obvious in hindsight: the bottleneck was never the quant, it was the constant shuffling of expert weights across the PCIe bus, and squeezing the quant doesn't reduce how many experts get touched.\n\nSpeculative decoding, on the other hand, was stupidly effective. I added a 0.6B draft model at Q8, about 430 MB, and set the draft length to 4. Because the target model was already offloading experts to the CPU, those 430 MB did not meaningfully change what lived on the GPU. Average acceptance sat around 0.71, which works out to roughly 2.6 accepted tokens per verify step, and my throughput went from 9.8 to 25.4 tokens per second. On repetitive work the draft model gets much hotter: for JSON repair and code completion I saw acceptance climb to 0.86 and 31 tokens per second, better than 3x, with no change to the output distribution.\n\nThat's the part I keep coming back to. Lowering the quant was a trade, I paid quality to buy 8 percent. Speculative decoding was almost free, cost me under half a gigabyte, and multiplied throughput by nearly three. If you're on 12 GB with a sparse MoE, stop shaving bits and go draft something small instead.",
+ "error": null,
+ "stats": {
+  "elapsed_s": 15.17,
+  "finish_reason": "stop",
+  "prompt_tokens": 160,
+  "completion_tokens": 1092,
+  "reasoning_tokens": 580,
+  "reasoning_chars": 1966,
+  "tg": 74.9,
+  "pp": 279.4,
+  "draft_acc": 0.7250384024577573
+ },
+ "metrics": {
+  "words": 377,
+  "em_dashes": 0,
+  "contractions_per_1k": 15.9,
+  "first_person_per_1k": 39.8,
+  "banned_hits": [],
+  "headings": 0,
+  "bullets": 0,
+  "gates_pass": true
+ }
+}

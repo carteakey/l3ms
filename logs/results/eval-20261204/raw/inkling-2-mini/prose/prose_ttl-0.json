@@ -1,0 +1,26 @@
+{
+ "case": "prose_ttl",
+ "text": "I pinned the main local model with ttl 0 because the router kept \u201cbeing helpful\u201d at exactly the wrong time. In this setup, ttl is how long the resolved route stays cached before the router rechecks health, capacity, and policy. My default was 45 seconds, and with that value the router would sometimes hand a request to a nearby fallback after one slow local answer. That looked great in a dashboard and felt awful in my app, because the answer changed character mid-session: same prompt, slightly warmer tone, different token rhythm, and occasionally a different \u201cpersonal\u201d style than my local 13B quantized model. Pinning with ttl 0 means every request re-evaluates and forces the primary local route, so the model slot, prompt path, and temperature stay boring in the good way.\n\nThe cost is real flexibility. I lost the quiet safety valve where the router steps aside when the local box gets tight. A 13B 4-bit run at about 5 to 7 tokens per second can sit there happily until VRAM pressure, thermal throttling, or a long background job turns \u201cgood\u201d into \u201csluggish.\u201d With ttl 0, the router will not age out a route and slide traffic to a cheaper spare just because the local model starts dipping. It still fails visibly, which I like; it is not lying to me. But it also means more user-visible errors when the local service is in a bad state, and less room to experiment without hand-tuning configs.\n\nThe extra work is honestly small but annoying. I went from a mostly warm route to a fresh lookup on each call, about 12 to 18 ms per request when the router process is busy. On a day with 1,100 calls, that is roughly 12 to 20 seconds of CPU time, not a crisis, but it is not free either. More importantly, I could no longer let the router drift between two local instances just because one had drifted to the back edge of the pool. I wanted one model, one slot, one behavior.\n\nSo I did not get speed. I got control. The trade was fallback, load balancing, and some graceful weirdness. When the local model is healthy, the setup matches my intent and keeps prompts reproducible. When it is not healthy, the router is honest about that, and I have to run the 13B job, watch VRAM, or restart the service myself. That is the cost: almost zero cleverness left in the router, and no safety net while I\u2019m not around to look at the dashboard.",
+ "error": null,
+ "stats": {
+  "elapsed_s": 15.65,
+  "finish_reason": "stop",
+  "prompt_tokens": 153,
+  "completion_tokens": 1265,
+  "reasoning_tokens": null,
+  "reasoning_chars": 2643,
+  "tg": 84.0,
+  "pp": 56.4,
+  "draft_acc": 0.45925925925925926
+ },
+ "metrics": {
+  "words": 429,
+  "em_dashes": 0,
+  "contractions_per_1k": 2.3,
+  "first_person_per_1k": 32.6,
+  "banned_hits": [],
+  "headings": 0,
+  "bullets": 0,
+  "gates_pass": false
+ }
+}

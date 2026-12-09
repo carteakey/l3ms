@@ -1,0 +1,26 @@
+{
+ "case": "prose_specdec",
+ "text": "I burned two solid weekends hunting for a better quant before I did the one thing that actually doubled my throughput. Context: Qwen3-30B-A3B on an RTX 3060 12 GB, experts pushed to system RAM with `--n-cpu-moe 48`, attention and KV cache staying on the card.\n\nAt Q4_K_M, 18.6 GB of weights of which about 13 GB lived in DDR4, I measured 26 tokens per second on a 2,000 token prompt. I figured dropping to Q3_K_M, roughly 14 GB, would cut RAM traffic enough to help. It went to 29 tok/s. Eleven percent, and it cost me real quality on anything involving code or long chain-of-thought. That trade made no sense once I thought about it for more than five minutes.\n\nHere's the part that fooled me. An MoE with 3B active parameters only reads about 3 billion weights per generated token, no matter how big the file is on disk. Shrinking the expert tensors from 4-bit to 3-bit doesn't remove 25 percent of that read, because the active set is small and scattered, and the per-token cost is dominated by which experts got picked, not how fat they are. Dense model math doesn't apply here. Quantizing an MoE is mostly a memory-footprint play, not a speed play.\n\nSpeculative decoding went the other direction. I loaded Qwen3-0.6B at Q8_0 as the drafter, about 0.7 GB in VRAM, `--draft-max 8`. Acceptance landed around 0.72 per token, averaging 3.4 accepted tokens per verification pass. Throughput went from 26 to 51 tok/s. The 3060 has headroom during the sparse expert reads, so verifying eight draft tokens at once is nearly free.\n\nThe cost was context depth. The drafter plus its KV cache ate 1.2 GB I no longer had, so I dropped from 32k to 16k tokens. Worth it, and the output is bit-identical to what the big model would have produced, which is more than I can say for any quant I tried.",
+ "error": null,
+ "stats": {
+  "elapsed_s": 18.18,
+  "finish_reason": "stop",
+  "prompt_tokens": 160,
+  "completion_tokens": 1368,
+  "reasoning_tokens": 881,
+  "reasoning_chars": 2720,
+  "tg": 78.1,
+  "pp": 247.0,
+  "draft_acc": 0.7383390216154722
+ },
+ "metrics": {
+  "words": 347,
+  "em_dashes": 0,
+  "contractions_per_1k": 8.6,
+  "first_person_per_1k": 37.5,
+  "banned_hits": [],
+  "headings": 0,
+  "bullets": 0,
+  "gates_pass": false
+ }
+}

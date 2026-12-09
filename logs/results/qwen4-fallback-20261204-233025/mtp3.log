@@ -1,0 +1,13 @@
+0.00.099.956 I srv  llama_server: initializing ...
+0.00.099.967 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+0.00.100.907 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+0.00.103.024 I srv    load_model: loading model '/mnt/dev/models/unsloth/Qwen4-35B-A3B-GGUF/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf'
+0.00.659.945 W common_fit_params: failed to fit params to free device memory: model_params::tensor_buft_overrides already set by user, abort
+0.01.196.653 E ggml_backend_cuda_buffer_type_alloc_buffer: allocating 23290.70 MiB on device 0: cudaMalloc failed: out of memory
+0.01.196.657 E ggml_backend_buft_alloc_buffer_n_default: failed to allocate CUDA0 buffer of size 24422066816
+0.01.453.041 E llama_model_load: error loading model: unable to allocate CUDA0 buffer
+0.01.453.046 E llama_model_load_from_file_impl: failed to load model
+0.01.453.052 E cmn  common_init_: failed to load model '/mnt/dev/models/unsloth/Qwen4-35B-A3B-GGUF/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf'
+0.01.453.056 E srv    load_model: failed to load model, '/mnt/dev/models/unsloth/Qwen4-35B-A3B-GGUF/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf'
+0.01.453.071 I srv    operator(): operator(): cleaning up before exit...
+0.01.453.391 E srv  server_run_i: exiting due to model loading error

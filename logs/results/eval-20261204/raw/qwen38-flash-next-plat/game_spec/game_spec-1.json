@@ -1,0 +1,34 @@
+{
+ "case": "game_spec",
+ "prompt_sha": "29fb5ae4510d",
+ "html": "games/qwen38-flash-next-plat/game_spec-1.html",
+ "error": null,
+ "stats": {
+  "elapsed_s": 1127.66,
+  "finish_reason": "stop",
+  "prompt_tokens": 275,
+  "completion_tokens": 62781,
+  "reasoning_tokens": null,
+  "reasoning_chars": 158316,
+  "tg": 57.1,
+  "pp": 0.2,
+  "draft_acc": 0.6976776252289874
+ },
+ "static": {
+  "bytes": 27104,
+  "lines": 1134,
+  "closed_html": true,
+  "js_syntax_ok": true,
+  "external_urls": false,
+  "audio": false,
+  "title_screen": true,
+  "particles": true,
+  "parallax": false,
+  "powerups": false,
+  "levels": 0,
+  "mario_features": [
+   "pipe",
+   "question_block"
+  ]
+ }
+}

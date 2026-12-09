@@ -1,0 +1,26 @@
+{
+ "case": "prose_backup",
+ "text": "The last snapshot I could actually verify was dated March 3rd. I found that out on April 24th, at about 11pm, standing in front of the NAS with my pulse in my throat, because I wanted to pull one folder of scanned photos off the backup drive and the restore returned nothing newer than late winter.\n\nThree weeks of silence. Twenty one failed runs. The setup: 1.3 TB across 61,000 files, a restic repo on a 4 TB USB drive, a cron job firing every night at 2:15am, and an email address I had not opened since roughly 2019. Every one of those runs dutifully mailed me a forty line error. Every one of those emails went into the void.\n\nThe cause was boring, which is the part that still bothers me. A kernel update in mid March changed the device path for the USB drive, so my systemd mount unit started failing at boot. The directory /mnt/backups still existed, it was just empty instead of mounted, and restic happily wrote 21 nights of new snapshots into my system SSD. Roughly 118 GB of orphaned repo sitting under a mountpoint I never looked at. The restore was empty and the disk that was supposed to save me was quietly full.\n\nHere's what changed, and none of it is fancy.\n\nEvery backup job now pings healthchecks.io when it finishes successfully, with a 26 hour deadline, so one missed night sends a push to my phone instead of an email to nobody. There's a weekly restore test that grabs a random 500 MB file out of the repo, verifies the hash, and writes the result to a log I have on my dashboard, because \"the job ran\" and \"the job worked\" are two different claims. The restic password and SSH keys moved off the target and onto the source box, since having the credentials travel with the thing you're backing up is a great time. And the script now treats the mount as a hard dependency: if /mnt/backups isn't a real mount, it exits 1 immediately and writes nothing anywhere.\n\nThen there's the dumb habit that costs the least. Once a month I spend five minutes restoring something pointless, a photo, a config file, whatever, and I time it. That number is the only backup status I actually believe.",
+ "error": null,
+ "stats": {
+  "elapsed_s": 28.37,
+  "finish_reason": "stop",
+  "prompt_tokens": 153,
+  "completion_tokens": 2140,
+  "reasoning_tokens": 1639,
+  "reasoning_chars": 6409,
+  "tg": 76.5,
+  "pp": 382.7,
+  "draft_acc": 0.6913010007698229
+ },
+ "metrics": {
+  "words": 393,
+  "em_dashes": 0,
+  "contractions_per_1k": 12.7,
+  "first_person_per_1k": 45.8,
+  "banned_hits": [],
+  "headings": 0,
+  "bullets": 0,
+  "gates_pass": true
+ }
+}

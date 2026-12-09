@@ -1,0 +1,8 @@
+[InkTier] adaptive expert tier on: 8 classes, pool 7.75 GiB, slots 134 x 1.78 MB (of 256 experts) 73 x 2.53 MB (of 128 experts) 76 x 2.12 MB (of 128 experts) 391 x 2.86 MB (of 640 experts) 384 x 3.19 MB (of 384 experts) 762 x 3.53 MB (of 768 experts) 512 x 3.77 MB (of 512 experts) 256 x 3.03 MB (of 256 experts); a round every 4 tokens, 16 swaps
+[InkHybrid] host expert arena 9.52 GB pinned (under 45% of the available RAM; available RAM 45.8 GB): the card reads the cold experts itself
+[InkCUDA] Loaded /mnt/dev/models/ISTA-DASLab/Inkling-2-Mini-GSQ-RCO-GGUF/Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf (GGUF-IQ1_S, fmt=gguf): trunk=1.26 GB (0.76s), experts=2588 GPU0 + 0 GPU-1 / 484 host (6.57s, ep2=0, p2p=0, hyb=1), sm120_tc=0
+[InkCUDA] Auto Host KV Offload (kv_fmt=1, 2.18 GiB free VRAM): global KV = 14592 VRAM + 116480 mapped host tokens (1876.9 MiB host RAM, max_ctx=131072)
+[InkDFlash2] DFlash 2 drafter on: /mnt/dev/models/ISTA-DASLab/Inkling-2-Mini-GSQ-RCO-GGUF/dflash2.safetensors, 1 slot(s), weights 331 MiB + scratch 15 MiB (GPU memory taken 432 MiB), codebooks on the host (mapped), mix Q8 + SF4 block weights, loaded in 0.48 s
+[InkCUDA] memory: 2417 MiB free after load, runner+KV took 1128 MiB (max_batch=256), DSpark took 432 MiB, 857 MiB free now
+[InkHybrid] cold experts: launch probe (18 decode steps each): CPU lane 15.5 ms/token, copy into the card 13.5 ms/token -> copied into the card and computed by its kernels (identical answers wherever an expert lives) (STRATA_INK_EXACT=1 or 0 forces a lane)
+[InkTier] 381 rounds, 1605 swaps

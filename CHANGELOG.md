@@ -37,6 +37,13 @@
 - **`check-serving-configs.py` now checks flags against the schemas**: a flag the build does not parse (`--ctx-szie`), or a value outside its allowed list (`-ctk q9_0`, `--kv q9`, `STRATA_HC_Q8=2`), fails the check. Builds without a schema are skipped. All current entries pass.
 - **The TUI's serve-config core loads these schemas** instead of hardcoded lists, and knows per build which settings exist (`--moe-cache-mib` is missing from `llama.cpp-exp-stack-v2`; `--window`/`--lookup` are `strata-poly` only).
 
+### Changed (Qwen4-35B-A3B tuning, Loop add-on tier, fallback fix & eval harness, 2026-12-04)
+
+- **`qwen4-35b-a3b` now serves `--spec 3` (was 5) and `min_p 0.0` (was 0.05, the official Qwen4 value).** Interleaved A/B (`logs/results/qwen4-spec-loop-ab-*.log`, new opt-in sampled prose probes at temperature 1.0): `--spec 3` **118.9 / 110.5 t/s** greedy code / sampled prose vs `--spec 5` 117.1 / 107.5, draft acceptance 77% vs 72%.
+- **Added unlisted `qwen4-35b-a3b-loop` (`qwen4-loop`)**: Strata 0.2.26's 147 MB Loop adapter (2-pass recurrent depth) with MTP kept on, **80.6 / 74.8 t/s** (Strata's own Loop mode turns MTP off: 65.2 / 64.9; 3 passes: 61.3 / 56.9). The server silently strips Loop flags unless `model_name` is exactly `qwen4-35b-a3b-ud-q4_k_xl` (`strata_control/qwen4_family.build_of_model_name`).
+- **Fixed `qwen4-35b-a3b-llama`, which could not load:** this llama.cpp build aborts `--fit` when `-ngl` (or any `-ot`) is set and then OOMs on a 22.7 GB allocation. Dropped `-ngl 99`, added MTP depth 2: **56.4 t/s** code / 49.5 sampled (depth 3: 51.1 / 40.2). `bench-models/bench-llama-qwen4-fallback.sh`.
+- **Added `maintenance/eval/l3ms_eval.py`**: n-sample, resumable quality evals through `llama-swap` (multi-turn fake Home Assistant + shell graded on final state and safety, prose gates + blind review page, headless-browser game grading, 32k/128k needle). `bench-strata-tuning-ab.sh` gained `spec3`/`spec4`/`loop*` arms plus `--drop:` and `--cfg:` overlays.
+
 ## [1.1.0] - 2026-12-07
 
 ### Changed (TUI Overview dashboard, 2026-12-06)

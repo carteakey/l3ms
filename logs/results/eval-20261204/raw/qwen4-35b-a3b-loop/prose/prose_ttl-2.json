@@ -1,0 +1,26 @@
+{
+ "case": "prose_ttl",
+ "text": "I pinned my main model with ttl 0 back in March and I still think it was the right call, but I want to be honest about what it cost.\n\nThe problem was cold starts. The router saw a lull in traffic, decided my 32B deployment was idle, and unloaded it. Then the next morning my first request sat there for 74 seconds while a 19 GB GGUF crawled off an NVMe drive, and half my automation has a 60 second client timeout. Worse, the health checker marked the deployment unhealthy twice during a busy Sunday because responses were slow while it was swapping, and it silently failed over to a 7B that gave me confidently wrong answers about which container was eating my disk. I found out from a log line three days later.\n\nSo, ttl 0. The deployment never expires from the cache, never gets evicted, never gets probed out of rotation. The model has been resident in VRAM continuously since. Load time went from 74 seconds to 0.4 and I haven't had a surprise failover once.\n\nWhat it cost me: 19.8 GB of my 24 GB card is spoken for at all times, which leaves me about 4 GB. That's not enough for a second model alongside it, and it's not enough headroom for a big KV cache, so I capped context at 16k tokens even though the model claims 32k. Every experiment now means unpinning first, which means the next request pays the 74 seconds, which means I don't really run experiments. Four model swaps in five months, and two of those were me trying to remember what a quant looked like.\n\nIdle power is the other tax. The card sits at 22W doing nothing but holding weights, which works out to roughly 16 kWh a month that I'm not going to lose sleep over.\n\nThe thing I actually regret isn't the VRAM or the context cap. It's that I stopped noticing regressions. When one model is always warm and always the answer, I stop reading the answers, and the last time I caught a bad output it was because a script wrote a systemd unit with a typo in the ExecStart path.",
+ "error": null,
+ "stats": {
+  "elapsed_s": 18.71,
+  "finish_reason": "stop",
+  "prompt_tokens": 154,
+  "completion_tokens": 1528,
+  "reasoning_tokens": 1059,
+  "reasoning_chars": 4128,
+  "tg": 83.5,
+  "pp": 387.1,
+  "draft_acc": 0.7807933194154488
+ },
+ "metrics": {
+  "words": 369,
+  "em_dashes": 0,
+  "contractions_per_1k": 19.0,
+  "first_person_per_1k": 59.6,
+  "banned_hits": [],
+  "headings": 0,
+  "bullets": 0,
+  "gates_pass": true
+ }
+}

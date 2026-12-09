@@ -1,0 +1,46 @@
+{
+ "case": "game_open",
+ "prompt_sha": "d891809e74ba",
+ "html": "games/inkling-2-mini/game_open-2.html",
+ "error": null,
+ "stats": {
+  "elapsed_s": 1475.32,
+  "finish_reason": "stop",
+  "prompt_tokens": 214,
+  "completion_tokens": 111120,
+  "reasoning_tokens": null,
+  "reasoning_chars": 243618,
+  "tg": 75.3,
+  "pp": 447.0,
+  "draft_acc": 0.6761076392695733
+ },
+ "static": {
+  "bytes": 51844,
+  "lines": 1471,
+  "closed_html": true,
+  "js_syntax_ok": true,
+  "external_urls": false,
+  "audio": true,
+  "title_screen": true,
+  "particles": true,
+  "parallax": false,
+  "powerups": true,
+  "levels": 0,
+  "mario_features": [
+   "brick_break",
+   "fireball",
+   "flagpole",
+   "goomba",
+   "koopa",
+   "multi_world",
+   "mushroom",
+   "music",
+   "one_up",
+   "pipe",
+   "question_block",
+   "shell",
+   "timer",
+   "warp_pipe"
+  ]
+ }
+}

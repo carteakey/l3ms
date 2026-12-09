@@ -1,0 +1,19 @@
+[15:43:16] lock acquired; out=/home/kchauhan/repos/l3ms/logs/results/qwen38-gold-tune-20261207-154316
+[15:43:16] building 5c28615b8
+[15:43:18] BUILD FAILED, dropping new arms
+/tmp/claude-1000/s/563690269528/scratchpad/gold-ladder.sh: line 30: /home/kchauhan/repos/l3ms/vendor/llama.cpp-master-next/build/bin/llama-server: No such file or directory
+   note: governor=performance but intel_pstate min_perf_pct is 17; check the row's tg probes for a ramp before trusting it.
+   governor performance, EPP performance, no_turbo 0, min_perf_pct 17: a t/s row taken now is comparable to other runs in this state.
+[15:43:18] stopping llama-swap
+[15:43:23] idle VRAM 141 MiB
+[15:43:24] == base#1  bin=commit 6606b17dd  fit-target=512
+[15:43:26] base#1 failed to start (see server log)
+0.00.231.015 E llama_model_load_from_file_impl: failed to load model
+0.00.231.017 E cmn  common_init_: failed to load model '/home/kchauhan/models/unsloth/UD-IQ2_XS/Qwen3.8-Flash-Next-UD-IQ2_XS-00001-of-00003.gguf'
+0.00.231.018 E srv    load_model: failed to load model, '/home/kchauhan/models/unsloth/UD-IQ2_XS/Qwen3.8-Flash-Next-UD-IQ2_XS-00001-of-00003.gguf'
+0.00.231.029 I srv    operator(): operator(): cleaning up before exit...
+0.00.231.333 E srv  server_run_i: exiting due to model loading error
+[15:43:26] ladder complete
+[15:43:26] restoring llama-swap
+[15:43:34] llama-swap: active
+OK

@@ -15,6 +15,14 @@ CODE_PROMPTS = [
     "Write a C++17 thread-safe bounded MPMC queue using std::mutex and condition_variable, with a small usage example.",
     "Write a bash script that rotates logs in a directory, compresses files older than 7 days, and deletes archives older than 30 days.",
 ]
+# Sampled probes: the served sampling (temperature 1.0, not greedy) on prose. Greedy code is the
+# friendliest case for a long MTP window, so a --spec choice made on it alone can be wrong for chat.
+PROSE_PROMPTS = [
+    "Explain to a homelab beginner why a 12 GB GPU can still run a 35B mixture-of-experts model, and what the catches are.",
+    "Write a short, opinionated blog paragraph about whether local LLMs are worth the electricity compared to cloud APIs.",
+    "Describe three tradeoffs between ZFS and btrfs for a small home NAS, in plain prose without bullet points.",
+]
+SAMPLING = {"temperature": 1.0, "top_p": 0.95, "top_k": 20, "min_p": 0.0}
 FILLER = ("The quick brown fox jumps over the lazy dog while engineers profile memory "
           "bandwidth on hybrid MoE inference with speculative decoding. ")
 
@@ -37,10 +45,10 @@ def vram_mb():
         return None
 
 
-def decode_probe(url, key, prompt, n):
+def decode_probe(url, key, prompt, n, sampling=None):
     t = time.time()
     r = post(url, key, {"messages": [{"role": "user", "content": f"[{time.time_ns()}] {prompt}"}],
-                        "max_tokens": n, "temperature": 0, "cache_prompt": False})
+                        "max_tokens": n, "cache_prompt": False, **(sampling or {"temperature": 0})})
     tm = r.get("timings", {})
     u = r.get("usage", {})
     dn, da = tm.get("draft_n", 0), tm.get("draft_n_accepted", 0)
@@ -96,12 +104,16 @@ def main():
     ap.add_argument("--tg-tokens", type=int, default=256)
     ap.add_argument("--pp-sizes", default="2048,8192")
     ap.add_argument("--deep-sizes", default="", help="deep-context decode probes, e.g. 98304 (off by default)")
+    ap.add_argument("--sampled-probes", type=int, default=0,
+                    help="extra decode probes on prose at the served sampling (temperature 1.0); off by default")
     ap.add_argument("--meta", default="", help="JSON object merged into the row as config (engine, args, env, commit)")
     a = ap.parse_args()
 
     for i in range(a.warmups):
         decode_probe(a.url, a.key, CODE_PROMPTS[i % len(CODE_PROMPTS)], a.tg_tokens)
     tg = [decode_probe(a.url, a.key, CODE_PROMPTS[i % len(CODE_PROMPTS)], a.tg_tokens) for i in range(a.tg_probes)]
+    sampled = [decode_probe(a.url, a.key, PROSE_PROMPTS[i % len(PROSE_PROMPTS)], 512, SAMPLING)
+               for i in range(a.sampled_probes)]
     pp = {}
     for s in [int(x) for x in a.pp_sizes.split(",") if x]:
         pp[s] = [prefill_probe(a.url, a.key, s) for _ in range(2)]
@@ -120,7 +132,10 @@ def main():
            "tg_steady_mean": sum(steady) / len(steady) if steady else None,
            "tg_steady_spread": (max(steady) - min(steady)) if steady else None,
            "tg_min": min(tgs) if tgs else None, "tg_max": max(tgs) if tgs else None,
-           "pp": pp, "deep": deep, "needle_4k": needle, "vram_mb": vram_mb()}
+           "pp": pp, "deep": deep,
+           "sampled_probes": sampled,
+           "sampled_tg_mean": (sum(p["tg"] for p in sampled if p["tg"]) / len([p for p in sampled if p["tg"]]))
+                              if any(p["tg"] for p in sampled) else None, "needle_4k": needle, "vram_mb": vram_mb()}
     with open(a.out, "a") as f:
         f.write(json.dumps(res) + "\n")
     print(json.dumps({k: v for k, v in res.items() if k != "tg_probes"}, indent=1))
