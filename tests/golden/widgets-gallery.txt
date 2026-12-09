@@ -1,4 +1,4 @@
-Router   Idle   Loading  [Serving]  Offline                                            model · :8080
+Router  [● Serving]                                                                    model · :8080
 ────────────────────────────────────────────────────────────────────────────────────────────────────
 Section title  dim note
 server    polystrata-lean
@@ -11,7 +11,7 @@ System RAM                40.4 / 62.0 GB
 ██████████████████████████░░░░░░░░░░░░░░
 /home                         15 GB free
 ██████████████████████████████████████░░
-j/k move  Enter open  s stop
+j/k move  Enter open  s stop    D again
 
 ╭ Meter ───────────────╮ ╭ Spark ────────────────╮ ╭ Warning ─────────────╮ ╭ Missing ─────────────╮
 │11.0 / 12.0 GB        │ │42 %                   │ │84 °C                 │ │–                     │
@@ -19,16 +19,16 @@ j/k move  Enter open  s stop
 │━━━━━━━━━━━━━━━━━━━━──│ │─────────────────▁▂▃▅▆█│ │━━━━━━━━━━━━━━━━━━────│ │──────────────────────│
 ╰──────────────────────╯ ╰───────────────────────╯ ╰──────────────────────╯ ╰──────────────────────╯
 
-ID   NAME                           STATUS     ELAPSED
-12   bench · qwen38                 running     2m 10s
-11   reload router                  done            4s
-10   download · flux                failed       1m 2s
-
-
-Text section
-Prose panels use a section title and wrapped text,
-not a bordered box.
-
-
-
+ID   NAME                           STATUS     ELAPSED          ﾂ                           ﾈ
+12   bench · qwen38                 running     2m 10s          ｶ       ﾇ       ｷ           ﾓ
+11   reload router                  done            4s                  ｺ       =           ﾇ
+10   download · flux                failed       1m 2s                  ﾙ       ﾎ               ｵ
+                                                                        ﾝ       ｺ               3
+                                                                        ﾀ       ﾍ               =
+Text section                                                            ﾊ                       ﾙ
+Prose panels use a section title and wrapped text,                    ｲｿｻ                       "
+not a bordered box.                                                   ｼﾐ4
+                                                                      ﾃｵ<             ﾕ
+                                                                      ｳﾜ              +
+                                                                      |ｾ             ｽﾒ
 

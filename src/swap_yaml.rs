@@ -13,6 +13,7 @@ use std::process::Command;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use anyhow::{bail, Context, Result};
+use serde::{Deserialize, Serialize};
 
 static ATOMIC_WRITE_COUNTER: AtomicU64 = AtomicU64::new(0);
 
@@ -704,7 +705,9 @@ fn model_path(line: &str) -> Option<String> {
 }
 
 /// Size in bytes of the model file at `raw`, expanding GGUF shard sets so a
-/// `-00001-of-00033.gguf` entry reports the full shard set size.
+/// `-00001-of-00033.gguf` entry reports the full shard set size. When `raw`
+/// points to a bundle directory, sums weight files inside (`.gguf`,
+/// `.safetensors`, `.bin`, `.pt`, `.pth`, `.onnx`).
 pub fn disk_size(raw: &str) -> Option<u64> {
     let path = Path::new(raw.trim());
     if let Some(((start, end), count)) = shard_span(&path.file_name()?.to_string_lossy()) {
@@ -716,7 +719,52 @@ pub fn disk_size(raw: &str) -> Option<u64> {
         }
     }
     let meta = fs::metadata(path).ok()?;
-    meta.is_file().then_some(meta.len())
+    if meta.is_file() {
+        return Some(meta.len());
+    }
+    if meta.is_dir() {
+        let mut total = 0u64;
+        let mut found = false;
+        sum_dir_weights(path, 0, &mut total, &mut found);
+        return found.then_some(total);
+    }
+    None
+}
+
+fn is_weight_file(path: &Path) -> bool {
+    path.extension()
+        .and_then(|ext| ext.to_str())
+        .is_some_and(|ext| {
+            matches!(
+                ext.to_ascii_lowercase().as_str(),
+                "gguf" | "safetensors" | "bin" | "pt" | "pth" | "onnx"
+            )
+        })
+}
+
+fn sum_dir_weights(dir: &Path, depth: usize, total: &mut u64, found: &mut bool) {
+    if depth > 3 {
+        return;
+    }
+    let Ok(entries) = fs::read_dir(dir) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let name = entry.file_name();
+        if name.to_string_lossy().starts_with('.') {
+            continue;
+        }
+        let path = entry.path();
+        let Ok(meta) = fs::metadata(&path) else {
+            continue;
+        };
+        if meta.is_dir() {
+            sum_dir_weights(&path, depth + 1, total, found);
+        } else if meta.is_file() && is_weight_file(&path) {
+            *total += meta.len();
+            *found = true;
+        }
+    }
 }
 
 /// Sum every sibling shard matching `prefix*-of-NNNNN.gguf` where the prefix
@@ -759,6 +807,151 @@ fn shard_span(file_name: &str) -> Option<((usize, usize), usize)> {
         .parse()
         .ok()?;
     (index <= count).then_some(((index_start, of), count))
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DeletedConfig {
+    pub id: String,
+    pub deleted_at: String,
+    pub yaml_block: String,
+}
+
+const DELETED_CONFIGS_FILE: &str = ".local/deleted-configs.json";
+
+/// Top-level sections outside `models:` and `macros:` (`groups`, `hooks`)
+/// that reference `id` in list items.
+pub fn entry_references(text: &str, id: &str) -> Vec<&'static str> {
+    let mut refs = Vec::new();
+    let mut section: Option<&'static str> = None;
+    for line in text.lines() {
+        let stripped = strip_yaml_inline_comment(line);
+        let trimmed = stripped.trim();
+        if trimmed.is_empty() {
+            continue;
+        }
+        if !line.starts_with(' ') {
+            let name = trimmed.trim_end_matches(':');
+            section = match name {
+                "groups" => Some("groups"),
+                "hooks" => Some("hooks"),
+                "models" | "macros" => None,
+                _ => Some("other"),
+            };
+            continue;
+        }
+        let Some(sec) = section else {
+            continue;
+        };
+        let matched = if let Some(item) = trimmed.strip_prefix("- ") {
+            unquote_yaml_scalar(item.trim()) == id
+        } else if let (Some(open), Some(close)) = (trimmed.find('['), trimmed.rfind(']')) {
+            open < close
+                && trimmed[open + 1..close]
+                    .split(',')
+                    .any(|item| unquote_yaml_scalar(item.trim()) == id)
+        } else {
+            false
+        };
+        if matched && !refs.contains(&sec) {
+            refs.push(sec);
+        }
+    }
+    refs
+}
+
+/// Remove the top-level entry `id` from `models:` without touching trailing
+/// blank lines or comments that belong to the next entry or section. Returns
+/// `(updated_yaml, removed_block)`.
+pub fn remove_entry(text: &str, id: &str) -> Result<(String, String)> {
+    let trailing_newline = text.ends_with('\n');
+    let lines: Vec<&str> = text.lines().collect();
+    let Some((start, raw_end)) = entry_span(&lines, id) else {
+        bail!("model {id:?} not found in llama-swap.yaml");
+    };
+    // Trailing blanks and comments at the entry-key indent (or shallower) are
+    // banners for whatever follows, so they stay. A deeper comment belongs to
+    // this entry: left behind, it would read as part of the previous entry's
+    // `cmd: |` block.
+    let key_indent = leading_spaces(lines[start]);
+    let mut content_end = raw_end;
+    while content_end > start + 1 && {
+        let line = lines[content_end - 1];
+        line.trim().is_empty()
+            || (line.trim_start().starts_with('#') && leading_spaces(line) <= key_indent)
+    } {
+        content_end -= 1;
+    }
+    let removed_block = lines[start..content_end].join("\n");
+    let skip_to = if content_end < lines.len() && lines[content_end].trim().is_empty() {
+        content_end + 1
+    } else {
+        content_end
+    };
+    let mut updated = Vec::with_capacity(lines.len());
+    updated.extend_from_slice(&lines[..start]);
+    updated.extend_from_slice(&lines[skip_to..]);
+    let mut joined = updated.join("\n");
+    if trailing_newline && !joined.is_empty() {
+        joined.push('\n');
+    }
+    Ok((joined, removed_block))
+}
+
+fn leading_spaces(line: &str) -> usize {
+    line.len() - line.trim_start_matches(' ').len()
+}
+
+/// Re-insert a previously removed model block at the end of `models:` before
+/// any trailing section banner comments.
+pub fn insert_entry(text: &str, id: &str, block: &str) -> Result<String> {
+    let trailing_newline = text.ends_with('\n');
+    let lines: Vec<&str> = text.lines().collect();
+    if entry_span(&lines, id).is_some() {
+        bail!("model {id:?} already exists in llama-swap.yaml");
+    }
+    let Some((section_start, section_end)) = models_section_span(&lines) else {
+        bail!("no models section found");
+    };
+    let mut insert_at = section_end;
+    while insert_at > section_start + 1
+        && (lines[insert_at - 1].trim().is_empty()
+            || lines[insert_at - 1].trim_start().starts_with('#'))
+    {
+        insert_at -= 1;
+    }
+    let mut updated = Vec::with_capacity(lines.len() + block.lines().count() + 2);
+    updated.extend_from_slice(&lines[..insert_at]);
+    if insert_at > section_start + 1 && !lines[insert_at - 1].trim().is_empty() {
+        updated.push("");
+    }
+    updated.extend(block.lines());
+    if insert_at < lines.len() && !lines[insert_at].trim().is_empty() {
+        updated.push("");
+    }
+    updated.extend_from_slice(&lines[insert_at..]);
+    let mut joined = updated.join("\n");
+    if trailing_newline {
+        joined.push('\n');
+    }
+    Ok(joined)
+}
+
+pub fn load_deleted_configs(root: &Path) -> Result<Vec<DeletedConfig>> {
+    let path = root.join(DELETED_CONFIGS_FILE);
+    if !path.exists() {
+        return Ok(Vec::new());
+    }
+    let raw = fs::read_to_string(&path).with_context(|| format!("read {}", path.display()))?;
+    serde_json::from_str(&raw).with_context(|| format!("parse {}", path.display()))
+}
+
+pub fn save_deleted_configs(root: &Path, items: &[DeletedConfig]) -> Result<()> {
+    let path = root.join(DELETED_CONFIGS_FILE);
+    if let Some(parent) = path.parent() {
+        fs::create_dir_all(parent).with_context(|| format!("create {}", parent.display()))?;
+    }
+    let json = serde_json::to_string_pretty(items)?;
+    atomic_write(&path, &format!("{json}\n"))
 }
 
 #[cfg(test)]
@@ -1042,6 +1235,19 @@ on_startup:
     }
 
     #[test]
+    fn disk_size_sums_weight_files_in_directory() {
+        let temp = tempfile::tempdir().unwrap();
+        let bundle = temp.path().join("ACE-Step-1.5");
+        let cache = bundle.join(".cache");
+        fs::create_dir_all(&cache).unwrap();
+        fs::write(bundle.join("a.gguf"), vec![0u8; 100]).unwrap();
+        fs::write(bundle.join("b.safetensors"), vec![0u8; 250]).unwrap();
+        fs::write(bundle.join("readme.md"), vec![0u8; 999]).unwrap();
+        fs::write(cache.join("ignored.gguf"), vec![0u8; 500]).unwrap();
+        assert_eq!(disk_size(bundle.to_str().unwrap()), Some(350));
+    }
+
+    #[test]
     fn merge_into_fills_disabled_and_size() {
         let temp = tempfile::tempdir().unwrap();
         let model_file = temp.path().join("model.gguf");
@@ -1084,5 +1290,103 @@ on_startup:
         atomic_write(&target, "models:\n  a: {}\n").unwrap();
         assert_eq!(fs::read_to_string(&target).unwrap(), "models:\n  a: {}\n");
         assert_eq!(fs::read_to_string(&backup).unwrap(), "models: {}\n");
+    }
+
+    #[test]
+    fn remove_and_insert_entry_round_trips_without_touching_neighbor_comments() {
+        let yaml = "\
+models:
+  \"alpha\":
+    ttl: 60
+    cmd: |
+      llama-server -m /m/alpha.gguf
+
+  # ===========================================================================
+  # Next model group
+  # ===========================================================================
+  \"beta\":
+    cmd: |
+      llama-server -m /m/beta.gguf
+
+  # ===========================================================================
+  # Groups banner
+  # ===========================================================================
+groups:
+  co-resident:
+    members:
+      - \"beta\"
+";
+        let (removed_yaml, block) = remove_entry(yaml, "alpha").unwrap();
+        assert!(removed_yaml.contains("# Next model group"));
+        assert!(removed_yaml.contains("# Groups banner"));
+        assert!(!removed_yaml.contains("/m/alpha.gguf"));
+        assert_eq!(parse_entries(&removed_yaml).len(), 1);
+        assert_eq!(parse_entries(&removed_yaml)[0].id, "beta");
+
+        let restored = insert_entry(&removed_yaml, "alpha", &block).unwrap();
+        assert!(restored.contains("# Groups banner"));
+        let entries = parse_entries(&restored);
+        assert_eq!(entries.len(), 2);
+        assert!(entries.iter().any(|e| e.id == "alpha" && e.ttl == Some(60)));
+        assert!(insert_entry(&restored, "alpha", &block).is_err());
+    }
+
+    #[test]
+    fn remove_entry_takes_its_own_trailing_comments_with_it() {
+        let yaml = "\
+models:
+  \"alpha\":
+    cmd: |
+      llama-server -m /m/alpha.gguf
+  \"beta\":
+    cmd: |
+      llama-server -m /m/beta.gguf
+      # --draft-max 8
+
+  # Banner for gamma
+  \"gamma\":
+    cmd: llama-server
+";
+        let (removed_yaml, block) = remove_entry(yaml, "beta").unwrap();
+        assert!(!removed_yaml.contains("--draft-max"), "{removed_yaml}");
+        assert!(removed_yaml.contains("# Banner for gamma"), "{removed_yaml}");
+        assert!(block.ends_with("      # --draft-max 8"), "{block}");
+        let restored = insert_entry(&removed_yaml, "beta", &block).unwrap();
+        assert!(restored.contains("      # --draft-max 8"));
+        assert_eq!(parse_entries(&restored).len(), 3);
+    }
+
+    #[test]
+    fn entry_references_detects_groups_and_hooks_preload() {
+        let yaml = "\
+models:
+  \"alpha\":
+    cmd: llama-server
+  \"beta\":
+    cmd: llama-server
+groups:
+  co-resident:
+    members:
+      - \"alpha\"
+hooks:
+  on_startup:
+    preload:
+      - \"alpha\"
+";
+        assert_eq!(entry_references(yaml, "alpha"), vec!["groups", "hooks"]);
+        assert!(entry_references(yaml, "beta").is_empty());
+    }
+
+    #[test]
+    fn deleted_configs_round_trip_in_temp_dir() {
+        let temp = tempfile::tempdir().unwrap();
+        assert!(load_deleted_configs(temp.path()).unwrap().is_empty());
+        let items = vec![DeletedConfig {
+            id: "alpha".into(),
+            deleted_at: "20261207-153000".into(),
+            yaml_block: "  \"alpha\":\n    cmd: llama-server".into(),
+        }];
+        save_deleted_configs(temp.path(), &items).unwrap();
+        assert_eq!(load_deleted_configs(temp.path()).unwrap(), items);
     }
 }

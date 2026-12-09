@@ -6,7 +6,7 @@
 use ratatui::{
     layout::{Constraint, Direction, Layout, Rect},
     text::{Line, Span},
-    widgets::{Borders, Clear, Paragraph, Wrap},
+    widgets::{Clear, Paragraph, Wrap},
     Frame,
 };
 
@@ -14,7 +14,7 @@ use crate::serve_config::Kind;
 use crate::serve_editor::{Mode, Row, ServeEditor, Source};
 use crate::theme;
 
-use super::widgets::{clip, fact, key_hints, section};
+use super::widgets::{clip, fact, key_hints, modal_block, rule, section};
 
 const LABEL_WIDTH: usize = 24;
 
@@ -28,11 +28,8 @@ pub fn draw(frame: &mut Frame, area: Rect, editor: &ServeEditor, applying: Optio
         .file_name()
         .map(|name| name.to_string_lossy().into_owned())
         .unwrap_or_default();
-    let title = format!(" Serve config · {} · {file} ", editor.id);
-    let block = theme::block()
-        .title(title)
-        .borders(Borders::ALL)
-        .border_style(theme::border_focused());
+    let title = format!("Serve config · {} · {file}", editor.id);
+    let block = modal_block(title);
     let inner = block.inner(area);
     frame.render_widget(block, area);
     let inner = Rect::new(
@@ -49,7 +46,7 @@ pub fn draw(frame: &mut Frame, area: Rect, editor: &ServeEditor, applying: Optio
             Constraint::Length(2),
         ])
         .areas(inner);
-    frame.render_widget(Paragraph::new(header(editor)), head);
+    frame.render_widget(Paragraph::new(header(editor, head.width)), head);
     match &editor.mode {
         Mode::Review { diff } => draw_review(frame, body, diff),
         Mode::Saved(_) => draw_saved(frame, body, editor, applying),
@@ -80,7 +77,7 @@ pub fn draw(frame: &mut Frame, area: Rect, editor: &ServeEditor, applying: Optio
     frame.render_widget(Paragraph::new(footer(editor)), foot);
 }
 
-fn header(editor: &ServeEditor) -> Vec<Line<'static>> {
+fn header(editor: &ServeEditor, width: u16) -> Vec<Line<'static>> {
     let kind = match editor.source {
         Source::Yaml { .. } => "llama.cpp flags",
         Source::Strata { .. } => "Strata args + env",
@@ -100,11 +97,14 @@ fn header(editor: &ServeEditor) -> Vec<Line<'static>> {
     } else {
         Span::styled("  no changes".to_owned(), theme::dim())
     };
-    vec![Line::from(vec![
-        Span::styled(format!("{kind} · "), theme::dim()),
-        Span::styled(build, theme::text()),
-        state,
-    ])]
+    vec![
+        Line::from(vec![
+            Span::styled(format!("{kind} · "), theme::dim()),
+            Span::styled(build, theme::text()),
+            state,
+        ]),
+        rule(width),
+    ]
 }
 
 fn draw_list(frame: &mut Frame, area: Rect, editor: &ServeEditor) {
@@ -163,6 +163,10 @@ fn draw_list(frame: &mut Frame, area: Rect, editor: &ServeEditor) {
                     ),
                 ]);
                 if index == selected_row {
+                    let used = line.width();
+                    if used < width {
+                        line.spans.push(Span::raw(" ".repeat(width - used)));
+                    }
                     line = line.style(theme::selected());
                 }
                 line
@@ -194,10 +198,13 @@ fn draw_detail(frame: &mut Frame, area: Rect, editor: &ServeEditor) {
     match &editor.mode {
         Mode::Pick { choices, at } => {
             lines.push(Line::styled("Choose a value", theme::dim()));
+            let width = area.width as usize;
             for (index, choice) in choices.iter().enumerate() {
                 let text = format!("  {}", choice.label(spec.default.as_deref()));
                 let line = if index == *at {
-                    Line::styled(text, theme::selected())
+                    let text = clip(&text, width);
+                    let pad = width.saturating_sub(unicode_width::UnicodeWidthStr::width(text.as_str()));
+                    Line::styled(format!("{text}{}", " ".repeat(pad)), theme::selected())
                 } else {
                     Line::styled(text, theme::text())
                 };

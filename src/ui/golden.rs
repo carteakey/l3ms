@@ -38,6 +38,8 @@ mod tests {
     use crate::activity::RequestStats;
     use crate::telemetry::DiskFree;
     use crate::theme::{self, Level};
+    use crate::ui::chat::{self, ChatConnection, ChatEditFocus, ChatTurn, ChatViewData};
+    use crate::ui::jobs::{self, JobTableRow, JobsViewData};
     use crate::ui::model_view::{self, BenchRow, ModelViewData};
     use crate::ui::overview::{self, tests as fixtures, OverviewInputs, RouterState};
     use crate::ui::widgets::{self, Cell, Column, Gauge, Table, Tile};
@@ -162,12 +164,14 @@ mod tests {
                     "config",
                     "polystrata-lean/strata-ud-iq2_xs-ple_q8.json".into(),
                 ),
+                ("fit", "3.6× VRAM · 33.2 GB streams from RAM/NVMe".into()),
                 ("idle", "never unloads".into()),
                 ("tasks", "chat".into()),
             ],
             bench: &bench,
-            keys: "Enter chat · L load · U unload · b bench".into(),
+            keys: "Enter chat · L×2 load · U unload · b bench".into(),
             focused: true,
+            tick: 0,
         };
         for (width, height) in [(110, 30), (60, 18)] {
             check(
@@ -177,6 +181,98 @@ mod tests {
                 }),
             );
         }
+    }
+
+    #[test]
+    fn golden_chat() {
+        let turns = [
+            ChatTurn {
+                role: "user",
+                content: "How fast is qwen38-flash-next-plat on the 4070?",
+            },
+            ChatTurn {
+                role: "assistant",
+                content: "Steady decode averages 76.5 tok/s with MTP depth 4 and 128k KV.",
+            },
+        ];
+        let data = ChatViewData {
+            connection: ChatConnection::Connected(4),
+            endpoint: "http://127.0.0.1:8080/v1",
+            selected_model: Some("qwen38-flash-next-plat"),
+            system_prompt: "",
+            temperature: 0.7,
+            max_tokens: 2048,
+            thinking: true,
+            turns: &turns,
+            streaming: "Measuring prefill throughput now…",
+            input: "compare with qwen4",
+            pending: true,
+            edit_focus: ChatEditFocus::Message,
+            scroll_from_bottom: 0,
+            tick: 0,
+            live_tok_s: Some(76.5),
+        };
+        for (width, height) in [(120, 30), (60, 18)] {
+            check(
+                &format!("chat-{width}x{height}"),
+                &render(width, height, |frame| {
+                    chat::draw(frame, frame.area(), &data)
+                }),
+            );
+        }
+    }
+
+    #[test]
+    fn golden_jobs() {
+        let jobs = [
+            JobTableRow {
+                id: 14,
+                kind: "bench",
+                name: "qwen38-flash-next-plat",
+                status: "running",
+                status_dot: "●",
+                status_style: theme::warning(),
+                started: "14:52:10",
+                elapsed: "1m 12s",
+                exit: "–",
+            },
+            JobTableRow {
+                id: 13,
+                kind: "reload",
+                name: "llama-swap",
+                status: "done",
+                status_dot: "✓",
+                status_style: theme::title(),
+                started: "14:48:03",
+                elapsed: "3s",
+                exit: "0",
+            },
+            JobTableRow {
+                id: 12,
+                kind: "download",
+                name: "flux-dev",
+                status: "failed",
+                status_dot: "✗",
+                status_style: theme::error(),
+                started: "14:30:00",
+                elapsed: "45s",
+                exit: "1",
+            },
+        ];
+        let activity = std::collections::VecDeque::from([
+            "14:48:03 Router reloaded · qwen38-flash-next-plat loaded".to_owned(),
+            "14:52:10 Started bench-models/bench-strata-tuning-ab.sh".to_owned(),
+        ]);
+        let data = JobsViewData {
+            jobs: &jobs,
+            running: 1,
+            selected: Some(0),
+            activity: &activity,
+        };
+        check(
+            "jobs-120x30",
+            &render(120, 30, |frame| jobs::draw(frame, frame.area(), &data)),
+        );
     }
 
     /// Every widget once: the rendered reference for the design language.
@@ -217,11 +313,14 @@ mod tests {
                 Level::Critical,
                 40,
             ));
-            lines.push(widgets::key_hints(&[
+            let mut hints = widgets::key_hints(&[
                 ("j/k", "move"),
                 ("Enter", "open"),
                 ("s", "stop"),
-            ]));
+            ]);
+            hints.spans.push(ratatui::text::Span::raw("   "));
+            hints.spans.push(widgets::armed("D"));
+            lines.push(hints);
             frame.render_widget(Paragraph::new(lines), Rect::new(0, 0, full.width, 15));
             widgets::draw_tiles(
                 frame,
@@ -296,6 +395,13 @@ mod tests {
                 "Prose panels use a section title and wrapped text,\nnot a bordered box.",
                 theme::text(),
             );
+            widgets::draw_rain(
+                frame,
+                Rect::new(64, 21, 36, 12),
+                9,
+                1,
+                crate::ui::brand::Rain::Full,
+            );
         });
         check("widgets-gallery", &text);
     }
@@ -323,9 +429,23 @@ mod tests {
                 }
                 let text = fs::read_to_string(&path).unwrap();
                 for (number, line) in text.lines().enumerate() {
-                    if ["Color::", ".fg(", ".bg("]
-                        .iter()
-                        .any(|needle| line.contains(needle))
+                    if [
+                        "Color::",
+                        ".fg(",
+                        ".bg(",
+                        ".yellow()",
+                        ".red()",
+                        ".green()",
+                        ".cyan()",
+                        ".blue()",
+                        ".magenta()",
+                        ".white()",
+                        ".black()",
+                        ".gray()",
+                        ".dark_gray()",
+                    ]
+                    .iter()
+                    .any(|needle| line.contains(needle))
                     {
                         offenders.push(format!(
                             "{}:{}: {}",

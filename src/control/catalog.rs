@@ -242,6 +242,10 @@ pub struct CatalogProfile {
     pub readiness: Readiness,
     /// The language manifest's config-level disabled flag, when present.
     pub disabled: bool,
+    /// Manifest-native variant/backbone summary (e.g. quant, format), if declared.
+    pub variant: Option<String>,
+    /// Manifest-native description, if declared.
+    pub description: Option<String>,
     /// Manifest-native route fields preserved for the route resolver. This is
     /// crate-visible so consumers use the validated route interface instead
     /// of parsing manifest details a second time.
@@ -360,6 +364,10 @@ struct MediaProfile {
     script: String,
     #[serde(default)]
     device: Option<String>,
+    #[serde(default)]
+    variant: Option<String>,
+    #[serde(default)]
+    description: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -379,6 +387,10 @@ struct DecisionProfile {
     model: String,
     entrypoint: String,
     device: Option<String>,
+    #[serde(default)]
+    backbone: Option<String>,
+    #[serde(default)]
+    description: Option<String>,
 }
 
 fn load_language(
@@ -419,6 +431,8 @@ fn load_language(
             device: None,
             readiness: Readiness::ManifestPresent,
             disabled: entry.disabled,
+            variant: None,
+            description: entry.description,
             native_source,
         };
         insert_profile(profiles, keys, profile)?;
@@ -478,6 +492,8 @@ fn load_media(
             device: native.device.as_deref().map(Device::from_native),
             readiness: Readiness::ManifestPresent,
             disabled: false,
+            variant: native.variant,
+            description: native.description,
             native_source,
         };
         insert_profile(profiles, keys, profile)?;
@@ -541,6 +557,8 @@ fn load_decisions(
             device: native.device.as_deref().map(Device::from_native),
             readiness: Readiness::ManifestPresent,
             disabled: false,
+            variant: native.backbone,
+            description: native.description,
             native_source,
         };
         insert_profile(profiles, keys, profile)?;

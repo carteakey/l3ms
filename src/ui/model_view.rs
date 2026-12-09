@@ -28,6 +28,7 @@ const FLAGS: &[(&[&str], &str)] = &[
     (&["--mmproj"], "mmproj"),
     (&["--engine"], "engine"),
     (&["--config"], "config"),
+    (&["--models"], "models"),
     (&["-ot", "--override-tensor"], "override"),
 ];
 
@@ -131,17 +132,27 @@ pub fn human_ttl(seconds: u64) -> String {
     }
 }
 
-/// Quantization named in a GGUF file name: `UD-Q4_K_XL`, `IQ3_S`, `Q8_0`,
-/// `BF16`, `MXFP4` and the like. `None` when the name does not say.
+/// Quantization named in a model file name or variant string: `UD-Q4_K_XL`,
+/// `IQ3_S`, `Q8_0`, `BF16`, `MXFP4`, `INT8` and the like. `None` when absent.
 pub fn quant_of(file: &str) -> Option<String> {
-    let name = file.rsplit('/').next().unwrap_or(file);
-    let stem = name.strip_suffix(".gguf").unwrap_or(name);
+    let name = if file.contains('/') {
+        file.rsplit('/').next().unwrap_or(file)
+    } else {
+        file
+    };
+    let stem = name
+        .strip_suffix(".gguf")
+        .or_else(|| name.strip_suffix(".safetensors"))
+        .unwrap_or(name);
     // Shards end in `-00001-of-00002`; drop that before reading the tail.
     let stem = match stem.rfind("-of-") {
         Some(at) => stem[..at].rsplit_once('-').map_or(stem, |(head, _)| head),
         None => stem,
     };
-    let parts: Vec<&str> = stem.split(['-', '.', '_']).collect();
+    let parts: Vec<&str> = stem
+        .split(['-', '.', '_', ' ', '(', ')', ',', ';'])
+        .filter(|part| !part.is_empty())
+        .collect();
     let upper = stem.to_ascii_uppercase();
     for (index, part) in parts.iter().enumerate() {
         let part = part.to_ascii_uppercase();
@@ -152,7 +163,8 @@ pub fn quant_of(file: &str) -> Option<String> {
                 .is_some_and(|c| c.is_ascii_digit())
             || matches!(
                 part.as_str(),
-                "BF16" | "F16" | "F32" | "MXFP4" | "NVFP4" | "FP8"
+                "BF16" | "F16" | "F32" | "FP16" | "FP32" | "FP8" | "FP4" | "MXFP4" | "NVFP4"
+                    | "INT8" | "INT4"
             );
         if !is_quant {
             continue;
@@ -227,6 +239,9 @@ pub struct ModelViewData<'a> {
     /// Keys that apply to this profile, e.g. `Enter chat · L load`.
     pub keys: String,
     pub focused: bool,
+    /// Rain clock for unused space (`0` in static renders). It stops while
+    /// a model generates, so the screen is still when you read numbers.
+    pub tick: u64,
 }
 
 fn state_span(state: Option<&str>, routed: bool) -> Span<'static> {
@@ -335,11 +350,24 @@ pub fn draw(frame: &mut Frame, area: Rect, data: &ModelViewData) {
             })
             .collect();
         let bench_area = parts[1];
+        // Runs are newest first; the trend reads oldest to newest.
+        let rates: Vec<f64> = data.bench.iter().rev().filter_map(|run| run.tg).collect();
+        let mut heading =
+            widgets::section("Bench history", Some(format!("{} runs", data.bench.len())));
+        if rates.len() >= 2 {
+            let best = rates.iter().copied().fold(0.0_f64, f64::max);
+            heading.spans.push(Span::styled(
+                format!(" · best {best:.1} tok/s  "),
+                theme::dim(),
+            ));
+            let trend: Vec<u64> = rates.iter().map(|rate| rate.round() as u64).collect();
+            heading.spans.extend(
+                widgets::spark(&trend, best.ceil() as u64, trend.len().min(24), theme::Level::Ok)
+                    .spans,
+            );
+        }
         frame.render_widget(
-            Paragraph::new(vec![
-                Line::from(""),
-                widgets::section("Bench history", Some(format!("{} runs", data.bench.len()))),
-            ]),
+            Paragraph::new(vec![Line::from(""), heading]),
             Rect {
                 height: 2.min(bench_area.height),
                 ..bench_area
@@ -359,6 +387,19 @@ pub fn draw(frame: &mut Frame, area: Rect, data: &ModelViewData) {
                 flex_min: 10,
                 flex_max: 60,
             },
+        );
+    }
+    if parts[2].height >= 4 {
+        widgets::draw_rain(
+            frame,
+            Rect {
+                y: parts[2].y + 1,
+                height: parts[2].height - 1,
+                ..parts[2]
+            },
+            data.tick,
+            0x5D1,
+            crate::ui::brand::Rain::Full,
         );
     }
     frame.render_widget(
@@ -434,6 +475,14 @@ mod tests {
             ("qwen4-35b-a3b-ud-q4_k_xl-trunk40.gguf", Some("UD-Q4_K_XL")),
             ("model-bf16.gguf", Some("BF16")),
             ("embeddinggemma.gguf", None),
+            ("flux3_image_klein_int8_convrot.safetensors", Some("INT8")),
+            ("MiniMax-H3-Image-Pruned-Q4_K_M.gguf", Some("Q4_K_M")),
+            (
+                "INT8 ConvRot diffusion model, Qwen3-VL 4B encoder",
+                Some("INT8"),
+            ),
+            ("Kokoro 82M Q8_0 GGUF (181 MiB)", Some("Q8_0")),
+            ("Breeze-TTS-2 Q8_0 GGUF, CUDA", Some("Q8_0")),
         ];
         for (file, quant) in cases {
             assert_eq!(quant_of(file).as_deref(), quant, "{file}");

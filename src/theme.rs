@@ -1,18 +1,19 @@
-//! Signal / 03 theme: ink-blue graphite surfaces, phosphor-mint focus, and one
-//! accent per lane (language = phosphor, media = mineral cyan, decisions = amber).
-//! See `docs/.archive/interface-direction.md`. Accents mark location, never runtime state;
-//! state always carries a text label as well.
+//! Construct theme: a black terminal lit by green phosphor, with digital rain
+//! filling empty space. One accent per lane still holds (language = phosphor,
+//! media = mineral cyan, decisions = amber). See `docs/tui-design-language.md`.
+//! Accents mark location, never runtime state; state always carries a text
+//! label as well. Rain is decoration only and never carries information.
 
 use ratatui::style::{Color, Modifier, Style};
 
 /// Base surface.
-pub const BG: Color = Color::Rgb(0x0B, 0x0F, 0x14);
-/// Primary text.
-pub const TEXT: Color = Color::Rgb(0xD4, 0xDE, 0xD8);
+pub const BG: Color = Color::Rgb(0x02, 0x0A, 0x04);
+/// Primary text: pale phosphor.
+pub const TEXT: Color = Color::Rgb(0xC6, 0xF7, 0xD0);
 /// Secondary text and unfocused borders; stays at 4.5:1 on `BG`.
-pub const DIM: Color = Color::Rgb(0x8A, 0x98, 0x98);
-/// Phosphor mint: focus, selection and the language lane.
-pub const PHOSPHOR: Color = Color::Rgb(0x7E, 0xE7, 0xAA);
+pub const DIM: Color = Color::Rgb(0x3E, 0x8E, 0x4E);
+/// Construct green: focus, selection and the language lane.
+pub const PHOSPHOR: Color = Color::Rgb(0x00, 0xFF, 0x41);
 /// Mineral cyan: the media lane.
 pub const CYAN: Color = Color::Rgb(0x58, 0xC4, 0xD0);
 /// Amber: the decisions lane, warnings and status values.
@@ -20,9 +21,18 @@ pub const AMBER: Color = Color::Rgb(0xE8, 0xB0, 0x48);
 /// Errors and destructive state.
 pub const RED: Color = Color::Rgb(0xF0, 0x70, 0x64);
 /// Selected-row background.
-pub const SELECTION_BG: Color = Color::Rgb(0x1C, 0x34, 0x48);
+pub const SELECTION_BG: Color = Color::Rgb(0x0B, 0x3D, 0x1A);
 /// Selected-row text.
-pub const SELECTION_FG: Color = Color::Rgb(0xF0, 0xF6, 0xF2);
+pub const SELECTION_FG: Color = Color::Rgb(0xE8, 0xFF, 0xEE);
+/// Digital rain, from the bright falling head down to the faded tail. Pure
+/// decoration, so it is exempt from the contrast rule.
+pub const RAIN: [Color; 5] = [
+    Color::Rgb(0xD8, 0xFF, 0xE2),
+    Color::Rgb(0x00, 0xFF, 0x41),
+    Color::Rgb(0x0F, 0xB8, 0x3C),
+    Color::Rgb(0x0A, 0x6E, 0x28),
+    Color::Rgb(0x06, 0x3A, 0x16),
+];
 
 /// Fills the frame so the palette does not depend on the terminal theme.
 pub fn surface() -> Style {
@@ -67,6 +77,24 @@ pub fn badge() -> Style {
     Style::default()
         .fg(BG)
         .bg(PHOSPHOR)
+        .add_modifier(Modifier::BOLD)
+}
+
+/// One cell of digital rain: `0` is the falling head, higher is fainter.
+pub fn rain(intensity: usize) -> Style {
+    let style = Style::default().fg(RAIN[intensity.min(RAIN.len() - 1)]);
+    if intensity == 0 {
+        style.add_modifier(Modifier::BOLD)
+    } else {
+        style
+    }
+}
+
+/// A confirmation waiting for its second key press: an amber badge.
+pub fn armed() -> Style {
+    Style::default()
+        .fg(BG)
+        .bg(AMBER)
         .add_modifier(Modifier::BOLD)
 }
 
@@ -143,9 +171,10 @@ pub fn speaker_assistant() -> Style {
     Style::default().fg(PHOSPHOR).add_modifier(Modifier::BOLD)
 }
 
-/// Bordered block with themed border and title.
+/// Bordered block with themed surface, border and title.
 pub fn block<'a>() -> ratatui::widgets::Block<'a> {
     ratatui::widgets::Block::default()
+        .style(surface())
         .border_style(border())
         .title_style(title())
 }
@@ -197,5 +226,6 @@ mod tests {
         assert!(contrast(SELECTION_FG, SELECTION_BG) >= 4.5);
         assert!(contrast(BG, PHOSPHOR) >= 4.5);
         assert!(contrast(PHOSPHOR, SELECTION_BG) >= 4.5);
+        assert!(contrast(BG, AMBER) >= 4.5);
     }
 }

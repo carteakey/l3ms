@@ -21,17 +21,28 @@ then the views. Earlier directions are archived, not deleted:
    view gets it too.
 5. **Degrade by dropping, not breaking.** Narrow panes drop low-priority table
    columns, then tiles, then tab names. Nothing wraps into a mess or panics.
+6. **Empty space rains, quietly.** Space a view has nothing for gets digital
+   rain (`widgets::draw_rain`), never under text and never carrying meaning.
+   `Rain::Full` is for headers and truly empty panes; space beside data gets
+   `Rain::Faint` (sparse, dark, few lit heads). Rain holds still while a
+   model reads or generates, so nothing moves beside the numbers you are
+   reading. `L3MS_RAIN=off` turns it off, `L3MS_RAIN=ascii` avoids katakana.
+7. **Two presses for anything destructive.** Load, delete, purge and
+   router reload arm on the first press and show an amber `D again` badge
+   in the message line; any other key cancels. Hints write them `D×2`.
 
 ## Tokens (`src/theme.rs`)
 
 | Token | Use |
 | --- | --- |
-| `BG`, `TEXT`, `DIM` | surface, body text, labels and secondary text |
-| `PHOSPHOR` | focus, selection, healthy fills, the language lane |
+| `BG`, `TEXT`, `DIM` | near-black surface, pale phosphor text, deep-green labels |
+| `PHOSPHOR` | construct green `#00FF41`: focus, selection, healthy fills, the language lane |
 | `CYAN` | the media lane |
 | `AMBER` | warnings, the decisions lane |
 | `RED` | errors and critical readings |
 | `Level::{Ok, Warn, Critical}` | severity of a reading; `.style()` for its text, `.fill()` for its gauge |
+| `RAIN[0..5]`, `rain(i)` | rain from the bright head to the faded tail; decoration, exempt from contrast |
+| `armed()` | amber badge for a confirmation waiting on its second press |
 
 Only `theme.rs` names colours. The test
 `ui::golden::colours_are_only_chosen_in_the_theme` fails on `Color::`, `.fg(`
@@ -68,7 +79,7 @@ Rendered reference: [`tests/golden/widgets-gallery.txt`](../tests/golden/widgets
 
 | Widget | Shape | Rules |
 | --- | --- | --- |
-| `state_strip` | `Router   Idle  [Serving]  Offline      model · :8080` | all states listed, current one bracketed; context right-aligned |
+| `state_strip` | `Router  [● Serving]        model · :8080` | current state only, bracketed with a level glyph (`●` ok, `◐` warn, `✕` critical); context right-aligned |
 | `rule` | dim `────` | under a view header only |
 | `section` | **Title**  dim note | starts every block in a pane |
 | `fact` | `label     value` | 9-cell dim label column |
@@ -78,7 +89,10 @@ Rendered reference: [`tests/golden/widgets-gallery.txt`](../tests/golden/widgets
 | `Tile` | rounded box: value, detail, gauge | one reading per tile, value bold, detail dim; `Tile::missing` says why there is no value |
 | `Table` | dim upper-case header, aligned columns | no borders; numbers right-aligned; one flexible column; columns drop by priority; selection highlights the full row |
 | `key_hints` | `j/k move  Enter open` | the keys that apply here, on the pane's last row or in the message line |
+| `armed` | ` D again ` amber badge | a two-press action waiting for its second key |
+| `draw_rain` | falling half-width katakana | fills unused space only; deterministic per tick so goldens hold |
 | `draw_text_section` | section title over wrapped text | prose panels (task state, results, guidance) |
+| `modal_block` / `modal_block_styled` | rounded bordered box with title | overlays (Palette, Help, Config Editor, Sessions, Quit) |
 
 ## Copy
 
@@ -106,12 +120,36 @@ Rendered reference: [`tests/golden/widgets-gallery.txt`](../tests/golden/widgets
 
 ## Not yet on the kit
 
-Chat and the utility screens (Bench, Download, Model files, Maintenance)
-still use bordered `theme::block()` panels. Move each when it is next touched;
-the utilities should become forms rather than be restyled.
+The utility screens (Bench, Download, Model files, Maintenance) still use
+bordered `theme::block()` panels. Move each when it is next touched; the
+utilities should become forms rather than be restyled.
 
 ## Decision log
 
+- **2026-12-09**: Construct theme ("make it uber cool, matrix"). Palette
+  moved to a near-black surface with `#00FF41` phosphor; unused space on
+  the Overview, the hero header and the Model view fills with digital
+  rain; the wordmark gets a scanline; the hero status line decodes from
+  rain glyphs when the router state changes. Alongside: `state_strip`
+  shows only the current state (it spent a whole row listing all of
+  them); VRAM is a tile again and leaves Memory and disk (still shown
+  once), with the prompt-cache share folded into Speed; a refused API
+  key is its own `Key rejected` state with the fix, not `Offline`;
+  blank tiles drop while the router is down; PCIe below full speed turns
+  red only while the GPU works; request token counts use `compact`;
+  two-press keys get the `armed` badge and a Help section; Chat shows
+  streaming once, with live tok/s; Model view adds a VRAM fit line and a
+  bench trend. Same day, after review: full rain was too loud beside the
+  requests table, so space next to data gets `Rain::Faint` and all rain
+  stops while a model works. Numbers first still wins.
+
+- **2026-12-07 (evening)**: Overview trimmed from nine tiles to a balanced 2×4
+  grid (VRAM lives once in Memory and disk with free MiB shown, reclaiming five
+  rows for Recent requests, plus Overview key hints and toolbar shortcuts); Chat
+  migrated onto the borderless widget kit (`src/ui/chat.rs`) with auto-scroll
+  and scrollback; Jobs extracted to `src/ui/jobs.rs`; modals unified onto
+  rounded borders (`widgets::modal_block`) with an upgraded Command Palette;
+  and `Tune` (`t`) enabled in the toolbar and command registry.
 - **2026-12-07 (later)**: The serve-config editor is a modal over Models
   (`e`), not a fifth view. Settings come from the schemas, never typed in
   the TUI: a build's allowed values become a dropdown, numbers get the

@@ -80,7 +80,7 @@ use crossterm::{
 use ratatui::{
     backend::CrosstermBackend,
     layout::{Constraint, Direction, Layout, Rect},
-    style::{Style, Stylize},
+    style::Style,
     text::{Line, Span, Text},
     widgets::{
         Block, Borders, Cell, Clear, List, ListItem, ListState, Paragraph, Row, Table, TableState,
@@ -187,6 +187,25 @@ fn tune_prompt(id: &str, strata: bool, config: Option<&str>) -> String {
 
 /// `herdr tab create`, then `herdr agent start … --kind <L3MS_TUNE_AGENT|claude>` in its pane
 /// with the brief as the agent's first prompt.
+/// Whether a model file fits the card, or how far over it runs since the
+/// rest streams from RAM or NVMe. Decimal GB, like the model size beside it.
+fn vram_fit(bytes: u64, vram_mib: u64) -> String {
+    let vram = vram_mib as f64 * 1024.0 * 1024.0;
+    let gb = |value: f64| value / 1e9;
+    if vram <= 0.0 {
+        return "VRAM not reported".into();
+    }
+    if (bytes as f64) <= vram * 0.9 {
+        format!("fits in VRAM · {:.1} GB spare", gb(vram - bytes as f64))
+    } else {
+        format!(
+            "{:.1}× VRAM · {:.1} GB streams from RAM/NVMe",
+            bytes as f64 / vram,
+            gb(bytes as f64 - vram).max(0.0)
+        )
+    }
+}
+
 fn spawn_tuning_agent(root: &Path, id: &str, prompt: &str) -> Result<()> {
     let agent_kind = std::env::var("L3MS_TUNE_AGENT")
         .ok()
@@ -227,9 +246,10 @@ fn spawn_tuning_agent(root: &Path, id: &str, prompt: &str) -> Result<()> {
         &agent_kind,
         "--pane",
         &pane,
-        "--",
-        prompt,
+        "--timeout",
+        "60000",
     ])?;
+    run(&["agent", "prompt", &pane, prompt])?;
     Ok(())
 }
 
@@ -1366,6 +1386,11 @@ struct App {
     /// reported on the message line.
     models_refresh_announced: bool,
     models_refresh_failing: bool,
+    /// The last model-list error, kept to tell "down" from "key refused".
+    models_refresh_error: Option<String>,
+    /// The router state last drawn, and the tick it changed on (decode effect).
+    router_seen: Option<crate::ui::overview::RouterState>,
+    router_changed_tick: u64,
     /// The first router listing moves the selection to the resident model.
     selected_resident_once: bool,
     model_action_pending: bool,
@@ -1379,6 +1404,7 @@ struct App {
     chat_input: String,
     chat_history: ChatHistory,
     chat_streaming: String,
+    chat_scroll_from_bottom: usize,
     chat_pending: bool,
     chat_endpoint_draft: String,
     chat_endpoint_committed: Option<String>,
@@ -1465,8 +1491,15 @@ struct App {
     jobs_collapsed: bool,
     /// Profile id awaiting a second `L` to confirm a model load.
     load_armed: Option<String>,
+    /// Profile id awaiting a second `D` to confirm deleting its config.
+    delete_armed: Option<String>,
     /// Set after the first `R`; a second `R` reloads the router.
     reload_armed: bool,
+    show_deleted_configs: bool,
+    deleted_configs: Vec<crate::swap_yaml::DeletedConfig>,
+    deleted_configs_state: TableState,
+    /// Trash id awaiting a second `D` in the Deleted configs modal.
+    purge_armed: Option<String>,
     /// Catalog index whose Chat opens once the pending Chat connection
     /// (a model listing, never a load) succeeds.
     chat_handoff_pending: Option<usize>,
@@ -1499,6 +1532,11 @@ struct App {
     request_stats: Option<crate::activity::RequestStats>,
     requests_error: Option<String>,
     request_activity_pending: bool,
+    /// Animation frame counter advanced every 120 ms in `App::run`.
+    anim_tick: u64,
+    last_anim_tick: Instant,
+    /// Advances with `anim_tick` except while a model is generating.
+    rain_tick: u64,
     /// The resident Strata server's own metrics (expert cache, prompt cache,
     /// live state). `None` for llama.cpp or when nothing is resident.
     engine_live: Option<crate::activity::EngineLive>,
@@ -1592,6 +1630,9 @@ impl App {
             models_last_started: None,
             models_refresh_announced: false,
             models_refresh_failing: false,
+            models_refresh_error: None,
+            router_seen: None,
+            router_changed_tick: 0,
             selected_resident_once: false,
             model_action_pending: false,
             loaded_model_id: None,
@@ -1602,6 +1643,7 @@ impl App {
             chat_input: String::new(),
             chat_history: ChatHistory::default(),
             chat_streaming: String::new(),
+            chat_scroll_from_bottom: 0,
             chat_pending: false,
             chat_endpoint_draft: env::var("LLAMA_SWAP_URL")
                 .unwrap_or_else(|_| DEFAULT_BASE_URL.into()),
@@ -1680,7 +1722,12 @@ impl App {
             models_collapsed: false,
             jobs_collapsed: false,
             load_armed: None,
+            delete_armed: None,
             reload_armed: false,
+            show_deleted_configs: false,
+            deleted_configs: Vec::new(),
+            deleted_configs_state: TableState::default().with_selected(Some(0)),
+            purge_armed: None,
             chat_handoff_pending: None,
             bench_rates: HashMap::new(),
             unlisted_models: HashSet::new(),
@@ -1700,6 +1747,9 @@ impl App {
             request_stats: None,
             requests_error: None,
             request_activity_pending: false,
+            anim_tick: 0,
+            last_anim_tick: Instant::now(),
+            rain_tick: 0,
             engine_live: None,
             return_view: View::Model,
             vram_history: VecDeque::with_capacity(60),
@@ -1726,7 +1776,7 @@ impl App {
         app.ensure_visible_model_selection();
         if app.stack_catalog.is_some() {
             app.status = format!(
-                "{} models · Enter open · L load · ? help",
+                "{} models · Enter open · L×2 load · ? help",
                 app.sidebar_model_indices().len()
             );
         }
@@ -1745,6 +1795,18 @@ impl App {
                 .is_none_or(|started| started.elapsed() >= MODELS_REFRESH_INTERVAL)
             {
                 self.refresh_models_quietly();
+            }
+            if self.last_anim_tick.elapsed() >= Duration::from_millis(120) {
+                self.anim_tick = self.anim_tick.wrapping_add(1);
+                self.last_anim_tick = Instant::now();
+                if !self.model_is_working() {
+                    self.rain_tick = self.rain_tick.wrapping_add(1);
+                }
+            }
+            let router = self.router_state();
+            if self.router_seen.as_ref() != Some(&router) {
+                self.router_seen = Some(router);
+                self.router_changed_tick = self.anim_tick;
             }
             terminal.draw(|frame| self.draw(frame))?;
             if event::poll(Duration::from_millis(100))? {
@@ -1973,6 +2035,7 @@ impl App {
                                 self.status = format!("llama-swap: {} model(s)", self.models.len());
                             }
                             self.models_refresh_failing = false;
+                            self.models_refresh_error = None;
                         }
                         Err(error) => {
                             // Background polls report a failure once, not every tick.
@@ -1984,6 +2047,7 @@ impl App {
                                 self.push_log(format!("Model refresh failed: {error}"));
                             }
                             self.models_refresh_failing = true;
+                            self.models_refresh_error = Some(format!("{error:#}"));
                         }
                     }
                 }
@@ -2172,6 +2236,7 @@ impl App {
                             let saved = session.saved.clone();
                             self.chat_history.replace_with_session(session);
                             self.chat_streaming.clear();
+                            self.chat_scroll_from_bottom = 0;
                             self.show_chat_sessions = false;
                             self.status = format!("Loaded chat {saved} · {count} message(s)");
                         }
@@ -2483,6 +2548,14 @@ impl App {
             self.load_armed = None;
             self.status = "Load cancelled".into();
         }
+        if self.delete_armed.is_some()
+            && !(key.code == KeyCode::Char('D')
+                && self.view == View::Model
+                && !self.sidebar_focused)
+        {
+            self.delete_armed = None;
+            self.status = "Delete cancelled".into();
+        }
         if self.reload_armed && key.code != KeyCode::Char('R') {
             self.reload_armed = false;
             self.status = "Reload cancelled".into();
@@ -2528,6 +2601,10 @@ impl App {
                 return Ok(());
             }
             self.handle_chat_sessions_key(key);
+            return Ok(());
+        }
+        if self.show_deleted_configs {
+            self.handle_deleted_configs_key(key);
             return Ok(());
         }
         if self.show_chat_prompts {
@@ -2771,6 +2848,7 @@ impl App {
 
     fn move_sidebar_selection(&mut self, direction: isize) {
         self.load_armed = None;
+        self.delete_armed = None;
         match self.sidebar_section {
             SidebarSection::Models => {
                 let visible = self.sidebar_model_indices();
@@ -2879,6 +2957,7 @@ impl App {
         self.script_input_target = None;
         self.script_versions_target = None;
         self.show_chat_sessions = false;
+        self.show_deleted_configs = false;
         self.show_chat_prompts = false;
         self.show_help = false;
     }
@@ -3143,6 +3222,12 @@ impl App {
                 if let Some(editor) = self.task_form_editor.as_mut() {
                     editor.move_cursor_edge(key.code == KeyCode::End);
                 }
+            }
+            KeyCode::PageUp if self.view == View::Chat => {
+                self.chat_scroll_from_bottom = self.chat_scroll_from_bottom.saturating_add(8);
+            }
+            KeyCode::PageDown if self.view == View::Chat => {
+                self.chat_scroll_from_bottom = self.chat_scroll_from_bottom.saturating_sub(8);
             }
             KeyCode::Backspace => match self.input_mode {
                 InputMode::ModelFilter => {
@@ -3687,9 +3772,28 @@ impl App {
             View::Download => self.handle_download_key(key)?,
             View::Browser => self.handle_browser_key(key),
             View::Maintenance => self.handle_maintenance_key(key),
-            View::Overview => {}
+            View::Overview => self.handle_overview_key(key),
         }
         Ok(())
+    }
+
+    fn handle_overview_key(&mut self, key: KeyEvent) {
+        match key.code {
+            KeyCode::Char('r') => {
+                self.refresh_models();
+                self.telemetry_last_started = None;
+                self.refresh_telemetry_if_due();
+                self.status = "Refreshing overview…".into();
+            }
+            KeyCode::Char(character) => {
+                if let Some(command) = toolbar::command_for_key(character) {
+                    if let Err(error) = self.execute_command(command) {
+                        self.status = format!("Overview: {error:#}");
+                    }
+                }
+            }
+            _ => {}
+        }
     }
 
     fn handle_bench_key(&mut self, key: KeyEvent) {
@@ -3782,7 +3886,9 @@ impl App {
             SidebarFilter => {
                 self.sidebar_section = SidebarSection::Models;
                 self.models_collapsed = false;
-                self.sidebar_focused = true;
+                if self.view != View::Model {
+                    self.sidebar_focused = true;
+                }
                 self.input_mode = InputMode::ModelFilter;
             }
             StackCatalogRefresh => {
@@ -3798,6 +3904,8 @@ impl App {
             }
             ModelLoad => self.model_action(true),
             ModelUnload => self.model_action(false),
+            ModelDeleteConfig => self.delete_selected_model_config(),
+            ModelUndeleteConfig => self.open_deleted_configs_modal(),
             StackCatalogForm => self.begin_task_form(),
             StackCatalogCancel => {
                 #[cfg(target_os = "linux")]
@@ -3842,6 +3950,7 @@ impl App {
                 self.cancel_chat_request();
                 self.chat_history.clear();
                 self.chat_streaming.clear();
+                self.chat_scroll_from_bottom = 0;
                 self.status = "Chat cleared".into();
             }
             ChatSave => self.save_chat_session(),
@@ -3959,7 +4068,17 @@ impl App {
                 self.cancel_chat_request();
                 self.chat_history.clear();
                 self.chat_streaming.clear();
+                self.chat_scroll_from_bottom = 0;
                 self.status = "Chat cleared".into();
+            }
+            KeyCode::PageUp => {
+                self.chat_scroll_from_bottom = self.chat_scroll_from_bottom.saturating_add(8);
+            }
+            KeyCode::PageDown => {
+                self.chat_scroll_from_bottom = self.chat_scroll_from_bottom.saturating_sub(8);
+            }
+            KeyCode::End => {
+                self.chat_scroll_from_bottom = 0;
             }
             KeyCode::Char('r') => self.refresh_chat_models(),
             KeyCode::Char('e') => self.input_mode = InputMode::ChatEndpoint,
@@ -4627,6 +4746,13 @@ impl App {
                     self.status = "Cannot clear job history while an operation is running".into();
                 }
             }
+            KeyCode::Char(character) => {
+                if let Some(command) = toolbar::command_for_key(character) {
+                    if let Err(error) = self.execute_command(command) {
+                        self.status = format!("Jobs: {error:#}");
+                    }
+                }
+            }
             _ => {}
         }
     }
@@ -4903,6 +5029,7 @@ impl App {
                 self.stack_catalog = Some(catalog);
                 self.stack_catalog_error = None;
                 clamp_table_selection(&mut self.stack_catalog_state, count);
+                self.resolve_media_serve_files();
                 self.status = format!("Manifests loaded · {count} profile(s)");
             }
             Err(error) => {
@@ -4953,6 +5080,8 @@ impl App {
                 self.open_serve_editor();
                 None
             }
+            KeyCode::Char('D') => Some(CommandId::ModelDeleteConfig),
+            KeyCode::Char('u') => Some(CommandId::ModelUndeleteConfig),
             KeyCode::Esc if !self.model_filter.is_empty() => {
                 self.model_filter.clear();
                 self.status = "Model filter cleared".into();
@@ -5003,6 +5132,234 @@ impl App {
             };
             let _ = sender.send(BackgroundEvent::Notice(message));
         });
+    }
+
+    fn delete_selected_model_config(&mut self) {
+        let Some(profile) = self.selected_stack_profile() else {
+            self.status = "Select a model to delete".into();
+            return;
+        };
+        let id = profile.key.profile_id.as_str().to_owned();
+        if profile.key.lane != Lane::Language
+            || self.is_engine_entry(&id)
+            || !self.yaml_entries.contains_key(&id)
+        {
+            self.status = "Config delete covers language models in llama-swap.yaml".into();
+            return;
+        }
+        if self.loaded_model_id.as_deref() == Some(id.as_str()) {
+            self.status = format!("Unload {id} before deleting its config");
+            return;
+        }
+        let yaml_path = self.root.join("llama-swap.yaml");
+        let yaml = match fs::read_to_string(&yaml_path) {
+            Ok(text) => text,
+            Err(error) => {
+                self.status = format!("Could not read llama-swap.yaml: {error}");
+                return;
+            }
+        };
+        let refs = crate::swap_yaml::entry_references(&yaml, &id);
+        if !refs.is_empty() {
+            self.status = format!("Cannot delete {id}: referenced in {}", refs.join(", "));
+            return;
+        }
+        if self.delete_armed.as_deref() != Some(id.as_str()) {
+            self.delete_armed = Some(id.clone());
+            self.status = format!(
+                "Delete {id} from llama-swap.yaml? Press D again to confirm (recoverable with u)"
+            );
+            return;
+        }
+        self.delete_armed = None;
+
+        // Read the trash first: starting from an empty list on a load error
+        // would overwrite every earlier entry on save.
+        let mut trash = match crate::swap_yaml::load_deleted_configs(&self.root) {
+            Ok(items) => items,
+            Err(error) => {
+                self.status = format!(
+                    "Delete aborted: trash unreadable ({error:#}); fix or move .local/deleted-configs.json"
+                );
+                return;
+            }
+        };
+        if let Err(error) = crate::serve_editor::backup(&self.root, &yaml_path, &yaml) {
+            self.status = format!("Backup failed: {error:#}");
+            return;
+        }
+        let (updated, yaml_block) = match crate::swap_yaml::remove_entry(&yaml, &id) {
+            Ok(pair) => pair,
+            Err(error) => {
+                self.status = format!("Delete failed: {error:#}");
+                return;
+            }
+        };
+        if let Err(error) = crate::swap_yaml::atomic_write(&yaml_path, &updated) {
+            self.status = format!("Write failed: {error:#}");
+            return;
+        }
+        let (passed, check) = crate::serve_editor::run_check(&self.root);
+        if !passed {
+            let _ = crate::swap_yaml::atomic_write(&yaml_path, &yaml);
+            for line in check {
+                self.push_log(format!("config-check: {line}"));
+            }
+            self.status = "Delete rejected by config check; restored llama-swap.yaml".into();
+            return;
+        }
+        let seconds = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_secs();
+        trash.insert(
+            0,
+            crate::swap_yaml::DeletedConfig {
+                id: id.clone(),
+                deleted_at: crate::swap_yaml::format_utc_timestamp(seconds),
+                yaml_block,
+            },
+        );
+        if let Err(error) = crate::swap_yaml::save_deleted_configs(&self.root, &trash) {
+            let _ = crate::swap_yaml::atomic_write(&yaml_path, &yaml);
+            self.status = format!("Could not save trash ({error:#}); restored llama-swap.yaml");
+            return;
+        }
+        self.refresh_stack_catalog();
+        self.refresh_bench_rates();
+        self.ensure_visible_model_selection();
+        self.status = format!("Deleted {id} to trash (u to undelete · R to reload router)");
+    }
+
+    fn open_deleted_configs_modal(&mut self) {
+        match crate::swap_yaml::load_deleted_configs(&self.root) {
+            Ok(items) => {
+                self.deleted_configs = items;
+                clamp_table_selection(&mut self.deleted_configs_state, self.deleted_configs.len());
+                self.show_deleted_configs = true;
+            }
+            Err(error) => {
+                self.status = format!("Could not read deleted configs: {error:#}");
+            }
+        }
+    }
+
+    fn handle_deleted_configs_key(&mut self, key: KeyEvent) {
+        let purge_key = matches!(key.code, KeyCode::Char('D') | KeyCode::Delete);
+        if !purge_key && self.purge_armed.take().is_some() {
+            self.status = "Purge cancelled".into();
+        }
+        match key.code {
+            KeyCode::Esc | KeyCode::Char('u') => self.show_deleted_configs = false,
+            KeyCode::Up | KeyCode::Char('k') => {
+                select_previous_table(&mut self.deleted_configs_state, self.deleted_configs.len())
+            }
+            KeyCode::Down | KeyCode::Char('j') => {
+                select_next_table(&mut self.deleted_configs_state, self.deleted_configs.len())
+            }
+            KeyCode::Enter => self.restore_selected_deleted_config(),
+            KeyCode::Char('D') | KeyCode::Delete => {
+                let selected = self
+                    .deleted_configs_state
+                    .selected()
+                    .and_then(|i| self.deleted_configs.get(i))
+                    .map(|item| item.id.clone());
+                let Some(id) = selected else { return };
+                if self.purge_armed.as_deref() == Some(id.as_str()) {
+                    self.purge_armed = None;
+                    self.purge_selected_deleted_config();
+                } else {
+                    self.status =
+                        format!("Purge {id} from trash for good? Press D again to confirm");
+                    self.purge_armed = Some(id);
+                }
+            }
+            _ => {}
+        }
+    }
+
+    fn restore_selected_deleted_config(&mut self) {
+        let Some(index) = self.deleted_configs_state.selected() else {
+            return;
+        };
+        let Some(item) = self.deleted_configs.get(index).cloned() else {
+            return;
+        };
+        let yaml_path = self.root.join("llama-swap.yaml");
+        let yaml = match fs::read_to_string(&yaml_path) {
+            Ok(text) => text,
+            Err(error) => {
+                self.status = format!("Could not read llama-swap.yaml: {error}");
+                return;
+            }
+        };
+        if let Err(error) = crate::serve_editor::backup(&self.root, &yaml_path, &yaml) {
+            self.status = format!("Backup failed: {error:#}");
+            return;
+        }
+        let updated = match crate::swap_yaml::insert_entry(&yaml, &item.id, &item.yaml_block) {
+            Ok(text) => text,
+            Err(error) => {
+                self.status = format!("Undelete failed: {error:#}");
+                return;
+            }
+        };
+        // Drop the entry from the trash before writing the YAML, so a failed
+        // trash save can never leave a restored model listed (and unrestorable).
+        let mut remaining = self.deleted_configs.clone();
+        remaining.remove(index);
+        if let Err(error) = crate::swap_yaml::save_deleted_configs(&self.root, &remaining) {
+            self.status = format!("Undelete aborted: could not update trash ({error:#})");
+            return;
+        }
+        if let Err(error) = crate::swap_yaml::atomic_write(&yaml_path, &updated) {
+            let _ = crate::swap_yaml::save_deleted_configs(&self.root, &self.deleted_configs);
+            self.status = format!("Write failed: {error:#}");
+            return;
+        }
+        let (passed, check) = crate::serve_editor::run_check(&self.root);
+        if !passed {
+            let _ = crate::swap_yaml::atomic_write(&yaml_path, &yaml);
+            let _ = crate::swap_yaml::save_deleted_configs(&self.root, &self.deleted_configs);
+            for line in check {
+                self.push_log(format!("config-check: {line}"));
+            }
+            self.status = "Undelete rejected by config check; restored llama-swap.yaml".into();
+            return;
+        }
+        self.deleted_configs = remaining;
+        clamp_table_selection(&mut self.deleted_configs_state, self.deleted_configs.len());
+        if self.deleted_configs.is_empty() {
+            self.show_deleted_configs = false;
+        }
+        self.refresh_stack_catalog();
+        self.refresh_bench_rates();
+        if let Some(catalog) = self.stack_catalog.as_ref() {
+            if let Some(pos) = catalog.list().iter().position(|profile| {
+                profile.key.lane == Lane::Language && profile.key.profile_id.as_str() == item.id
+            }) {
+                self.stack_catalog_state.select(Some(pos));
+            }
+        }
+        self.status = format!("Restored {} (press R to reload router)", item.id);
+    }
+
+    fn purge_selected_deleted_config(&mut self) {
+        let Some(index) = self.deleted_configs_state.selected() else {
+            return;
+        };
+        if index >= self.deleted_configs.len() {
+            return;
+        }
+        let mut remaining = self.deleted_configs.clone();
+        let removed = remaining.remove(index);
+        if let Err(error) = crate::swap_yaml::save_deleted_configs(&self.root, &remaining) {
+            self.status = format!("Could not update trash: {error:#}");
+            return;
+        }
+        self.deleted_configs = remaining;
+        clamp_table_selection(&mut self.deleted_configs_state, self.deleted_configs.len());
+        self.status = format!("Purged {} from trash", removed.id);
     }
 
     /// Open the serve-config editor on the selected Models row: the
@@ -6351,6 +6708,7 @@ impl App {
         self.chat_input.clear();
         self.chat_history.push("user", prompt);
         self.chat_streaming.clear();
+        self.chat_scroll_from_bottom = 0;
         self.chat_pending = true;
         self.chat_stream_request_id = self.chat_stream_request_id.wrapping_add(1);
         let request_id = self.chat_stream_request_id;
@@ -7000,6 +7358,8 @@ impl App {
             crate::ui::config_editor::draw(frame, area, editor, self.serve_apply.as_deref());
         } else if self.show_chat_sessions {
             self.draw_chat_sessions(frame);
+        } else if self.show_deleted_configs {
+            self.draw_deleted_configs(frame);
         } else if self.show_chat_prompts {
             self.draw_chat_prompts(frame);
         } else if self.script_versions_target.is_some() {
@@ -7024,6 +7384,11 @@ impl App {
                 .iter()
                 .find(|model| model.state == "loaded")
                 .map(|model| model.id.clone()),
+            live_tok_s: self
+                .engine_live
+                .as_ref()
+                .filter(|live| live.state == "generating")
+                .and_then(|live| live.tok_s),
             vram_mib: self
                 .gpu_telemetry
                 .as_ref()
@@ -7169,7 +7534,11 @@ impl App {
                 .map(|(_, v)| v.clone())
         };
         let mut file = ServeFile {
-            weights: entry.model_path.as_deref().map(expand_tilde),
+            weights: entry
+                .model_path
+                .as_deref()
+                .map(expand_tilde)
+                .or_else(|| flag("models").as_deref().map(expand_tilde)),
             ctx: flag("ctx"),
             ..ServeFile::default()
         };
@@ -7199,7 +7568,14 @@ impl App {
                     };
                     file.weights = file
                         .weights
-                        .or_else(|| arg("--native").or_else(|| arg("--model")));
+                        .or_else(|| arg("--native").or_else(|| arg("--model")))
+                        .or_else(|| {
+                            json["models"]
+                                .as_array()
+                                .and_then(|models| models.first())
+                                .and_then(|m| m["path"].as_str())
+                                .map(expand_tilde)
+                        });
                     file.ctx = file.ctx.or_else(|| arg("--max-context"));
                 }
                 file.config = Some(path);
@@ -7209,7 +7585,40 @@ impl App {
             .weights
             .as_deref()
             .and_then(crate::swap_yaml::disk_size);
+        if let Some(dir) = file.weights.as_deref().map(Path::new).filter(|p| p.is_dir()) {
+            if let Some(main_file) = largest_weight_in_dir(dir) {
+                file.weights = Some(main_file);
+            }
+        }
         file
+    }
+
+    fn resolve_media_serve_files(&mut self) {
+        let Some(catalog) = self.stack_catalog.as_ref() else {
+            return;
+        };
+        let audiocpp_entries = load_audiocpp_model_paths(&self.root);
+        let media_ids: Vec<(String, String)> = catalog
+            .list()
+            .iter()
+            .filter(|profile| profile.key.lane == Lane::Media)
+            .map(|profile| {
+                (
+                    profile.key.profile_id.as_str().to_owned(),
+                    profile.runtime.as_str().to_owned(),
+                )
+            })
+            .collect();
+        for (id, runtime) in media_ids {
+            if self.serve_files.contains_key(&id) {
+                continue;
+            }
+            if let Some(file) =
+                resolve_single_media_file(&self.root, &id, &runtime, &audiocpp_entries)
+            {
+                self.serve_files.insert(id, file);
+            }
+        }
     }
 
     fn refresh_bench_rates(&mut self) {
@@ -7228,6 +7637,7 @@ impl App {
             .iter()
             .map(|entry| (entry.id.clone(), self.resolve_serve_file(entry)))
             .collect();
+        self.resolve_media_serve_files();
         self.unlisted_models = entries
             .iter()
             .filter(|entry| entry.unlisted)
@@ -7256,17 +7666,42 @@ impl App {
     }
 
     /// Overview: router state, stat tiles, memory and recent requests.
-    fn draw_overview(&self, frame: &mut Frame, area: Rect) {
-        use crate::ui::overview::{self, OverviewInputs, RouterState};
-        let router = if self.models_refresh_failing {
-            RouterState::Offline
+    /// A model is reading a prompt or generating: rain holds still.
+    fn model_is_working(&self) -> bool {
+        self.chat_pending
+            || self
+                .engine_live
+                .as_ref()
+                .is_some_and(|live| live.state == "generating" || live.state == "reading")
+    }
+
+    /// What the router is doing, from its model list. A refused API key is
+    /// its own state: the router is up and the fix is different.
+    fn router_state(&self) -> crate::ui::overview::RouterState {
+        use crate::ui::overview::RouterState;
+        let refused = |text: &str| {
+            text.contains("401") || text.contains("403") || text.contains("Unauthorized")
+        };
+        if self.models_refresh_failing {
+            if self.models_refresh_error.as_deref().is_some_and(refused)
+                || self.requests_error.as_deref().is_some_and(refused)
+            {
+                RouterState::Rejected
+            } else {
+                RouterState::Offline
+            }
         } else if let Some(model) = self.models.iter().find(|model| model.state == "loading") {
             RouterState::Loading(model.id.clone())
         } else if let Some(model) = self.models.iter().find(|model| model.state == "loaded") {
             RouterState::Serving(model.id.clone())
         } else {
             RouterState::Idle
-        };
+        }
+    }
+
+    fn draw_overview(&self, frame: &mut Frame, area: Rect) {
+        use crate::ui::overview::{self, OverviewInputs};
+        let router = self.router_state();
         let endpoint = self.status_inputs().endpoint;
         let gpu_history: Vec<u64> = self.gpu_util_history.iter().copied().collect();
         let cpu_history: Vec<u64> = self.cpu_history.iter().copied().collect();
@@ -7291,6 +7726,9 @@ impl App {
             stats: self.request_stats.as_ref(),
             requests_error: self.requests_error.as_deref(),
             engine: self.engine_live.as_ref(),
+            tick: self.anim_tick,
+            state_age: self.anim_tick.saturating_sub(self.router_changed_tick),
+            rain_tick: self.rain_tick,
         };
         overview::draw(frame, area, &inputs);
     }
@@ -7442,120 +7880,52 @@ impl App {
     }
 
     fn draw_chat(&self, frame: &mut Frame, area: Rect) {
-        let chunks = Layout::default()
-            .direction(Direction::Vertical)
-            .constraints([
-                Constraint::Length(5),
-                Constraint::Min(4),
-                Constraint::Length(3),
-            ])
-            .split(area);
+        use crate::ui::chat::{self, ChatConnection, ChatEditFocus, ChatTurn, ChatViewData};
         let connection = if self.chat_connection_pending {
-            "connecting…".to_owned()
+            ChatConnection::Connecting
         } else if self.chat_client.is_some() {
-            format!(
-                "connected · {} model(s)",
-                self.chat_picker_model_indices().len()
-            )
+            ChatConnection::Connected(self.chat_picker_model_indices().len())
         } else {
-            "disconnected".into()
+            ChatConnection::Disconnected
         };
-        let selected_model = self
-            .selected_chat_model()
-            .map(|model| model.id)
-            .unwrap_or_else(|| "—".into());
-        frame.render_widget(
-            Paragraph::new(format!(
-                "connection: {connection}\nendpoint: {}\nmodel: {selected_model} │ system: {} │ temp {:.1} │ max {} │ thinking {}",
-                self.chat_endpoint_draft,
-                if self.chat_system_prompt.trim().is_empty() {
-                    "—"
-                } else {
-                    self.chat_system_prompt.as_str()
-                },
-                self.chat_temperature,
-                self.chat_max_tokens,
-                if self.chat_thinking { "on" } else { "off" }
-            ))
-            .style(theme::text())
-            .block(
-                theme::block()
-                    .title("Chat · e endpoint · Ctrl+G connect · Ctrl+B detect · K stop detected · ↑/↓ model")
-                    .borders(Borders::ALL),
-            ),
-            chunks[0],
-        );
-        if self.input_mode == InputMode::ChatSystemPrompt {
-            frame.set_cursor_position((
-                chunks[0].x + 10 + self.chat_system_prompt.chars().count() as u16,
-                chunks[0].y + 3,
-            ));
-        }
-        if self.input_mode == InputMode::ChatEndpoint {
-            frame.set_cursor_position((
-                chunks[0].x + 11 + self.chat_endpoint_draft.chars().count() as u16,
-                chunks[0].y + 2,
-            ));
-        }
-        let mut lines = Vec::new();
-        for message in self.chat_history.records().iter().rev().take(14).rev() {
-            let speaker = if message.role == "user" {
-                theme::speaker_user()
-            } else {
-                theme::speaker_assistant()
-            };
-            lines.push(Line::from(Span::styled(
-                format!("{}:", message.role),
-                speaker,
-            )));
-            lines.push(Line::from(message.content.as_str()));
-            lines.push(Line::from(""));
-        }
-        if !self.chat_streaming.is_empty() {
-            lines.push(Line::from(Span::styled(
-                "assistant (streaming):",
-                theme::speaker_assistant(),
-            )));
-            lines.push(Line::from(self.chat_streaming.as_str()));
-        }
-        if lines.is_empty() {
-            lines.push(Line::from("Press i or Enter to compose a message."));
-            lines.push(Line::from(
-                "Connect with Ctrl+G, detect with Ctrl+B, then choose a model.",
-            ));
-        }
-        frame.render_widget(
-            Paragraph::new(lines)
-                .style(theme::text())
-                .block(
-                    theme::block()
-                        .title("Conversation · Alt+S save · o sessions")
-                        .borders(Borders::ALL),
-                )
-                .wrap(Wrap { trim: false }),
-            chunks[1],
-        );
-        let marker = if self.chat_pending { " waiting…" } else { "" };
-        frame.render_widget(
-            Paragraph::new(format!("> {}{marker}", self.chat_input))
-                .style(theme::text())
-                .block(
-                    theme::block()
-                        .title(if self.input_mode == InputMode::ChatMessage {
-                            "Message · Enter send · Esc leave the box, then 1–4 views"
-                        } else {
-                            "Message · i or Enter to type · 1–4 views"
-                        })
-                        .borders(Borders::ALL),
-                ),
-            chunks[2],
-        );
-        if self.input_mode == InputMode::ChatMessage {
-            frame.set_cursor_position((
-                chunks[2].x + 3 + self.chat_input.chars().count() as u16,
-                chunks[2].y + 1,
-            ));
-        }
+        let selected_model = self.selected_chat_model().map(|model| model.id);
+        let turns: Vec<ChatTurn<'_>> = self
+            .chat_history
+            .records()
+            .iter()
+            .map(|message| ChatTurn {
+                role: message.role.as_str(),
+                content: message.content.as_str(),
+            })
+            .collect();
+        let edit_focus = match self.input_mode {
+            InputMode::ChatMessage => ChatEditFocus::Message,
+            InputMode::ChatEndpoint => ChatEditFocus::Endpoint,
+            InputMode::ChatSystemPrompt => ChatEditFocus::SystemPrompt,
+            _ => ChatEditFocus::None,
+        };
+        let data = ChatViewData {
+            connection,
+            endpoint: &self.chat_endpoint_draft,
+            selected_model: selected_model.as_deref(),
+            system_prompt: &self.chat_system_prompt,
+            temperature: self.chat_temperature,
+            max_tokens: self.chat_max_tokens,
+            thinking: self.chat_thinking,
+            turns: &turns,
+            streaming: &self.chat_streaming,
+            input: &self.chat_input,
+            pending: self.chat_pending,
+            edit_focus,
+            scroll_from_bottom: self.chat_scroll_from_bottom,
+            tick: self.anim_tick,
+            live_tok_s: self
+                .engine_live
+                .as_ref()
+                .filter(|live| live.state == "generating")
+                .and_then(|live| live.tok_s),
+        };
+        chat::draw(frame, area, &data);
     }
 
     fn draw_browser(&mut self, frame: &mut Frame, area: Rect) {
@@ -7686,7 +8056,8 @@ impl App {
     /// size, context, source, bench speed), the selected one's detail below.
     fn draw_stack_catalog(&mut self, frame: &mut Frame, area: Rect) {
         let rows = self.models_table_rows();
-        if self.stack_catalog.is_none() || rows.is_empty() || area.height < 12 {
+        let filtering = !self.model_filter.is_empty() || self.input_mode == InputMode::ModelFilter;
+        if self.stack_catalog.is_none() || (rows.is_empty() && !filtering) || area.height < 12 {
             self.draw_model_detail(frame, area);
             return;
         }
@@ -7698,7 +8069,11 @@ impl App {
         let table_height = (rows.len() as u16 + 2).min(inner.height * 11 / 20).max(5);
         let parts = Layout::default()
             .direction(Direction::Vertical)
-            .constraints([Constraint::Length(table_height), Constraint::Min(0)])
+            .constraints([
+                Constraint::Length(table_height),
+                Constraint::Length(1),
+                Constraint::Min(0),
+            ])
             .split(inner);
         let header = Rect::new(parts[0].x, parts[0].y, parts[0].width, 1);
         let loaded = self
@@ -7706,7 +8081,9 @@ impl App {
             .iter()
             .filter(|m| m.model_state().is_loaded())
             .count();
-        let filter = if self.model_filter.is_empty() {
+        let filter = if self.input_mode == InputMode::ModelFilter {
+            format!(" · /{}▏", self.model_filter)
+        } else if self.model_filter.is_empty() {
             String::new()
         } else {
             format!(" · filter “{}”", self.model_filter)
@@ -7724,18 +8101,29 @@ impl App {
             parts[0].width,
             parts[0].height.saturating_sub(1),
         );
-        widgets::draw_table(
-            frame,
-            table_area,
-            &widgets::Table {
-                columns: MODEL_COLUMNS,
-                rows: &rows,
-                selected,
-                flex_min: 18,
-                flex_max: 40,
-            },
-        );
-        self.draw_model_detail(frame, parts[1]);
+        if rows.is_empty() {
+            frame.render_widget(
+                Paragraph::new(Line::styled(
+                    "No models match the filter. Press Esc to clear.",
+                    theme::dim(),
+                )),
+                table_area,
+            );
+        } else {
+            widgets::draw_table(
+                frame,
+                table_area,
+                &widgets::Table {
+                    columns: MODEL_COLUMNS,
+                    rows: &rows,
+                    selected,
+                    flex_min: 18,
+                    flex_max: 40,
+                },
+            );
+        }
+        frame.render_widget(Paragraph::new(widgets::rule(parts[1].width)), parts[1]);
+        self.draw_model_detail(frame, parts[2]);
     }
 
     fn models_table_rows(&self) -> Vec<Vec<widgets::Cell>> {
@@ -7771,7 +8159,12 @@ impl App {
                     widgets::Cell::styled(id.to_owned(), name_style),
                     widgets::Cell::styled(lane.to_owned(), lane_style),
                     widgets::Cell::new(engine),
-                    widgets::Cell::new(weights.and_then(model_view::quant_of).unwrap_or_else(dash)),
+                    widgets::Cell::new(
+                        weights
+                            .and_then(model_view::quant_of)
+                            .or_else(|| profile.variant.as_deref().and_then(model_view::quant_of))
+                            .unwrap_or_else(dash),
+                    ),
                     widgets::Cell::new(
                         serve
                             .and_then(|file| file.size)
@@ -8052,6 +8445,11 @@ impl App {
                         .unwrap_or_else(|| " · file not found".into());
                     let file = path.rsplit('/').next().unwrap_or(path);
                     facts.push(("model", format!("{file}{size}")));
+                    if let (Some(bytes), Some(gpu)) =
+                        (self.model_sizes.get(id), self.gpu_telemetry.as_ref())
+                    {
+                        facts.push(("fit", vram_fit(*bytes, gpu.total_vram_mib)));
+                    }
                 }
                 let mut config = None;
                 let mut shown = Vec::new();
@@ -8059,7 +8457,7 @@ impl App {
                     match label {
                         "config" => config = Some(value),
                         "override" => shown.push("-ot …".to_owned()),
-                        "engine" => {}
+                        "engine" | "models" => {}
                         _ => shown.push(format!("{label} {value}")),
                     }
                 }
@@ -8078,7 +8476,13 @@ impl App {
                     "idle",
                     entry
                         .ttl
-                        .map(|ttl| format!("unloads after {}", model_view::human_ttl(ttl)))
+                        .map(|ttl| {
+                            if ttl == 0 {
+                                "never unloads".into()
+                            } else {
+                                format!("unloads after {}", model_view::human_ttl(ttl))
+                            }
+                        })
                         .unwrap_or_else(|| "router default ttl".into()),
                 ));
             }
@@ -8087,6 +8491,28 @@ impl App {
                     facts.push(("engine", format!("{engine} (state shown is the engine's)")));
                 }
                 facts.push(("runtime", profile.runtime.as_str().to_owned()));
+                if let Some(serve) = self.serve_files.get(id) {
+                    match (serve.weights.as_deref(), serve.size) {
+                        (Some(path), Some(bytes)) => {
+                            let file = path.rsplit('/').next().unwrap_or(path);
+                            facts.push((
+                                "model",
+                                format!("{file} · {}", model_view::human_bytes(bytes)),
+                            ));
+                        }
+                        (Some(path), None) => {
+                            let file = path.rsplit('/').next().unwrap_or(path);
+                            facts.push(("model", file.to_owned()));
+                        }
+                        (None, Some(bytes)) => {
+                            facts.push(("model", format!("{} on disk", model_view::human_bytes(bytes))));
+                        }
+                        (None, None) => {}
+                    }
+                }
+                if let Some(variant) = profile.variant.as_deref() {
+                    facts.push(("variant", variant.to_owned()));
+                }
                 let device = match &profile.device {
                     Some(Device::Cpu) => "cpu",
                     Some(Device::Cuda) => "cuda",
@@ -8143,12 +8569,14 @@ impl App {
             && profile.tasks.len() == 1
             && profile.tasks.iter().any(|task| task.as_str() == "chat");
         let keys = match (profile.key.lane, entry) {
-            (Lane::Language, Some(_)) if engine => "L load · U unload".to_owned(),
+            (Lane::Language, Some(_)) if engine => "L×2 load · U unload".to_owned(),
             (Lane::Language, _) if chat => {
-                "Enter chat · L load · U unload · b bench · e config · A tune".to_owned()
+                "Enter chat · L×2 load · U unload · b bench · e config · t tune · D×2 del · u trash"
+                    .to_owned()
             }
             (Lane::Language, _) => {
-                "Enter task form · L load · U unload · e config · A tune".to_owned()
+                "Enter task form · L×2 load · U unload · e config · t tune · D×2 del · u trash"
+                    .to_owned()
             }
             _ => "Enter task form · c cancel a running task".to_owned(),
         };
@@ -8162,11 +8590,14 @@ impl App {
             title: entry
                 .and_then(|entry| entry.name.as_deref())
                 .or(Some(profile.name.as_str()).filter(|name| *name != id)),
-            description: entry.and_then(|entry| entry.description.as_deref()),
+            description: entry
+                .and_then(|entry| entry.description.as_deref())
+                .or(profile.description.as_deref()),
             facts,
             bench: &bench,
             keys,
             focused: !self.sidebar_focused,
+            tick: self.rain_tick,
         };
         model_view::draw(frame, area, &data);
     }
@@ -8570,119 +9001,36 @@ impl App {
     }
 
     fn draw_jobs(&mut self, frame: &mut Frame, area: Rect) {
-        const COLUMNS: &[widgets::Column] = &[
-            widgets::Column::right("ID", 4, 1),
-            widgets::Column::left("KIND", 10, 2),
-            widgets::Column::left("NAME", 0, 0),
-            widgets::Column::left("STATUS", 11, 0),
-            widgets::Column::left("STARTED", 10, 2),
-            widgets::Column::right("ELAPSED", 8, 1),
-            widgets::Column::right("EXIT", 6, 3),
-        ];
-        let inner = widgets::padded(area);
-        if inner.height < 3 {
-            return;
-        }
+        use crate::ui::jobs::{self, JobTableRow, JobsViewData};
         let records = self.job_history.records();
         let running = records
             .iter()
             .filter(|job| matches!(job.status.as_str(), "running" | "queued"))
             .count();
-        let rows: Vec<Vec<widgets::Cell>> = records
+        let rows: Vec<JobTableRow<'_>> = records
             .iter()
             .map(|job| {
-                let (dot, style) = sidebar::job_dot(&job.status);
-                vec![
-                    widgets::Cell::new(job.id.to_string()),
-                    widgets::Cell::new(job.kind.clone()),
-                    widgets::Cell::new(job.name.clone()),
-                    widgets::Cell::styled(format!("{dot} {}", job.status), style),
-                    widgets::Cell::new(job.started_label.clone()),
-                    widgets::Cell::new(job.elapsed_label.clone()),
-                    widgets::Cell::new(job.exit_label.clone()),
-                ]
+                let (status_dot, status_style) = sidebar::job_dot(&job.status);
+                JobTableRow {
+                    id: job.id,
+                    kind: job.kind.as_str(),
+                    name: job.name.as_str(),
+                    status: job.status.as_str(),
+                    status_dot,
+                    status_style,
+                    started: job.started_label.as_str(),
+                    elapsed: job.elapsed_label.as_str(),
+                    exit: job.exit_label.as_str(),
+                }
             })
             .collect();
-        frame.render_widget(
-            Paragraph::new(vec![
-                widgets::section(
-                    "Jobs",
-                    Some(format!("{} recorded · {running} running", rows.len())),
-                ),
-                widgets::rule(inner.width),
-            ]),
-            Rect { height: 2, ..inner },
-        );
-        // Jobs on top; the activity log (app messages) below, a third of the
-        // pane, so both stay in one place.
-        let body_height = inner.height - 3;
-        let activity_height = if body_height >= 10 {
-            body_height / 3
-        } else {
-            0
+        let data = JobsViewData {
+            jobs: &rows,
+            running,
+            selected: self.jobs_state.selected(),
+            activity: &self.log,
         };
-        let body = Rect {
-            y: inner.y + 2,
-            height: body_height - activity_height,
-            ..inner
-        };
-        let activity = Rect {
-            y: body.bottom(),
-            height: activity_height,
-            ..inner
-        };
-        if rows.is_empty() {
-            frame.render_widget(
-                Paragraph::new(Line::styled(
-                    "No jobs yet. Bench, download, reload and task runs are listed here.",
-                    theme::dim(),
-                )),
-                body,
-            );
-        } else {
-            widgets::draw_table(
-                frame,
-                body,
-                &widgets::Table {
-                    columns: COLUMNS,
-                    rows: &rows,
-                    selected: self.jobs_state.selected(),
-                    flex_min: 14,
-                    flex_max: 60,
-                },
-            );
-        }
-        if activity.height > 1 {
-            let shown = activity.height as usize - 2;
-            let mut lines = vec![
-                Line::from(""),
-                widgets::section("Activity", Some(format!("{} messages", self.log.len()))),
-            ];
-            if self.log.is_empty() {
-                lines.push(Line::styled("No activity yet.", theme::dim()));
-            }
-            let skip = self.log.len().saturating_sub(shown);
-            lines.extend(
-                self.log.iter().skip(skip).map(|line| {
-                    Line::styled(widgets::clip(line, inner.width as usize), theme::dim())
-                }),
-            );
-            frame.render_widget(Paragraph::new(lines), activity);
-        }
-        frame.render_widget(
-            Paragraph::new(widgets::key_hints(&[
-                ("j/k", "move"),
-                ("s", "stop"),
-                ("r", "retry"),
-                ("c", "clear jobs"),
-                ("C", "clear activity"),
-            ])),
-            Rect {
-                y: inner.bottom() - 1,
-                height: 1,
-                ..inner
-            },
-        );
+        jobs::draw(frame, area, &data);
     }
 
     fn draw_maintenance(&mut self, frame: &mut Frame, area: Rect) {
@@ -8751,7 +9099,7 @@ impl App {
         } else if self.input_mode != InputMode::Normal {
             "Esc done, then 1–4"
         } else if self.sidebar_focused {
-            "j/k · [/] · Enter open · L load · Tab pane"
+            "j/k · [/] · Enter open · L×2 load · Tab pane"
         } else if self.view == View::Download {
             "Tab fields · Esc back · Ctrl+P"
         } else if self.view.is_utility() {
@@ -8767,6 +9115,20 @@ impl App {
         if !input.is_empty() {
             spans.push(Span::styled(format!(" {input} "), theme::badge()));
         }
+        // A confirmation waiting on its second press shows as a badge, so it
+        // cannot be mistaken for an ordinary status message.
+        let armed_key = if self.delete_armed.is_some() || self.purge_armed.is_some() {
+            Some("D")
+        } else if self.load_armed.is_some() {
+            Some("L")
+        } else if self.reload_armed {
+            Some("R")
+        } else {
+            None
+        };
+        if let Some(key) = armed_key {
+            spans.push(widgets::armed(key));
+        }
         // Key hints keep their place when there is room for them and at least
         // 24 columns of status; a long status is clipped instead.
         let width = area.width as usize;
@@ -8778,22 +9140,16 @@ impl App {
         } else {
             width.saturating_sub(badge)
         };
-        let status = format!(" {}", self.status);
-        let status = if status.width() > status_room {
-            let mut clipped = String::new();
-            for character in status.chars() {
-                if clipped.width() + 2 > status_room {
-                    break;
-                }
-                clipped.push(character);
-            }
-            clipped.push('…');
-            clipped
-        } else {
-            status
-        };
+        let status = widgets::clip(&format!(" {}", self.status), status_room);
         let used = badge + status.width();
-        spans.push(Span::styled(status, theme::text()));
+        spans.push(Span::styled(
+            status,
+            if armed_key.is_some() {
+                theme::warning()
+            } else {
+                theme::text()
+            },
+        ));
         if show_keys {
             spans.push(Span::raw(
                 " ".repeat(width.saturating_sub(used + keys_width - 1)),
@@ -8806,6 +9162,12 @@ impl App {
     fn draw_help(&self, frame: &mut Frame) {
         let area = centered_rect(82, 82, frame.area());
         frame.render_widget(Clear, area);
+        let block = widgets::modal_block("Help");
+        let inner = widgets::padded(block.inner(area));
+        frame.render_widget(block, area);
+        if inner.height < 2 || inner.width < 4 {
+            return;
+        }
         let context = self.command_context();
         let mut help = vec![
             Line::from(Span::styled("L3MS key bindings", theme::title())),
@@ -8849,66 +9211,117 @@ impl App {
                 Line::from(vec![
                     Span::styled(format!("  {:<20}", button.key), theme::border_focused()),
                     Span::styled(
-                        format!(
-                            "{} {label}{}",
-                            button.glyph,
-                            if enabled { "" } else { " (coming)" }
-                        ),
+                        format!("{} {label}", button.glyph),
                         if enabled { theme::text() } else { theme::dim() },
                     ),
                 ])
             })
             .collect::<Vec<_>>();
         help.push(Line::from(Span::styled(
-            "Toolbar (from the sidebar)",
+            "Press twice to confirm",
             theme::title(),
         )));
-        help.extend(toolbar);
+        for (keys, what) in [
+            ("L×2", "load the selected model (evicts the resident one)"),
+            ("D×2", "delete a model config to trash (Models view)"),
+            ("u", "open the trash: Enter undelete · D×2 purge for good"),
+            ("R×2", "reload the router (restarts llama-swap)"),
+        ] {
+            help.push(Line::from(vec![
+                Span::styled(format!("  {keys:<20}"), theme::border_focused()),
+                Span::raw(what),
+            ]));
+        }
         help.push(Line::from(""));
-        help.push(Line::from("Press any key to close."));
+        help.push(Line::from(Span::styled("Toolbar", theme::title())));
+        help.extend(toolbar);
+        let [body, foot] = Layout::default()
+            .direction(Direction::Vertical)
+            .constraints([Constraint::Min(1), Constraint::Length(1)])
+            .areas(inner);
         frame.render_widget(
             Paragraph::new(help)
                 .style(theme::text())
-                .block(theme::block().title(" Help ").borders(Borders::ALL))
                 .wrap(Wrap { trim: false }),
-            area,
+            body,
+        );
+        frame.render_widget(
+            Paragraph::new(widgets::key_hints(&[("any key", "close")])),
+            foot,
         );
     }
 
     fn draw_palette(&mut self, frame: &mut Frame) {
-        let area = centered_rect(94, 84, frame.area());
+        let area = centered_rect(76, 68, frame.area());
         frame.render_widget(Clear, area);
-        let chunks = Layout::default()
+        let block = widgets::modal_block("Command palette");
+        let inner = widgets::padded(block.inner(area));
+        frame.render_widget(block, area);
+        if inner.height < 4 || inner.width < 12 {
+            return;
+        }
+        let [search_row, sep_row, list_area, foot] = Layout::default()
             .direction(Direction::Vertical)
-            .constraints([Constraint::Length(3), Constraint::Min(4)])
-            .split(area);
-        frame.render_widget(
-            Paragraph::new(self.palette_query.as_str())
-                .style(theme::text())
-                .block(
-                    theme::block()
-                        .title(" Command palette · type to search · Esc close ")
-                        .borders(Borders::ALL),
-                ),
-            chunks[0],
-        );
+            .constraints([
+                Constraint::Length(1),
+                Constraint::Length(1),
+                Constraint::Min(1),
+                Constraint::Length(1),
+            ])
+            .areas(inner);
+
         let commands = self.palette_commands();
-        let rows = commands
+        let count_label = format!("{} commands", commands.len());
+        let query_budget = (search_row.width as usize).saturating_sub(count_label.width() + 4);
+        let shown_query = widgets::clip(&self.palette_query, query_budget);
+        let used = 2 + shown_query.width();
+        let gap = (search_row.width as usize).saturating_sub(used + count_label.width());
+        let search_line = Line::from(vec![
+            Span::styled("› ", theme::title()),
+            Span::styled(shown_query.clone(), theme::text()),
+            Span::raw(" ".repeat(gap)),
+            Span::styled(count_label, theme::dim()),
+        ]);
+        frame.render_widget(Paragraph::new(search_line), search_row);
+        frame.render_widget(Paragraph::new(widgets::rule(sep_row.width)), sep_row);
+
+        const PALETTE_COLUMNS: &[widgets::Column] = &[
+            widgets::Column::left("KEY", 18, 1),
+            widgets::Column::left("COMMAND", 0, 0),
+        ];
+        let rows: Vec<Vec<widgets::Cell>> = commands
             .iter()
-            .map(|spec| Row::new([Cell::from(spec.shortcut), Cell::from(spec.palette_label)]));
-        let table = Table::new(rows, [Constraint::Length(22), Constraint::Percentage(100)])
-            .block(
-                theme::block()
-                    .title(format!(" {} command(s) · Enter run ", commands.len()))
-                    .borders(Borders::ALL),
-            )
-            .row_highlight_style(theme::selected())
-            .highlight_symbol("▶ ");
-        frame.render_stateful_widget(table, chunks[1], &mut self.palette_state);
-        frame.set_cursor_position((
-            chunks[0].x + 1 + self.palette_query.chars().count() as u16,
-            chunks[0].y + 1,
-        ));
+            .map(|spec| {
+                vec![
+                    widgets::Cell::styled(spec.shortcut.to_owned(), theme::border_focused()),
+                    widgets::Cell::new(spec.palette_label.to_owned()),
+                ]
+            })
+            .collect();
+        widgets::draw_table(
+            frame,
+            list_area,
+            &widgets::Table {
+                columns: PALETTE_COLUMNS,
+                rows: &rows,
+                selected: self.palette_state.selected(),
+                flex_min: 16,
+                flex_max: 90,
+            },
+        );
+        frame.render_widget(
+            Paragraph::new(widgets::key_hints(&[
+                ("↑/↓", "move"),
+                ("Enter", "run"),
+                ("Esc", "close"),
+            ])),
+            foot,
+        );
+        let cursor_x = search_row
+            .x
+            .saturating_add(2 + shown_query.width() as u16)
+            .min(search_row.right().saturating_sub(1));
+        frame.set_cursor_position((cursor_x, search_row.y));
     }
 
     fn draw_chat_sessions(&mut self, frame: &mut Frame) {
@@ -8922,9 +9335,12 @@ impl App {
             ])
         });
         let title = if self.chat_session_pending {
-            " Chat sessions · loading… "
+            format!(
+                "Chat sessions · {} loading…",
+                crate::ui::brand::spinner(self.anim_tick)
+            )
         } else {
-            " Chat sessions · Enter load · r refresh · o/Esc close "
+            "Chat sessions · Enter load · r refresh · o/Esc close".to_owned()
         };
         let table = Table::new(
             rows,
@@ -8935,11 +9351,113 @@ impl App {
             ],
         )
         .style(theme::text())
-        .header(Row::new(["Saved", "Messages", "File"]).yellow().bold())
-        .block(theme::block().title(title).borders(Borders::ALL))
+        .header(Row::new(["Saved", "Messages", "File"]).style(theme::title()))
+        .block(widgets::modal_block(title))
         .row_highlight_style(theme::selected())
         .highlight_symbol("▶ ");
         frame.render_stateful_widget(table, area, &mut self.chat_sessions_state);
+    }
+
+    fn draw_deleted_configs(&mut self, frame: &mut Frame) {
+        let area = centered_rect(82, 74, frame.area());
+        frame.render_widget(Clear, area);
+        let block = widgets::modal_block("Deleted configs");
+        let inner = widgets::padded(block.inner(area));
+        frame.render_widget(block, area);
+        if inner.height < 4 || inner.width < 12 {
+            return;
+        }
+        let [body, foot] = Layout::default()
+            .direction(Direction::Vertical)
+            .constraints([Constraint::Min(1), Constraint::Length(1)])
+            .areas(inner);
+        if self.deleted_configs.is_empty() {
+            frame.render_widget(
+                Paragraph::new(vec![
+                    Line::styled("No deleted model configs in trash.", theme::dim()),
+                    Line::styled(
+                        "Press D twice on a language model in Models to move its config here.",
+                        theme::dim(),
+                    ),
+                ])
+                .wrap(Wrap { trim: false }),
+                body,
+            );
+            frame.render_widget(
+                Paragraph::new(widgets::key_hints(&[("Esc/u", "close")])),
+                foot,
+            );
+            return;
+        }
+        const COLUMNS: &[widgets::Column] = &[
+            widgets::Column::left("DELETED", 16, 1),
+            widgets::Column::left("MODEL", 0, 0),
+        ];
+        let rows: Vec<Vec<widgets::Cell>> = self
+            .deleted_configs
+            .iter()
+            .map(|item| {
+                vec![
+                    widgets::Cell::styled(item.deleted_at.clone(), theme::dim()),
+                    widgets::Cell::new(item.id.clone()),
+                ]
+            })
+            .collect();
+        let wide = body.width >= 72 && body.height >= 6;
+        let [list_area, preview_area] = if wide {
+            Layout::default()
+                .direction(Direction::Horizontal)
+                .constraints([Constraint::Percentage(42), Constraint::Percentage(58)])
+                .areas(body)
+        } else {
+            Layout::default()
+                .direction(Direction::Vertical)
+                .constraints([Constraint::Percentage(55), Constraint::Percentage(45)])
+                .areas(body)
+        };
+        widgets::draw_table(
+            frame,
+            list_area,
+            &widgets::Table {
+                columns: COLUMNS,
+                rows: &rows,
+                selected: self.deleted_configs_state.selected(),
+                flex_min: 12,
+                flex_max: 48,
+            },
+        );
+        let preview_area = if wide {
+            Rect::new(
+                preview_area.x + 2,
+                preview_area.y,
+                preview_area.width.saturating_sub(2),
+                preview_area.height,
+            )
+        } else {
+            preview_area
+        };
+        if let Some(selected) = self
+            .deleted_configs_state
+            .selected()
+            .and_then(|i| self.deleted_configs.get(i))
+        {
+            widgets::draw_text_section(
+                frame,
+                preview_area,
+                "Saved YAML block",
+                &selected.yaml_block,
+                theme::dim(),
+            );
+        }
+        frame.render_widget(
+            Paragraph::new(widgets::key_hints(&[
+                ("j/k", "move"),
+                ("Enter", "undelete"),
+                ("D×2", "purge"),
+                ("Esc/u", "close"),
+            ])),
+            foot,
+        );
     }
 
     fn draw_chat_prompts(&mut self, frame: &mut Frame) {
@@ -8953,7 +9471,9 @@ impl App {
             .collect::<Vec<_>>();
         let list = List::new(items)
             .style(theme::text())
-            .block(theme::block().title(" System prompts · Enter load · l/Esc close "))
+            .block(widgets::modal_block(
+                "System prompts · Enter load · l/Esc close",
+            ))
             .highlight_symbol("▶ ")
             .highlight_style(theme::title());
         frame.render_stateful_widget(list, area, &mut self.chat_prompts_state);
@@ -8974,14 +9494,10 @@ impl App {
             .collect::<Vec<_>>();
         let list = List::new(items)
             .style(theme::text())
-            .block(
-                theme::block()
-                    .title(format!(
-                        " {} snapshots · Enter restore · Esc/Alt+V close ",
-                        target.label()
-                    ))
-                    .borders(Borders::ALL),
-            )
+            .block(widgets::modal_block(format!(
+                "{} snapshots · Enter restore · Esc/Alt+V close",
+                target.label()
+            )))
             .highlight_symbol("▶ ")
             .highlight_style(theme::title());
         frame.render_stateful_widget(list, area, &mut self.script_version_state);
@@ -9004,12 +9520,7 @@ impl App {
                 "{dirty} edits are not saved.\n\nS  save snapshots, then quit\nD  discard edits and quit\nEsc  return to L3MS"
             ))
             .style(theme::text())
-            .block(
-                theme::block()
-                    .title(" Unsaved changes ")
-                    .borders(Borders::ALL)
-                    .border_style(theme::warning()),
-            )
+            .block(widgets::modal_block_styled("Unsaved changes", theme::warning()))
             .wrap(Wrap { trim: false }),
             area,
         );
@@ -10584,6 +11095,230 @@ fn expand_tilde(value: &str) -> String {
         }
     }
     value.into()
+}
+
+fn is_weight_extension(path: &Path) -> bool {
+    path.extension()
+        .and_then(|ext| ext.to_str())
+        .is_some_and(|ext| {
+            matches!(
+                ext.to_ascii_lowercase().as_str(),
+                "gguf" | "safetensors" | "bin" | "pt" | "pth" | "onnx"
+            )
+        })
+}
+
+fn largest_weight_in_dir(dir: &Path) -> Option<String> {
+    fn walk(dir: &Path, depth: usize, best: &mut Option<(u64, String)>) {
+        if depth > 3 {
+            return;
+        }
+        let Ok(entries) = fs::read_dir(dir) else {
+            return;
+        };
+        for entry in entries.flatten() {
+            if entry.file_name().to_string_lossy().starts_with('.') {
+                continue;
+            }
+            let path = entry.path();
+            let Ok(meta) = fs::metadata(&path) else {
+                continue;
+            };
+            if meta.is_dir() {
+                walk(&path, depth + 1, best);
+            } else if meta.is_file()
+                && is_weight_extension(&path)
+                && best.as_ref().is_none_or(|(size, _)| meta.len() > *size)
+            {
+                *best = Some((meta.len(), path.display().to_string()));
+            }
+        }
+    }
+    let mut best = None;
+    walk(dir, 0, &mut best);
+    best.map(|(_, path)| path)
+}
+
+fn load_audiocpp_model_paths(root: &Path) -> Vec<(String, String, String)> {
+    let mut out = Vec::new();
+    for name in ["audiocpp-server.json", "audiocpp-kokoro-cpu.json"] {
+        let Ok(text) = fs::read_to_string(root.join(name)) else {
+            continue;
+        };
+        let Ok(json) = serde_json::from_str::<serde_json::Value>(&text) else {
+            continue;
+        };
+        let Some(models) = json["models"].as_array() else {
+            continue;
+        };
+        for model in models {
+            if let Some(path) = model["path"].as_str() {
+                let id = model["id"].as_str().unwrap_or_default().to_owned();
+                let family = model["family"].as_str().unwrap_or_default().to_owned();
+                out.push((id, family, expand_tilde(path)));
+            }
+        }
+    }
+    out
+}
+
+fn collect_json_weight_refs(value: &serde_json::Value, refs: &mut Vec<String>) {
+    match value {
+        serde_json::Value::String(text) => {
+            let trimmed = text.trim();
+            if !trimmed.contains('\n')
+                && !trimmed.contains("://")
+                && (trimmed.ends_with(".gguf") || trimmed.ends_with(".safetensors"))
+                && !refs.iter().any(|existing| existing == trimmed)
+            {
+                refs.push(trimmed.to_owned());
+            }
+        }
+        serde_json::Value::Array(items) => {
+            for item in items {
+                collect_json_weight_refs(item, refs);
+            }
+        }
+        serde_json::Value::Object(map) => {
+            for item in map.values() {
+                collect_json_weight_refs(item, refs);
+            }
+        }
+        _ => {}
+    }
+}
+
+fn resolve_comfy_workflow_weights(root: &Path, id: &str) -> Option<ServeFile> {
+    let mut refs = Vec::new();
+    let workflow_dirs: Vec<PathBuf> = if id == "qwen-image-2.1-turbo" {
+        refs.push("qwen-image-2.1-turbo-int8-convrot.safetensors".to_owned());
+        vec![
+            root.join("workflows").join(id),
+            root.join("workflows/qwen-image-2.1"),
+        ]
+    } else {
+        vec![root.join("workflows").join(id)]
+    };
+    for dir in workflow_dirs {
+        let Ok(entries) = fs::read_dir(dir) else {
+            continue;
+        };
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if path.extension().and_then(|e| e.to_str()) != Some("json") {
+                continue;
+            }
+            if let Ok(text) = fs::read_to_string(&path) {
+                if let Ok(json) = serde_json::from_str::<serde_json::Value>(&text) {
+                    collect_json_weight_refs(&json, &mut refs);
+                }
+            }
+        }
+    }
+    if id == "qwen-image-2.1-turbo" {
+        refs.retain(|r| r != "qwen_image_2.1_int8_convrot.safetensors");
+    }
+    if refs.is_empty() {
+        return None;
+    }
+    let models_root = root.join("vendor/ComfyUI/models");
+    let subdirs = [
+        "diffusion_models",
+        "unet",
+        "checkpoints",
+        "text_encoders",
+        "vae",
+        "loras",
+    ];
+    let mut seen = HashSet::new();
+    let mut total_size = 0u64;
+    let mut primary_weight: Option<String> = None;
+    for item in refs {
+        let item_name = item.rsplit('/').next().unwrap_or(&item);
+        for sub in subdirs {
+            let candidate = models_root.join(sub).join(item_name);
+            let Ok(meta) = fs::metadata(&candidate) else {
+                continue;
+            };
+            if !meta.is_file() {
+                continue;
+            }
+            let canonical = fs::canonicalize(&candidate).unwrap_or(candidate.clone());
+            if seen.insert(canonical.clone()) {
+                total_size += meta.len();
+            }
+            if primary_weight.is_none()
+                && matches!(sub, "diffusion_models" | "unet" | "checkpoints")
+            {
+                primary_weight = Some(canonical.display().to_string());
+            }
+            break;
+        }
+    }
+    (total_size > 0).then_some(ServeFile {
+        weights: primary_weight,
+        size: Some(total_size),
+        ..ServeFile::default()
+    })
+}
+
+fn norm_alnum(text: &str) -> String {
+    text.chars()
+        .filter(|c| c.is_ascii_alphanumeric())
+        .map(|c| c.to_ascii_lowercase())
+        .collect()
+}
+
+fn resolve_single_media_file(
+    root: &Path,
+    id: &str,
+    runtime: &str,
+    audiocpp_entries: &[(String, String, String)],
+) -> Option<ServeFile> {
+    let base_id = id.strip_suffix("-cpu").unwrap_or(id);
+    let base_norm = norm_alnum(base_id);
+    let runtime_lower = runtime.to_ascii_lowercase();
+    if runtime_lower.contains("audio.cpp") {
+        let stem = base_id.split('-').next().unwrap_or(base_id);
+        for (entry_id, family, path) in audiocpp_entries {
+            if entry_id.starts_with(stem) || family.starts_with(stem) {
+                if let Some(size) = crate::swap_yaml::disk_size(path) {
+                    return Some(ServeFile {
+                        weights: Some(path.clone()),
+                        size: Some(size),
+                        ..ServeFile::default()
+                    });
+                }
+            }
+        }
+    }
+    if runtime_lower.contains("comfy") {
+        if let Some(file) = resolve_comfy_workflow_weights(root, id) {
+            return Some(file);
+        }
+    }
+    for media_root in [expand_tilde("~/models/media"), "/mnt/media/models/media".into()] {
+        let Ok(entries) = fs::read_dir(&media_root) else {
+            continue;
+        };
+        for entry in entries.flatten() {
+            let dir_name = entry.file_name().to_string_lossy().into_owned();
+            let dir_norm = norm_alnum(&dir_name);
+            if dir_norm == base_norm || dir_norm == format!("{base_norm}gguf") {
+                let path = entry.path();
+                if let Some(size) = crate::swap_yaml::disk_size(&path.display().to_string()) {
+                    let weights = largest_weight_in_dir(&path)
+                        .unwrap_or_else(|| path.display().to_string());
+                    return Some(ServeFile {
+                        weights: Some(weights),
+                        size: Some(size),
+                        ..ServeFile::default()
+                    });
+                }
+            }
+        }
+    }
+    None
 }
 
 fn clamp_table_selection(state: &mut TableState, count: usize) {
@@ -12861,7 +13596,7 @@ mod tests {
             terminal.draw(|frame| app.draw(frame)).unwrap();
             let text = terminal_text(&terminal);
             assert!(text.contains("local-chat"), "{text}");
-            assert!(text.contains("Enter chat  L load  U unload"), "{text}");
+            assert!(text.contains("Enter chat  L×2 load  U unload"), "{text}");
             assert!(text.contains("tasks     chat"), "{text}");
             assert!(!text.contains("Native task results"), "{text}");
             assert!(!text.contains("Coordinator · observation/cancel only"));
@@ -13059,7 +13794,7 @@ mod tests {
         terminal.draw(|frame| app.draw(frame)).unwrap();
         let text = terminal_text(&terminal);
         assert!(!text.contains("observe"), "removed key still advertised");
-        assert!(text.contains("Enter chat  L load  U unload"), "{text}");
+        assert!(text.contains("Enter chat  L×2 load  U unload"), "{text}");
         let buffer = terminal.backend().buffer();
         let fg_of = |word: &str| {
             for y in 0..buffer.area.height {
@@ -15325,5 +16060,163 @@ mod tests {
         );
         assert!(inkling.contains(".agents/skills/inkling-refresh/SKILL.md"));
         assert!(inkling.contains(".agents/skills/inference-optimisation/SKILL.md"));
+    }
+
+    #[test]
+    fn delete_and_undelete_model_config_round_trips_through_trash() {
+        let fixture = AppFixture::new();
+        write_stack_fixture(&fixture);
+        let yaml = "models:\n  \"local-chat\":\n    cmd: |\n      llama-server -m /m/a.gguf\n  \"spare-chat\":\n    cmd: |\n      llama-server -m /m/b.gguf\n";
+        fs::write(fixture.root.join("llama-swap.yaml"), yaml).unwrap();
+        fs::write(
+            fixture.root.join("maintenance/check-serving-configs.py"),
+            "print('Serving config check passed')\n",
+        )
+        .unwrap();
+        let mut app = fixture.app();
+        app.refresh_stack_catalog();
+        app.refresh_bench_rates();
+        focus_stack_profile_by_id(&mut app, "spare-chat");
+        app.sidebar_focused = false;
+        app.view = View::Model;
+
+        let key = |app: &mut App, code: KeyCode| {
+            app.handle_key(KeyEvent::new(code, KeyModifiers::NONE))
+                .unwrap();
+        };
+        // First D arms; second D deletes to trash.
+        key(&mut app, KeyCode::Char('D'));
+        assert_eq!(app.delete_armed.as_deref(), Some("spare-chat"));
+        assert!(fs::read_to_string(fixture.root.join("llama-swap.yaml"))
+            .unwrap()
+            .contains("spare-chat"));
+        key(&mut app, KeyCode::Char('D'));
+        assert_eq!(app.delete_armed, None);
+        let after_delete = fs::read_to_string(fixture.root.join("llama-swap.yaml")).unwrap();
+        assert!(!after_delete.contains("spare-chat"), "{after_delete}");
+        assert!(after_delete.contains("local-chat"), "{after_delete}");
+
+        // u opens trash modal, Enter restores it back into llama-swap.yaml.
+        key(&mut app, KeyCode::Char('u'));
+        assert!(app.show_deleted_configs);
+        assert_eq!(app.deleted_configs.len(), 1);
+        key(&mut app, KeyCode::Enter);
+        assert!(!app.show_deleted_configs);
+        let after_restore = fs::read_to_string(fixture.root.join("llama-swap.yaml")).unwrap();
+        assert!(after_restore.contains("spare-chat"), "{after_restore}");
+        assert!(crate::swap_yaml::load_deleted_configs(&fixture.root)
+            .unwrap()
+            .is_empty());
+    }
+
+    #[test]
+    fn vram_fit_says_fits_or_how_much_streams() {
+        assert_eq!(vram_fit(8_000_000_000, 12_282), "fits in VRAM · 4.9 GB spare");
+        assert_eq!(
+            vram_fit(46_100_000_000, 12_282),
+            "3.6× VRAM · 33.2 GB streams from RAM/NVMe"
+        );
+        assert_eq!(vram_fit(1, 0), "VRAM not reported");
+    }
+
+    #[test]
+    fn trash_purge_needs_a_second_d_and_a_corrupt_trash_blocks_delete() {
+        let fixture = AppFixture::new();
+        write_stack_fixture(&fixture);
+        let yaml = "models:\n  \"local-chat\":\n    cmd: |\n      llama-server -m /m/a.gguf\n  \"spare-chat\":\n    cmd: |\n      llama-server -m /m/b.gguf\n";
+        let yaml_path = fixture.root.join("llama-swap.yaml");
+        fs::write(&yaml_path, yaml).unwrap();
+        fs::write(
+            fixture.root.join("maintenance/check-serving-configs.py"),
+            "print('Serving config check passed')\n",
+        )
+        .unwrap();
+        let mut app = fixture.app();
+        app.refresh_stack_catalog();
+        app.refresh_bench_rates();
+        let key = |app: &mut App, code: KeyCode| {
+            app.handle_key(KeyEvent::new(code, KeyModifiers::NONE))
+                .unwrap();
+        };
+
+        // An unreadable trash aborts the delete and leaves both files alone.
+        let trash_path = fixture.root.join(".local/deleted-configs.json");
+        fs::create_dir_all(trash_path.parent().unwrap()).unwrap();
+        fs::write(&trash_path, "[{not json").unwrap();
+        focus_stack_profile_by_id(&mut app, "spare-chat");
+        app.sidebar_focused = false;
+        app.view = View::Model;
+        key(&mut app, KeyCode::Char('D'));
+        key(&mut app, KeyCode::Char('D'));
+        assert_eq!(fs::read_to_string(&yaml_path).unwrap(), yaml);
+        assert_eq!(fs::read_to_string(&trash_path).unwrap(), "[{not json");
+        assert!(app.status.starts_with("Delete aborted"), "{}", app.status);
+
+        // With a readable trash the delete goes through.
+        fs::remove_file(&trash_path).unwrap();
+        key(&mut app, KeyCode::Char('D'));
+        key(&mut app, KeyCode::Char('D'));
+        assert!(!fs::read_to_string(&yaml_path).unwrap().contains("spare-chat"));
+
+        // In the modal one D only arms; any other key disarms; D D purges.
+        key(&mut app, KeyCode::Char('u'));
+        key(&mut app, KeyCode::Char('D'));
+        assert_eq!(app.purge_armed.as_deref(), Some("spare-chat"));
+        assert_eq!(app.deleted_configs.len(), 1);
+        key(&mut app, KeyCode::Char('j'));
+        assert_eq!(app.purge_armed, None);
+        key(&mut app, KeyCode::Char('D'));
+        key(&mut app, KeyCode::Char('D'));
+        assert!(app.deleted_configs.is_empty());
+        assert!(crate::swap_yaml::load_deleted_configs(&fixture.root)
+            .unwrap()
+            .is_empty());
+    }
+
+    #[test]
+    fn media_profiles_resolve_quant_and_size_from_manifest_and_workflows() {
+        let fixture = AppFixture::new();
+        write_stack_fixture(&fixture);
+        let weight_dir = fixture.root.join("vendor/ComfyUI/models/diffusion_models");
+        let vae_dir = fixture.root.join("vendor/ComfyUI/models/vae");
+        let wf_dir = fixture.root.join("workflows/comfy-test-model");
+        fs::create_dir_all(&weight_dir).unwrap();
+        fs::create_dir_all(&vae_dir).unwrap();
+        fs::create_dir_all(&wf_dir).unwrap();
+        fs::write(
+            weight_dir.join("test_model_int8_convrot.safetensors"),
+            vec![0u8; 2_000_000],
+        )
+        .unwrap();
+        fs::write(vae_dir.join("test-vae.safetensors"), vec![0u8; 500_000]).unwrap();
+        fs::write(
+            wf_dir.join("t2i.json"),
+            r#"{"1":{"inputs":{"unet_name":"test_model_int8_convrot.safetensors"}},"2":{"inputs":{"vae_name":"test-vae.safetensors"}}}"#,
+        )
+        .unwrap();
+        fs::write(
+            fixture.root.join("media-runtimes.json"),
+            r#"{"schema_version":1,"profiles":[
+                {"id":"comfy-test-model","name":"Comfy Test","runtime":"ComfyUI","variant":"INT8 ConvRot diffusion model","tasks":["image"],"script":"media-models/flux.sh"},
+                {"id":"heartmula-test","name":"HeartMuLa","runtime":"audio.cpp","variant":"HeartMuLa-oss-3B Q8_0 GGUF, CUDA","tasks":["music"],"script":"media-models/hm.sh"}
+            ]}"#,
+        )
+        .unwrap();
+
+        let mut app = fixture.app();
+        app.refresh_stack_catalog();
+        app.refresh_bench_rates();
+        let rows = app.models_table_rows();
+        let row_for = |id: &str| {
+            rows.iter()
+                .find(|row| row[1].text == id)
+                .unwrap_or_else(|| panic!("missing row for {id}"))
+        };
+        let comfy = row_for("comfy-test-model");
+        assert_eq!(comfy[4].text, "INT8");
+        assert_eq!(comfy[5].text, "2.5 MB");
+
+        let heartmula = row_for("heartmula-test");
+        assert_eq!(heartmula[4].text, "Q8_0");
     }
 }

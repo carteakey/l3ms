@@ -90,10 +90,22 @@ pub fn gauge(percent: u64, cells: usize) -> String {
     format!("{}{}", "█".repeat(filled), "░".repeat(cells - filled))
 }
 
+fn gauge_spans(percent: u64, cells: usize, level: Level) -> Vec<Span<'static>> {
+    let filled = ((percent.min(100) as usize) * cells)
+        .div_ceil(100)
+        .min(cells);
+    vec![
+        Span::styled("█".repeat(filled), level.fill()),
+        Span::styled("░".repeat(cells - filled), theme::dim()),
+    ]
+}
+
 /// Plain readings for one status bar render.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct StatusInputs {
     pub resident_model: Option<String>,
+    /// Live generation speed (tok/s) while the resident model is generating.
+    pub live_tok_s: Option<f64>,
     /// (used MiB, total MiB)
     pub vram_mib: Option<(u64, u64)>,
     /// (used MiB, total MiB)
@@ -114,29 +126,35 @@ fn percent(used: u64, total: u64) -> u64 {
 fn segments(inputs: &StatusInputs) -> Vec<Vec<Span<'static>>> {
     let mut segments = Vec::new();
     segments.push(match &inputs.resident_model {
-        Some(model) => vec![Span::styled(format!("● {model}"), theme::title())],
+        Some(model) => {
+            let mut spans = vec![Span::styled(format!("● {model}"), theme::title())];
+            if let Some(rate) = inputs.live_tok_s.filter(|rate| *rate > 0.0) {
+                spans.push(Span::styled(format!(" · {rate:.1} t/s"), theme::good()));
+            }
+            spans
+        }
         None => vec![Span::styled("○ no model loaded", theme::dim())],
     });
     if let Some((used, total)) = inputs.vram_mib {
         let value = percent(used, total);
-        let style = level(Metric::VramPercent, value as f64).style();
-        segments.push(vec![
-            Span::styled("VRAM ", theme::dim()),
-            Span::styled(gauge(value, 6), style),
-            Span::styled(
-                format!(" {:.1}/{:.0}G", used as f64 / 1024.0, total as f64 / 1024.0),
-                style,
-            ),
-        ]);
+        let lvl = level(Metric::VramPercent, value as f64);
+        let style = lvl.style();
+        let mut seg = vec![Span::styled("VRAM ", theme::dim())];
+        seg.extend(gauge_spans(value, 6, lvl));
+        seg.push(Span::styled(
+            format!(" {:.1}/{:.0}G", used as f64 / 1024.0, total as f64 / 1024.0),
+            style,
+        ));
+        segments.push(seg);
     }
     if let Some((used, total)) = inputs.ram_mib {
         let value = percent(used, total);
-        let style = level(Metric::RamPercent, value as f64).style();
-        segments.push(vec![
-            Span::styled("RAM ", theme::dim()),
-            Span::styled(gauge(value, 6), style),
-            Span::styled(format!(" {value}%"), style),
-        ]);
+        let lvl = level(Metric::RamPercent, value as f64);
+        let style = lvl.style();
+        let mut seg = vec![Span::styled("RAM ", theme::dim())];
+        seg.extend(gauge_spans(value, 6, lvl));
+        seg.push(Span::styled(format!(" {value}%"), style));
+        segments.push(seg);
     }
     if let Some(cpu) = inputs.cpu_percent {
         segments.push(vec![
@@ -213,6 +231,7 @@ mod tests {
     fn sample() -> StatusInputs {
         StatusInputs {
             resident_model: Some("qwen38-flash-next-plat".into()),
+            live_tok_s: None,
             vram_mib: Some((11_500, 12_288)),
             ram_mib: Some((47_000, 61_440)),
             cpu_percent: Some(12.4),
@@ -277,5 +296,17 @@ mod tests {
         assert!(!line.contains("? help"));
         let none = text(&status_line(&StatusInputs::default(), 80));
         assert!(none.contains("○ no model loaded"));
+    }
+
+    #[test]
+    fn live_tok_s_shows_on_resident_model_and_clips_cleanly() {
+        let inputs = StatusInputs {
+            live_tok_s: Some(76.48),
+            ..sample()
+        };
+        let wide = text(&status_line(&inputs, 160));
+        assert!(wide.contains("● qwen38-flash-next-plat · 76.5 t/s"), "{wide}");
+        let tiny = status_line(&inputs, 20);
+        assert!(tiny.width() <= 20);
     }
 }

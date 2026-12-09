@@ -6,10 +6,12 @@
 //! the rendered reference.
 //!
 //! - text: [`clip`], [`compact`], [`ratio`]
-//! - lines: [`rule`], [`section`], [`state_strip`], [`key_hints`], [`fact`]
+//! - lines: [`rule`], [`section`], [`state_strip`], [`key_hints`], [`armed`],
+//!   [`fact`]
 //! - gauges: [`meter`], [`spark`], [`bar`]
 //! - panels: [`Tile`] with [`draw_tiles`], [`Table`] with [`draw_table`],
 //!   [`draw_text_section`]
+//! - ambience: [`draw_rain`] fills empty space; decoration only
 
 use ratatui::{
     layout::{Constraint, Direction, Layout, Rect},
@@ -87,9 +89,10 @@ pub fn section(title: &str, note: Option<String>) -> Line<'static> {
     Line::from(spans)
 }
 
-/// `Router   Idle  [Serving]  Offline        model · :8080`: every state
-/// is always listed and the current one is bracketed, so it reads without
-/// colour. `tail` is right-aligned when it fits.
+/// `Router  [● Serving]        model · :8080`: the label, then the current
+/// state as a bracketed word with a glyph for its level, so it reads without
+/// colour. `states` names every state and `active` picks one. `tail` is
+/// right-aligned when it fits.
 pub fn state_strip(
     label: &str,
     states: &[&str],
@@ -98,23 +101,26 @@ pub fn state_strip(
     tail: &str,
     width: u16,
 ) -> Line<'static> {
-    let mut spans = vec![Span::styled(format!("{label}  "), theme::title())];
-    for (index, state) in states.iter().enumerate() {
-        if index == active {
-            let style = match level {
-                Level::Ok => theme::title(),
-                other => other.style().add_modifier(Modifier::BOLD),
-            };
-            spans.push(Span::styled(format!("[{state}] "), style));
-        } else {
-            spans.push(Span::styled(format!(" {state}  "), theme::dim()));
-        }
-    }
+    let state = states.get(active).copied().unwrap_or("?");
+    let (glyph, style) = match level {
+        Level::Ok => ("●", theme::title()),
+        Level::Warn => ("◐", Level::Warn.style().add_modifier(Modifier::BOLD)),
+        Level::Critical => ("✕", Level::Critical.style().add_modifier(Modifier::BOLD)),
+    };
+    let spans = vec![
+        Span::styled(format!("{label}  "), theme::dim()),
+        Span::styled(format!("[{glyph} {state}]"), style),
+    ];
     pad_between(
         spans,
         Span::styled(tail.to_owned(), theme::text()),
         width as usize,
     )
+}
+
+/// ` D again ` badge for a confirmation waiting on its second key press.
+pub fn armed(keys: &str) -> Span<'static> {
+    Span::styled(format!(" {keys} again "), theme::armed())
 }
 
 /// `j/k move  Enter open  s stop`: keys in text colour, actions dim.
@@ -512,6 +518,40 @@ pub fn draw_text_section(frame: &mut Frame, area: Rect, title: &str, body: &str,
     frame.render_widget(Paragraph::new(lines).wrap(Wrap { trim: false }), area);
 }
 
+/// Bordered modal block with rounded corners and focused border style.
+pub fn modal_block<'a>(title: impl Into<String>) -> Block<'a> {
+    modal_block_styled(title, theme::border_focused())
+}
+
+/// Bordered modal block with rounded corners, dark surface, and a custom border style.
+pub fn modal_block_styled<'a>(title: impl Into<String>, border_style: Style) -> Block<'a> {
+    Block::default()
+        .style(theme::surface())
+        .borders(Borders::ALL)
+        .border_type(BorderType::Rounded)
+        .border_style(border_style)
+        .title(Span::styled(format!(" {} ", title.into()), theme::title()))
+}
+
+/// Fill `area` with digital rain. Views call it for space they have nothing
+/// to show in, never under text. `seed` keeps neighbouring fields from
+/// raining in step. `L3MS_RAIN=off` turns it off; `ascii` avoids katakana.
+pub fn draw_rain(
+    frame: &mut Frame,
+    area: Rect,
+    tick: u64,
+    seed: u64,
+    rain: crate::ui::brand::Rain,
+) {
+    if area.width == 0 || area.height == 0 {
+        return;
+    }
+    let lines = crate::ui::brand::rain_lines(area.width, area.height, tick, seed, rain);
+    if !lines.is_empty() {
+        frame.render_widget(Paragraph::new(lines), area);
+    }
+}
+
 /// The pane's content area: one column of padding left and right, as every
 /// dashboard-style view uses.
 pub fn padded(area: Rect) -> Rect {
@@ -578,5 +618,20 @@ mod tests {
             .map(|span| span.content.as_ref())
             .collect();
         assert_eq!(text, "──▁█");
+    }
+
+    #[test]
+    fn modal_block_repaints_dark_surface_after_clear() {
+        let mut terminal =
+            ratatui::Terminal::new(ratatui::backend::TestBackend::new(20, 6)).unwrap();
+        terminal
+            .draw(|frame| {
+                let area = frame.area();
+                frame.render_widget(ratatui::widgets::Clear, area);
+                frame.render_widget(modal_block("Test"), area);
+            })
+            .unwrap();
+        let buffer = terminal.backend().buffer();
+        assert_eq!(buffer[(1, 1)].style().bg, theme::surface().bg);
     }
 }

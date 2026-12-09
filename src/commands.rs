@@ -91,6 +91,8 @@ pub enum CommandId {
     StackCatalogRefresh,
     ModelLoad,
     ModelUnload,
+    ModelDeleteConfig,
+    ModelUndeleteConfig,
     StackCatalogForm,
     StackCatalogCancel,
     BenchSelectPrevious,
@@ -171,7 +173,7 @@ pub enum CommandId {
 impl CommandId {
     /// Every command identifier. Kept in declaration order for completeness
     /// checks and integrations which want to validate their dispatch table.
-    pub const ALL: [Self; 102] = [
+    pub const ALL: [Self; 104] = [
         Self::Quit,
         Self::ShowHelp,
         Self::ShowPalette,
@@ -199,6 +201,8 @@ impl CommandId {
         Self::StackCatalogRefresh,
         Self::ModelLoad,
         Self::ModelUnload,
+        Self::ModelDeleteConfig,
+        Self::ModelUndeleteConfig,
         Self::StackCatalogForm,
         Self::StackCatalogCancel,
         Self::BenchSelectPrevious,
@@ -306,6 +310,8 @@ impl CommandId {
             Self::StackCatalogRefresh => "sidebar.refresh",
             Self::ModelLoad => "sidebar.load-model",
             Self::ModelUnload => "sidebar.unload-model",
+            Self::ModelDeleteConfig => "model.delete-config",
+            Self::ModelUndeleteConfig => "model.undelete-config",
             Self::StackCatalogForm => "model.form",
             Self::StackCatalogCancel => "model.cancel",
             Self::BenchSelectPrevious => "bench.select-previous",
@@ -609,8 +615,8 @@ pub static COMMANDS: &[CommandSpec] = &[
         "t",
         "Tune",
         "Open a tuning agent for the selected model",
-        false,
-        ["flags", "params", "llama-server", "yaml"]
+        true,
+        ["flags", "params", "llama-server", "yaml", "agent"]
     ),
     command!(
         SidebarSelectPrevious,
@@ -719,6 +725,24 @@ pub static COMMANDS: &[CommandSpec] = &[
         "Model: cancel the active foreground native task",
         true,
         ["stop", "cancel", "task"]
+    ),
+    command!(
+        ModelDeleteConfig,
+        StackCatalog,
+        "D",
+        "Delete config",
+        "Models: delete selected model config to trash",
+        true,
+        ["remove", "trash", "yaml"]
+    ),
+    command!(
+        ModelUndeleteConfig,
+        StackCatalog,
+        "u",
+        "Undelete config",
+        "Models: restore a deleted model config from trash",
+        true,
+        ["restore", "trash", "undo", "yaml"]
     ),
     command!(
         BenchSelectPrevious,

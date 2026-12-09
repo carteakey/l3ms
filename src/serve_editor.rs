@@ -458,7 +458,7 @@ impl ServeEditor {
 }
 
 /// `.local/backups/<file>.bak-YYYYmmdd-HHMMSS`, the repo's snapshot spot.
-fn backup(root: &Path, path: &Path, text: &str) -> Result<PathBuf> {
+pub(crate) fn backup(root: &Path, path: &Path, text: &str) -> Result<PathBuf> {
     let folder = root.join(".local").join("backups");
     std::fs::create_dir_all(&folder)?;
     let seconds = std::time::SystemTime::now()
@@ -481,7 +481,7 @@ fn backup(root: &Path, path: &Path, text: &str) -> Result<PathBuf> {
 }
 
 /// Run the config check; (passed, its last lines).
-fn run_check(root: &Path) -> (bool, Vec<String>) {
+pub(crate) fn run_check(root: &Path) -> (bool, Vec<String>) {
     let output = std::process::Command::new("python3")
         .arg(root.join("maintenance/check-serving-configs.py"))
         .arg("--local-paths")

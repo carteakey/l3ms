@@ -2,6 +2,29 @@
 
 ## [Unreleased]
 
+### Changed (Construct theme & UI pass, 2026-12-09)
+
+- **Construct theme:** near-black surface with `#00FF41` phosphor, digital rain (half-width katakana, deterministic per tick) in unused Overview, hero and Model-view space, a scanline across the wordmark, and a decode effect on the status line when the router state changes. Rain beside data on the Overview is faint and sparse, and all rain holds still while a model reads or generates. `L3MS_RAIN=off` disables the rain; `L3MS_RAIN=ascii` avoids katakana.
+- **Overview:** the router state shows as one bracketed label (`[● Serving]`) instead of a full row of states; VRAM is a tile again (with the prompt-cache share folded into Speed); a 401/403 from the router reads as `[✕ Key rejected]` with a pointer to `LLAMA_SWAP_API_KEY`; blank tiles drop while the router is down; PCIe below full speed turns red only while the GPU is working; request token counts use `25.8k` like the totals; the busy status line keeps its `…` beside the spinner; `?` help is in the key hints.
+- **Two-press actions** (`L×2` load, `D×2` delete and purge, `R×2` reload) show an amber `D again` badge in the message line, and Help lists them.
+- **Chat** shows streaming once, in the conversation heading, with live tok/s. **Model view** adds a `fit` line (fits in VRAM, or how much streams from RAM/NVMe) and a bench trend with the best run.
+
+### Fixed (config trash, 2026-12-09)
+
+- Deleting a model config no longer wipes the trash when `.local/deleted-configs.json` is unreadable; the delete stops instead.
+- Purging a trash entry takes two presses of `D`, like deleting.
+- Deleting a model no longer leaves its trailing indented comments behind, where they joined the previous entry's `cmd: |` block.
+- Undelete updates the trash before writing `llama-swap.yaml` and rolls both back on failure, so a restored entry cannot stay listed; a failed purge keeps its row.
+
+### Changed (TUI polish & Chat kit migration, 2026-12-07)
+
+- **Overview streamlined to a 2×4 tile grid** (`Speed`, `Cache`, `GPU load`, `GPU temp`, `Power`, `PCIe`, `CPU`, `Disk read`); VRAM now lives once in `Memory and disk` with free MiB shown, reclaiming five rows for `Recent requests`. Overview and Jobs now support toolbar shortcuts (`R`, `b`, `t`, `d`) and `r` refresh, with key hints pinned at the bottom of Overview.
+- **Chat migrated onto the borderless widget kit (`src/ui/chat.rs`)** with a `state_strip` connection header, compact settings bar, full-history conversation stream with auto-scroll and `PgUp`/`PgDn`/`End` scrollback, inline endpoint/system-prompt editing, and accurate cursor tracking.
+- **Models & Jobs polish:** Models shows a horizontal rule between the table and detail pane, keeps `/` filtering inline on the full-width Models header, and labels `ttl: 0` accurately as `"never unloads"`. Jobs rendering moved to `src/ui/jobs.rs` with a rule separating the jobs table from the activity log.
+- **Unified modals & live status bar:** Command Palette, Help, Serve-Config Editor, Chat Sessions/Prompts, Script Snapshots, and Quit Confirmation now share rounded borders (`widgets::modal_block`), `CommandId::Tune` (`t`) is enabled in the toolbar and palette, `draw_chat_sessions` uses `theme::title()` instead of a raw `.yellow()` call (enforced by `colours_are_only_chosen_in_the_theme`), and the status bar renders live `tok/s` beside the resident model with level-colored VRAM/RAM gauges.
+- **Modal surface, Herdr tuning launch & config delete/undelete:** Fixed `theme::block()` and `widgets::modal_block_styled` to repaint `theme::surface()` after `Clear` so modals keep the dark surface and full-width selection highlights; fixed `spawn_tuning_agent` to launch `herdr agent start` then deliver the brief with `herdr agent prompt` so it no longer times out waiting for an interactive prompt; and added two-press `D` delete (backed up to `.local/backups/` and checked via `check-serving-configs.py`) and `u` trash modal to undelete or purge deleted `llama-swap.yaml` model entries.
+- **Media quant/size resolution, L3MS ASCII art & Chat loading icons:** Extended `CatalogProfile`, `quant_of`, `swap_yaml::disk_size` (directory bundles), and `resolve_media_serve_files` (ComfyUI workflows, `audiocpp-*.json`, and `~/models/media` bundles) so media and decision profiles show quantization (`INT8`, `Q8_0`, `Q4_K_M`) and on-disk bundle sizes; added `src/ui/brand.rs` with the 3-line L3MS wordmark, animated signal waveform on the Overview hero header, empty-state Chat emblem, and braille loading/thinking/streaming spinners across Chat and `Chat sessions`.
+
 ### Added (serve-config editor, 2026-12-07)
 
 - **`e` on a Models row opens the serve-config editor**: the model's llama.cpp flags from its `llama-swap.yaml` `cmd` block, or its Strata JSON `args` and `STRATA_*` env, grouped as in `schemas/serve/overlay.json`. Enter opens a dropdown of the build's allowed values (or the overlay's suggestions plus a custom value) ending with the engine default; toggles flip in place; `i` types a value, `x` removes a setting, `u` undoes one. The side panel shows aliases, the engine default, help, the overlay note and the tuning matrix's verdict for that setting.

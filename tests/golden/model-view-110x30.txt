@@ -6,25 +6,25 @@
  server    polystrata-lean
  model     Qwen3.8-Flash-Next-UD-IQ2_XS.gguf · 46.1 GB
  config    polystrata-lean/strata-ud-iq2_xs-ple_q8.json
+ fit       3.6× VRAM · 33.2 GB streams from RAM/NVMe
  idle      never unloads
  tasks     chat
 
- Bench history  2 runs
+ Bench history  2 runs · best 76.5 tok/s  ▆█
  DATE        TG T/S   PP T/S SETUP
  2026-11-28    76.5   1784.0 mtp · ctx 131072 · kv q8_0/q4_0
  2026-11-09    61.2        – ctx 65536
 
-
-
-
-
-
-
-
-
-
-
-
-
-
- Enter chat  L load  U unload  b bench
+             ¦ｽ      ｴ       3ｽ          ﾀ           0                  ﾓ  1    ﾔ           ｾﾊ
+             +       ﾗ       ﾆﾔ          ﾂ           ﾂ                ｽ    ﾛ    ﾒ           ﾓ"
+             ﾘ       <       3ｵ          ﾏ                            ｶ    ﾁ    ﾛ           ｽ    ﾝ
+       ｺ     :       ﾛ   ｻ  ﾘﾆ           ｱﾒ           =               ｵ    ｻ    ｶ           ﾋ    ﾋ
+       1 4           ｿ   ｹ  ﾖﾚ           ｶﾘ      ﾆ    ﾕ               ﾊ    ｿ                8    0
+       8 ｿ               ﾎ  ｳﾒ            ﾙ      ﾚ    ｾ               =    "                ﾁ    ﾕ  ﾈ
+       9 ¦               ﾑ  ｲ4            ﾐ      ﾔ    1               ｱ  ｷ ﾄ                     <  ｾ
+   1   + ﾏ        =      0  ｾﾁ            >     ﾒﾁ    ﾖ               ﾚ  ﾓ ﾂ                     ﾜ  ﾇ
+   ﾝ   0 ﾂ        ｵ      ｹ   ﾚ             >   >ﾎﾗ    ｹ               8  >                       ｴ  ﾅ      >
+   |   ﾕ ﾌ        ﾑ      ｲｻ  :             ﾇ   ｲ9ﾙ    ﾂ               ﾝ  5                       *  >      *
+   ﾝ   2 ﾈ        ｷ ﾏ     ﾄ     3          ｶ   ｽﾊｷ    |               ﾃ  >                          ｻ      5
+       8 ﾜ        ﾆ 7     ﾇ     ﾐ          ﾘ   ﾏﾚｹ    ﾔ               ﾁ  2                          :      :
+ Enter chat  L×2 load  U unload  b bench

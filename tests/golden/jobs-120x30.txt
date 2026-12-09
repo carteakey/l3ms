@@ -1,0 +1,30 @@
+ Jobs  3 recorded · 1 running
+ ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+   ID KIND       NAME                                                         STATUS      STARTED     ELAPSED   EXIT
+   14 bench      qwen38-flash-next-plat                                       ● running   14:52:10     1m 12s      –
+   13 reload     llama-swap                                                   ✓ done      14:48:03         3s      0
+   12 download   flux-dev                                                     ✗ failed    14:30:00        45s      1
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+ Activity  2 messages
+ 14:48:03 Router reloaded · qwen38-flash-next-plat loaded
+ 14:52:10 Started bench-models/bench-strata-tuning-ab.sh
+
+
+
+
+
+ j/k move  s stop  r retry  c clear jobs  C clear activity
