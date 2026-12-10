@@ -64,6 +64,9 @@ def main():
     c.add_argument("--follow", action="store_true",
                    help="dumps from --spec-follow: row k is position n_ctx/2 + k (qwen4-strata-kld.sh)")
     c.add_argument("--label", default="strata"); c.add_argument("--env", default="")
+    c.add_argument("--profile", default="", help="the llama-swap profile this arm IS (only the served arm): the TUI shows it")
+    c.add_argument("--reference", default="llama.cpp f16, same GGUF")
+    c.add_argument("--floor", type=float, default=None, help="top-1 of the reference against itself (noise floor)")
     c.add_argument("--out", default="")
     a = ap.parse_args()
 
@@ -101,7 +104,8 @@ def main():
                     p_pick.append(float(np.exp(lp[am])) if np.isfinite(lp[am]) else 0.0)
                     off5.append(am not in order)
                     n += 1
-        res = {"label": a.label, "env": a.env, "metric": "top1-only (window hashes)", "positions": n,
+        res = {"label": a.label, "profile": a.profile, "date": __import__("datetime").date.today().isoformat(),
+               "reference": a.reference, "floor": a.floor, "env": a.env, "metric": "top1-only (window hashes)", "positions": n,
                "chunks": len(a.dumps), "n_ctx": n_ctx, "top1_agree": float(np.mean(top1)),
                "p_ref_of_pick_mean": float(np.mean(p_pick)), "pick_outside_ref_top5": float(np.mean(off5))}
         print(json.dumps(res))
@@ -133,7 +137,8 @@ def main():
             p_top.append(float(np.exp(lq[r_top])))
             nll.append(float(-lq[tokens[ci][p + 1]]))
     k = np.array(klds)
-    res = {"label": a.label, "env": a.env, "positions": int(k.size), "chunks": len(a.dumps), "n_ctx": n_ctx,
+    res = {"label": a.label, "profile": a.profile, "date": __import__("datetime").date.today().isoformat(),
+           "reference": a.reference, "floor": a.floor, "env": a.env, "positions": int(k.size), "chunks": len(a.dumps), "n_ctx": n_ctx,
            "kld_mean": float(k.mean()), "kld_median": float(np.median(k)),
            "kld_p99": float(np.percentile(k, 99)), "kld_max": float(k.max()),
            "top1_agree": float(np.mean(top1)), "p_ref_top_mean": float(np.mean(p_top)),

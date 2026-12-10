@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+### Added (Model view build & quality rows, 2026-12-09)
+
+- Model view `build` row: the engine checkout's `git describe`, commit date and commits behind its upstream ref (with the last fetch's age; `BUILD.json` version for bundles). Read on refresh, never fetched.
+- Model view `quality` row: the newest teacher-forced top-1 for the profile from `logs/results/*/kld.jsonl`, always shown with its reference and noise floor. `qwen4-strata-kld.sh` takes `PROFILE=`/`FLOOR=` to write such rows.
+- Bench history gains a `BUILD` column: llama.cpp's build number (`b13119-29-g…` reads `b13148`), else a short commit, preferring the row's `engine_build` (#46).
+- Bench history also reads the paired A/B rows in `logs/results/*.jsonl` (steady decode, pp2k mean); an arm joins a profile's history only when it names it with `"profile"`, which also lets Strata profiles (no `-m` in the yaml) show runs at all (#40). `bench-qwen38-refresh-probe.py` writes `profile`/`engine_build`; `bench_engine_build` in `bench-env.sh` fills them.
+- Wrapped Model view facts hang under the value instead of the label column (`widgets::fact_wrapped`, #47).
+- Bench results: a `.json` file is read as one document (object or array of rows), not line by line; the pretty-printed sweep files had produced 1,378 bogus "invalid JSON" issues.
+- `bench-strata-tuning-ab.sh`: `env:STRATA_X=1,...` arms, `b:<arm>` arms on a second binary (`ENGINE_B`), and a per-arm `MemAvailable` gate. `bench-polystrata-main-ab.sh` pairs served `polystrata-lean` against upstream PolyStrata main.
+
 ### Changed (llama.cpp b13148 refresh & Strata quality check, 2026-12-09)
 
 - **llama.cpp gold tree `b13043` -> `b13148` (`3a4d30417`)**, staged in `vendor/llama.cpp-master-next` and A/B'd on the served command lines (governor `performance`, interleaved old/new/old/new): `qwen38-flash-next` **23.2 -> 24.2 t/s** (+4.4%, spreads 0.3), `qwen4-35b-a3b-llama` **80.1 -> 83.7 t/s** greedy (+4.4%), sampled prose and prefill flat, same VRAM, needle passes. Smoke-tested through the router: `qwen4-35b-a3b-llama`, `qwen38-flash-next`, `embeddinggemma-2` (768-dim). `vendor/llama.cpp` (Gemma 4) stays on `b13043`. New `bench-models/bench-qwen38-gold-ab.sh` (memory-gated).

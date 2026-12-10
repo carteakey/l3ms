@@ -292,3 +292,18 @@ if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
       ;;
   esac
 fi
+
+# bench_engine_build <binary>: the engine build a row came from, for the TUI's BUILD column
+# (bench-qwen38-refresh-probe.py --engine-build). git describe of the checkout holding the
+# binary, else a bundle's BUILD.json version, else empty.
+bench_engine_build() {
+  local dir; dir="$(cd -- "$(dirname -- "$1")" 2>/dev/null && pwd)" || return 0
+  # A bundle's BUILD.json wins; git only when the checkout is its own repo under vendor/
+  # (vendor/strata-q4 has no .git, and git would describe the l3ms repo around it).
+  if [ -f "$dir/BUILD.json" ]; then
+    python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("version",""))' "$dir/BUILD.json"
+  else
+    local top; top="$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null)"
+    case "$top" in */vendor/*) git -C "$dir" describe --tags --always 2>/dev/null ;; esac
+  fi
+}

@@ -1,9 +1,11 @@
 //! Bounded discovery and comparison of benchmark result records.
 //!
-//! Benchmark runners write JSONL under `bench-models/logs/results/`. Older
-//! hand-written benchmark notes may still be Markdown, so the reader accepts
-//! both formats without allowing an untrusted result file to consume
-//! unbounded memory.
+//! Benchmark runners write JSONL under `bench-models/logs/results/`; the
+//! paired A/B harnesses (`bench-qwen38-refresh-probe.py`) write theirs to
+//! `logs/results/*.jsonl` in their own shape (`tg_steady_mean`, a `pp` map),
+//! which is mapped onto the same record. Older hand-written benchmark notes
+//! may still be Markdown, so the reader accepts both formats without allowing
+//! an untrusted result file to consume unbounded memory.
 
 use std::cmp::Ordering;
 use std::collections::BTreeMap;
@@ -49,6 +51,8 @@ pub struct BenchResult {
     pub llama_version: String,
     pub log_file: String,
     pub notes: String,
+    /// Engine build that produced the row (`git describe` or a bundle version).
+    pub engine_build: String,
     #[serde(skip)]
     pub source: PathBuf,
 }
@@ -100,7 +104,12 @@ pub fn load_results(root: impl AsRef<Path>) -> Result<BenchResultLoad> {
 
 pub fn load_results_in(root: &Path) -> Result<BenchResultLoad> {
     let mut files = Vec::new();
-    for relative in ["bench-models/logs/results", "bench-results"] {
+    // (directory, Markdown accepted): `logs/results/` also holds READMEs and run notes.
+    for (relative, markdown) in [
+        ("bench-models/logs/results", true),
+        ("bench-results", true),
+        ("logs/results", false),
+    ] {
         let directory = root.join(relative);
         let entries = match fs::read_dir(&directory) {
             Ok(entries) => entries,
@@ -123,10 +132,10 @@ pub fn load_results_in(root: &Path) -> Result<BenchResultLoad> {
                 .extension()
                 .and_then(|value| value.to_str())
                 .unwrap_or_default();
-            if matches!(
-                extension.to_ascii_lowercase().as_str(),
-                "jsonl" | "json" | "md" | "markdown"
-            ) {
+            let extension = extension.to_ascii_lowercase();
+            let wanted = matches!(extension.as_str(), "jsonl" | "json")
+                || (markdown && matches!(extension.as_str(), "md" | "markdown"));
+            if wanted {
                 files.push(path);
             }
         }
@@ -154,6 +163,8 @@ pub fn load_results_in(root: &Path) -> Result<BenchResultLoad> {
             .unwrap_or_default();
         if matches!(extension.to_ascii_lowercase().as_str(), "md" | "markdown") {
             parse_markdown_results(&String::from_utf8_lossy(&bytes), &source, &mut load);
+        } else if extension.eq_ignore_ascii_case("json") {
+            parse_json_document(&bytes, &source, &mut load);
         } else {
             parse_json_results(&bytes, &source, &mut load);
         }
@@ -206,6 +217,45 @@ pub fn compare_results(left: &BenchResult, right: &BenchResult) -> ResultCompari
     }
 }
 
+/// A `.json` file is one document: a row object or an array of rows. Read line
+/// by line, a pretty-printed file was one "invalid JSON" issue per line.
+fn parse_json_document(bytes: &[u8], source: &Path, load: &mut BenchResultLoad) {
+    let issue = |error: String| BenchResultIssue {
+        source: source.to_owned(),
+        line: None,
+        error,
+    };
+    let value: Value = match serde_json::from_slice(bytes) {
+        Ok(value) => value,
+        Err(error) => {
+            load.issues.push(issue(format!("invalid JSON: {error}")));
+            return;
+        }
+    };
+    let rows = match value {
+        Value::Array(rows) => rows,
+        object @ Value::Object(_) => vec![object],
+        _ => {
+            load.issues.push(issue("result file must be a JSON object or array".to_owned()));
+            return;
+        }
+    };
+    for row in rows {
+        let Value::Object(object) = row else {
+            load.issues.push(issue("result row must be a JSON object".to_owned()));
+            continue;
+        };
+        match serde_json::from_value::<BenchResult>(Value::Object(object.clone())) {
+            Ok(mut result) => {
+                normalize_ab_row(&mut result, &object);
+                result.source = source.to_owned();
+                load.results.push(result);
+            }
+            Err(error) => load.issues.push(issue(format!("invalid result row: {error}"))),
+        }
+    }
+}
+
 fn parse_json_results(bytes: &[u8], source: &Path, load: &mut BenchResultLoad) {
     for (line_number, line) in bytes.split(|byte| *byte == b'\n').enumerate() {
         if line.len() > MAX_RESULT_LINE_BYTES {
@@ -250,8 +300,44 @@ fn parse_json_results(bytes: &[u8], source: &Path, load: &mut BenchResultLoad) {
                 continue;
             }
         };
+        normalize_ab_row(&mut result, object);
         result.source = source.to_owned();
         load.results.push(result);
+    }
+}
+
+/// A paired A/B probe row: steady decode is the last probes' mean, prompt
+/// speed the mean of the 2,048-token probes, the arm label the notes, and an
+/// arm that names its served profile (`"profile"`) belongs to that profile.
+/// Only fills what the row left empty.
+fn normalize_ab_row(result: &mut BenchResult, object: &serde_json::Map<String, Value>) {
+    if result.tg_ts.is_none() {
+        result.tg_ts = object.get("tg_steady_mean").and_then(Value::as_f64);
+    }
+    if result.pp_ts.is_none() {
+        let probes = object
+            .get("pp")
+            .and_then(|pp| pp.get("2048"))
+            .and_then(Value::as_array);
+        let rates: Vec<f64> = probes
+            .into_iter()
+            .flatten()
+            .filter_map(|probe| probe.get("pp").and_then(Value::as_f64))
+            .collect();
+        if !rates.is_empty() {
+            result.pp_ts = Some(rates.iter().sum::<f64>() / rates.len() as f64);
+            result.pp_tokens = Some(2048);
+        }
+    }
+    if result.model_key.is_empty() {
+        if let Some(profile) = object.get("profile").and_then(Value::as_str) {
+            result.model_key = profile.to_owned();
+        }
+    }
+    if result.notes.is_empty() {
+        if let Some(label) = object.get("label").and_then(Value::as_str) {
+            result.notes = label.to_owned();
+        }
     }
 }
 
@@ -358,6 +444,54 @@ mod tests {
         assert_eq!(load.results[0].model_key, "qwen");
         assert_eq!(load.results[0].pp_ts, Some(12.5));
         assert_eq!(load.issues.len(), 1);
+    }
+
+    #[test]
+    fn a_pretty_printed_json_file_is_one_document_not_one_issue_per_line() {
+        let temp = TempDir::new().unwrap();
+        let directory = temp.path().join("bench-models/logs/results");
+        fs::create_dir_all(&directory).unwrap();
+        fs::write(
+            directory.join("sweep.json"),
+            "[\n  {\n    \"model_key\": \"a\",\n    \"tg_ts\": 1.0\n  },\n  {\"model_key\": \"b\"}\n]\n",
+        )
+        .unwrap();
+        fs::write(directory.join("one.json"), "{\n  \"model_key\": \"c\"\n}\n").unwrap();
+        let load = load_results_in(temp.path()).unwrap();
+        assert!(load.issues.is_empty(), "{:?}", load.issues);
+        assert_eq!(load.results.len(), 3);
+    }
+
+    #[test]
+    fn reads_ab_probe_rows_from_logs_results_and_skips_its_markdown() {
+        let temp = TempDir::new().unwrap();
+        let directory = temp.path().join("logs/results");
+        fs::create_dir_all(&directory).unwrap();
+        fs::write(
+            directory.join("ab.jsonl"),
+            concat!(
+                r#"{"label":"base","profile":"qwen38-flash-next-plat","engine_build":"v0.2.20-poly.6+60 fd9486a","ts":"2026-12-09 18:44:00","#,
+                r#""tg_steady_mean":69.0,"pp":{"2048":[{"pp":1230.0},{"pp":1238.0}],"8192":[{"pp":1779.0}]}}"#,
+                "\n",
+                r#"{"label":"b:env:STRATA_X=1","ts":"2026-12-09 18:49:00","tg_steady_mean":57.0}"#,
+            ),
+        )
+        .unwrap();
+        fs::write(directory.join("README.md"), "| pp512 | 1.0 |\n").unwrap();
+        let load = load_results_in(temp.path()).unwrap();
+        assert_eq!(load.files_read, 1);
+        assert_eq!(load.results.len(), 2);
+        let served = load.results.iter().find(|row| row.notes == "base").unwrap();
+        assert_eq!(served.model_key, "qwen38-flash-next-plat");
+        assert_eq!(served.tg_ts, Some(69.0));
+        assert_eq!(served.pp_ts, Some(1234.0));
+        assert_eq!(served.pp_tokens, Some(2048));
+        assert_eq!(served.engine_build, "v0.2.20-poly.6+60 fd9486a");
+        let arm = load.results.iter().find(|row| row.notes != "base").unwrap();
+        assert!(
+            arm.model_key.is_empty(),
+            "an arm that is not a profile stays unattached"
+        );
     }
 
     #[test]

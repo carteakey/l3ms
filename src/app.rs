@@ -1513,6 +1513,10 @@ struct App {
     yaml_entries: HashMap<String, crate::swap_yaml::SwapYamlEntry>,
     /// Matching bench runs per entry, newest first (at most five).
     bench_runs: HashMap<String, Vec<crate::bench_results::BenchResult>>,
+    /// Build of each entry's engine checkout (see `engine_build`), read on refresh.
+    engine_builds: HashMap<String, String>,
+    /// Newest teacher-forced quality row per profile (see `quality_results`).
+    quality_rows: HashMap<String, crate::quality_results::QualityRow>,
     /// On-disk size of each entry's GGUF (shard sets summed).
     model_sizes: HashMap<String, u64>,
     /// What each llama-swap entry serves: weights file, size, context, and
@@ -1733,6 +1737,8 @@ impl App {
             unlisted_models: HashSet::new(),
             yaml_entries: HashMap::new(),
             bench_runs: HashMap::new(),
+            engine_builds: HashMap::new(),
+            quality_rows: HashMap::new(),
             model_sizes: HashMap::new(),
             serve_files: HashMap::new(),
             yaml_macros: HashMap::new(),
@@ -7585,7 +7591,12 @@ impl App {
             .weights
             .as_deref()
             .and_then(crate::swap_yaml::disk_size);
-        if let Some(dir) = file.weights.as_deref().map(Path::new).filter(|p| p.is_dir()) {
+        if let Some(dir) = file
+            .weights
+            .as_deref()
+            .map(Path::new)
+            .filter(|p| p.is_dir())
+        {
             if let Some(main_file) = largest_weight_in_dir(dir) {
                 file.weights = Some(main_file);
             }
@@ -7621,6 +7632,24 @@ impl App {
         }
     }
 
+    /// `engine` facts: one `git describe` per distinct checkout, not per entry.
+    fn refresh_engine_builds(&mut self, entries: &[crate::swap_yaml::SwapYamlEntry]) {
+        let mut by_dir: HashMap<std::path::PathBuf, Option<String>> = HashMap::new();
+        self.engine_builds = entries
+            .iter()
+            .filter_map(|entry| {
+                let (server, _) = model_view::cmd_facts(&entry.cmd);
+                let value = self.yaml_macros.get(&format!("{}_server", server?))?;
+                let dir = crate::engine_build::checkout_dir(value, &self.root)?;
+                let line = by_dir
+                    .entry(dir.clone())
+                    .or_insert_with(|| crate::engine_build::describe(&dir))
+                    .clone()?;
+                Some((entry.id.clone(), line))
+            })
+            .collect();
+    }
+
     fn refresh_bench_rates(&mut self) {
         self.bench_rates.clear();
         self.unlisted_models.clear();
@@ -7654,6 +7683,8 @@ impl App {
             .iter()
             .map(|entry| (entry.id.clone(), entry.clone()))
             .collect();
+        self.refresh_engine_builds(&entries);
+        self.quality_rows = crate::quality_results::load_latest(&self.root);
         let Ok(load) = crate::bench_results::load_results(&self.root) else {
             return;
         };
@@ -8437,6 +8468,9 @@ impl App {
                 if let Some(server) = server {
                     facts.push(("server", self.server_display(&server)));
                 }
+                if let Some(build) = self.engine_builds.get(id) {
+                    facts.push(("build", build.clone()));
+                }
                 if let Some(path) = entry.model_path.as_deref() {
                     let size = self
                         .model_sizes
@@ -8505,7 +8539,10 @@ impl App {
                             facts.push(("model", file.to_owned()));
                         }
                         (None, Some(bytes)) => {
-                            facts.push(("model", format!("{} on disk", model_view::human_bytes(bytes))));
+                            facts.push((
+                                "model",
+                                format!("{} on disk", model_view::human_bytes(bytes)),
+                            ));
                         }
                         (None, None) => {}
                     }
@@ -8553,6 +8590,7 @@ impl App {
                             date: run.ts.chars().take(10).collect(),
                             tg: run.tg_ts,
                             pp: run.pp_ts,
+                            build: bench_build(run),
                             setup: setup.join(" · "),
                         }
                     })
@@ -8563,6 +8601,18 @@ impl App {
             facts.push((
                 "bench",
                 "no matching runs in bench-models/logs/results".into(),
+            ));
+        }
+        if entry.is_some() && !engine && profile.key.lane == Lane::Language {
+            facts.push((
+                "quality",
+                self.quality_rows
+                    .get(id)
+                    .and_then(|row| row.display())
+                    .unwrap_or_else(|| {
+                        "not measured (teacher-forced top-1, see bench-models/qwen4-strata-kld.sh)"
+                            .into()
+                    }),
             ));
         }
         let chat = profile.key.lane == Lane::Language
@@ -9532,6 +9582,26 @@ impl App {
 /// when its GGUF path is exactly the entry's `-m` path; when several entries
 /// share that GGUF (different flags), the result's `model_key` must also name
 /// the entry. Anything else stays "not benched" rather than being guessed.
+/// The engine build a bench row ran: llama.cpp's build number when the row has
+/// one, else the first seven characters of its commit.
+fn bench_build(run: &crate::bench_results::BenchResult) -> String {
+    if !run.engine_build.trim().is_empty() {
+        return crate::engine_build::cell_label(run.engine_build.trim());
+    }
+    let version = run.llama_version.trim();
+    let digits = |text: &str| text.len() >= 4 && text.chars().all(|c| c.is_ascii_digit());
+    // `0.1.2-dev (10517)` or `b13148`; a hex hash that happens to start with digits is not a build.
+    let number = version
+        .rsplit_once('(')
+        .and_then(|(_, rest)| rest.strip_suffix(')'))
+        .filter(|inner| digits(inner))
+        .or_else(|| version.strip_prefix('b').filter(|rest| digits(rest)));
+    match number {
+        Some(number) => format!("b{number}"),
+        None => run.git_sha.trim().chars().take(7).collect(),
+    }
+}
+
 fn bench_runs_by_entry(
     entries: &[crate::swap_yaml::SwapYamlEntry],
     results: &[crate::bench_results::BenchResult],
@@ -9541,6 +9611,17 @@ fn bench_runs_by_entry(
     let mut rates = HashMap::new();
     for entry in entries {
         let Some(path) = path_of(entry) else {
+            // No `-m` in the yaml (Strata reads its weights from a JSON config):
+            // only rows that name this profile explicitly belong to it.
+            let runs: Vec<_> = results
+                .iter()
+                .filter(|result| result.model_key == entry.id && result.tg_ts.is_some())
+                .take(5)
+                .cloned()
+                .collect();
+            if !runs.is_empty() {
+                rates.insert(entry.id.clone(), runs);
+            }
             continue;
         };
         let shared = entries
@@ -11297,7 +11378,10 @@ fn resolve_single_media_file(
             return Some(file);
         }
     }
-    for media_root in [expand_tilde("~/models/media"), "/mnt/media/models/media".into()] {
+    for media_root in [
+        expand_tilde("~/models/media"),
+        "/mnt/media/models/media".into(),
+    ] {
         let Ok(entries) = fs::read_dir(&media_root) else {
             continue;
         };
@@ -11307,8 +11391,8 @@ fn resolve_single_media_file(
             if dir_norm == base_norm || dir_norm == format!("{base_norm}gguf") {
                 let path = entry.path();
                 if let Some(size) = crate::swap_yaml::disk_size(&path.display().to_string()) {
-                    let weights = largest_weight_in_dir(&path)
-                        .unwrap_or_else(|| path.display().to_string());
+                    let weights =
+                        largest_weight_in_dir(&path).unwrap_or_else(|| path.display().to_string());
                     return Some(ServeFile {
                         weights: Some(weights),
                         size: Some(size),
@@ -11407,6 +11491,32 @@ mod tests {
     use crate::control::catalog::Readiness;
     use ratatui::backend::TestBackend;
     use tempfile::TempDir;
+
+    #[test]
+    fn bench_build_reads_the_build_number_not_a_hash() {
+        let run = |version: &str, sha: &str| crate::bench_results::BenchResult {
+            llama_version: version.into(),
+            git_sha: sha.into(),
+            ..Default::default()
+        };
+        assert_eq!(
+            bench_build(&run("0.1.2-dev (10517)", "dc72703aa")),
+            "b10517"
+        );
+        assert_eq!(bench_build(&run("b13148", "")), "b13148");
+        assert_eq!(
+            bench_build(&run("build: 571d0d5 (1)", "07ebb2fcc")),
+            "07ebb2f"
+        );
+        assert_eq!(bench_build(&run("b1-571d0d5", "571d0d5")), "571d0d5");
+        assert_eq!(bench_build(&run("", "")), "");
+        let tagged = crate::bench_results::BenchResult {
+            engine_build: "v0.2.20-poly.6-60-gfd9486a75".into(),
+            git_sha: "e85d4b9".into(),
+            ..Default::default()
+        };
+        assert_eq!(bench_build(&tagged), "fd9486a");
+    }
 
     #[test]
     fn parses_huggingface_progress_and_speed() {
@@ -16111,7 +16221,10 @@ mod tests {
 
     #[test]
     fn vram_fit_says_fits_or_how_much_streams() {
-        assert_eq!(vram_fit(8_000_000_000, 12_282), "fits in VRAM · 4.9 GB spare");
+        assert_eq!(
+            vram_fit(8_000_000_000, 12_282),
+            "fits in VRAM · 4.9 GB spare"
+        );
         assert_eq!(
             vram_fit(46_100_000_000, 12_282),
             "3.6× VRAM · 33.2 GB streams from RAM/NVMe"
@@ -16156,7 +16269,9 @@ mod tests {
         fs::remove_file(&trash_path).unwrap();
         key(&mut app, KeyCode::Char('D'));
         key(&mut app, KeyCode::Char('D'));
-        assert!(!fs::read_to_string(&yaml_path).unwrap().contains("spare-chat"));
+        assert!(!fs::read_to_string(&yaml_path)
+            .unwrap()
+            .contains("spare-chat"));
 
         // In the modal one D only arms; any other key disarms; D D purges.
         key(&mut app, KeyCode::Char('u'));

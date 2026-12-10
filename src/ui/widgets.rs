@@ -147,6 +147,46 @@ pub fn fact(label: &str, value: &str) -> Line<'static> {
     ])
 }
 
+/// [`fact`] word-wrapped to `width` with a hanging indent: continuation rows
+/// start under the value, not under the label. Each row fits `width`, so a
+/// wrapping `Paragraph` and [`wrapped_height`] leave them alone (a single word
+/// wider than the value column still breaks there).
+pub fn fact_wrapped(label: &str, value: &str, width: u16) -> Vec<Line<'static>> {
+    let indent = FACT_LABEL_WIDTH + 1;
+    let room = (width as usize).saturating_sub(indent).max(10);
+    let mut rows: Vec<String> = vec![String::new()];
+    for word in value.split(' ') {
+        let current = rows.last_mut().expect("one row");
+        let needed = if current.is_empty() {
+            word.width()
+        } else {
+            current.width() + 1 + word.width()
+        };
+        if needed <= room || current.is_empty() {
+            if !current.is_empty() {
+                current.push(' ');
+            }
+            current.push_str(word);
+        } else {
+            rows.push(word.to_owned());
+        }
+    }
+    rows.into_iter()
+        .enumerate()
+        .map(|(index, row)| {
+            let head = if index == 0 {
+                format!("{label:<FACT_LABEL_WIDTH$} ")
+            } else {
+                " ".repeat(indent)
+            };
+            Line::from(vec![
+                Span::styled(head, theme::dim()),
+                Span::styled(row, theme::text()),
+            ])
+        })
+        .collect()
+}
+
 /// Rows `lines` take when word-wrapped to `width`: greedy, like the
 /// `Paragraph` wrap it sizes for. Lets a view place what follows right
 /// below wrapped text instead of guessing.
@@ -572,6 +612,25 @@ mod tests {
         assert_eq!(clip("qwen38-flash", 20), "qwen38-flash");
         assert_eq!(clip("qwen38-flash-next-plat", 8), "qwen38-…");
         assert_eq!(clip("abc", 0), "");
+    }
+
+    #[test]
+    fn wrapped_facts_hang_under_the_value_and_fit_the_width() {
+        let text =
+            |line: &Line| -> String { line.spans.iter().map(|s| s.content.as_ref()).collect() };
+        let lines = fact_wrapped(
+            "quality",
+            "top-1 94.3% vs llama.cpp f16, same GGUF · floor 99.7%",
+            40,
+        );
+        assert!(lines.len() > 1);
+        assert!(text(&lines[0]).starts_with("quality   top-1"));
+        for line in &lines[1..] {
+            assert!(text(line).starts_with(&" ".repeat(FACT_LABEL_WIDTH + 1)));
+        }
+        assert!(lines.iter().all(|line| text(line).width() <= 40));
+        assert_eq!(wrapped_height(&lines, 40) as usize, lines.len());
+        assert_eq!(fact_wrapped("idle", "never unloads", 80).len(), 1);
     }
 
     #[test]

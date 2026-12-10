@@ -126,6 +126,24 @@ utilities should become forms rather than be restyled.
 
 ## Decision log
 
+- **2026-12-09 (later)**: The Model view says which build runs a profile and
+  how well it holds the model, next to how fast it is. `build` is the
+  engine checkout's `git describe`, commit date and `upstream +N` against
+  local remote refs, with the fetch age so a stale count reads as stale
+  (bundles say their `BUILD.json` version); it is read on refresh, never
+  per frame, and the TUI never fetches. `quality` is the newest
+  teacher-forced top-1 row for the profile (`logs/results/*/kld.jsonl`)
+  and always carries its reference and noise floor: a bare `94.3%` reads
+  as a failing grade when it is near the floor of what the method can
+  show. No colour on it: the figure needs its scale, not a verdict. Bench
+  rows gain a `BUILD` column so a speed change can be traced to a refresh.
+  Unmeasured profiles say how to measure them.
+  Facts that wrap hang under the value (`widgets::fact_wrapped`), never
+  under the label column. Bench history also reads the paired A/B rows in
+  `logs/results/*.jsonl`, but only an arm that names its profile
+  (`"profile"`) joins that profile's history: a switch arm is not the
+  served config. The `BUILD` cell is the llama.cpp build number or a
+  short commit; the full describe stays in the `build` fact.
 - **2026-12-09**: Construct theme ("make it uber cool, matrix"). Palette
   moved to a near-black surface with `#00FF41` phosphor; unused space on
   the Overview, the hero header and the Model view fills with digital

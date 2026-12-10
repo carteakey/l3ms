@@ -41,6 +41,8 @@ for arm in ${ORDER:-old new old new}; do
   echo "   up, VRAM $(nvidia-smi --query-gpu=memory.used --format=csv,noheader), RSS $(ps -o rss= -p $pid | awk '{printf "%.1f GiB", $1/1048576}')"
   python3 "$REPO/bench-models/bench-qwen38-refresh-probe.py" --url "http://127.0.0.1:$PORT" --label "qwen38-gold-$arm-b$build" \
     --out "$OUT" --warmups 2 --tg-probes 4 --tg-tokens 256 --pp-sizes 2048,8192 \
+    --engine-build "$(bench_engine_build "$BIN")" \
+    ${PROFILE:+$([ "$arm" = "${PROFILE_ARM:-new}" ] && printf -- '--profile %s' "$PROFILE")} \
     | grep -E '"(tg_steady_mean|tg_steady_spread|needle_4k|vram_mb)"'
   kill "$pid" 2>/dev/null; wait "$pid" 2>/dev/null; sleep 4
 done

@@ -11,6 +11,7 @@
 #   systemctl --user stop llama-swap.service   # then run this
 #   systemctl --user start llama-swap.service  # when it finishes
 # FORCE=1 runs anyway (do not, a mid-sweep model swap invalidates every row).
+# PROFILE=<llama-swap id>: the base arm (the served config) joins that profile's bench history in the TUI.
 #
 # Arms (override with ARMS="base kv_grow ..."; run base first and last so deltas are paired):
 #   base          production config exactly as served today (control)
@@ -76,6 +77,7 @@ V="$REPO/vendor"
 LEAN="${LEAN:-$V/polystrata-lean}"
 SRV_PY="${SRV_PY:-$LEAN/terminal/serve/server.py}"
 SRC_CFG="${SRC_CFG:-$LEAN/strata-ud-iq2_xs-ple_q8.json}"
+ENGINE_EXPLICIT="${ENGINE:-}"
 ENGINE="${ENGINE:-$LEAN/build/strata}"
 PY="$V/strata/.venv/bin/python"
 PORT="${PORT:-8024}"
@@ -111,6 +113,14 @@ DEFAULT_ARMS="kv_grow kg_attn kg_rows kg_mmvq kg_side kg_wide kg_exact1 kg_expde
 KG="--kv-grow"
 
 arm_spec() { # label -> fills ARGS/ENV/MASK for one arm
+  # b:<arm> runs <arm> on ENGINE_B (a second build, e.g. upstream main) so one ladder pairs both
+  # binaries: ARMS="base b:base b:env:STRATA_X=1 base" (2026-12-09)
+  case "$1" in
+    b:*)
+      [ -x "${ENGINE_B:-}" ] || { echo "b: arm needs ENGINE_B=<binary>"; return 1; }
+      arm_spec "${1#b:}" || return 1
+      ARGS="${ARGS/--cfg:exe=$ENGINE/} --cfg:exe=$ENGINE_B"; return 0 ;;
+  esac
   ARGS=""; ENV=""; MASK="$mask_default"
   case "$1" in
     # "base" is the production config as served, which since 2026-10-28 19:15 already carries --kv-grow.
@@ -190,8 +200,12 @@ arm_spec() { # label -> fills ARGS/ENV/MASK for one arm
     kg_adapt)      ARGS="$KG"; ENV="STRATA_ADAPT_NOWAIT=1 STRATA_ADAPT_LAG=2" ;;
     kg_upmix)      ARGS="$KG"; ENV="STRATA_HC_UPMIX=1" ;;
     kg_set)        ARGS="$KG"; ENV="STRATA_ATTN_DAILY=1 STRATA_QSA_ROWS=1 STRATA_B6_MMVQ_ROWS=1 STRATA_SIDE_MIXER=2 STRATA_DEQUANT_WIDE=1" ;;
+    # Any switch without a named arm: env:STRATA_X=1,STRATA_Y=2 (2026-12-09, upstream opt-in triage)
+    env:*)         ENV="$(echo "${1#env:}" | tr ',' ' ')" ;;
     *) return 1 ;;
   esac
+  # ENGINE given explicitly: every arm runs that binary (the run config's "exe" is otherwise what runs)
+  if [ -n "${ENGINE_EXPLICIT:-}" ]; then ARGS="$ARGS --cfg:exe=$ENGINE"; fi
 }
 
 list_arms() {
@@ -300,7 +314,9 @@ if cfg_env:
 PY
 }
 
-engine_pid() { pgrep -f "$ENGINE --serve" 2>/dev/null | head -n 1; }
+# Either build (lean build/, upstream build-cuda/): b: arms run a binary other than $ENGINE.
+ENGINE_PAT="(${ENGINE}|${ENGINE_B:-$ENGINE}) --serve"
+engine_pid() { pgrep -f "$ENGINE_PAT" 2>/dev/null | head -n 1; }
 
 io_read_bytes() { # pid
   awk '/^read_bytes:/{print $2}' "/proc/$1/io" 2>/dev/null || echo 0
@@ -418,6 +434,13 @@ PY
 }
 
 run_arm() { # label
+  # Memory gate (2026-12-09: back-to-back pinned runs hung KPC twice). Wait up to 2 min for the
+  # previous engine's pages to go, then refuse the arm rather than push the box into swap.
+  local avail waited=0
+  while avail=$(awk '/MemAvailable/ {print int($2/1024)}' /proc/meminfo); [ "$avail" -lt "${MIN_AVAIL_MIB:-12000}" ]; do
+    [ "$waited" -ge 120 ] && { echo "== $1: skipped, MemAvailable ${avail} MiB < ${MIN_AVAIL_MIB:-12000}"; return 1; }
+    sleep 10; waited=$((waited + 10))
+  done
   # A label may repeat (the ladder convention runs the control first and last), so the log paths
   # carry a sequence number: without it the second "base" appends to the first one's engine log and
   # every cumulative counter read out of it (drafts accepted/offered above all) is double-counted.
@@ -443,7 +466,7 @@ run_arm() { # label
   done
   if [ -z "$ok" ]; then
     echo "   FAILED to load:"; tail -6 "$log"; tail -6 "$elog" 2>/dev/null
-    kill "$srv" 2>/dev/null; pkill -f "$ENGINE --serve" 2>/dev/null
+    kill "$srv" 2>/dev/null; pkill -f "$ENGINE_PAT" 2>/dev/null
     sleep 5; return 1
   fi
 
@@ -463,7 +486,9 @@ run_arm() { # label
 
   python3 "$REPO/bench-models/bench-qwen38-refresh-probe.py" --url "http://127.0.0.1:$PORT" \
     --label "$label" --out "$OUT" --warmups "$TG_WARMUP" --tg-probes "$TG_PROBES" --tg-tokens "$TG_TOKENS" --pp-sizes "$PP_SIZES" \
-    --sampled-probes "$SAMPLED_PROBES" ${DEEP_SIZES:+--deep-sizes "$DEEP_SIZES"}
+    --sampled-probes "$SAMPLED_PROBES" ${DEEP_SIZES:+--deep-sizes "$DEEP_SIZES"} \
+    --engine-build "$(bench_engine_build "$([[ $label == b:* ]] && echo "$ENGINE_B" || echo "$ENGINE")")" \
+    ${PROFILE:+$([ "$label" = base ] && printf -- '--profile %s' "$PROFILE")}
 
   if [ -n "$pid" ] && [ -d "/proc/$pid" ]; then
     io1="$(io_read_bytes "$pid")"
@@ -485,7 +510,7 @@ PY
   fi
 
   kill "$srv" 2>/dev/null; wait "$srv" 2>/dev/null
-  pkill -f "$ENGINE --serve" 2>/dev/null
+  pkill -f "$ENGINE_PAT" 2>/dev/null
   pkill -f "serve/server.py --engine strata" 2>/dev/null
   sleep 5
 }

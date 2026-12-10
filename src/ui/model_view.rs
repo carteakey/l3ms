@@ -163,8 +163,17 @@ pub fn quant_of(file: &str) -> Option<String> {
                 .is_some_and(|c| c.is_ascii_digit())
             || matches!(
                 part.as_str(),
-                "BF16" | "F16" | "F32" | "FP16" | "FP32" | "FP8" | "FP4" | "MXFP4" | "NVFP4"
-                    | "INT8" | "INT4"
+                "BF16"
+                    | "F16"
+                    | "F32"
+                    | "FP16"
+                    | "FP32"
+                    | "FP8"
+                    | "FP4"
+                    | "MXFP4"
+                    | "NVFP4"
+                    | "INT8"
+                    | "INT4"
             );
         if !is_quant {
             continue;
@@ -221,6 +230,8 @@ pub struct BenchRow {
     pub date: String,
     pub tg: Option<f64>,
     pub pp: Option<f64>,
+    /// Engine build the run used (`b13148`, a short commit), or empty.
+    pub build: String,
     pub setup: String,
 }
 
@@ -268,7 +279,8 @@ const BENCH_COLUMNS: &[Column] = &[
     Column::left("DATE", 10, 0),
     Column::right("TG T/S", 7, 0),
     Column::right("PP T/S", 8, 1),
-    Column::left("SETUP", 0, 2),
+    Column::left("BUILD", 9, 2),
+    Column::left("SETUP", 0, 3),
 ];
 
 /// Draw the profile: a header with its router state, what it is, how it is
@@ -308,7 +320,7 @@ pub fn draw(frame: &mut Frame, area: Rect, data: &ModelViewData) {
         lines.push(Line::from(""));
     }
     for (label, value) in &data.facts {
-        lines.push(widgets::fact(label, value));
+        lines.extend(widgets::fact_wrapped(label, value, width));
     }
 
     // Facts, then bench history right below them, with the key hints pinned
@@ -345,6 +357,14 @@ pub fn draw(frame: &mut Frame, area: Rect, data: &ModelViewData) {
                     Cell::new(run.date.clone()),
                     Cell::styled(rate(run.tg), theme::title()),
                     Cell::new(rate(run.pp)),
+                    Cell::styled(
+                        if run.build.is_empty() {
+                            "–".to_owned()
+                        } else {
+                            run.build.clone()
+                        },
+                        theme::dim(),
+                    ),
                     Cell::styled(run.setup.clone(), theme::dim()),
                 ]
             })
@@ -362,8 +382,13 @@ pub fn draw(frame: &mut Frame, area: Rect, data: &ModelViewData) {
             ));
             let trend: Vec<u64> = rates.iter().map(|rate| rate.round() as u64).collect();
             heading.spans.extend(
-                widgets::spark(&trend, best.ceil() as u64, trend.len().min(24), theme::Level::Ok)
-                    .spans,
+                widgets::spark(
+                    &trend,
+                    best.ceil() as u64,
+                    trend.len().min(24),
+                    theme::Level::Ok,
+                )
+                .spans,
             );
         }
         frame.render_widget(

@@ -12,7 +12,8 @@
 #
 # Arms overlay the served vendor/strata-q4/strata-qwen4-35b-a3b.json args (conversation cache dropped).
 # Router must be stopped, and give the box room: each arm pins host memory (MIN_AVAIL_MIB gate below).
-# Rows: logs/results/qwen4-kld-20261209/kld.jsonl, scored by bench-models/qwen4-strata-kld.py.
+# Rows: $D/kld.jsonl, scored by bench-models/qwen4-strata-kld.py. PROFILE=<llama-swap id> marks the arm that IS a
+# served profile (the TUI's Model view shows its newest row); FLOOR=<reference vs itself> adds the noise floor.
 set -euo pipefail
 REPO="$(cd -- "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 ARM="$1"; CHUNKS="${2:-8}"
@@ -63,5 +64,6 @@ for c in $(seq 0 $((CHUNKS-1))); do
   DUMPS+=("$out")
 done
 "$PY" "$REPO/bench-models/qwen4-strata-kld.py" compare "$REF" "${DUMPS[@]}" --hashes \
-  --label "strata-0.1.74-$ARM" --env "${ENV[*]}" --out "$D/kld.jsonl"
+  --label "strata-$ARM" --env "${ENV[*]}" --out "$D/kld.jsonl" \
+  ${PROFILE:+--profile "$PROFILE"} ${FLOOR:+--floor "$FLOOR"}
 [ "${KEEP:-0}" = 1 ] || rm -f "${DUMPS[@]}"

@@ -138,12 +138,14 @@ mod tests {
                 date: "2026-11-28".into(),
                 tg: Some(76.5),
                 pp: Some(1784.0),
+                build: "e9d3a1f".into(),
                 setup: "mtp · ctx 131072 · kv q8_0/q4_0".into(),
             },
             BenchRow {
                 date: "2026-11-09".into(),
                 tg: Some(61.2),
                 pp: None,
+                build: String::new(),
                 setup: "ctx 65536".into(),
             },
         ];
@@ -157,6 +159,10 @@ mod tests {
             facts: vec![
                 ("server", "polystrata-lean".into()),
                 (
+                    "build",
+                    "v0.2.20-poly.6+60 fd9486a · 2026-11-28 · upstream +246 (fetched today)".into(),
+                ),
+                (
                     "model",
                     "Qwen3.8-Flash-Next-UD-IQ2_XS.gguf · 46.1 GB".into(),
                 ),
@@ -167,6 +173,10 @@ mod tests {
                 ("fit", "3.6× VRAM · 33.2 GB streams from RAM/NVMe".into()),
                 ("idle", "never unloads".into()),
                 ("tasks", "chat".into()),
+                (
+                    "quality",
+                    "top-1 94.3% vs llama.cpp f16, same GGUF · floor 99.7% · 2026-12-09".into(),
+                ),
             ],
             bench: &bench,
             keys: "Enter chat · L×2 load · U unload · b bench".into(),
@@ -313,11 +323,8 @@ mod tests {
                 Level::Critical,
                 40,
             ));
-            let mut hints = widgets::key_hints(&[
-                ("j/k", "move"),
-                ("Enter", "open"),
-                ("s", "stop"),
-            ]);
+            let mut hints =
+                widgets::key_hints(&[("j/k", "move"), ("Enter", "open"), ("s", "stop")]);
             hints.spans.push(ratatui::text::Span::raw("   "));
             hints.spans.push(widgets::armed("D"));
             lines.push(hints);

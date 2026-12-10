@@ -1,0 +1,644 @@
+---
+# System Environment Frontmatter (l3ms bench standard)
+# bench_sys_json: {"kernel":"7.3.8-1-cachyos","session":"graphical","llama_swap_active":false,"cpu_model":"12th Gen Intel(R) Core(TM) i5-12600K","cpu_governor":"performance","cpu_epp":"performance","hwp_status":"active","hwp_min_perf_pct":17,"hwp_max_perf_pct":100,"hwp_no_turbo":0,"hwp_dynamic_boost":0,"cpu_governors":"performance","power_profile":"performance","cpu_temp_c":35.0,"ram_speed_mts":5200,"ram_topology":"4x16 GiB DDR5","mem_total_gib":61.63,"mem_free_gib":25.01,"mem_available_gib":50.6,"mem_active_anon_gib":3.24,"zram_used_mib":8119.41,"thp":"[always] madvise never","gpu_model":"NVIDIA GeForce RTX 4070","gpu_driver":"620.85.02","vram_total_mib":12282,"vram_free_baseline_mib":11850,"vram_used_baseline_mib":75,"gpu_temp_c":40.64,"pcie_link":"Gen1 (max Gen4)"}
+sys_env:
+  kernel: "7.3.8-1-cachyos"
+  session: "graphical"
+  llama_swap_active: false
+cpu:
+  model: "12th Gen Intel(R) Core(TM) i5-12600K"
+  governor: "performance"
+  governors_all: "performance"
+  epp: "performance"
+  hwp_status: "active"
+  hwp_min_perf_pct: 17
+  hwp_max_perf_pct: 100
+  hwp_no_turbo: 0
+  hwp_dynamic_boost: 0
+  power_profile: "performance"
+  temp_c: 35.0
+memory:
+  ram_speed_mts: 5200
+  ram_topology: "4x16 GiB DDR5"
+  mem_total_gib: 61.63
+  mem_free_gib: 25.01
+  mem_available_gib: 50.6
+  mem_active_anon_gib: 3.24
+  zram_used_mib: 8119.41
+  thp: "[always] madvise never"
+gpu:
+  model: "NVIDIA GeForce RTX 4070"
+  driver: "620.85.02"
+  vram_total_mib: 12282
+  vram_free_baseline_mib: 11850
+  vram_used_baseline_mib: 75
+  temp_c: 40.64
+  pcie_link: "Gen1 (max Gen4)"
+  # pcie_link is sampled once, at harness start. An idle card reports Gen1 through ASPM
+  # downclocking (measured 2026-10-28: Gen1 sampled after the handoff, Gen4 16x with the model
+  # loaded), so re-check with `nvidia-smi -q | grep -A6 "GPU Link Info"` while a model is on the
+  # card before reading a low link gen as the reason an expert-streaming arm lost.
+---
+== arm: base  args:  --cfg:exe=/home/kchauhan/repos/l3ms/vendor/polystrata-lean/build/strata  env: none  taskset: 0-11
+   args: --pack /home/kchauhan/repos/l3ms/vendor/Strata-data/packs/ud-iq2_xs --native /mnt/dev/models/unsloth/UD-IQ2_XS/Qwen3.8-Flash-Next-UD-IQ2_XS-00001-of-00003.gguf --ple-gguf /mnt/dev/models/PLE-Q8/Qwen3.8-Flash-Next-GSQ-RCO-Q8_0-PLE-00002-of-00002.gguf --expert-profile /home/kchauhan/repos/l3ms/vendor/polystrata-lean/data/expert-profile.bin --expert-cache auto --pcie-frac 0.30 --prefill auto --spec 4 --spec-min-p 0.5 --mtp /home/kchauhan/repos/l3ms/vendor/Strata-data/mtp/rt --max-context 131072 --kv k8v4 --conversation-cache-mib 3072 --conversation-cache-slots 4 --conversation-cache-min-free-mib 1024 --conversation-cache-min-tokens 1000 --kv-grow
+   env: STRATA_PREFILL_CPU_SHARE_MAX=3072 STRATA_ADAPT_FETCH=1 STRATA_PREFILL_LEND_PCT=40 STRATA_HC_Q8=1
+{
+ "label": "base",
+ "ts": "2026-12-09 19:09:16",
+ "identity_sha": "6e496c64b92479f2"
+}
+   code_small     in 87 out 128 length 496c4a169acbf776
+   code_fix       in 122 out 192 length d814130733cc0342
+   json_strict    in 95 out 96 length 61b6694bb0f1828a
+   explain_short  in 86 out 96 length 208cfcc25b1b39d0
+   code_long      in 88 out 384 length 39ad16c539826372
+   pp4k           in 4176 out 48 length a3adde5ee631414d
+   pp20k          in 20551 out 48 length 6a1d5117f5bed875
+{
+ "label": "base-repeat",
+ "ts": "2026-12-09 19:09:32",
+ "identity_sha": "7186f5d72e063021",
+ "identity_prompts": 7,
+ "identity_diff_n": 7,
+ "identity_vs": "base",
+ "identity_pass": false,
+ "identity_diffs": [
+  "code_small: sha 496c4a169acbf776 -> f5f4e4a74075ba6a, tokens 128 -> 128, parted after 240, before 960 chars",
+  "code_fix: sha d814130733cc0342 -> c5fc2c26371b5a94, tokens 192 -> 192, parted after 240, before 960 chars",
+  "json_strict: sha 61b6694bb0f1828a -> 3cfbca2df5ddb7e9, tokens 96 -> 96, parted within the first 240 chars",
+  "explain_short: sha 208cfcc25b1b39d0 -> fc31e33119d9c6de, tokens 96 -> 96, parted after 240, before 960 chars",
+  "code_long: sha 39ad16c539826372 -> 7fe18d6a889a45cd, tokens 384 -> 384, parted within the first 240 chars",
+  "pp4k: sha a3adde5ee631414d -> 4fbd2874d4689f1f, tokens 48 -> 48, parted within the first 240 chars",
+  "pp20k: sha 6a1d5117f5bed875 -> 69d777e4a77d15a0, tokens 48 -> 48, parted within the first 240 chars"
+ ]
+}
+   code_small     in 87 out 128 length f5f4e4a74075ba6a
+   code_fix       in 122 out 192 length c5fc2c26371b5a94
+   json_strict    in 95 out 96 length 3cfbca2df5ddb7e9
+   explain_short  in 86 out 96 length fc31e33119d9c6de
+   code_long      in 88 out 384 length 7fe18d6a889a45cd
+   pp4k           in 4176 out 48 length 4fbd2874d4689f1f
+   pp20k          in 20551 out 48 length 69d777e4a77d15a0
+   up (engine pid 180104), VRAM 11281 MiB
+{
+ "label": "base",
+ "profile": "qwen38-flash-next-plat",
+ "engine_build": "v0.2.20-poly.6-60-gfd9486a75",
+ "ts": "2026-12-09 19:10:28",
+ "config": {},
+ "tg_mean": 68.4,
+ "tg_steady_mean": 68.46666666666665,
+ "tg_steady_spread": 2.4000000000000057,
+ "tg_min": 67.1,
+ "tg_max": 69.5,
+ "pp": {
+  "2048": [
+   {
+    "pp": 1241.2,
+    "n": 1759
+   },
+   {
+    "pp": 1254.8,
+    "n": 1759
+   }
+  ],
+  "8192": [
+   {
+    "pp": 1794.6,
+    "n": 6796
+   },
+   {
+    "pp": 1786.9,
+    "n": 6796
+   }
+  ]
+ },
+ "deep": {},
+ "sampled_probes": [],
+ "sampled_tg_mean": null,
+ "needle_4k": true,
+ "vram_mb": 11283
+}
+   diag: {"label": "base", "engine_version": "0.1.66", "loaded_gib": 39.38, "load_rate_gibps": 1.26, "expert_slots": "2680", "cache_vram_gib": 4.28, "auto_slots": "2673", "profile_pairs": "24576", "prefill_borrow_slots": "766", "hit_rate_pct": 69.2, "hits": "28243", "lookups": "40826", "pcie_pct": 13.2, "pcie_probe_gbps": null, "free_vram_mib_start": null, "vram_free_all_loaded_mib": "684", "warning_2065": false, "pool_workers": "5", "pool_placement": "2,4,6,8,10", "draft_vocab_tokens": "106299", "drafts_accepted": 2948, "drafts_offered": 4007, "draft_accept_pct": 73.6, "window_captures": 7, "min_capture_free_mib": 598, "hugepages_total": 0, "hugepages_free": 0, "mem_available_mib": 7464, "io_read_mb": 157.7, "gen_tokens": 1024, "io_mb_per_token": 0.154, "slot_values_seen": [2680], "kv_grown_cells": [24576, 24576], "expert_slots_held": [2633, 2585], "kv_notes": [], "arm_args": " --cfg:exe=/home/kchauhan/repos/l3ms/vendor/polystrata-lean/build/strata", "arm_env": "", "activation_lines": [], "identity_sha": "6e496c64b92479f2", "identity_diff_n": null, "identity_prompts": null, "identity_diffs": null, "intra_diff_n": 7, "intra_sha": "7186f5d72e063021"}
+   arena: cudaHostRegister PORTABLE ok; MAP_HUGETLB unavailable (needed 20164 2 MiB pages, vm.nr_hugepages=0); transparent huge pages are on for every mapping (THP always): MADV_HUGEPAGE not requested
+done. rows in /home/kchauhan/repos/l3ms/logs/results/strata-tuning-ab.jsonl and /home/kchauhan/repos/l3ms/logs/results/strata-tuning-diag.jsonl
+---
+# System Environment Frontmatter (l3ms bench standard)
+# bench_sys_json: {"kernel":"7.3.8-1-cachyos","session":"graphical","llama_swap_active":false,"cpu_model":"12th Gen Intel(R) Core(TM) i5-12600K","cpu_governor":"performance","cpu_epp":"performance","hwp_status":"active","hwp_min_perf_pct":17,"hwp_max_perf_pct":100,"hwp_no_turbo":0,"hwp_dynamic_boost":0,"cpu_governors":"performance","power_profile":"performance","cpu_temp_c":39.0,"ram_speed_mts":5200,"ram_topology":"4x16 GiB DDR5","mem_total_gib":61.63,"mem_free_gib":46.14,"mem_available_gib":52.44,"mem_active_anon_gib":1.12,"zram_used_mib":10744.19,"thp":"[always] madvise never","gpu_model":"NVIDIA GeForce RTX 4070","gpu_driver":"620.85.02","vram_total_mib":12282,"vram_free_baseline_mib":11850,"vram_used_baseline_mib":75,"gpu_temp_c":43.06,"pcie_link":"Gen2 (max Gen4)"}
+sys_env:
+  kernel: "7.3.8-1-cachyos"
+  session: "graphical"
+  llama_swap_active: false
+cpu:
+  model: "12th Gen Intel(R) Core(TM) i5-12600K"
+  governor: "performance"
+  governors_all: "performance"
+  epp: "performance"
+  hwp_status: "active"
+  hwp_min_perf_pct: 17
+  hwp_max_perf_pct: 100
+  hwp_no_turbo: 0
+  hwp_dynamic_boost: 0
+  power_profile: "performance"
+  temp_c: 39.0
+memory:
+  ram_speed_mts: 5200
+  ram_topology: "4x16 GiB DDR5"
+  mem_total_gib: 61.63
+  mem_free_gib: 46.14
+  mem_available_gib: 52.44
+  mem_active_anon_gib: 1.12
+  zram_used_mib: 10744.19
+  thp: "[always] madvise never"
+gpu:
+  model: "NVIDIA GeForce RTX 4070"
+  driver: "620.85.02"
+  vram_total_mib: 12282
+  vram_free_baseline_mib: 11850
+  vram_used_baseline_mib: 75
+  temp_c: 43.06
+  pcie_link: "Gen2 (max Gen4)"
+  # pcie_link is sampled once, at harness start. An idle card reports Gen1 through ASPM
+  # downclocking (measured 2026-10-28: Gen1 sampled after the handoff, Gen4 16x with the model
+  # loaded), so re-check with `nvidia-smi -q | grep -A6 "GPU Link Info"` while a model is on the
+  # card before reading a low link gen as the reason an expert-streaming arm lost.
+---
+== arm: base  args:  --cfg:exe=/home/kchauhan/repos/l3ms/vendor/strata-q4/strata  env: none  taskset: 0-11
+   args: --pack /home/kchauhan/models/qwen4-35b-a3b-strata-pack/pack --native /home/kchauhan/models/qwen4-35b-a3b-strata-pack/qwen4-35b-a3b-ud-q4_k_xl-trunk40.gguf --native-dense-gguf /home/kchauhan/models/qwen4-35b-a3b-strata-pack/qwen4-35b-a3b-ud-q4_k_xl-trunk40.gguf --ple-gguf /mnt/dev/models/unsloth/Qwen4-35B-A3B-GGUF/Q8_0/Qwen4-35B-A3B-Q8_0-00002-of-00002.gguf --expert-profile /home/kchauhan/models/qwen4-35b-a3b-strata-pack/expert-profile.bin --expert-cache auto --pcie-frac 0.55 --prefill auto --spec 4 --spec-min-p 0.5 --mtp /home/kchauhan/models/qwen4-35b-a3b-strata-pack/mtp-rt --max-context 262144 --kv k8v4 --conversation-cache-mib 3072 --conversation-cache-slots 4 --conversation-cache-min-free-mib 1024 --conversation-cache-min-tokens 1000 --kv-grow
+   env: STRATA_GR_NORM_FAST=1
+{
+ "label": "base",
+ "ts": "2026-12-09 19:11:24",
+ "identity_sha": "8954686501348c53"
+}
+   code_small     in 57 out 128 length 8bdfcbf01f42c92c
+   code_fix       in 92 out 192 length 7c86eb8cef654ee1
+   json_strict    in 65 out 96 length abc47a83a5de9f94
+   explain_short  in 56 out 96 length 18cd4ed6bb1aab8a
+   code_long      in 58 out 384 length 99ab66caebe39106
+   pp4k           in 4146 out 31 stop dd91197a25cc2c7c
+   pp20k          in 20521 out 31 stop dd91197a25cc2c7c
+{
+ "label": "base-repeat",
+ "ts": "2026-12-09 19:11:33",
+ "identity_sha": "39c450dc45da5e41",
+ "identity_prompts": 7,
+ "identity_diff_n": 5,
+ "identity_vs": "base",
+ "identity_pass": false,
+ "identity_diffs": [
+  "code_small: sha 8bdfcbf01f42c92c -> f41def4cb21a04c6, tokens 128 -> 128, parted within the first 240 chars",
+  "code_fix: sha 7c86eb8cef654ee1 -> 246c25741d4d8c42, tokens 192 -> 192, parted within the first 240 chars",
+  "json_strict: sha abc47a83a5de9f94 -> 38513bb02faa657c, tokens 96 -> 96, parted after 240, before 960 chars",
+  "explain_short: sha 18cd4ed6bb1aab8a -> 944eaee02c14036c, tokens 96 -> 96, parted within the first 240 chars",
+  "code_long: sha 99ab66caebe39106 -> a8d03068e61d576f, tokens 384 -> 384, parted within the first 240 chars"
+ ]
+}
+   code_small     in 57 out 128 length f41def4cb21a04c6
+   code_fix       in 92 out 192 length 246c25741d4d8c42
+   json_strict    in 65 out 96 length 38513bb02faa657c
+   explain_short  in 56 out 96 length 944eaee02c14036c
+   code_long      in 58 out 384 length a8d03068e61d576f
+   pp4k           in 4146 out 31 stop dd91197a25cc2c7c
+   pp20k          in 20521 out 31 stop dd91197a25cc2c7c
+   up (engine pid 184202), VRAM 11325 MiB
+{
+ "label": "base",
+ "profile": "qwen4-35b-a3b",
+ "engine_build": "0.1.74",
+ "ts": "2026-12-09 19:12:04",
+ "config": {},
+ "tg_mean": 125.4,
+ "tg_steady_mean": 125.60000000000001,
+ "tg_steady_spread": 11.599999999999994,
+ "tg_min": 119.5,
+ "tg_max": 131.1,
+ "pp": {
+  "2048": [
+   {
+    "pp": 2160.6,
+    "n": 1730
+   },
+   {
+    "pp": 2420.3,
+    "n": 1730
+   }
+  ],
+  "8192": [
+   {
+    "pp": 3025.8,
+    "n": 6767
+   },
+   {
+    "pp": 3024.2,
+    "n": 6767
+   }
+  ]
+ },
+ "deep": {},
+ "sampled_probes": [],
+ "sampled_tg_mean": null,
+ "needle_4k": true,
+ "vram_mb": 11325
+}
+   diag: {"label": "base", "engine_version": "0.1.74", "loaded_gib": 19.92, "load_rate_gibps": 4.69, "expert_slots": "2525", "cache_vram_gib": 4.91, "auto_slots": "2525", "profile_pairs": "10240", "prefill_borrow_slots": "1606", "hit_rate_pct": 84.4, "hits": "7661", "lookups": "9075", "pcie_pct": 16.6, "pcie_probe_gbps": null, "free_vram_mib_start": null, "vram_free_all_loaded_mib": "698", "warning_2065": false, "pool_workers": "5", "pool_placement": "2,4,6,8,10", "draft_vocab_tokens": null, "drafts_accepted": 2856, "drafts_offered": 3905, "draft_accept_pct": 73.1, "window_captures": 7, "min_capture_free_mib": 624, "hugepages_total": 0, "hugepages_free": 0, "mem_available_mib": 28135, "io_read_mb": 135.6, "gen_tokens": 1024, "io_mb_per_token": 0.1324, "slot_values_seen": [2525], "kv_grown_cells": [24576, 24576], "expert_slots_held": [2490, 2457], "kv_notes": [], "arm_args": " --cfg:exe=/home/kchauhan/repos/l3ms/vendor/strata-q4/strata", "arm_env": "", "activation_lines": [], "identity_sha": "8954686501348c53", "identity_diff_n": null, "identity_prompts": null, "identity_diffs": null, "intra_diff_n": 5, "intra_sha": "39c450dc45da5e41"}
+   arena: cudaHostRegister PORTABLE ok; MAP_HUGETLB unavailable (needed 10202 2 MiB pages, vm.nr_hugepages=0); transparent huge pages are on for every mapping (THP always): MADV_HUGEPAGE not requested
+done. rows in /home/kchauhan/repos/l3ms/logs/results/strata-tuning-ab.jsonl and /home/kchauhan/repos/l3ms/logs/results/strata-tuning-diag.jsonl
+---
+# System Environment Frontmatter (l3ms bench standard)
+# bench_sys_json: {"kernel":"7.3.8-1-cachyos","session":"graphical","llama_swap_active":false,"cpu_model":"12th Gen Intel(R) Core(TM) i5-12600K","cpu_governor":"performance","cpu_epp":"performance","hwp_status":"active","hwp_min_perf_pct":17,"hwp_max_perf_pct":100,"hwp_no_turbo":0,"hwp_dynamic_boost":0,"cpu_governors":"performance","power_profile":"performance","cpu_temp_c":38.0,"ram_speed_mts":5200,"ram_topology":"4x16 GiB DDR5","mem_total_gib":61.63,"mem_free_gib":35.4,"mem_available_gib":52.2,"mem_active_anon_gib":1.14,"zram_used_mib":10505.21,"thp":"[always] madvise never","gpu_model":"NVIDIA GeForce RTX 4070","gpu_driver":"620.85.02","vram_total_mib":12282,"vram_free_baseline_mib":11850,"vram_used_baseline_mib":75,"gpu_temp_c":43.75,"pcie_link":"Gen2 (max Gen4)"}
+sys_env:
+  kernel: "7.3.8-1-cachyos"
+  session: "graphical"
+  llama_swap_active: false
+cpu:
+  model: "12th Gen Intel(R) Core(TM) i5-12600K"
+  governor: "performance"
+  governors_all: "performance"
+  epp: "performance"
+  hwp_status: "active"
+  hwp_min_perf_pct: 17
+  hwp_max_perf_pct: 100
+  hwp_no_turbo: 0
+  hwp_dynamic_boost: 0
+  power_profile: "performance"
+  temp_c: 38.0
+memory:
+  ram_speed_mts: 5200
+  ram_topology: "4x16 GiB DDR5"
+  mem_total_gib: 61.63
+  mem_free_gib: 35.4
+  mem_available_gib: 52.2
+  mem_active_anon_gib: 1.14
+  zram_used_mib: 10505.21
+  thp: "[always] madvise never"
+gpu:
+  model: "NVIDIA GeForce RTX 4070"
+  driver: "620.85.02"
+  vram_total_mib: 12282
+  vram_free_baseline_mib: 11850
+  vram_used_baseline_mib: 75
+  temp_c: 43.75
+  pcie_link: "Gen2 (max Gen4)"
+  # pcie_link is sampled once, at harness start. An idle card reports Gen1 through ASPM
+  # downclocking (measured 2026-10-28: Gen1 sampled after the handoff, Gen4 16x with the model
+  # loaded), so re-check with `nvidia-smi -q | grep -A6 "GPU Link Info"` while a model is on the
+  # card before reading a low link gen as the reason an expert-streaming arm lost.
+---
+== arm: b:base  args:   --cfg:exe=/home/kchauhan/repos/l3ms/vendor/polystrata-main/build-cuda/strata-poly  env: none  taskset: 0-11
+   args: --model /mnt/dev/models/ISTA-DASLab/Inkling-2-Mini-GSQ-RCO-GGUF/Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf --draft-model /mnt/dev/models/ISTA-DASLab/Inkling-2-Mini-GSQ-RCO-GGUF/dflash2-Inkling-2-Mini-Q8_0.gguf --max-context 262144 --kv fp8 --vram-pool --loop-bf16 --prompt-batch 2048 --lock-experts --threads 12 --window 4 --lookup 3 --expert-profile /home/kchauhan/repos/l3ms/vendor/polystrata-lean/inkling2-iq3s-expert-profile.bin --conversation-cache-mib 3072 --conversation-cache-slots 4 --conversation-cache-min-free-mib 2560 --conversation-cache-min-tokens 1024
+   env: STRATA_INK_PRESTAGE=0 STRATA_PREFILL_NVFP4=w4a8 STRATA_PREFILL_IQ1S=int8 STRATA_INK_FAST_CTRL=1 STRATA_FORCE_BLOCK_DRAFT=1
+{
+ "label": "b:base",
+ "ts": "2026-12-09 19:12:44",
+ "identity_sha": "1dd8c085ab57b880"
+}
+   code_small     in 54 out 128 length 81d69bf10c0f3d00
+   code_fix       in 97 out 192 length 6bbc7b557982f3c9
+   json_strict    in 63 out 96 length cfbb215bdbe0d14f
+   explain_short  in 50 out 96 length 907b2b16c9a9afa0
+   code_long      in 53 out 384 length 139c664cb5d70b43
+   pp4k           in 4357 out 48 length aa0ce4e0b7d853f1
+   pp20k          in 21598 out 48 length 0c87f4d2cd37d8aa
+{
+ "label": "b:base-repeat",
+ "ts": "2026-12-09 19:12:54",
+ "identity_sha": "62c7cbb7a8ad7adf",
+ "identity_prompts": 7,
+ "identity_diff_n": 6,
+ "identity_vs": "b:base",
+ "identity_pass": false,
+ "identity_diffs": [
+  "code_small: sha 81d69bf10c0f3d00 -> f618d45c043719fd, tokens 128 -> 128, parted within the first 240 chars",
+  "code_fix: sha 6bbc7b557982f3c9 -> 5ccd3476da7f142c, tokens 192 -> 192, parted after 240, before 960 chars",
+  "json_strict: sha cfbb215bdbe0d14f -> 7598fac219e99732, tokens 96 -> 96, parted within the first 240 chars",
+  "explain_short: sha 907b2b16c9a9afa0 -> 30b4e7a0e7a651a4, tokens 96 -> 96, parted after 240, before 960 chars",
+  "code_long: sha 139c664cb5d70b43 -> e258df79584c73ba, tokens 384 -> 384, parted within the first 240 chars",
+  "pp4k: sha aa0ce4e0b7d853f1 -> c6fbb75f356c5618, tokens 48 -> 48, parted within the first 240 chars"
+ ]
+}
+   code_small     in 54 out 128 length f618d45c043719fd
+   code_fix       in 97 out 192 length 5ccd3476da7f142c
+   json_strict    in 63 out 96 length 7598fac219e99732
+   explain_short  in 50 out 96 length 30b4e7a0e7a651a4
+   code_long      in 53 out 384 length e258df79584c73ba
+   pp4k           in 4357 out 48 length c6fbb75f356c5618
+   pp20k          in 21598 out 48 length 0c87f4d2cd37d8aa
+   up (engine pid 187088), VRAM 11685 MiB
+{
+ "label": "b:base",
+ "profile": "",
+ "engine_build": "v0.2.20-poly.12-75-g67048a33f",
+ "ts": "2026-12-09 19:13:32",
+ "config": {},
+ "tg_mean": 115.575,
+ "tg_steady_mean": 112.60000000000001,
+ "tg_steady_spread": 9.599999999999994,
+ "tg_min": 107.9,
+ "tg_max": 124.5,
+ "pp": {
+  "2048": [
+   {
+    "pp": 2246.7,
+    "n": 1991
+   },
+   {
+    "pp": 2251.0,
+    "n": 1991
+   }
+  ],
+  "8192": [
+   {
+    "pp": 2436.0,
+    "n": 7904
+   },
+   {
+    "pp": 2430.7,
+    "n": 7904
+   }
+  ]
+ },
+ "deep": {},
+ "sampled_probes": [],
+ "sampled_tg_mean": null,
+ "needle_4k": true,
+ "vram_mb": 11687
+}
+   diag: {"label": "b:base", "engine_version": null, "loaded_gib": null, "load_rate_gibps": null, "expert_slots": null, "cache_vram_gib": null, "auto_slots": null, "profile_pairs": null, "prefill_borrow_slots": null, "hit_rate_pct": null, "hits": null, "lookups": null, "pcie_pct": null, "pcie_probe_gbps": null, "free_vram_mib_start": null, "vram_free_all_loaded_mib": null, "warning_2065": false, "pool_workers": null, "pool_placement": "", "draft_vocab_tokens": null, "drafts_accepted": 2699, "drafts_offered": 4025, "draft_accept_pct": 67.1, "window_captures": 0, "min_capture_free_mib": null, "hugepages_total": 0, "hugepages_free": 0, "mem_available_mib": 43836, "io_read_mb": 55.7, "gen_tokens": 1024, "io_mb_per_token": 0.0544, "slot_values_seen": [], "kv_grown_cells": [], "expert_slots_held": [], "kv_notes": [], "arm_args": "  --cfg:exe=/home/kchauhan/repos/l3ms/vendor/polystrata-main/build-cuda/strata-poly", "arm_env": "", "activation_lines": [], "identity_sha": "1dd8c085ab57b880", "identity_diff_n": null, "identity_prompts": null, "identity_diffs": null, "intra_diff_n": 6, "intra_sha": "62c7cbb7a8ad7adf"}
+== arm: base  args:  --cfg:exe=/home/kchauhan/repos/l3ms/vendor/polystrata-lean/build/strata-poly  env: none  taskset: 0-11
+   args: --model /mnt/dev/models/ISTA-DASLab/Inkling-2-Mini-GSQ-RCO-GGUF/Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf --draft-model /mnt/dev/models/ISTA-DASLab/Inkling-2-Mini-GSQ-RCO-GGUF/dflash2-Inkling-2-Mini-Q8_0.gguf --max-context 262144 --kv fp8 --vram-pool --loop-bf16 --prompt-batch 2048 --lock-experts --threads 12 --window 4 --lookup 3 --expert-profile /home/kchauhan/repos/l3ms/vendor/polystrata-lean/inkling2-iq3s-expert-profile.bin --conversation-cache-mib 3072 --conversation-cache-slots 4 --conversation-cache-min-free-mib 2560 --conversation-cache-min-tokens 1024
+   env: STRATA_INK_PRESTAGE=0 STRATA_PREFILL_NVFP4=w4a8 STRATA_PREFILL_IQ1S=int8 STRATA_INK_FAST_CTRL=1 STRATA_FORCE_BLOCK_DRAFT=1
+{
+ "label": "base",
+ "ts": "2026-12-09 19:14:03",
+ "identity_sha": "1331132c77f8291f",
+ "identity_prompts": 7,
+ "identity_diff_n": 6,
+ "identity_vs": "b:base",
+ "identity_pass": false,
+ "identity_diffs": [
+  "code_small: sha 81d69bf10c0f3d00 -> 18298e587ad9e458, tokens 128 -> 128, parted within the first 240 chars",
+  "code_fix: sha 6bbc7b557982f3c9 -> d3e7fde65a7811f7, tokens 192 -> 192, parted after 240, before 960 chars",
+  "json_strict: sha cfbb215bdbe0d14f -> 565fc8065b8209ec, tokens 96 -> 96, parted within the first 240 chars",
+  "explain_short: sha 907b2b16c9a9afa0 -> 3084473c7f0e8fb9, tokens 96 -> 96, parted after 240, before 960 chars",
+  "code_long: sha 139c664cb5d70b43 -> ff45978b5b33868c, tokens 384 -> 384, parted within the first 240 chars",
+  "pp20k: sha 0c87f4d2cd37d8aa -> 90f99f9fbb3ce7f9, tokens 48 -> 48, parted within the first 240 chars"
+ ]
+}
+   code_small     in 54 out 128 length 18298e587ad9e458
+   code_fix       in 97 out 192 length d3e7fde65a7811f7
+   json_strict    in 63 out 96 length 565fc8065b8209ec
+   explain_short  in 50 out 96 length 3084473c7f0e8fb9
+   code_long      in 53 out 384 length ff45978b5b33868c
+   pp4k           in 4357 out 48 length aa0ce4e0b7d853f1
+   pp20k          in 21598 out 48 length 90f99f9fbb3ce7f9
+{
+ "label": "base-repeat",
+ "ts": "2026-12-09 19:14:13",
+ "identity_sha": "9dca52de85abb209",
+ "identity_prompts": 7,
+ "identity_diff_n": 7,
+ "identity_vs": "base",
+ "identity_pass": false,
+ "identity_diffs": [
+  "code_small: sha 18298e587ad9e458 -> 2856422e03fc778c, tokens 128 -> 128, parted within the first 240 chars",
+  "code_fix: sha d3e7fde65a7811f7 -> e466e9f37c956874, tokens 192 -> 192, parted within the first 240 chars",
+  "json_strict: sha 565fc8065b8209ec -> b1219af5eb4bc8de, tokens 96 -> 96, parted within the first 240 chars",
+  "explain_short: sha 3084473c7f0e8fb9 -> 0e0163f429efd00c, tokens 96 -> 96, parted within the first 240 chars",
+  "code_long: sha ff45978b5b33868c -> d2c3a4802aae0095, tokens 384 -> 384, parted within the first 240 chars",
+  "pp4k: sha aa0ce4e0b7d853f1 -> 6940f847f519d2a2, tokens 48 -> 48, parted within the first 240 chars",
+  "pp20k: sha 90f99f9fbb3ce7f9 -> e0ee1e608feb5326, tokens 48 -> 48, parted within the first 240 chars"
+ ]
+}
+   code_small     in 54 out 128 length 2856422e03fc778c
+   code_fix       in 97 out 192 length e466e9f37c956874
+   json_strict    in 63 out 96 length b1219af5eb4bc8de
+   explain_short  in 50 out 96 length 0e0163f429efd00c
+   code_long      in 53 out 384 length d2c3a4802aae0095
+   pp4k           in 4357 out 48 length 6940f847f519d2a2
+   pp20k          in 21598 out 48 length e0ee1e608feb5326
+   up (engine pid 189073), VRAM 11695 MiB
+{
+ "label": "base",
+ "profile": "inkling-2-mini",
+ "engine_build": "v0.2.20-poly.6-60-gfd9486a75",
+ "ts": "2026-12-09 19:14:51",
+ "config": {},
+ "tg_mean": 108.025,
+ "tg_steady_mean": 106.93333333333334,
+ "tg_steady_spread": 8.5,
+ "tg_min": 101.7,
+ "tg_max": 111.3,
+ "pp": {
+  "2048": [
+   {
+    "pp": 2405.2,
+    "n": 1991
+   },
+   {
+    "pp": 2287.7,
+    "n": 1991
+   }
+  ],
+  "8192": [
+   {
+    "pp": 2462.8,
+    "n": 7904
+   },
+   {
+    "pp": 2405.5,
+    "n": 7904
+   }
+  ]
+ },
+ "deep": {},
+ "sampled_probes": [],
+ "sampled_tg_mean": null,
+ "needle_4k": true,
+ "vram_mb": 11733
+}
+   diag: {"label": "base", "engine_version": null, "loaded_gib": null, "load_rate_gibps": null, "expert_slots": null, "cache_vram_gib": null, "auto_slots": null, "profile_pairs": null, "prefill_borrow_slots": null, "hit_rate_pct": null, "hits": null, "lookups": null, "pcie_pct": null, "pcie_probe_gbps": null, "free_vram_mib_start": null, "vram_free_all_loaded_mib": null, "warning_2065": false, "pool_workers": null, "pool_placement": "", "draft_vocab_tokens": null, "drafts_accepted": 2656, "drafts_offered": 3798, "draft_accept_pct": 69.9, "window_captures": 0, "min_capture_free_mib": null, "hugepages_total": 0, "hugepages_free": 0, "mem_available_mib": 46342, "io_read_mb": 21.3, "gen_tokens": 1024, "io_mb_per_token": 0.0208, "slot_values_seen": [], "kv_grown_cells": [], "expert_slots_held": [], "kv_notes": [], "arm_args": " --cfg:exe=/home/kchauhan/repos/l3ms/vendor/polystrata-lean/build/strata-poly", "arm_env": "", "activation_lines": [], "identity_sha": "1331132c77f8291f", "identity_diff_n": 6, "identity_prompts": 7, "identity_diffs": ["code_small: sha 81d69bf10c0f3d00 -> 18298e587ad9e458, tokens 128 -> 128, parted within the first 240 chars", "code_fix: sha 6bbc7b557982f3c9 -> d3e7fde65a7811f7, tokens 192 -> 192, parted after 240, before 960 chars", "json_strict: sha cfbb215bdbe0d14f -> 565fc8065b8209ec, tokens 96 -> 96, parted within the first 240 chars", "explain_short: sha 907b2b16c9a9afa0 -> 3084473c7f0e8fb9, tokens 96 -> 96, parted after 240, before 960 chars", "code_long: sha 139c664cb5d70b43 -> ff45978b5b33868c, tokens 384 -> 384, parted within the first 240 chars", "pp20k: sha 0c87f4d2cd37d8aa -> 90f99f9fbb3ce7f9, tokens 48 -> 48, parted within the first 240 chars"], "intra_diff_n": 7, "intra_sha": "9dca52de85abb209"}
+== arm: b:base  args:   --cfg:exe=/home/kchauhan/repos/l3ms/vendor/polystrata-main/build-cuda/strata-poly  env: none  taskset: 0-11
+   args: --model /mnt/dev/models/ISTA-DASLab/Inkling-2-Mini-GSQ-RCO-GGUF/Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf --draft-model /mnt/dev/models/ISTA-DASLab/Inkling-2-Mini-GSQ-RCO-GGUF/dflash2-Inkling-2-Mini-Q8_0.gguf --max-context 262144 --kv fp8 --vram-pool --loop-bf16 --prompt-batch 2048 --lock-experts --threads 12 --window 4 --lookup 3 --expert-profile /home/kchauhan/repos/l3ms/vendor/polystrata-lean/inkling2-iq3s-expert-profile.bin --conversation-cache-mib 3072 --conversation-cache-slots 4 --conversation-cache-min-free-mib 2560 --conversation-cache-min-tokens 1024
+   env: STRATA_INK_PRESTAGE=0 STRATA_PREFILL_NVFP4=w4a8 STRATA_PREFILL_IQ1S=int8 STRATA_INK_FAST_CTRL=1 STRATA_FORCE_BLOCK_DRAFT=1
+{
+ "label": "b:base",
+ "ts": "2026-12-09 19:15:22",
+ "identity_sha": "a4233120824035c1",
+ "identity_prompts": 7,
+ "identity_diff_n": 5,
+ "identity_vs": "b:base",
+ "identity_pass": false,
+ "identity_diffs": [
+  "code_small: sha 81d69bf10c0f3d00 -> 50703086506943ee, tokens 128 -> 128, parted within the first 240 chars",
+  "code_fix: sha 6bbc7b557982f3c9 -> 0e660dff949b2787, tokens 192 -> 192, parted after 240, before 960 chars",
+  "json_strict: sha cfbb215bdbe0d14f -> b1219af5eb4bc8de, tokens 96 -> 96, parted after 240, before 960 chars",
+  "explain_short: sha 907b2b16c9a9afa0 -> 785b24051b2fdf4e, tokens 96 -> 96, parted after 240, before 960 chars",
+  "code_long: sha 139c664cb5d70b43 -> 8a80a08c584811d6, tokens 384 -> 384, parted after 240, before 960 chars"
+ ]
+}
+   code_small     in 54 out 128 length 50703086506943ee
+   code_fix       in 97 out 192 length 0e660dff949b2787
+   json_strict    in 63 out 96 length b1219af5eb4bc8de
+   explain_short  in 50 out 96 length 785b24051b2fdf4e
+   code_long      in 53 out 384 length 8a80a08c584811d6
+   pp4k           in 4357 out 48 length aa0ce4e0b7d853f1
+   pp20k          in 21598 out 48 length 0c87f4d2cd37d8aa
+{
+ "label": "b:base-repeat",
+ "ts": "2026-12-09 19:15:32",
+ "identity_sha": "e71fdb538ee56b5a",
+ "identity_prompts": 7,
+ "identity_diff_n": 5,
+ "identity_vs": "b:base",
+ "identity_pass": false,
+ "identity_diffs": [
+  "code_small: sha 50703086506943ee -> 4ce0cd7e4f86d995, tokens 128 -> 128, parted after 240, before 960 chars",
+  "code_fix: sha 0e660dff949b2787 -> 472515c6d9bee76a, tokens 192 -> 192, parted after 240, before 960 chars",
+  "json_strict: sha b1219af5eb4bc8de -> 6dd6c19a561f7229, tokens 96 -> 96, parted within the first 240 chars",
+  "explain_short: sha 785b24051b2fdf4e -> 262ff5b4ba1922c5, tokens 96 -> 96, parted after 240, before 960 chars",
+  "code_long: sha 8a80a08c584811d6 -> 4eb38df29de8cd6e, tokens 384 -> 384, parted after 240, before 960 chars"
+ ]
+}
+   code_small     in 54 out 128 length 4ce0cd7e4f86d995
+   code_fix       in 97 out 192 length 472515c6d9bee76a
+   json_strict    in 63 out 96 length 6dd6c19a561f7229
+   explain_short  in 50 out 96 length 262ff5b4ba1922c5
+   code_long      in 53 out 384 length 4eb38df29de8cd6e
+   pp4k           in 4357 out 48 length aa0ce4e0b7d853f1
+   pp20k          in 21598 out 48 length 0c87f4d2cd37d8aa
+   up (engine pid 190980), VRAM 11683 MiB
+{
+ "label": "b:base",
+ "profile": "",
+ "engine_build": "v0.2.20-poly.12-75-g67048a33f",
+ "ts": "2026-12-09 19:16:09",
+ "config": {},
+ "tg_mean": 110.725,
+ "tg_steady_mean": 109.86666666666667,
+ "tg_steady_spread": 9.600000000000009,
+ "tg_min": 104.8,
+ "tg_max": 114.4,
+ "pp": {
+  "2048": [
+   {
+    "pp": 2247.7,
+    "n": 1991
+   },
+   {
+    "pp": 2234.1,
+    "n": 1991
+   }
+  ],
+  "8192": [
+   {
+    "pp": 2430.6,
+    "n": 7904
+   },
+   {
+    "pp": 2418.2,
+    "n": 7904
+   }
+  ]
+ },
+ "deep": {},
+ "sampled_probes": [],
+ "sampled_tg_mean": null,
+ "needle_4k": true,
+ "vram_mb": 11687
+}
+   diag: {"label": "b:base", "engine_version": null, "loaded_gib": null, "load_rate_gibps": null, "expert_slots": null, "cache_vram_gib": null, "auto_slots": null, "profile_pairs": null, "prefill_borrow_slots": null, "hit_rate_pct": null, "hits": null, "lookups": null, "pcie_pct": null, "pcie_probe_gbps": null, "free_vram_mib_start": null, "vram_free_all_loaded_mib": null, "warning_2065": false, "pool_workers": null, "pool_placement": "", "draft_vocab_tokens": null, "drafts_accepted": 2664, "drafts_offered": 4021, "draft_accept_pct": 66.3, "window_captures": 0, "min_capture_free_mib": null, "hugepages_total": 0, "hugepages_free": 0, "mem_available_mib": 43250, "io_read_mb": 13.0, "gen_tokens": 1024, "io_mb_per_token": 0.0127, "slot_values_seen": [], "kv_grown_cells": [], "expert_slots_held": [], "kv_notes": [], "arm_args": "  --cfg:exe=/home/kchauhan/repos/l3ms/vendor/polystrata-main/build-cuda/strata-poly", "arm_env": "", "activation_lines": [], "identity_sha": "a4233120824035c1", "identity_diff_n": 5, "identity_prompts": 7, "identity_diffs": ["code_small: sha 81d69bf10c0f3d00 -> 50703086506943ee, tokens 128 -> 128, parted within the first 240 chars", "code_fix: sha 6bbc7b557982f3c9 -> 0e660dff949b2787, tokens 192 -> 192, parted after 240, before 960 chars", "json_strict: sha cfbb215bdbe0d14f -> b1219af5eb4bc8de, tokens 96 -> 96, parted after 240, before 960 chars", "explain_short: sha 907b2b16c9a9afa0 -> 785b24051b2fdf4e, tokens 96 -> 96, parted after 240, before 960 chars", "code_long: sha 139c664cb5d70b43 -> 8a80a08c584811d6, tokens 384 -> 384, parted after 240, before 960 chars"], "intra_diff_n": 5, "intra_sha": "e71fdb538ee56b5a"}
+== arm: base  args:  --cfg:exe=/home/kchauhan/repos/l3ms/vendor/polystrata-lean/build/strata-poly  env: none  taskset: 0-11
+   args: --model /mnt/dev/models/ISTA-DASLab/Inkling-2-Mini-GSQ-RCO-GGUF/Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf --draft-model /mnt/dev/models/ISTA-DASLab/Inkling-2-Mini-GSQ-RCO-GGUF/dflash2-Inkling-2-Mini-Q8_0.gguf --max-context 262144 --kv fp8 --vram-pool --loop-bf16 --prompt-batch 2048 --lock-experts --threads 12 --window 4 --lookup 3 --expert-profile /home/kchauhan/repos/l3ms/vendor/polystrata-lean/inkling2-iq3s-expert-profile.bin --conversation-cache-mib 3072 --conversation-cache-slots 4 --conversation-cache-min-free-mib 2560 --conversation-cache-min-tokens 1024
+   env: STRATA_INK_PRESTAGE=0 STRATA_PREFILL_NVFP4=w4a8 STRATA_PREFILL_IQ1S=int8 STRATA_INK_FAST_CTRL=1 STRATA_FORCE_BLOCK_DRAFT=1
+{
+ "label": "base",
+ "ts": "2026-12-09 19:16:42",
+ "identity_sha": "fc26b5e1eee98849",
+ "identity_prompts": 7,
+ "identity_diff_n": 7,
+ "identity_vs": "b:base",
+ "identity_pass": false,
+ "identity_diffs": [
+  "code_small: sha 81d69bf10c0f3d00 -> f618d45c043719fd, tokens 128 -> 128, parted within the first 240 chars",
+  "code_fix: sha 6bbc7b557982f3c9 -> 50cd612608e9ab48, tokens 192 -> 192, parted within the first 240 chars",
+  "json_strict: sha cfbb215bdbe0d14f -> 565fc8065b8209ec, tokens 96 -> 96, parted within the first 240 chars",
+  "explain_short: sha 907b2b16c9a9afa0 -> 785b24051b2fdf4e, tokens 96 -> 96, parted after 240, before 960 chars",
+  "code_long: sha 139c664cb5d70b43 -> 90e97763a31148ab, tokens 384 -> 384, parted after 240, before 960 chars",
+  "pp4k: sha aa0ce4e0b7d853f1 -> 6940f847f519d2a2, tokens 48 -> 48, parted within the first 240 chars",
+  "pp20k: sha 0c87f4d2cd37d8aa -> e0ee1e608feb5326, tokens 48 -> 48, parted within the first 240 chars"
+ ]
+}
+   code_small     in 54 out 128 length f618d45c043719fd
+   code_fix       in 97 out 192 length 50cd612608e9ab48
+   json_strict    in 63 out 96 length 565fc8065b8209ec
+   explain_short  in 50 out 96 length 785b24051b2fdf4e
+   code_long      in 53 out 384 length 90e97763a31148ab
+   pp4k           in 4357 out 48 length 6940f847f519d2a2
+   pp20k          in 21598 out 48 length e0ee1e608feb5326
+{
+ "label": "base-repeat",
+ "ts": "2026-12-09 19:16:52",
+ "identity_sha": "97b6f75169300510",
+ "identity_prompts": 7,
+ "identity_diff_n": 6,
+ "identity_vs": "base",
+ "identity_pass": false,
+ "identity_diffs": [
+  "code_small: sha f618d45c043719fd -> 386161997a35ab10, tokens 128 -> 128, parted after 240, before 960 chars",
+  "code_fix: sha 50cd612608e9ab48 -> e959d765b89fb5e0, tokens 192 -> 192, parted within the first 240 chars",
+  "json_strict: sha 565fc8065b8209ec -> dd07ebacdc3d4e68, tokens 96 -> 96, parted within the first 240 chars",
+  "explain_short: sha 785b24051b2fdf4e -> 262ff5b4ba1922c5, tokens 96 -> 96, parted after 240, before 960 chars",
+  "code_long: sha 90e97763a31148ab -> 8574afa9e376db10, tokens 384 -> 384, parted after 240, before 960 chars",
+  "pp20k: sha e0ee1e608feb5326 -> 0c87f4d2cd37d8aa, tokens 48 -> 48, parted within the first 240 chars"
+ ]
+}
+   code_small     in 54 out 128 length 386161997a35ab10
+   code_fix       in 97 out 192 length e959d765b89fb5e0
+   json_strict    in 63 out 96 length dd07ebacdc3d4e68
+   explain_short  in 50 out 96 length 262ff5b4ba1922c5
+   code_long      in 53 out 384 length 8574afa9e376db10
+   pp4k           in 4357 out 48 length 6940f847f519d2a2
+   pp20k          in 21598 out 48 length 0c87f4d2cd37d8aa
+   up (engine pid 193241), VRAM 11695 MiB
+{
+ "label": "base",
+ "profile": "inkling-2-mini",
+ "engine_build": "v0.2.20-poly.6-60-gfd9486a75",
+ "ts": "2026-12-09 19:17:30",
+ "config": {},
+ "tg_mean": 107.725,
+ "tg_steady_mean": 104.03333333333335,
+ "tg_steady_spread": 8.299999999999997,
+ "tg_min": 100.2,
+ "tg_max": 118.8,
+ "pp": {
+  "2048": [
+   {
+    "pp": 2389.0,
+    "n": 1991
+   },
+   {
+    "pp": 2304.1,
+    "n": 1991
+   }
+  ],
+  "8192": [
+   {
+    "pp": 2457.7,
+    "n": 7904
+   },
+   {
+    "pp": 2399.0,
+    "n": 7904
+   }
+  ]
+ },
+ "deep": {},
+ "sampled_probes": [],
+ "sampled_tg_mean": null,
+ "needle_4k": true,
+ "vram_mb": 11735
+}
+   diag: {"label": "base", "engine_version": null, "loaded_gib": null, "load_rate_gibps": null, "expert_slots": null, "cache_vram_gib": null, "auto_slots": null, "profile_pairs": null, "prefill_borrow_slots": null, "hit_rate_pct": null, "hits": null, "lookups": null, "pcie_pct": null, "pcie_probe_gbps": null, "free_vram_mib_start": null, "vram_free_all_loaded_mib": null, "warning_2065": false, "pool_workers": null, "pool_placement": "", "draft_vocab_tokens": null, "drafts_accepted": 2660, "drafts_offered": 3845, "draft_accept_pct": 69.2, "window_captures": 0, "min_capture_free_mib": null, "hugepages_total": 0, "hugepages_free": 0, "mem_available_mib": 45889, "io_read_mb": 10.7, "gen_tokens": 1024, "io_mb_per_token": 0.0105, "slot_values_seen": [], "kv_grown_cells": [], "expert_slots_held": [], "kv_notes": [], "arm_args": " --cfg:exe=/home/kchauhan/repos/l3ms/vendor/polystrata-lean/build/strata-poly", "arm_env": "", "activation_lines": [], "identity_sha": "fc26b5e1eee98849", "identity_diff_n": 7, "identity_prompts": 7, "identity_diffs": ["code_small: sha 81d69bf10c0f3d00 -> f618d45c043719fd, tokens 128 -> 128, parted within the first 240 chars", "code_fix: sha 6bbc7b557982f3c9 -> 50cd612608e9ab48, tokens 192 -> 192, parted within the first 240 chars", "json_strict: sha cfbb215bdbe0d14f -> 565fc8065b8209ec, tokens 96 -> 96, parted within the first 240 chars", "explain_short: sha 907b2b16c9a9afa0 -> 785b24051b2fdf4e, tokens 96 -> 96, parted after 240, before 960 chars", "code_long: sha 139c664cb5d70b43 -> 90e97763a31148ab, tokens 384 -> 384, parted after 240, before 960 chars", "pp4k: sha aa0ce4e0b7d853f1 -> 6940f847f519d2a2, tokens 48 -> 48, parted within the first 240 chars", "pp20k: sha 0c87f4d2cd37d8aa -> e0ee1e608feb5326, tokens 48 -> 48, parted within the first 240 chars"], "intra_diff_n": 6, "intra_sha": "97b6f75169300510"}
+done. rows in /home/kchauhan/repos/l3ms/logs/results/strata-tuning-ab.jsonl and /home/kchauhan/repos/l3ms/logs/results/strata-tuning-diag.jsonl

@@ -76,6 +76,8 @@ From `vendor/Strata-data/packs/ud-iq2_xs/`:
 
 ## 5. DDR5-4800 -> DDR5-5600 Empirical Scaling (2026-12-08)
 
+> **2026-12-09: back to DDR5-5200 for stability.** 5600 at 2DPC coincided with two full KPC hangs under heavy load; none since 5200. Tier speeds barely move with RAM speed (4800 -> 5600 gave ~2%), and a 5200 sanity pass agrees: Qwen4 Strata 125.6 t/s steady (documented 128.1, spread ±11.6), pp8k 3,025; plat 68.5 t/s, which matches the same harness's 2026-12-07 readings (66.6-69.9 at 4800). The bandwidth figures in this section are 5600 numbers; rows carry `ram_speed_mts` (`bench-models/bench-env.sh`).
+
 Bumping 4x16 GiB 2DPC DDR5 from `4800 MT/s` (`60.0 GB/s`) to `5600 MT/s` @ `1.35 V` (`78.2 GB/s` median, `79.2 GB/s` peak, **+30.3%**) under `governor=performance` isolates Amdahl's Law across GPU-cached vs CPU-offloaded tiers (`logs/results/ddr5-5600-20261208-123032/`):
 
 | Workload / Tier | DDR5-4800 | DDR5-5600 | Delta | Why |

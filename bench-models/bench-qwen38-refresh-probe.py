@@ -107,6 +107,8 @@ def main():
     ap.add_argument("--sampled-probes", type=int, default=0,
                     help="extra decode probes on prose at the served sampling (temperature 1.0); off by default")
     ap.add_argument("--meta", default="", help="JSON object merged into the row as config (engine, args, env, commit)")
+    ap.add_argument("--profile", default="", help="llama-swap id this arm IS (served config only): the TUI's bench history shows it")
+    ap.add_argument("--engine-build", default="", help="engine build (git describe / BUILD.json version), the TUI's BUILD column")
     a = ap.parse_args()
 
     for i in range(a.warmups):
@@ -127,7 +129,7 @@ def main():
     # with it: 0.680, 0.715, 0.828) out-read an identical arm 30 minutes later (67.2, 68.7, 72.4),
     # so tg_mean on a short probe run measures how far along the warm-up each arm happened to be.
     steady = tgs[-3:] if len(tgs) >= 3 else tgs
-    res = {"label": a.label, "ts": time.strftime("%F %T"), "config": json.loads(a.meta) if a.meta else {}, "tg_probes": tg,
+    res = {"label": a.label, "profile": a.profile, "engine_build": a.engine_build, "ts": time.strftime("%F %T"), "config": json.loads(a.meta) if a.meta else {}, "tg_probes": tg,
            "tg_mean": sum(tgs) / len(tgs) if tgs else None,
            "tg_steady_mean": sum(steady) / len(steady) if steady else None,
            "tg_steady_spread": (max(steady) - min(steady)) if steady else None,

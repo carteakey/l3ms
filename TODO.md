@@ -100,6 +100,12 @@ From the 2026-12-04 eval (`logs/results/eval-20261204.log`), tracked in GitHub I
 ## Serving stability
 
 - [#33](https://github.com/carteakey/l3ms/issues/33) The CPU governor resets to `powersave` on resume (p1)
+- [#41](https://github.com/carteakey/l3ms/issues/41) Stop one llama.cpp symlink moving five tiers at once (p1)
+- [#42](https://github.com/carteakey/l3ms/issues/42) One shared heavy-job slot: lock, RAM gate, GPU owner check (p1)
+- [#43](https://github.com/carteakey/l3ms/issues/43) Promote-build gate that needs a speed row and a quality row (p2)
+- [#44](https://github.com/carteakey/l3ms/issues/44) `--pcie-frac` is hidden from upstream main's `--help`; the schema check will reject it (p2)
+- [#45](https://github.com/carteakey/l3ms/issues/45) Ask upstream for logits on the batched path so Strata gets a real KLD (p2)
+- [#46](https://github.com/carteakey/l3ms/issues/46) Record `engine_build` explicitly in every result row (p2)
 
 ## Colab burst lane
 
@@ -113,6 +119,9 @@ From the 2026-12-04 eval (`logs/results/eval-20261204.log`), tracked in GitHub I
 
 ## Workbench
 
+- [#40](https://github.com/carteakey/l3ms/issues/40) One bench results root the TUI actually reads (p1)
+- [#47](https://github.com/carteakey/l3ms/issues/47) Hanging indent for wrapped facts in the Model view (p3)
+- [#48](https://github.com/carteakey/l3ms/issues/48) Overview engines line: build, upstream distance, unchecked (p3)
 - [#29](https://github.com/carteakey/l3ms/issues/29) Reconcile crate version, changelog and
   tags: `Cargo.toml` says 1.0.0, the changelog stops at 0.7.0, and there are no git tags.
 
