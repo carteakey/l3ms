@@ -83,6 +83,22 @@ How herdr's parts translate:
   existing command registry, so the palette, help and row actions never
   disagree.
 
+### Overview hero: engines line
+
+The Overview hero (and its compact narrow header) includes one dim summary line
+above the rule, one entry per distinct engine checkout under `vendor/`
+referenced by active `llama-swap.yaml` profiles (deduped across profiles and
+symlinks). Data is read on refresh only from `src/engine_build.rs` and
+`quality_results` (`logs/results/*/kld.jsonl`), never per frame and never
+fetching:
+
+- Current checkout: `<checkout> <build>` (`theme::dim()`).
+- Behind local upstream ref: `<checkout> +<N>` (`theme::warning()`).
+- Serving an active chat profile with no quality row: appends `unchecked`
+  (`theme::warning()`).
+- Narrow panes truncate the line with `…`; panes with no engine checkouts
+  omit the line.
+
 ### Utilities, not scripts
 
 L3MS is a wrapper on llama-swap, so the user should press buttons, not edit

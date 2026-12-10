@@ -1515,6 +1515,8 @@ struct App {
     bench_runs: HashMap<String, Vec<crate::bench_results::BenchResult>>,
     /// Build of each entry's engine checkout (see `engine_build`), read on refresh.
     engine_builds: HashMap<String, String>,
+    /// Distinct engine checkouts summarised in the Overview hero, read on refresh.
+    overview_engines: Vec<crate::ui::overview::OverviewEngine>,
     /// Newest teacher-forced quality row per profile (see `quality_results`).
     quality_rows: HashMap<String, crate::quality_results::QualityRow>,
     /// On-disk size of each entry's GGUF (shard sets summed).
@@ -1738,6 +1740,7 @@ impl App {
             yaml_entries: HashMap::new(),
             bench_runs: HashMap::new(),
             engine_builds: HashMap::new(),
+            overview_engines: Vec::new(),
             quality_rows: HashMap::new(),
             model_sizes: HashMap::new(),
             serve_files: HashMap::new(),
@@ -7635,18 +7638,41 @@ impl App {
     /// `engine` facts: one `git describe` per distinct checkout, not per entry.
     fn refresh_engine_builds(&mut self, entries: &[crate::swap_yaml::SwapYamlEntry]) {
         let mut by_dir: HashMap<std::path::PathBuf, Option<String>> = HashMap::new();
+        let mut engines: Vec<(String, String, bool)> = Vec::new();
+        let mut engine_index: HashMap<std::path::PathBuf, usize> = HashMap::new();
         self.engine_builds = entries
             .iter()
             .filter_map(|entry| {
                 let (server, _) = model_view::cmd_facts(&entry.cmd);
                 let value = self.yaml_macros.get(&format!("{}_server", server?))?;
                 let dir = crate::engine_build::checkout_dir(value, &self.root)?;
+                let canonical = fs::canonicalize(&dir).unwrap_or_else(|_| dir.clone());
                 let line = by_dir
-                    .entry(dir.clone())
+                    .entry(canonical.clone())
                     .or_insert_with(|| crate::engine_build::describe(&dir))
                     .clone()?;
+                if !entry.disabled {
+                    let needs_quality = !self.is_engine_entry(&entry.id)
+                        && entry.tasks.iter().any(|task| task == "chat");
+                    let unchecked = needs_quality && !self.quality_rows.contains_key(&entry.id);
+                    if let Some(&idx) = engine_index.get(&canonical) {
+                        engines[idx].2 |= unchecked;
+                    } else {
+                        let name = dir
+                            .file_name()
+                            .and_then(|part| part.to_str())
+                            .unwrap_or("engine")
+                            .to_owned();
+                        engine_index.insert(canonical, engines.len());
+                        engines.push((name, line.clone(), unchecked));
+                    }
+                }
                 Some((entry.id.clone(), line))
             })
+            .collect();
+        self.overview_engines = engines
+            .into_iter()
+            .map(|(name, described, unchecked)| parse_engine_summary(name, &described, unchecked))
             .collect();
     }
 
@@ -7655,6 +7681,8 @@ impl App {
         self.unlisted_models.clear();
         self.yaml_entries.clear();
         self.bench_runs.clear();
+        self.engine_builds.clear();
+        self.overview_engines.clear();
         self.model_sizes.clear();
         self.serve_files.clear();
         let Ok(yaml) = fs::read_to_string(self.root.join("llama-swap.yaml")) else {
@@ -7683,8 +7711,8 @@ impl App {
             .iter()
             .map(|entry| (entry.id.clone(), entry.clone()))
             .collect();
-        self.refresh_engine_builds(&entries);
         self.quality_rows = crate::quality_results::load_latest(&self.root);
+        self.refresh_engine_builds(&entries);
         let Ok(load) = crate::bench_results::load_results(&self.root) else {
             return;
         };
@@ -7757,6 +7785,7 @@ impl App {
             stats: self.request_stats.as_ref(),
             requests_error: self.requests_error.as_deref(),
             engine: self.engine_live.as_ref(),
+            engines: &self.overview_engines,
             tick: self.anim_tick,
             state_age: self.anim_tick.saturating_sub(self.router_changed_tick),
             rain_tick: self.rain_tick,
@@ -9599,6 +9628,32 @@ fn bench_build(run: &crate::bench_results::BenchResult) -> String {
     match number {
         Some(number) => format!("b{number}"),
         None => run.git_sha.trim().chars().take(7).collect(),
+    }
+}
+
+fn parse_engine_summary(
+    name: String,
+    described: &str,
+    unchecked: bool,
+) -> crate::ui::overview::OverviewEngine {
+    let first = described.split(" · ").next().unwrap_or_default().trim();
+    let build = if let Some(version) = first.strip_prefix("bundle ") {
+        version.trim().to_owned()
+    } else if first.is_empty() {
+        String::new()
+    } else {
+        crate::engine_build::cell_label(first)
+    };
+    let behind = described.split(" · ").find_map(|part| {
+        let rest = part.strip_prefix("upstream +")?;
+        let digits: String = rest.chars().take_while(|c| c.is_ascii_digit()).collect();
+        digits.parse::<u64>().ok()
+    });
+    crate::ui::overview::OverviewEngine {
+        name,
+        build,
+        behind,
+        unchecked,
     }
 }
 
@@ -16333,5 +16388,102 @@ mod tests {
 
         let heartmula = row_for("heartmula-test");
         assert_eq!(heartmula[4].text, "Q8_0");
+    }
+
+    #[test]
+    fn overview_engines_dedupes_checkouts_and_flags_unchecked_chat_profiles() {
+        let fixture = AppFixture::new();
+        write_stack_fixture(&fixture);
+        let strata_dir = fixture.root.join("vendor/strata-q4");
+        let d3_dir = fixture.root.join("vendor/llama.cpp-d3");
+        fs::create_dir_all(&strata_dir).unwrap();
+        fs::create_dir_all(&d3_dir).unwrap();
+        fs::write(strata_dir.join("BUILD.json"), r#"{"version":"0.1.74"}"#).unwrap();
+        fs::write(d3_dir.join("BUILD.json"), r#"{"version":"b13148"}"#).unwrap();
+        let results_dir = fixture.root.join("logs/results/run-1");
+        fs::create_dir_all(&results_dir).unwrap();
+        fs::write(
+            results_dir.join("kld.jsonl"),
+            r#"{"profile":"chat-a","date":"2026-12-09","top1_agree":0.95}"#,
+        )
+        .unwrap();
+        let yaml = r#"macros:
+  "strata_server": "${env.L3MS_ROOT}/vendor/strata-q4/serve/server.py"
+  "d3_server": "${env.L3MS_ROOT}/vendor/llama.cpp-d3/build/bin/llama-server"
+
+models:
+  "chat-a":
+    cmd: |
+      ${strata_server} --port 8089
+  "chat-b":
+    cmd: |
+      ${strata_server} --port 8089
+  "chat-disabled":
+    disabled: true
+    cmd: |
+      ${strata_server} --port 8089
+  "decision-only":
+    metadata:
+      task: decision
+    cmd: |
+      ${d3_server} --port 8089
+"#;
+        fs::write(fixture.root.join("llama-swap.yaml"), yaml).unwrap();
+
+        let mut app = fixture.app();
+        app.refresh_stack_catalog();
+        app.refresh_bench_rates();
+
+        // Two chat profiles on strata-q4 dedupe to one checkout; chat-b lacks a quality row.
+        // Decision-only profile on llama.cpp-d3 does not mark it unchecked.
+        assert_eq!(app.overview_engines.len(), 2);
+        assert_eq!(
+            app.overview_engines[0],
+            crate::ui::overview::OverviewEngine {
+                name: "strata-q4".into(),
+                build: "0.1.74".into(),
+                behind: None,
+                unchecked: true,
+            }
+        );
+        assert_eq!(
+            app.overview_engines[1],
+            crate::ui::overview::OverviewEngine {
+                name: "llama.cpp-d3".into(),
+                build: "b13148".into(),
+                behind: None,
+                unchecked: false,
+            }
+        );
+
+        // Once chat-b gets a quality row, strata-q4 clears its unchecked flag.
+        fs::write(
+            results_dir.join("kld.jsonl"),
+            concat!(
+                r#"{"profile":"chat-a","date":"2026-12-09","top1_agree":0.95}"#,
+                "\n",
+                r#"{"profile":"chat-b","date":"2026-12-09","top1_agree":0.94}"#,
+            ),
+        )
+        .unwrap();
+        app.refresh_bench_rates();
+        assert!(!app.overview_engines[0].unchecked);
+
+        // Git describe outputs map cleanly to short build and upstream distance.
+        let llama = parse_engine_summary(
+            "llama.cpp".into(),
+            "b13119+29 3a4d304 · 2026-12-09 · upstream +0 (fetched today)",
+            false,
+        );
+        assert_eq!(llama.label(), "llama.cpp b13148");
+        assert!(!llama.is_flagged());
+
+        let poly = parse_engine_summary(
+            "polystrata-lean".into(),
+            "v0.2.20-poly.6+60 fd9486a · 2026-11-28 · upstream +246 (fetched today)",
+            false,
+        );
+        assert_eq!(poly.label(), "polystrata-lean +246");
+        assert!(poly.is_flagged());
     }
 }
