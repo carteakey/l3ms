@@ -21,7 +21,16 @@ use crate::control::requests::SpeechMode;
 #[cfg(target_os = "linux")]
 use crate::control::{
     comfy::{ComfyAdapter, ComfyContract},
-    direct_run::{self, DirectRunError, DirectRunResult},
+    direct_run::{
+        self, is_direct_blender_headless_profile, is_direct_breeze_profile_id,
+        is_direct_breeze_speech_profile, is_direct_breeze_speech_request,
+        is_direct_comfy_workflow_profile, is_direct_comfy_workflow_request,
+        is_direct_cuda_h3_profile, is_direct_cuda_music_profile, is_direct_native_decision_profile,
+        is_direct_native_language_embeddings_profile, is_direct_native_profile,
+        is_direct_native_script_request, is_direct_script_media_task,
+        is_hosted_direct_decision_profile, is_routed_breeze_profile, is_routed_speech_request,
+        DirectRunError, DirectRunResult,
+    },
     language::LanguageAdapter,
     runtime::{Cancellation, OperationContext},
     task_form::build_direct_native,
@@ -9707,76 +9716,29 @@ fn lane_style(lane: Lane) -> Style {
     }
 }
 
-fn is_direct_native_decision_profile(profile: &CatalogProfile) -> bool {
-    #[cfg(target_os = "linux")]
-    {
-        direct_run::is_supported_direct_decision_profile(profile)
-    }
-    #[cfg(not(target_os = "linux"))]
-    {
-        let _ = profile;
-        false
-    }
-}
-
-#[cfg(target_os = "linux")]
-fn is_hosted_direct_decision_profile(profile: &CatalogProfile) -> bool {
-    profile.runtime.as_str() == "jev" && direct_run::is_supported_direct_decision_profile(profile)
-}
-
-/// Native audio tasks run through llama-swap's /audiocpp/ route.
-#[cfg(target_os = "linux")]
-fn is_routed_speech_request(
-    catalog: &Catalog,
-    request: &crate::control::requests::InferenceRequest,
-) -> bool {
-    direct_run::is_routed_audio_script_request(catalog, request)
-        || matches!(
-            request,
-            crate::control::requests::InferenceRequest::Media {
-                input: crate::control::requests::MediaInput::Speech(_),
-                ..
-            }
-        ) && catalog
-            .inspect(request.profile())
-            .is_some_and(direct_run::is_supported_cuda_breeze_profile)
-}
-
-#[cfg(target_os = "linux")]
-fn is_direct_blender_headless_profile(profile: &CatalogProfile) -> bool {
-    direct_run::is_supported_blender_headless_profile(profile)
-        && profile.tasks.len() == 3
-        && ["3d", "render", "image"]
-            .iter()
-            .all(|expected| profile.tasks.iter().any(|task| task.as_str() == *expected))
-}
-
 #[cfg(not(target_os = "linux"))]
-fn is_direct_blender_headless_profile(_profile: &CatalogProfile) -> bool {
+pub(crate) fn is_direct_native_decision_profile(profile: &CatalogProfile) -> bool {
+    let _ = profile;
     false
 }
 
-#[cfg(target_os = "linux")]
-fn is_direct_cuda_music_profile(profile: &CatalogProfile) -> bool {
-    direct_run::is_supported_direct_music_profile(profile)
-}
-
 #[cfg(not(target_os = "linux"))]
-fn is_direct_cuda_music_profile(_profile: &CatalogProfile) -> bool {
+pub(crate) fn is_direct_blender_headless_profile(_profile: &CatalogProfile) -> bool {
     false
 }
 
-#[cfg(target_os = "linux")]
-fn is_direct_cuda_h3_profile(profile: &CatalogProfile) -> bool {
-    direct_run::is_supported_direct_h3_profile(profile)
-}
-
 #[cfg(not(target_os = "linux"))]
-fn is_direct_cuda_h3_profile(_profile: &CatalogProfile) -> bool {
+pub(crate) fn is_direct_cuda_music_profile(_profile: &CatalogProfile) -> bool {
     false
 }
 
-fn is_direct_cpu_speech_profile(profile: &CatalogProfile) -> bool {
+#[cfg(not(target_os = "linux"))]
+pub(crate) fn is_direct_cuda_h3_profile(_profile: &CatalogProfile) -> bool {
+    false
+}
+
+#[cfg(not(target_os = "linux"))]
+pub(crate) fn is_direct_cpu_speech_profile(profile: &CatalogProfile) -> bool {
     profile.key.lane == Lane::Media
         && profile.key.profile_id.as_str() == "breeze-tts-2-cpu"
         && profile.runtime.as_str() == "audio.cpp"
@@ -9786,57 +9748,17 @@ fn is_direct_cpu_speech_profile(profile: &CatalogProfile) -> bool {
         && profile.tasks.iter().any(|task| task.as_str() == "design")
 }
 
-fn is_direct_breeze_speech_profile(profile: &CatalogProfile) -> bool {
+#[cfg(not(target_os = "linux"))]
+pub(crate) fn is_direct_breeze_speech_profile(profile: &CatalogProfile) -> bool {
     if is_direct_cpu_speech_profile(profile) {
         return true;
     }
     is_routed_breeze_profile(profile)
 }
 
-/// CUDA Breeze speech is served by llama-swap's `/audiocpp/` route.
-#[cfg(target_os = "linux")]
-fn is_routed_breeze_profile(profile: &CatalogProfile) -> bool {
-    direct_run::is_supported_cuda_breeze_profile(profile)
-}
-
 #[cfg(not(target_os = "linux"))]
-fn is_routed_breeze_profile(_profile: &CatalogProfile) -> bool {
+pub(crate) fn is_routed_breeze_profile(_profile: &CatalogProfile) -> bool {
     false
-}
-
-#[cfg(target_os = "linux")]
-#[cfg(target_os = "linux")]
-fn is_direct_comfy_workflow_profile(profile: &CatalogProfile) -> bool {
-    profile.key.lane == Lane::Media
-        && !profile.disabled
-        && profile.runtime.as_str() == "ComfyUI"
-        && !profile.tasks.is_empty()
-}
-
-#[cfg(target_os = "linux")]
-fn is_direct_native_language_embeddings_profile(
-    profile: &CatalogProfile,
-    catalog: &Catalog,
-) -> bool {
-    profile.key.lane == Lane::Language
-        && !profile.disabled
-        && profile
-            .tasks
-            .iter()
-            .any(|task| task.as_str() == "embeddings")
-        && resolve_profile_route(catalog, &profile.key)
-            .is_ok_and(|route| matches!(route.native_route, NativeRoute::LlamaSwapModel { .. }))
-}
-
-#[cfg(target_os = "linux")]
-fn is_direct_native_profile(profile: &CatalogProfile, catalog: &Catalog) -> bool {
-    is_direct_native_decision_profile(profile)
-        || is_direct_breeze_speech_profile(profile)
-        || is_direct_cuda_music_profile(profile)
-        || is_direct_cuda_h3_profile(profile)
-        || is_direct_blender_headless_profile(profile)
-        || is_direct_comfy_workflow_profile(profile)
-        || is_direct_native_language_embeddings_profile(profile, catalog)
 }
 
 #[cfg(target_os = "linux")]
@@ -9885,91 +9807,6 @@ fn direct_native_summary_label(summary: &DirectNativeSummary) -> &'static str {
     } else {
         direct_native_task_label(&summary.task)
     }
-}
-
-#[cfg(target_os = "linux")]
-fn is_direct_breeze_profile_id(profile_id: &str) -> bool {
-    matches!(profile_id, "breeze-tts-2-cpu" | "breeze-tts-2")
-}
-
-#[cfg(target_os = "linux")]
-fn is_direct_breeze_speech_request(request: &crate::control::requests::InferenceRequest) -> bool {
-    matches!(request,
-        crate::control::requests::InferenceRequest::Media {
-            profile,
-            input: crate::control::requests::MediaInput::Speech(input),
-        } if profile.lane == Lane::Media
-            && matches!(profile.profile_id.as_str(), "breeze-tts-2-cpu" | "breeze-tts-2")
-            && matches!(
-                (input.mode, request.task()),
-                (SpeechMode::Standard | SpeechMode::Streaming, "tts")
-                    | (SpeechMode::VoiceDesign, "design")
-                    | (SpeechMode::VoiceClone, "clon")
-            )
-    )
-}
-
-#[cfg(target_os = "linux")]
-fn is_direct_native_script_request(
-    catalog: &Catalog,
-    request: &crate::control::requests::InferenceRequest,
-) -> bool {
-    let crate::control::requests::InferenceRequest::Media {
-        profile,
-        input: crate::control::requests::MediaInput::Script { task, .. },
-    } = request
-    else {
-        return false;
-    };
-    task.as_str() == request.task()
-        && profile.lane == Lane::Media
-        && catalog.inspect(profile).is_some_and(|profile| {
-            (direct_run::is_supported_direct_h3_profile(profile)
-                || direct_run::is_supported_direct_music_profile(profile)
-                || is_direct_blender_headless_profile(profile))
-                && profile
-                    .tasks
-                    .iter()
-                    .any(|declared| declared.as_str() == task.as_str())
-                && is_direct_script_media_task(profile.key.profile_id.as_str(), task.as_str())
-        })
-        && request.validate(catalog).is_ok()
-}
-
-#[cfg(target_os = "linux")]
-fn is_direct_script_media_task(profile_id: &str, task: &str) -> bool {
-    match profile_id {
-        "heartmula-music" => task == "music",
-        "minimax-h3" => matches!(task, "music" | "tts"),
-        "blender-3d" => matches!(task, "3d" | "render" | "image"),
-        _ => false,
-    }
-}
-
-#[cfg(target_os = "linux")]
-fn is_direct_comfy_workflow_request(
-    catalog: &Catalog,
-    request: &crate::control::requests::InferenceRequest,
-) -> bool {
-    let crate::control::requests::InferenceRequest::Media {
-        profile: key,
-        input: crate::control::requests::MediaInput::Workflow { task, .. },
-    } = request
-    else {
-        return false;
-    };
-    let Some(profile) = catalog.inspect(key) else {
-        return false;
-    };
-    is_direct_comfy_workflow_profile(profile)
-        && request.validate(catalog).is_ok()
-        && profile
-            .tasks
-            .iter()
-            .any(|declared| declared.as_str() == task.as_str())
-        && request.task() == task.as_str()
-        && resolve_profile_route(catalog, key)
-            .is_ok_and(|route| route.runtime.as_str() == "ComfyUI")
 }
 
 #[cfg(target_os = "linux")]
