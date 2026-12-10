@@ -6,3 +6,6 @@ bootstrap_symlinks = [
   "vendor",
   ".local",
 ]
+
+[agents.muse]
+argv = ["/home/kchauhan/.local/bin/muse"]
