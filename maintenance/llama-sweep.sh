@@ -1,3 +1,4 @@
+#!/usr/bin/env bash
 model=/mnt/lab//models/unsloth/Qwen3-Coder-Next-GGUF/Qwen3-Coder-Next-UD-Q4_K_XL.gguf
 /home/kchauhan/repos/l3ms/vendor/ik_llama.cpp/build/bin/llama-sweep-bench \
 --model "$model" \
