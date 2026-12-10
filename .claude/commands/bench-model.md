@@ -87,6 +87,7 @@ CACHE_TYPE_K=q4_0 CACHE_TYPE_V=q4_0 ./bench-models/bench-llama-cpp-<model-key>.s
 - `q8_0` is recommended: lossless for most purposes, saves ~50% KV VRAM vs f16
 
 ### Stage 4f — ik_llama.cpp (fused-moe)
+`vendor/ik_llama.cpp` was removed on 2026-12-10 to free disk; clone and build it per `docs/bench-runbook.md` first.
 ```bash
 ./bench-models/bench-ik-llama-cpp-<model-key>.sh
 ```
@@ -118,6 +119,10 @@ systemctl --user start llama-swap.service
 - Evaluates steady-state decode (`tg_steady_mean`, `TG_WARMUP=6`, `TG_PROBES=4`), multi-length prefill (2k, 8k, 32k), and 4k needle retrieval
 - Emits engine diagnostics (`expert_slots`, cache hit rate, PCIe fraction, `io_mb_per_token`) to `logs/results/strata-tuning-diag.jsonl`
 - Use detached dark execution (`bench-models/run-strata-tuning-dark.sh`) when benchmarking the very engine serving the agent
+
+## Quality gate before promoting
+
+**Quality gate (mandatory):** nothing below is promoted on speed alone. Before switching serving, run teacher-forced top-1/KLD on identical token ids (candidate vs reference, a noise-floor rerun, one-switch-off ablation arms for bundled changes) per the `Quality gate` rule in `l3ms/AGENTS.md`: `bench-models/qwen4-strata-kld.sh` against llama.cpp f16 on the same GGUF, or `bench-models/inkling-quality-run.sh` against the served build where no same-quant llama.cpp exists. Record `logs/results/<name>-<date>/{README.md,kld.jsonl}`. Pass: next-token accuracy within the binomial SE and KLD well under 0.013 (q8_0-KV yardstick).
 
 ## After benchmarking
 

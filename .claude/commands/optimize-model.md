@@ -66,6 +66,10 @@ If using `FIT_TARGET=512` and serving at 64k+ context, verify the VMM pool won't
 - `GGML_CUDA_GRAPH_OPT=0` is required when context depth varies (graph re-capture → VMM pool growth)
 - Increase to `FIT_TARGET=2048` for vision or aggressive long-context configs
 
+### Step 4b — Quality gate (mandatory)
+
+**Quality gate (mandatory):** nothing below is promoted on speed alone. Before switching serving, run teacher-forced top-1/KLD on identical token ids (candidate vs reference, a noise-floor rerun, one-switch-off ablation arms for bundled changes) per the `Quality gate` rule in `l3ms/AGENTS.md`: `bench-models/qwen4-strata-kld.sh` against llama.cpp f16 on the same GGUF, or `bench-models/inkling-quality-run.sh` against the served build where no same-quant llama.cpp exists. Record `logs/results/<name>-<date>/{README.md,kld.jsonl}`. Pass: next-token accuracy within the binomial SE and KLD well under 0.013 (q8_0-KV yardstick). A KV type or quant change always needs it; a pure placement change (`-ot`, `--fit-target`) does not change arithmetic and may skip it.
+
 ### Step 5 — Update llama-swap.yaml
 
 For llama.cpp models, replace the `--fit` based entry with the static placement. Follow this pattern:
