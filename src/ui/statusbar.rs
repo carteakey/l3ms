@@ -305,7 +305,10 @@ mod tests {
             ..sample()
         };
         let wide = text(&status_line(&inputs, 160));
-        assert!(wide.contains("● qwen38-flash-next-plat · 76.5 t/s"), "{wide}");
+        assert!(
+            wide.contains("● qwen38-flash-next-plat · 76.5 t/s"),
+            "{wide}"
+        );
         let tiny = status_line(&inputs, 20);
         assert!(tiny.width() <= 20);
     }

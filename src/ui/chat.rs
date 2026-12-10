@@ -123,7 +123,11 @@ pub fn draw(frame: &mut Frame, area: Rect, data: &ChatViewData) {
     let tail = match data.connection {
         ChatConnection::Connected(n) => format!("{model_label} · {n} models · {}", data.endpoint),
         ChatConnection::Connecting => {
-            format!("{} connecting · {}", brand::spinner(data.tick), data.endpoint)
+            format!(
+                "{} connecting · {}",
+                brand::spinner(data.tick),
+                data.endpoint
+            )
         }
         ChatConnection::Disconnected => format!("{model_label} · {}", data.endpoint),
     };
@@ -145,7 +149,10 @@ pub fn draw(frame: &mut Frame, area: Rect, data: &ChatViewData) {
     let sys_summary = if data.system_prompt.trim().is_empty() {
         "—".to_owned()
     } else {
-        widgets::clip(data.system_prompt.trim(), (width as usize).saturating_sub(42).max(8))
+        widgets::clip(
+            data.system_prompt.trim(),
+            (width as usize).saturating_sub(42).max(8),
+        )
     };
     let mut settings_lines = vec![Line::from(vec![
         Span::styled("model ", theme::dim()),
@@ -209,8 +216,8 @@ pub fn draw(frame: &mut Frame, area: Rect, data: &ChatViewData) {
     } else {
         String::new()
     };
-    let input_budget = (width as usize)
-        .saturating_sub(prompt_prefix.width() + status_suffix.width() + 1);
+    let input_budget =
+        (width as usize).saturating_sub(prompt_prefix.width() + status_suffix.width() + 1);
     let (shown_input, shown_input_width) = tail_window(data.input, input_budget);
     let prompt_style = if data.edit_focus == ChatEditFocus::Message {
         theme::title()
@@ -271,7 +278,10 @@ fn draw_conversation(frame: &mut Frame, area: Rect, data: &ChatViewData) {
         note_parts.push(format!("scrolled ↑{}", data.scroll_from_bottom));
     }
     frame.render_widget(
-        Paragraph::new(widgets::section("Conversation", Some(note_parts.join(" · ")))),
+        Paragraph::new(widgets::section(
+            "Conversation",
+            Some(note_parts.join(" · ")),
+        )),
         Rect { height: 1, ..area },
     );
     let body = Rect {
@@ -450,7 +460,10 @@ pub(crate) mod tests {
             ..sample(&[])
         };
         let stream_view = render(100, 20, &streaming);
-        assert!(stream_view.contains("⠸ assistant · streaming"), "{stream_view}");
+        assert!(
+            stream_view.contains("⠸ assistant · streaming"),
+            "{stream_view}"
+        );
         assert!(stream_view.contains("Hello world▍"), "{stream_view}");
     }
 

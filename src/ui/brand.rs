@@ -8,11 +8,7 @@ use ratatui::text::{Line, Span};
 use crate::theme;
 
 /// Compact 3-row box-drawing wordmark (`13` cells wide).
-pub const LOGO: [&str; 3] = [
-    "╻   ┏━┓┏┳┓┏━┓",
-    "┃    ━┫┃┃┃┗━┓",
-    "┗━╸ ┗━┛╹ ╹┗━┛",
-];
+pub const LOGO: [&str; 3] = ["╻   ┏━┓┏┳┓┏━┓", "┃    ━┫┃┃┃┗━┓", "┗━╸ ┗━┛╹ ╹┗━┛"];
 
 const SPINNER_FRAMES: [&str; 10] = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
 const PULSE_FRAMES: [&str; 4] = ["●", "◉", "○", "◉"];
@@ -108,16 +104,16 @@ pub fn logo_shimmer(tick: u64) -> Vec<Line<'static>> {
 /// Rain glyphs: half-width katakana, digits and a few symbols, each one
 /// terminal cell wide.
 const RAIN_GLYPHS: &[char] = &[
-    'ｱ', 'ｲ', 'ｳ', 'ｴ', 'ｵ', 'ｶ', 'ｷ', 'ｸ', 'ｹ', 'ｺ', 'ｻ', 'ｼ', 'ｽ', 'ｾ', 'ｿ', 'ﾀ', 'ﾁ', 'ﾂ',
-    'ﾃ', 'ﾄ', 'ﾅ', 'ﾆ', 'ﾇ', 'ﾈ', 'ﾊ', 'ﾋ', 'ﾌ', 'ﾍ', 'ﾎ', 'ﾏ', 'ﾐ', 'ﾑ', 'ﾒ', 'ﾓ', 'ﾔ', 'ﾕ',
-    'ﾖ', 'ﾗ', 'ﾘ', 'ﾙ', 'ﾚ', 'ﾛ', 'ﾜ', 'ﾝ', '0', '1', '2', '3', '4', '5', '7', '8', '9', ':',
-    '=', '*', '+', '<', '>', '¦', '|', '"',
+    'ｱ', 'ｲ', 'ｳ', 'ｴ', 'ｵ', 'ｶ', 'ｷ', 'ｸ', 'ｹ', 'ｺ', 'ｻ', 'ｼ', 'ｽ', 'ｾ', 'ｿ', 'ﾀ', 'ﾁ', 'ﾂ', 'ﾃ',
+    'ﾄ', 'ﾅ', 'ﾆ', 'ﾇ', 'ﾈ', 'ﾊ', 'ﾋ', 'ﾌ', 'ﾍ', 'ﾎ', 'ﾏ', 'ﾐ', 'ﾑ', 'ﾒ', 'ﾓ', 'ﾔ', 'ﾕ', 'ﾖ', 'ﾗ',
+    'ﾘ', 'ﾙ', 'ﾚ', 'ﾛ', 'ﾜ', 'ﾝ', '0', '1', '2', '3', '4', '5', '7', '8', '9', ':', '=', '*', '+',
+    '<', '>', '¦', '|', '"',
 ];
 /// Plain ASCII fallback for fonts that draw half-width katakana badly
 /// (`L3MS_RAIN=ascii`).
 const RAIN_ASCII: &[char] = &[
-    '0', '1', '2', '3', '4', '5', '7', '8', '9', ':', '=', '*', '+', '<', '>', '|', '#', '$',
-    '%', 'Z', 'X', 'V', 'T', 'L', 'K', 'J', 'H',
+    '0', '1', '2', '3', '4', '5', '7', '8', '9', ':', '=', '*', '+', '<', '>', '|', '#', '$', '%',
+    'Z', 'X', 'V', 'T', 'L', 'K', 'J', 'H',
 ];
 
 /// How rain is drawn, from `L3MS_RAIN`: `off`, `ascii`, or katakana (default).
@@ -210,13 +206,7 @@ pub fn rain_cell(
 }
 
 /// A `width` × `height` field of digital rain as styled lines.
-pub fn rain_lines(
-    width: u16,
-    height: u16,
-    tick: u64,
-    seed: u64,
-    rain: Rain,
-) -> Vec<Line<'static>> {
+pub fn rain_lines(width: u16, height: u16, tick: u64, seed: u64, rain: Rain) -> Vec<Line<'static>> {
     if rain_mode() == RainMode::Off {
         return Vec::new();
     }

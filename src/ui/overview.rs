@@ -538,7 +538,11 @@ fn vram_tile(inputs: &OverviewInputs) -> Tile {
     let fraction = ratio(gpu.used_vram_mib, gpu.total_vram_mib);
     Tile {
         title: "VRAM",
-        value: format!("{} / {} GB", gib(gpu.used_vram_mib), gib(gpu.total_vram_mib)),
+        value: format!(
+            "{} / {} GB",
+            gib(gpu.used_vram_mib),
+            gib(gpu.total_vram_mib)
+        ),
         detail: format!("{} MiB free", gpu.free_vram_mib),
         level: level(Metric::VramPercent, fraction * 100.0),
         gauge: Gauge::Meter(fraction),
@@ -1022,7 +1026,9 @@ pub(crate) mod tests {
     fn the_hero_status_line_keeps_its_ellipsis_beside_the_spinner() {
         let (gpu, memory) = (gpu(), memory());
         let inputs = OverviewInputs {
-            router: RouterState::Loading("a-very-long-model-name-that-will-not-fit-anywhere-near".into()),
+            router: RouterState::Loading(
+                "a-very-long-model-name-that-will-not-fit-anywhere-near".into(),
+            ),
             endpoint: "http://yeti-cachy.llama-alnair.ts.net:8080",
             ..inputs(&gpu, &memory, None)
         };

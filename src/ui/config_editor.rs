@@ -203,7 +203,8 @@ fn draw_detail(frame: &mut Frame, area: Rect, editor: &ServeEditor) {
                 let text = format!("  {}", choice.label(spec.default.as_deref()));
                 let line = if index == *at {
                     let text = clip(&text, width);
-                    let pad = width.saturating_sub(unicode_width::UnicodeWidthStr::width(text.as_str()));
+                    let pad =
+                        width.saturating_sub(unicode_width::UnicodeWidthStr::width(text.as_str()));
                     Line::styled(format!("{text}{}", " ".repeat(pad)), theme::selected())
                 } else {
                     Line::styled(text, theme::text())

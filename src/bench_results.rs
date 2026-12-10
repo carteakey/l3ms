@@ -236,13 +236,16 @@ fn parse_json_document(bytes: &[u8], source: &Path, load: &mut BenchResultLoad) 
         Value::Array(rows) => rows,
         object @ Value::Object(_) => vec![object],
         _ => {
-            load.issues.push(issue("result file must be a JSON object or array".to_owned()));
+            load.issues.push(issue(
+                "result file must be a JSON object or array".to_owned(),
+            ));
             return;
         }
     };
     for row in rows {
         let Value::Object(object) = row else {
-            load.issues.push(issue("result row must be a JSON object".to_owned()));
+            load.issues
+                .push(issue("result row must be a JSON object".to_owned()));
             continue;
         };
         match serde_json::from_value::<BenchResult>(Value::Object(object.clone())) {
@@ -251,7 +254,9 @@ fn parse_json_document(bytes: &[u8], source: &Path, load: &mut BenchResultLoad) 
                 result.source = source.to_owned();
                 load.results.push(result);
             }
-            Err(error) => load.issues.push(issue(format!("invalid result row: {error}"))),
+            Err(error) => load
+                .issues
+                .push(issue(format!("invalid result row: {error}"))),
         }
     }
 }

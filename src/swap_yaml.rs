@@ -1349,7 +1349,10 @@ models:
 ";
         let (removed_yaml, block) = remove_entry(yaml, "beta").unwrap();
         assert!(!removed_yaml.contains("--draft-max"), "{removed_yaml}");
-        assert!(removed_yaml.contains("# Banner for gamma"), "{removed_yaml}");
+        assert!(
+            removed_yaml.contains("# Banner for gamma"),
+            "{removed_yaml}"
+        );
         assert!(block.ends_with("      # --draft-max 8"), "{block}");
         let restored = insert_entry(&removed_yaml, "beta", &block).unwrap();
         assert!(restored.contains("      # --draft-max 8"));

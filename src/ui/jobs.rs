@@ -2,13 +2,7 @@
 
 use std::collections::VecDeque;
 
-use ratatui::{
-    layout::Rect,
-    style::Style,
-    text::Line,
-    widgets::Paragraph,
-    Frame,
-};
+use ratatui::{layout::Rect, style::Style, text::Line, widgets::Paragraph, Frame};
 
 use crate::theme;
 use crate::ui::widgets::{self, Cell, Column, Table};
@@ -55,7 +49,10 @@ pub fn draw(frame: &mut Frame, area: Rect, data: &JobsViewData) {
                 Cell::new(job.id.to_string()),
                 Cell::new(job.kind.to_owned()),
                 Cell::new(job.name.to_owned()),
-                Cell::styled(format!("{} {}", job.status_dot, job.status), job.status_style),
+                Cell::styled(
+                    format!("{} {}", job.status_dot, job.status),
+                    job.status_style,
+                ),
                 Cell::new(job.started.to_owned()),
                 Cell::new(job.elapsed.to_owned()),
                 Cell::new(job.exit.to_owned()),
@@ -66,7 +63,11 @@ pub fn draw(frame: &mut Frame, area: Rect, data: &JobsViewData) {
         Paragraph::new(vec![
             widgets::section(
                 "Jobs",
-                Some(format!("{} recorded · {} running", rows.len(), data.running)),
+                Some(format!(
+                    "{} recorded · {} running",
+                    rows.len(),
+                    data.running
+                )),
             ),
             widgets::rule(inner.width),
         ]),
@@ -114,16 +115,20 @@ pub fn draw(frame: &mut Frame, area: Rect, data: &JobsViewData) {
         let shown = activity.height as usize - 2;
         let mut lines = vec![
             widgets::rule(inner.width),
-            widgets::section("Activity", Some(format!("{} messages", data.activity.len()))),
+            widgets::section(
+                "Activity",
+                Some(format!("{} messages", data.activity.len())),
+            ),
         ];
         if data.activity.is_empty() {
             lines.push(Line::styled("No activity yet.", theme::dim()));
         }
         let skip = data.activity.len().saturating_sub(shown);
         lines.extend(
-            data.activity.iter().skip(skip).map(|line| {
-                Line::styled(widgets::clip(line, inner.width as usize), theme::dim())
-            }),
+            data.activity
+                .iter()
+                .skip(skip)
+                .map(|line| Line::styled(widgets::clip(line, inner.width as usize), theme::dim())),
         );
         frame.render_widget(Paragraph::new(lines), activity);
     }
