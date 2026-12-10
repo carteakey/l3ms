@@ -74,6 +74,41 @@ pub enum ServerRead {
     Rate(f64),
 }
 
+/// One distinct engine checkout summarised in the Overview hero.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OverviewEngine {
+    /// Checkout directory name under `vendor/`, e.g. `llama.cpp`, `strata-q4`.
+    pub name: String,
+    /// Short build label (`b13148`, `0.1.74`, `fd9486a`), when available.
+    pub build: String,
+    /// Commits behind local upstream ref, if git.
+    pub behind: Option<u64>,
+    /// True when an active chat profile served by this checkout has no quality row.
+    pub unchecked: bool,
+}
+
+impl OverviewEngine {
+    /// Whether this checkout needs attention (behind upstream or unchecked).
+    pub fn is_flagged(&self) -> bool {
+        self.behind.is_some_and(|n| n > 0) || self.unchecked
+    }
+
+    /// Compact label for the hero summary line.
+    pub fn label(&self) -> String {
+        let mut out = self.name.clone();
+        if let Some(n) = self.behind.filter(|&n| n > 0) {
+            out.push_str(&format!(" +{n}"));
+        } else if !self.build.is_empty() {
+            out.push(' ');
+            out.push_str(&self.build);
+        }
+        if self.unchecked {
+            out.push_str(" unchecked");
+        }
+        out
+    }
+}
+
 pub struct OverviewInputs<'a> {
     pub router: RouterState,
     pub endpoint: &'a str,
@@ -93,6 +128,8 @@ pub struct OverviewInputs<'a> {
     pub requests_error: Option<&'a str>,
     /// The resident Strata server's own metrics; `None` for llama.cpp.
     pub engine: Option<&'a EngineLive>,
+    /// Distinct engine checkouts summarised in the hero; empty omits the line.
+    pub engines: &'a [OverviewEngine],
     /// Monotonic animation frame counter (`0` in static renders).
     pub tick: u64,
     /// Ticks since the router state last changed; drives the decode effect
@@ -115,7 +152,8 @@ pub fn draw(frame: &mut Frame, area: Rect, inputs: &OverviewInputs) {
     let inner = widgets::padded(area);
     let tiles = tiles(inputs);
     let show_hero = inner.height >= 24 && inner.width >= 78;
-    let header_height = if show_hero { 4 } else { 2 };
+    let has_engines = !inputs.engines.is_empty();
+    let header_height = if show_hero { 4 } else { 2 } + u16::from(has_engines);
     let hint_height = u16::from(inner.height >= 10);
     let room = inner
         .height
@@ -164,10 +202,12 @@ pub fn draw(frame: &mut Frame, area: Rect, inputs: &OverviewInputs) {
             ),
             tail_style,
         ));
-        frame.render_widget(
-            Paragraph::new(vec![strip, widgets::rule(rows[0].width)]),
-            rows[0],
-        );
+        let mut lines = vec![strip];
+        if has_engines {
+            lines.push(engines_line(inputs.engines, rows[0].width as usize));
+        }
+        lines.push(widgets::rule(rows[0].width));
+        frame.render_widget(Paragraph::new(lines), rows[0]);
     }
     widgets::draw_tiles(frame, rows[1], &tiles);
 
@@ -293,10 +333,89 @@ fn draw_hero(
         };
         widgets::draw_rain(frame, rain, inputs.rain_tick, 0x4E0, brand::Rain::Full);
     }
+    let rule_row = if inputs.engines.is_empty() {
+        3
+    } else {
+        frame.render_widget(
+            Paragraph::new(engines_line(inputs.engines, header_area.width as usize)),
+            Rect::new(header_area.x, header_area.y + 3, header_area.width, 1),
+        );
+        4
+    };
     frame.render_widget(
         Paragraph::new(widgets::rule(header_area.width)),
-        Rect::new(header_area.x, header_area.y + 3, header_area.width, 1),
+        Rect::new(
+            header_area.x,
+            header_area.y + rule_row,
+            header_area.width,
+            1,
+        ),
     );
+}
+
+fn engines_line(engines: &[OverviewEngine], width: usize) -> Line<'static> {
+    if engines.is_empty() || width == 0 {
+        return Line::default();
+    }
+    let mut segments: Vec<(String, ratatui::style::Style)> = Vec::with_capacity(engines.len() * 2);
+    for (index, engine) in engines.iter().enumerate() {
+        if index > 0 {
+            segments.push((" · ".to_owned(), theme::dim()));
+        }
+        let style = if engine.is_flagged() {
+            theme::warning()
+        } else {
+            theme::dim()
+        };
+        segments.push((engine.label(), style));
+    }
+    clip_segments(&segments, width)
+}
+
+fn clip_segments(segments: &[(String, ratatui::style::Style)], width: usize) -> Line<'static> {
+    use unicode_width::UnicodeWidthChar;
+
+    if width == 0 {
+        return Line::default();
+    }
+    let total: usize = segments.iter().map(|(text, _)| text.width()).sum();
+    if total <= width {
+        return Line::from(
+            segments
+                .iter()
+                .map(|(text, style)| Span::styled(text.clone(), *style))
+                .collect::<Vec<_>>(),
+        );
+    }
+    let budget = width.saturating_sub(1);
+    let mut used = 0usize;
+    let mut spans: Vec<Span<'static>> = Vec::new();
+    let mut ellipsis_style = theme::dim();
+    for (text, style) in segments {
+        let seg_width = text.width();
+        if used + seg_width <= budget {
+            spans.push(Span::styled(text.clone(), *style));
+            used += seg_width;
+            ellipsis_style = *style;
+            continue;
+        }
+        let mut partial = String::new();
+        for ch in text.chars() {
+            let cw = ch.width().unwrap_or(0);
+            if used + cw > budget {
+                break;
+            }
+            partial.push(ch);
+            used += cw;
+        }
+        if !partial.is_empty() {
+            spans.push(Span::styled(partial, *style));
+        }
+        ellipsis_style = *style;
+        break;
+    }
+    spans.push(Span::styled("…", ellipsis_style));
+    Line::from(spans)
 }
 
 /// Rain under a block of `used` rows in `area`, after a blank row, when at
@@ -756,6 +875,7 @@ pub(crate) mod tests {
             stats: None,
             requests_error: None,
             engine: None,
+            engines: &[],
             tick: 0,
             state_age: u64::MAX,
             rain_tick: 0,
@@ -909,5 +1029,63 @@ pub(crate) mod tests {
         let text = render(80, 30, &inputs);
         let line = text.lines().nth(2).unwrap();
         assert!(line.ends_with('…'), "{line:?}");
+    }
+
+    #[test]
+    fn hero_engines_line_styles_warnings_and_truncates_narrow() {
+        let (gpu, memory) = (gpu(), memory());
+        let engines = [
+            OverviewEngine {
+                name: "llama.cpp".into(),
+                build: "b13148".into(),
+                behind: Some(0),
+                unchecked: false,
+            },
+            OverviewEngine {
+                name: "strata-q4".into(),
+                build: "0.1.74".into(),
+                behind: None,
+                unchecked: true,
+            },
+            OverviewEngine {
+                name: "polystrata-lean".into(),
+                build: "fd9486a".into(),
+                behind: Some(246),
+                unchecked: false,
+            },
+        ];
+        let inputs = OverviewInputs {
+            engines: &engines,
+            ..inputs(&gpu, &memory, None)
+        };
+
+        let mut terminal = Terminal::new(TestBackend::new(100, 30)).unwrap();
+        terminal
+            .draw(|frame| draw(frame, frame.area(), &inputs))
+            .unwrap();
+        let buffer = terminal.backend().buffer();
+        let text = crate::ui::golden::buffer_text(buffer);
+        let engine_row = text.lines().nth(3).unwrap();
+        assert_eq!(
+            engine_row,
+            " llama.cpp b13148 · strata-q4 0.1.74 unchecked · polystrata-lean +246"
+        );
+        // Healthy engine uses dim, flagged entries use warning (amber).
+        assert_eq!(buffer[(1, 3)].fg, theme::DIM);
+        let strata_col = engine_row.find("strata-q4").unwrap() as u16;
+        assert_eq!(buffer[(strata_col, 3)].fg, theme::AMBER);
+        let poly_col = engine_row.find("polystrata-lean").unwrap() as u16;
+        assert_eq!(buffer[(poly_col, 3)].fg, theme::AMBER);
+
+        // Narrow render truncates cleanly and tiny panes do not panic.
+        let narrow = render(60, 18, &inputs);
+        let narrow_row = narrow.lines().nth(1).unwrap();
+        assert!(narrow_row.ends_with('…'), "{narrow_row:?}");
+        assert!(narrow_row.width() <= 59, "{narrow_row:?}");
+        render(20, 3, &inputs);
+
+        // Empty engines omit the extra row so the rule stays on row 3.
+        let empty = render(100, 30, &self::inputs(&gpu, &memory, None));
+        assert!(empty.lines().nth(3).unwrap().starts_with(" ───"));
     }
 }

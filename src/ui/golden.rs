@@ -41,7 +41,9 @@ mod tests {
     use crate::ui::chat::{self, ChatConnection, ChatEditFocus, ChatTurn, ChatViewData};
     use crate::ui::jobs::{self, JobTableRow, JobsViewData};
     use crate::ui::model_view::{self, BenchRow, ModelViewData};
-    use crate::ui::overview::{self, tests as fixtures, OverviewInputs, RouterState};
+    use crate::ui::overview::{
+        self, tests as fixtures, OverviewEngine, OverviewInputs, RouterState,
+    };
     use crate::ui::widgets::{self, Cell, Column, Gauge, Table, Tile};
 
     fn golden_dir() -> PathBuf {
@@ -103,9 +105,30 @@ mod tests {
             total_output_tokens: 1_820,
             ..RequestStats::default()
         };
+        let engines = [
+            OverviewEngine {
+                name: "llama.cpp".into(),
+                build: "b13148".into(),
+                behind: Some(0),
+                unchecked: false,
+            },
+            OverviewEngine {
+                name: "strata-q4".into(),
+                build: "0.1.74".into(),
+                behind: None,
+                unchecked: true,
+            },
+            OverviewEngine {
+                name: "polystrata-lean".into(),
+                build: "fd9486a".into(),
+                behind: Some(246),
+                unchecked: false,
+            },
+        ];
         let inputs = OverviewInputs {
             disks: &disks,
             stats: Some(&stats),
+            engines: &engines,
             ..fixtures::inputs(&gpu, &memory, Some(&records))
         };
         for (width, height) in [(150, 40), (90, 30), (60, 18)] {
