@@ -10,7 +10,10 @@ impl App {
         }
     }
 
-    pub(crate) fn script_editor_mut(&mut self, target: ScriptEditorTarget) -> &mut ScriptEditorState {
+    pub(crate) fn script_editor_mut(
+        &mut self,
+        target: ScriptEditorTarget,
+    ) -> &mut ScriptEditorState {
         match target {
             ScriptEditorTarget::Bench => &mut self.bench_editor,
             ScriptEditorTarget::Maintenance => &mut self.maintenance_editor,
@@ -24,7 +27,10 @@ impl App {
         }
     }
 
-    pub(crate) fn script_editor_view_mut(&mut self, target: ScriptEditorTarget) -> &mut EditorViewport {
+    pub(crate) fn script_editor_view_mut(
+        &mut self,
+        target: ScriptEditorTarget,
+    ) -> &mut EditorViewport {
         match target {
             ScriptEditorTarget::Bench => &mut self.bench_editor_view,
             ScriptEditorTarget::Maintenance => &mut self.maintenance_editor_view,
