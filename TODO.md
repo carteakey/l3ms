@@ -70,16 +70,13 @@ Optional follow-ups:
 
 ## Strata tuning (plat tier)
 
-Filed 2026-11-07 from `docs/strata-perf-next-steps-2026-10.md`. The blocking one is
-[#13](https://github.com/carteakey/l3ms/issues/13): no tuning arm can be promoted or
-rejected until warm-up is separated from steady state.
+Filed 2026-11-07 from `docs/strata-perf-next-steps-2026-10.md`. The blocking `kv_grow`
+ladder ([#13](https://github.com/carteakey/l3ms/issues/13)) verified 2026-10-28 and is
+closed; warm-up separation is now standard bench hygiene (see `docs/bench-runbook.md`).
 
-- [x] ([#13](https://github.com/carteakey/l3ms/issues/13)) Run the blocking `kv_grow` ladder (p0): verified on 2026-10-28 at 98k deep context (`80,813` tokens); neutral at deep context (64.95 vs 65.80 nokvg) while gaining +2.5 to +2.8 t/s at short/medium context. Documented in matrix and next-steps.
 - [#14](https://github.com/carteakey/l3ms/issues/14) Build an expert-cache-stable identity instrument (p0)
 - [#15](https://github.com/carteakey/l3ms/issues/15) Quality-gate `STRATA_ROUTE_PRIOR=1.5` before serving (p0)
 - [#16](https://github.com/carteakey/l3ms/issues/16) Build an expert profile from real traffic (p0)
-- [x] ([#17](https://github.com/carteakey/l3ms/issues/17)) Put the four E-cores to work (p1): evaluated 2026-11-09 (`aux_ecores`). Exposing mask `0-15` recruits E-cores into `pool_workers` (9 workers), regressing steady decode by -9.8 t/s. Rejected; maintain `taskset -c 0-11`.
-- [x] ([#18](https://github.com/carteakey/l3ms/issues/18)) Prompt-side switches: prefill has not moved in a month (p0): evaluated 2026-11-09 (`imma` neutral on `k8v4`, `prefill_alias` needs `--short-read 0`, `kg_upmix` regresses decode -15.6 t/s, `ple_mmap` pollutes page cache).
 - [#19](https://github.com/carteakey/l3ms/issues/19) Reserve huge pages for the expert arena (p1)
 - [#20](https://github.com/carteakey/l3ms/issues/20) Re-slice `strata-lean` onto upstream v0.2.x (p2)
 - [#21](https://github.com/carteakey/l3ms/issues/21) Batching, only if two clients ever run at once (p3)
@@ -119,7 +116,9 @@ From the 2026-12-04 eval (`logs/results/eval-20261204.log`), tracked in GitHub I
 
 - [#48](https://github.com/carteakey/l3ms/issues/48) Overview engines line: build, upstream distance, unchecked (p3)
 - [#29](https://github.com/carteakey/l3ms/issues/29) Reconcile crate version, changelog and
-  tags: `Cargo.toml` says 1.0.0, the changelog stops at 0.7.0, and there are no git tags.
+  tags: `Cargo.toml` and the `v1.1.0` tag agree at 1.1.0 and the changelog now carries
+  0.8.0/1.0.0 headers; remaining: tag or waive 0.8.0/1.0.0, de-duplicate repeated
+  `Added`/`Changed`/`Fixed` headings, and cut the next release from Unreleased.
 
 ## Retired prototype scope
 
