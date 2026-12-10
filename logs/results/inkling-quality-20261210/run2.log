@@ -1,0 +1,28 @@
+== async0iq8off c0 (avail 54484 MiB)
+   204859392 bytes
+== async0iq8off c1 (avail 54544 MiB)
+   204859392 bytes
+== async0iq8off c2 (avail 54522 MiB)
+   204859392 bytes
+== async0iq8off c3 (avail 54392 MiB)
+   204859392 bytes
+== async0xoroff c0 (avail 54419 MiB)
+   204859392 bytes
+== async0xoroff c1 (avail 54435 MiB)
+   204859392 bytes
+== async0xoroff c2 (avail 54466 MiB)
+   204859392 bytes
+== async0xoroff c3 (avail 54473 MiB)
+   204859392 bytes
+== async0moeoff c0 (avail 54529 MiB)
+   204859392 bytes
+== async0moeoff c1 (avail 54335 MiB)
+   204859392 bytes
+== async0moeoff c2 (avail 54486 MiB)
+   204859392 bytes
+== async0moeoff c3 (avail 54511 MiB)
+   204859392 bytes
+inkling-lean2          top1 99.12%  KLD 0.001429  p99 0.02628  next 70.80%  (1024 positions)
+inkling-async0iq8off   top1 97.27%  KLD 0.004749  p99 0.04568  next 70.41%  (1024 positions)
+inkling-async0xoroff   top1 97.66%  KLD 0.004888  p99 0.04753  next 70.51%  (1024 positions)
+inkling-async0moeoff   top1 97.95%  KLD 0.005104  p99 0.05097  next 70.31%  (1024 positions)

@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Changed (polystrata-lean re-sliced onto upstream main, 2026-12-10)
+
+- **`polystrata-lean` now cuts from upstream PolyStrata main** (`3649b66fa`, `v0.2.20-poly.12+73`) plus the PLE-shard/ASPM and `STRATA_FORCE_BLOCK_DRAFT` patches and a fresh Metal/SYCL prune (#20). Inkling 2 Mini decodes **105.7 -> 113.0 t/s** (+7%) with prefill up 1-2%; Qwen3.8 plat is even. Both Inkling configs set `STRATA_POLY_ASYNC_RETURN=0`, main's one default that costs prefill on the 4070. Quality checked with full-vocab teacher-forced logits: 97.5% top-1 against the old cut, next-token accuracy within noise (`logs/results/inkling-quality-20261210/`). The old cut is tagged `polystrata-lean-poly6` with its binaries in `build-poly6/`.
+- New harnesses: `bench-inkling-bisect.sh`, `bench-inkling-main-rollbacks.sh`, `bench-inkling-main-confirm.sh`, `bench-lean-v2-ab.sh`, and `inkling-quality{.sh,-run.sh,.py}` (`poly_logits_dump` rows, KL over the full vocab). `bench-strata-tuning-ab.sh` gains `c:<arm>` arms on a third binary (`ENGINE_C`) and shortens long arm labels in file names.
+
 ### Added (Model view build & quality rows, 2026-12-09)
 
 - Model view `build` row: the engine checkout's `git describe`, commit date and commits behind its upstream ref (with the last fetch's age; `BUILD.json` version for bundles). Read on refresh, never fetched.

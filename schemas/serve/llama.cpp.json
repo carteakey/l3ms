@@ -2,7 +2,7 @@
  "engine": "llama.cpp",
  "build": "llama.cpp",
  "binary": "vendor/llama.cpp/build/bin/llama-server",
- "rev": "6606b17dd3",
+ "rev": "3a4d30417d",
  "flags": [
   {
    "flags": [
@@ -3766,8 +3766,8 @@
    "kind": "toggle",
    "env": "LLAMA_ARG_UI_AGENT",
    "documented": true,
-   "default": "disabled",
-   "help": "enable agent mode in Llama Chat with nothing enabled on the server: the tools that run in the browser and MCP servers the browser reaches itself, no server tools and no MCP proxy note: not needed with --agent, --tools or --ui-mcp-proxy, they enable agent mode in Llama Chat too"
+   "default": null,
+   "help": "deprecated and ignored: Llama Chat offers the browser's tools and MCP servers on any llama-server"
   },
   {
    "flags": [

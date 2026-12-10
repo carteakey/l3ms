@@ -35,7 +35,7 @@ macros:
   "qwen38_exp_server":     "${env.L3MS_ROOT}/vendor/llama.cpp-exp-latest/build/bin/llama-server"
   # decision models: master @ efe3626b1 (#30383 vllm-d3 support), worktree of llama.cpp-master
   "d3_server":             "${env.L3MS_ROOT}/vendor/llama.cpp-d3/build/bin/llama-server"
-  # polystrata-lean tier: carteakey/polystrata-lean (Ada sm_89 pruned v0.2.20-poly.6) building both strata (Qwen3.8) & strata-poly (Inkling 2)
+  # polystrata-lean tier: carteakey/polystrata-lean (Ada sm_89 pruned cut of upstream main 3649b66fa, 2026-12-10; poly.6 cut in build-poly6/) building both strata (Qwen3.8) & strata-poly (Inkling 2)
   "strata_python":         "${env.L3MS_ROOT}/vendor/strata/.venv/bin/python"
   "strata_server":         "${env.L3MS_ROOT}/vendor/polystrata-lean/terminal/serve/server.py"
   "strata_ud_iq2_config":  "${env.L3MS_ROOT}/vendor/polystrata-lean/strata-ud-iq2_xs-ple_q8.json"
@@ -303,7 +303,7 @@ models:
 
   "inkling-2-mini":
     name: "Inkling 2 Mini (GSQ-RCO IQ3_S + DFlash 2 + Vision · 110/112 t/s)"
-    description: "Optional prose, second opinions, and vision MoE on PolyStrata poly.6 + DFlash 2. GSQ-RCO IQ3_S (99.2% base quality), 256k context, 109.6 t/s fresh, 112.5 t/s edits, 2,431 t/s prefill, 100.2 t/s post-20k."
+    description: "Optional prose, second opinions, and vision MoE on PolyStrata lean (upstream main re-slice) + DFlash 2. GSQ-RCO IQ3_S (99.2% base quality), 256k context, 113 t/s decode, 2,477 t/s prefill."
     aliases:
       - "inkling-2-mini-128k"
     ttl: 3600

@@ -2,7 +2,7 @@
  "engine": "strata",
  "build": "polystrata-lean-strata",
  "binary": "vendor/polystrata-lean/build/strata",
- "rev": "fd9486a750",
+ "rev": "be488820fd",
  "flags": [
   {
    "flags": [
@@ -178,20 +178,6 @@
   {
    "flags": [
     "--chunk"
-   ],
-   "negations": [],
-   "arg": null,
-   "choices": [],
-   "section": "",
-   "kind": "unknown",
-   "env": null,
-   "default": null,
-   "help": "",
-   "documented": false
-  },
-  {
-   "flags": [
-    "--ci"
    ],
    "negations": [],
    "arg": null,
@@ -471,20 +457,6 @@
    "help": "h += s v (default) or h -= s (h.v) v with v unit",
    "kind": "enum",
    "documented": true
-  },
-  {
-   "flags": [
-    "--de"
-   ],
-   "negations": [],
-   "arg": null,
-   "choices": [],
-   "section": "",
-   "kind": "unknown",
-   "env": null,
-   "default": null,
-   "help": "",
-   "documented": false
   },
   {
    "flags": [
@@ -772,6 +744,20 @@
    "help": "write the routed expert ids and weights per layer per position (P0.S8)",
    "kind": "path",
    "documented": true
+  },
+  {
+   "flags": [
+    "--em"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
   },
   {
    "flags": [

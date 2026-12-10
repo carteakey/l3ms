@@ -120,6 +120,10 @@ arm_spec() { # label -> fills ARGS/ENV/MASK for one arm
       [ -x "${ENGINE_B:-}" ] || { echo "b: arm needs ENGINE_B=<binary>"; return 1; }
       arm_spec "${1#b:}" || return 1
       ARGS="${ARGS/--cfg:exe=$ENGINE/} --cfg:exe=$ENGINE_B"; return 0 ;;
+    c:*) # a third build (ENGINE_C), e.g. a bisect midpoint
+      [ -x "${ENGINE_C:-}" ] || { echo "c: arm needs ENGINE_C=<binary>"; return 1; }
+      arm_spec "${1#c:}" || return 1
+      ARGS="${ARGS/--cfg:exe=$ENGINE/} --cfg:exe=$ENGINE_C"; return 0 ;;
   esac
   ARGS=""; ENV=""; MASK="$mask_default"
   case "$1" in
@@ -315,7 +319,7 @@ PY
 }
 
 # Either build (lean build/, upstream build-cuda/): b: arms run a binary other than $ENGINE.
-ENGINE_PAT="(${ENGINE}|${ENGINE_B:-$ENGINE}) --serve"
+ENGINE_PAT="(${ENGINE}|${ENGINE_B:-$ENGINE}|${ENGINE_C:-$ENGINE}) --serve"
 engine_pid() { pgrep -f "$ENGINE_PAT" 2>/dev/null | head -n 1; }
 
 io_read_bytes() { # pid
@@ -445,7 +449,11 @@ run_arm() { # label
   # carry a sequence number: without it the second "base" appends to the first one's engine log and
   # every cumulative counter read out of it (drafts accepted/offered above all) is double-counted.
   ARM_SEQ=$(( ${ARM_SEQ:-0} + 1 ))
-  local label="$1" cfg="$TMP/$ARM_SEQ-$1.json" log="$TMP/$ARM_SEQ-$1.log" elog="$TMP/$ARM_SEQ-$1.engine.log"
+  # env: arms can carry a dozen switches; a file name over 255 bytes killed the 2026-12-10 all-off
+  # arm, so long labels are cut and suffixed with a hash of the full label (the row keeps the full one).
+  local slug="$1"
+  if [ "${#slug}" -gt 80 ]; then slug="${slug:0:60}-$(printf '%s' "$1" | md5sum | cut -c1-8)"; fi
+  local label="$1" cfg="$TMP/$ARM_SEQ-$slug.json" log="$TMP/$ARM_SEQ-$slug.log" elog="$TMP/$ARM_SEQ-$slug.engine.log"
   arm_spec "$label" || { echo "== $label: unknown arm (see --arms)"; return 1; }
   echo "== arm: $label  args: ${ARGS:-none}  env: ${ENV:-none}  taskset: $MASK"
   build_cfg "$label" "$cfg" "$elog" || return 1
@@ -487,7 +495,7 @@ run_arm() { # label
   python3 "$REPO/bench-models/bench-qwen38-refresh-probe.py" --url "http://127.0.0.1:$PORT" \
     --label "$label" --out "$OUT" --warmups "$TG_WARMUP" --tg-probes "$TG_PROBES" --tg-tokens "$TG_TOKENS" --pp-sizes "$PP_SIZES" \
     --sampled-probes "$SAMPLED_PROBES" ${DEEP_SIZES:+--deep-sizes "$DEEP_SIZES"} \
-    --engine-build "$(bench_engine_build "$([[ $label == b:* ]] && echo "$ENGINE_B" || echo "$ENGINE")")" \
+    --engine-build "$(bench_engine_build "$(case "$label" in b:*) echo "$ENGINE_B";; c:*) echo "$ENGINE_C";; *) echo "$ENGINE";; esac)")" \
     ${PROFILE:+$([ "$label" = base ] && printf -- '--profile %s' "$PROFILE")}
 
   if [ -n "$pid" ] && [ -d "/proc/$pid" ]; then

@@ -284,3 +284,12 @@ Evaluated **ISTA-DASLab `Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf`** (`11.43 GB` total 
 2. **Tier Split (`llama-swap.yaml`):**
    - **`inkling-2-mini`** (`polystrata-inkling2-iq3s-256k.json`): Promoted to `GSQ-RCO IQ3_S` + `DFlash 2 Q8_0` (`--window 4 --lookup 3`, `STRATA_FORCE_BLOCK_DRAFT=1`, `STRATA_PREFILL_IQ1S=int8`), 256K elastic + pure-CPU vision.
    - **`inkling-2-mini-q4`** (`polystrata-inkling2-256k.json`): Preserves near-lossless `UD-Q4_K_XL` (native NVFP4+Q8_0) upgraded onto `PolyStrata v0.2.20-poly.6` (`78.6 tok/s` fresh, `95.8 tok/s` post-20K via PR `#299`).
+
+## Re-slice onto upstream PolyStrata main (2026-12-10)
+
+Upstream main (`v0.2.20-poly.12+73`) decoded Inkling about 9% faster than the poly.6 cut, so `polystrata-lean` was re-cut onto it (#20): upstream `3649b66fa`, our PLE-shard/ASPM and `STRATA_FORCE_BLOCK_DRAFT` patches, and a fresh Metal/SYCL prune. The old cut is tagged `polystrata-lean-poly6`; its binaries stay in `vendor/polystrata-lean/build-poly6/` for rollback.
+
+- **Where the speed comes from:** main promoted many CUDA opt-ins to defaults (`=0` rolls each back). No single one carries it; the multi-row doorbell (`STRATA_POLY_BELL_MULTI`) is the largest. Poly.6 -> poly.12 is flat (107.9 vs 108.7 t/s); the gain is poly.12 -> main (`logs/results/inkling-bisect-poly12-*.log`, `inkling-main-rollbacks-*.log`, `inkling-main-confirm-*.log`).
+- **One default rolled back:** `STRATA_POLY_ASYNC_RETURN=0`. On the 4070 async return costs about 4% pp2k with no decode gain; turning it off also gave the best decode in the confirm run (114.0 t/s).
+- **Paired A/B, old cut vs re-slice** (`logs/results/lean-v2-ab-20261210-1049.log`): Inkling decode **105.7 -> 113.0 t/s** (+7%), pp2k/pp8k **2,353/2,439 -> 2,379/2,477**; Qwen3.8 plat even (67.5 vs 68.5 t/s, prefill within 1%). Needle passes on every arm.
+- **Quality** (teacher-forced, full 200k-vocab logits, 1,024 positions, old cut as reference, `logs/results/inkling-quality-20261210/`): 97.5% top-1, KLD 0.0048 (floor 99.1% / 0.0014), next-token accuracy 70.2% vs 70.8% (inside the ~1.4-point standard error). A quarter of what q8_0 KV costs Qwen4 under llama.cpp.

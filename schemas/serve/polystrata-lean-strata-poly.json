@@ -2,7 +2,7 @@
  "engine": "strata",
  "build": "polystrata-lean-strata-poly",
  "binary": "vendor/polystrata-lean/build/strata-poly",
- "rev": "fd9486a750",
+ "rev": "be488820fd",
  "flags": [
   {
    "flags": [
@@ -30,6 +30,118 @@
    "default": null,
    "help": "Inkling 2: its attention's matrices quantized again to TYPE (q5_k, q6_k, q5_0, q4_0 or iq4_nl) at load: fewer bytes a token, and the answers move a little (default: the file's types; setup gives an 8 GB card q5_k); off or none says the default (the last --attn-requant counts)",
    "kind": "text",
+   "documented": true
+  },
+  {
+   "flags": [
+    "--basinkv"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "env": null,
+   "default": null,
+   "help": "opt-in BasinKV sparse KV offload + lookahead prefetch (qwen35moe / clover_moe / qwen4exp / inkling2, CUDA/HIP; alias: --kv-sparse). Keeps a fixed FP16 hot slab in VRAM and offloads full history to pinned RAM with GPU block summary index",
+   "kind": "toggle",
+   "documented": true
+  },
+  {
+   "flags": [
+    "--basinkv-alpha"
+   ],
+   "negations": [],
+   "arg": "F",
+   "choices": [],
+   "section": "",
+   "env": null,
+   "default": null,
+   "help": "BasinKV Quest shrunk-box radius weight in [0, 1] (default -1 = auto: 0.25 for head_dim >= 256, 1.0 below)",
+   "kind": "float",
+   "documented": true
+  },
+  {
+   "flags": [
+    "--basinkv-beta"
+   ],
+   "negations": [],
+   "arg": "F",
+   "choices": [],
+   "section": "",
+   "env": null,
+   "default": "0.10",
+   "help": "BasinKV SphereIndex subspace radius weight >= 0 (default 0.10)",
+   "kind": "float",
+   "documented": true
+  },
+  {
+   "flags": [
+    "--basinkv-cap"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "",
+   "env": null,
+   "default": "8",
+   "help": "BasinKV max cold blocks admitted per KV head per step, 1..64 (default 8)",
+   "kind": "int",
+   "documented": true
+  },
+  {
+   "flags": [
+    "--basinkv-index"
+   ],
+   "negations": [],
+   "arg": "M",
+   "choices": [],
+   "section": "",
+   "env": null,
+   "default": null,
+   "help": "BasinKV GPU block index: quest (INT8 shrunk-box, default) or sphere (INT4 WHT)",
+   "kind": "text",
+   "documented": true
+  },
+  {
+   "flags": [
+    "--basinkv-kv-quant"
+   ],
+   "negations": [],
+   "arg": "Q",
+   "choices": [],
+   "section": "",
+   "env": null,
+   "default": null,
+   "help": "BasinKV host KV storage format: int8 (default) or wht_int4",
+   "kind": "text",
+   "documented": true
+  },
+  {
+   "flags": [
+    "--basinkv-qsa"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "env": null,
+   "default": null,
+   "help": "pick BasinKV's blocks with the model's own QSA indexer instead of the quest / sphere index (qwen4exp; keeps trunk indexers resident; eager decode, no CUDA graph)",
+   "kind": "toggle",
+   "documented": true
+  },
+  {
+   "flags": [
+    "--basinkv-resident"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "",
+   "env": null,
+   "default": "2048",
+   "help": "BasinKV hot-slab tokens per layer, multiple of 256 >= 256 (default 2048)",
+   "kind": "int",
    "documented": true
   },
   {
@@ -104,17 +216,31 @@
   },
   {
    "flags": [
-    "--ci"
+    "--cold-lut"
    ],
    "negations": [],
    "arg": null,
    "choices": [],
    "section": "",
-   "kind": "unknown",
    "env": null,
    "default": null,
-   "help": "",
-   "documented": false
+   "help": "repack RAM-resident cold experts into T-MAC bit-plane LUT format at load",
+   "kind": "toggle",
+   "documented": true
+  },
+  {
+   "flags": [
+    "--cold-q2-lut"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "env": null,
+   "default": null,
+   "help": "quantize and repack RAM-resident cold experts into 2-bit T-MAC LUT format",
+   "kind": "toggle",
+   "documented": true
   },
   {
    "flags": [
@@ -188,29 +314,57 @@
   },
   {
    "flags": [
-    "--de"
+    "--defer-rank"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "",
+   "env": null,
+   "default": null,
+   "help": "opt-in Expert Deferral: a CPU-missed expert whose min rank in a decode / verify call is >= N is computed asynchronously while the card runs the next layer and merged there (-1 = off, byte-identical; 0 = defer all CPU misses; last MoE layer never defers; STRATA_DEFER_RANK=N overrides)",
+   "kind": "int",
+   "documented": true
+  },
+  {
+   "flags": [
+    "--dflash2"
+   ],
+   "negations": [],
+   "arg": "PATH",
+   "choices": [],
+   "section": "",
+   "env": null,
+   "default": null,
+   "help": "alias for --draft-model PATH (Qwen4 DFlash2 speculative drafter)",
+   "kind": "path",
+   "documented": true
+  },
+  {
+   "flags": [
+    "--draft-head-q4"
    ],
    "negations": [],
    "arg": null,
    "choices": [],
    "section": "",
-   "kind": "unknown",
    "env": null,
    "default": null,
-   "help": "",
-   "documented": false
+   "help": "opt-in 4-bit (Q4_0) draft LM head copy for qwen4exp DFlash2/MTP (CUDA/HIP; also STRATA_QWEN4_DRAFT_HEAD_Q4=1; target head untouched)",
+   "kind": "toggle",
+   "documented": true
   },
   {
    "flags": [
     "--draft-model"
    ],
    "negations": [],
-   "arg": "FILE",
+   "arg": "PATH",
    "choices": [],
    "section": "",
    "env": null,
    "default": null,
-   "help": "a file of the same model to take that block from, when --model has none; for Gemma 4, its draft model (a gemma4-assistant file)",
+   "help": "external draft block (.gguf), Gemma 4 assistant (.gguf), or Qwen4 DFlash2 drafter (directory with config.json + model.safetensors, or .safetensors)",
    "kind": "path",
    "documented": true
   },
@@ -226,6 +380,20 @@
    "default": "131072",
    "help": "the block guesses among the vocabulary's first N tokens (default: 131072 for Qwen3.6, Ornith and Tiel, all of it for the others; 0 = all)",
    "kind": "int",
+   "documented": true
+  },
+  {
+   "flags": [
+    "--draft-vocab-file"
+   ],
+   "negations": [],
+   "arg": "PATH",
+   "choices": [],
+   "section": "",
+   "env": null,
+   "default": null,
+   "help": "opt-in curated draft vocabulary file of raw int32 token ids (e.g. terminal/data/draft_vocab.bin, 106K EN+CJK; qwen4exp DFlash2/MTP; also STRATA_QWEN4_DRAFT_VOCAB_FILE; target head untouched)",
+   "kind": "path",
    "documented": true
   },
   {
@@ -392,7 +560,7 @@
    "section": "",
    "env": null,
    "default": null,
-   "help": "the K and V attention caches' format, opt-in: fp16 (default, unchanged); q8_0 (ggml Q8_0 blocks: half the KV VRAM, slightly different answers; qwen35moe's, kolibri1's, Flint's and Inkling 2's, which takes it on CUDA and HIP, not Metal); q4_0 (ggml Q4_0 blocks: 4-bit KV cache, 47% smaller Host/PCIe footprint with --kv-resident); int8 / int8k (Gemma 4's: the same Q8_0 rule with the codes and their deltas in two arrays, so a reader takes four codes to a load; int8k keeps the keys' side quantized and the values' in fp16); fp8 (Inkling 2's: the caches in 8 bits, about 0.7 GB less VRAM at a 32K context)",
+   "help": "the K and V attention caches' format, opt-in: fp16 (default, unchanged); q8_0 (ggml Q8_0 blocks: half the KV VRAM, slightly different answers; qwen35moe's, kolibri1's, Flint's and Inkling 2's, which takes it on CUDA and HIP, not Metal); q4_0 (ggml Q4_0 blocks: 4-bit KV cache, 47% smaller Host/PCIe footprint with --kv-resident); nvfp4 (alias fp4, Qwen4 on CUDA SM80+: native unrotated E2M1 + UE4M3 per 16 values, 576 B/cell, ~47% smaller KV VRAM than q8_0); int8 / int8k (Gemma 4's: the same Q8_0 rule with the codes and their deltas in two arrays, so a reader takes four codes to a load; int8k keeps the keys' side quantized and the values' in fp16); fp8 (Inkling 2's: the caches in 8 bits, about 0.7 GB less VRAM at a 32K context)",
    "kind": "text",
    "documented": true
   },
@@ -409,6 +577,20 @@
    "help": "attention-cache cells kept resident in VRAM, streaming the rest from host RAM (default: 0 = all of them in VRAM; with --kv-whole, fully resident)",
    "kind": "int",
    "documented": true
+  },
+  {
+   "flags": [
+    "--kv-sparse"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
   },
   {
    "flags": [
@@ -448,7 +630,7 @@
    "section": "",
    "env": null,
    "default": null,
-   "help": "keep the experts outside VRAM in RAM, so the system cannot give it to other programs: copied into pinned memory for the card where the RAM that is free holds them, else their pages in the model file locked (Linux: up to ulimit -l)",
+   "help": "keep the experts outside VRAM in RAM, so the system cannot give it to other programs: with --ram-experts-mib N, pins up to N MiB (clamped to safe RAM) into --cold-lut / pool; else pins into pinned memory or locked file pages",
    "kind": "toggle",
    "documented": true
   },
@@ -468,6 +650,20 @@
   },
   {
    "flags": [
+    "--loop-adapter"
+   ],
+   "negations": [],
+   "arg": "PATH",
+   "choices": [],
+   "section": "",
+   "env": null,
+   "default": null,
+   "help": "Qwen4 (opt-in): Looped Qwen4 pure-recurrence sidecar (dir with loop_adapter_mlx.json + loop_adapter_mlx.safetensors, or .safetensors)",
+   "kind": "path",
+   "documented": true
+  },
+  {
+   "flags": [
     "--loop-bf16"
    ],
    "negations": [],
@@ -482,6 +678,34 @@
   },
   {
    "flags": [
+    "--loop-depth"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
+  },
+  {
+   "flags": [
+    "--loop-passes"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "",
+   "env": null,
+   "default": null,
+   "help": "Qwen4: override loop pass count T (alias --loop-depth N; 1 = stock T=1 control)",
+   "kind": "int",
+   "documented": true
+  },
+  {
+   "flags": [
     "--loopcd-hidden"
    ],
    "negations": [],
@@ -490,8 +714,22 @@
    "section": "",
    "env": null,
    "default": "0",
-   "help": "Inkling 2: optional LoopCD-Hidden extrapolation weight at loop exit (0 to 1, default 0 = off; STRATA_INK_LOOPCD_HIDDEN=F overrides it)",
+   "help": "Inkling 2 & Looped Qwen4: optional LoopCD-Hidden extrapolation weight at loop exit (0 to 1, default 0 = off; Inkling 2: STRATA_INK_LOOPCD_HIDDEN=F overrides it)",
    "kind": "float",
+   "documented": true
+  },
+  {
+   "flags": [
+    "--loopcd-ref"
+   ],
+   "negations": [],
+   "arg": "MODE",
+   "choices": [],
+   "section": "",
+   "env": null,
+   "default": null,
+   "help": "Qwen4: LoopCD-Hidden reference state ('first' = s_0 or 'prev' = s_{T-2})",
+   "kind": "text",
    "documented": true
   },
   {
@@ -622,6 +860,20 @@
   },
   {
    "flags": [
+    "--ol"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
+  },
+  {
+   "flags": [
     "--pin-cache-mib"
    ],
    "negations": [],
@@ -650,6 +902,20 @@
   },
   {
    "flags": [
+    "--pin-workers"
+   ],
+   "negations": [],
+   "arg": "MODE",
+   "choices": [],
+   "section": "",
+   "env": null,
+   "default": null,
+   "help": "Linux: keep each CPU thread on one CPU.  auto: one thread a performance core but the first, then the efficiency cores; or a list such as 2,4,6-9 (default off: the system places them; also STRATA_POLY_PIN_WORKERS)",
+   "kind": "text",
+   "documented": true
+  },
+  {
+   "flags": [
     "--pinned-session"
    ],
    "negations": [],
@@ -659,6 +925,34 @@
    "env": null,
    "default": null,
    "help": "--serve: a session file (SAVE) whose conversation stays for the whole run, a system prompt read once: a prompt that starts with it goes on from its end, whatever took the engine since; it is never pushed out",
+   "kind": "path",
+   "documented": true
+  },
+  {
+   "flags": [
+    "--ple-direct"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "env": null,
+   "default": null,
+   "help": "opt-in: read a qwen4exp PLE n-gram table's rows straight from disk through the Direct n-gram row reader the Flash Next engine uses (unbuffered reads, a ~100 MB row cache, SSD keep-alive) in place of a host map of its file; not on Metal",
+   "kind": "toggle",
+   "documented": true
+  },
+  {
+   "flags": [
+    "--ple-gguf"
+   ],
+   "negations": [],
+   "arg": "PATH",
+   "choices": [],
+   "section": "",
+   "env": null,
+   "default": null,
+   "help": "opt-in: take a qwen4exp PLE n-gram table (per_layer_token_embd.weight) from this GGUF instead of the model shards (format and width read from the file)",
    "kind": "path",
    "documented": true
   },
@@ -714,7 +1008,7 @@
    "section": "",
    "env": null,
    "default": null,
-   "help": "Inkling 2 on an RTX 20 (Turing): its prompt products on the int8 tensor cores as on RTX 30 and newer, not as halves and cuBLAS (the default on Turing): faster prompts, and the answers move more, activations int8 a 32 values; --no-prompt-int8 says the default (on an AMD RDNA3 / RDNA4 card the int8 kernel is the default and --no-prompt-int8 turns it off); STRATA_PF_I8MMA=0 turns the int8 kernel off on every card; on Turing with it, a prompt batch's experts in VRAM go in one launch a class of rows, the same numbers in fewer launches (STRATA_POLY_EXPERT_TILES=0: a launch a run of slots again)",
+   "help": "Inkling 2, Gemma 4, or Qwen4 on an RTX 20 (Turing): prompt products on the int8 tensor cores as on RTX 30 and newer, not as halves and cuBLAS (default OFF on Turing): faster prompts, activations int8 per 32 values; 32 values; --no-prompt-int8 says the default (on an AMD RDNA3 / RDNA4 card the int8 kernel is the default and --no-prompt-int8 turns it off); STRATA_PF_I8MMA=0 turns the int8 kernel off on every card; on Turing with it, a prompt batch's experts in VRAM go in one launch a class of rows, the same numbers in fewer launches (STRATA_POLY_EXPERT_TILES=0: a launch a run of slots again)",
    "kind": "toggle",
    "documented": true
   },
@@ -776,6 +1070,20 @@
   },
   {
    "flags": [
+    "--shard"
+   ],
+   "negations": [],
+   "arg": "PATH",
+   "choices": [],
+   "section": "",
+   "env": null,
+   "default": null,
+   "help": "further GGUF file of the model, repeatable: a renamed or metadata-stripped split the loader cannot derive from the split metadata (each named file is opened as a shard)",
+   "kind": "path",
+   "documented": true
+  },
+  {
+   "flags": [
     "--skip-weight"
    ],
    "negations": [],
@@ -832,6 +1140,23 @@
   },
   {
    "flags": [
+    "--stage-next"
+   ],
+   "negations": [],
+   "arg": "0|1",
+   "choices": [
+    "0",
+    "1"
+   ],
+   "section": "",
+   "env": null,
+   "default": "0",
+   "help": "with --stage-ring 1, a read of one or two batches widens the staging buffer to two layers' experts, and the next layer's are copied while a layer is multiplied; without it, a read's layer copies the next layer's experts behind its last batch, gathered meanwhile into pinned memory where there is no pinned copy of them (about 2x the staging buffer of RAM) (default 0; also STRATA_POLY_STAGE_NEXT=1)",
+   "kind": "enum",
+   "documented": true
+  },
+  {
+   "flags": [
     "--stage-read-mib"
    ],
    "negations": [],
@@ -840,8 +1165,25 @@
    "section": "",
    "env": null,
    "default": "2048",
-   "help": "a prompt read of several batches grows the staging buffer to N MiB (at most a layer's experts) with VRAM the expert cache lends it until the answer starts (default 2048 with the 128 MiB --stage-mib default; 0 = never)",
+   "help": "a prompt read of several batches grows the staging buffer to N MiB (at most a layer's experts, two with --stage-next 1) with VRAM the expert cache lends it until the answer starts (default 2048 with the 128 MiB --stage-mib default; 0 = never)",
    "kind": "int",
+   "documented": true
+  },
+  {
+   "flags": [
+    "--stage-ring"
+   ],
+   "negations": [],
+   "arg": "0|1",
+   "choices": [
+    "0",
+    "1"
+   ],
+   "section": "",
+   "env": null,
+   "default": "0",
+   "help": "a batch's staged experts go through the staging buffer's two halves in turn, each round copied while the one before it is multiplied (default 0; also STRATA_POLY_STAGE_RING=1); no more VRAM, needs --stage-ahead",
+   "kind": "enum",
    "documented": true
   },
   {
@@ -944,6 +1286,20 @@
   },
   {
    "flags": [
+    "--trace-events"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
+  },
+  {
+   "flags": [
     "--vram-pool"
    ],
    "negations": [],
@@ -953,6 +1309,20 @@
    "env": null,
    "default": null,
    "help": "claim the card's VRAM once at load (what is free but for the reserve above, which is then the margin left outside), keep it for the whole run and move it between the expert cache and the attention caches as the context grows and shrinks, in 2 MiB pieces; nothing is given back to the card (needs VMM)",
+   "kind": "toggle",
+   "documented": true
+  },
+  {
+   "flags": [
+    "--vram-pool-physical"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "env": null,
+   "default": null,
+   "help": "opt-in, with --vram-pool: size the pool and runtime pressure guard from physical free VRAM (cudaMemGetInfo) rather than the Windows DXGI budget (also STRATA_VRAM_POOL_PHYSICAL=1); meant for dedicated GPUs that drive no display (default off)",
    "kind": "toggle",
    "documented": true
   },

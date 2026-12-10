@@ -1,0 +1,54 @@
+== lean c0 (avail 54621 MiB)
+   204859392 bytes
+== lean c1 (avail 54771 MiB)
+   204859392 bytes
+== lean c2 (avail 54826 MiB)
+   204859392 bytes
+== lean c3 (avail 54678 MiB)
+   204859392 bytes
+== main c0 (avail 54192 MiB)
+   204859392 bytes
+== main c1 (avail 54119 MiB)
+   204859392 bytes
+== main c2 (avail 54579 MiB)
+   204859392 bytes
+== main c3 (avail 54423 MiB)
+   204859392 bytes
+== lean2 c0 (avail 54423 MiB)
+   204859392 bytes
+== lean2 c1 (avail 54363 MiB)
+   204859392 bytes
+== lean2 c2 (avail 54366 MiB)
+   204859392 bytes
+== lean2 c3 (avail 54431 MiB)
+   204859392 bytes
+== main2 c0 (avail 54414 MiB)
+   204859392 bytes
+== main2 c1 (avail 52651 MiB)
+   204859392 bytes
+== main2 c2 (avail 52156 MiB)
+   204859392 bytes
+== main2 c3 (avail 54245 MiB)
+   204859392 bytes
+== mainasync0 c0 (avail 54276 MiB)
+   204859392 bytes
+== mainasync0 c1 (avail 52100 MiB)
+   204859392 bytes
+== mainasync0 c2 (avail 52748 MiB)
+   204859392 bytes
+== mainasync0 c3 (avail 54164 MiB)
+   204859392 bytes
+== mainall0 c0 (avail 53372 MiB)
+   204859392 bytes
+== mainall0 c1 (avail 54027 MiB)
+   204859392 bytes
+== mainall0 c2 (avail 54246 MiB)
+   204859392 bytes
+== mainall0 c3 (avail 54315 MiB)
+   204859392 bytes
+inkling-lean           top1 100.00%  KLD 0.000000  p99 0.00000  next 70.80%  (1024 positions)
+inkling-lean2          top1 99.12%  KLD 0.001429  p99 0.02628  next 70.80%  (1024 positions)
+inkling-main           top1 97.75%  KLD 0.004654  p99 0.03871  next 70.31%  (1024 positions)
+inkling-main2          top1 97.07%  KLD 0.005150  p99 0.04720  next 70.41%  (1024 positions)
+inkling-mainasync0     top1 98.44%  KLD 0.005034  p99 0.04618  next 70.51%  (1024 positions)
+inkling-mainall0       top1 98.73%  KLD 0.002547  p99 0.03398  next 70.60%  (1024 positions)
