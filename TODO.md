@@ -116,9 +116,8 @@ From the 2026-12-04 eval (`logs/results/eval-20261204.log`), tracked in GitHub I
 
 - [#48](https://github.com/carteakey/l3ms/issues/48) Overview engines line: build, upstream distance, unchecked (p3)
 - [#29](https://github.com/carteakey/l3ms/issues/29) Reconcile crate version, changelog and
-  tags: `Cargo.toml` and the `v1.1.0` tag agree at 1.1.0 and the changelog now carries
-  0.8.0/1.0.0 headers; remaining: tag or waive 0.8.0/1.0.0, de-duplicate repeated
-  `Added`/`Changed`/`Fixed` headings, and cut the next release from Unreleased.
+  tags: crate, changelog and tags now agree (`v0.8.0`, `v1.0.0` tagged retroactively; `v1.2.0`
+  cut 2026-12-10); remaining: de-duplicate repeated `Added`/`Changed`/`Fixed` headings.
 
 ## Retired prototype scope
 

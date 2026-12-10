@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-10
+
 ### Changed (polystrata-lean re-sliced onto upstream main, 2026-12-10)
 
 - **`polystrata-lean` now cuts from upstream PolyStrata main** (`3649b66fa`, `v0.2.20-poly.12+73`) plus the PLE-shard/ASPM and `STRATA_FORCE_BLOCK_DRAFT` patches and a fresh Metal/SYCL prune (#20). Inkling 2 Mini decodes **105.7 -> 113.0 t/s** (+7%) with prefill up 1-2%; Qwen3.8 plat is even. Both Inkling configs set `STRATA_POLY_ASYNC_RETURN=0`, main's one default that costs prefill on the 4070. Quality checked with full-vocab teacher-forced logits: 97.5% top-1 against the old cut, next-token accuracy within noise (`logs/results/inkling-quality-20261210/`). The old cut is tagged `polystrata-lean-poly6` with its binaries in `build-poly6/`.
