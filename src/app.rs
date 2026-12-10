@@ -41,11 +41,12 @@ use crate::{
         ChatCompletion, ChatModelInventory, ChatRequest,
     },
     chat_history::ChatHistory,
-    commands::{command, search_all_commands, visible_commands, CommandContext, CommandId},
-    config_store::{load_config, DownloadConfig},
-    control::task_form::{
-        task_form_text_window, TaskFormEditor, TaskFormField,
+    commands::{
+        command, search_all_commands, spawn_tuning_agent, tune_prompt, visible_commands,
+        CommandContext, CommandId,
     },
+    config_store::{load_config, DownloadConfig},
+    control::task_form::{task_form_text_window, TaskFormEditor, TaskFormField},
     control::{
         catalog::{Catalog, CatalogProfile, Device, Lane},
         routes::{resolve_profile_route, NativeRoute},
@@ -122,79 +123,6 @@ const MODEL_COLUMNS: &[widgets::Column] = &[
     widgets::Column::right("TOK/S", 5, 1),
 ];
 
-/// Pick the primary + refresh skills and model-specific harness hint for `id`.
-fn tune_skills_for_model(id: &str, strata: bool) -> (&'static str, &'static str, &'static str) {
-    if id.starts_with("inkling-2-mini") {
-        (
-            ".agents/skills/inkling-refresh/SKILL.md",
-            ".agents/skills/inference-optimisation/SKILL.md",
-            "",
-        )
-    } else if id.starts_with("qwen38-flash-next") {
-        if strata {
-            (
-                ".agents/skills/strata-tuning/SKILL.md",
-                ".agents/skills/qwen4exp-refresh/SKILL.md",
-                "",
-            )
-        } else {
-            (
-                ".agents/skills/qwen4exp-refresh/SKILL.md",
-                ".agents/skills/refresh-llama/SKILL.md",
-                "",
-            )
-        }
-    } else if id.starts_with("qwen4-35b-a3b") {
-        if strata {
-            (
-                ".agents/skills/inference-optimisation/SKILL.md",
-                ".agents/skills/qwen4exp-refresh/SKILL.md",
-                " Note: strata-tuning/SKILL.md is Qwen3.8-specific; for qwen4-35b-a3b on strata-q4 use vendor/strata-q4/serve/server.py (or polystrata-lean/strata-poly) and bench-models/bench-qwen38-refresh-probe.py.",
-            )
-        } else {
-            (
-                ".agents/skills/inference-optimisation/SKILL.md",
-                ".agents/skills/refresh-llama/SKILL.md",
-                " Use bench-models/bench-llama-qwen4-fallback.sh for paired A/B arms.",
-            )
-        }
-    } else if strata {
-        (
-            ".agents/skills/strata-tuning/SKILL.md",
-            ".agents/skills/inference-optimisation/SKILL.md",
-            "",
-        )
-    } else {
-        (
-            ".agents/skills/inference-optimisation/SKILL.md",
-            ".agents/skills/refresh-llama/SKILL.md",
-            "",
-        )
-    }
-}
-
-/// The brief a tuning agent starts with. Points at the skills and the
-/// evidence rather than restating them, so it stays right as they change.
-fn tune_prompt(id: &str, strata: bool, config: Option<&str>) -> String {
-    let (primary_skill, refresh_skill, hint) = tune_skills_for_model(id, strata);
-    let config = config
-        .map(|path| format!(" Its engine config is {path}."))
-        .unwrap_or_default();
-    format!(
-        "Tune the llama-swap model `{id}` on this machine for steady decode and prefill speed. \
-         Read AGENTS.md, {primary_skill}, and {refresh_skill} first and follow them.{config}{hint} \
-         Check docs/strata-tuning-matrix.md and docs/bench-runbook.md so you do not retest rejected switches, \
-         check for upstream engine PRs/releases or updated drafter/MTP artifacts when relevant, \
-         gate every run on maintenance/cpu-power-state.sh check (if power-profiles-daemon reset it to powersave, ask me to apply cpupower or stay paired within one state), \
-         and run interleaved A/B arms against a baseline. \
-         Report a verdict table (arm, steady tok/s, pp, draft acceptance, spread, verdict). \
-         Do not edit llama-swap.yaml or any engine config until I approve the winner; \
-         when I do, snapshot first and run maintenance/check-serving-configs.py --local-paths."
-    )
-}
-
-/// `herdr tab create`, then `herdr agent start … --kind <L3MS_TUNE_AGENT|claude>` in its pane
-/// with the brief as the agent's first prompt.
 /// Whether a model file fits the card, or how far over it runs since the
 /// rest streams from RAM or NVMe. Decimal GB, like the model size beside it.
 fn vram_fit(bytes: u64, vram_mib: u64) -> String {
@@ -211,65 +139,6 @@ fn vram_fit(bytes: u64, vram_mib: u64) -> String {
             bytes as f64 / vram,
             gb(bytes as f64 - vram).max(0.0)
         )
-    }
-}
-
-fn spawn_tuning_agent(root: &Path, id: &str, prompt: &str) -> Result<()> {
-    let agent_kind = std::env::var("L3MS_TUNE_AGENT")
-        .ok()
-        .filter(|value| !value.trim().is_empty())
-        .unwrap_or_else(|| "claude".to_owned());
-    let run = |args: &[&str]| -> Result<serde_json::Value> {
-        let output = Command::new("herdr")
-            .args(args)
-            .output()
-            .context("herdr is not installed or not on PATH")?;
-        if !output.status.success() {
-            anyhow::bail!(
-                "herdr {} failed: {}",
-                args.first().copied().unwrap_or_default(),
-                String::from_utf8_lossy(&output.stderr).trim()
-            );
-        }
-        Ok(serde_json::from_slice(&output.stdout).unwrap_or(serde_json::Value::Null))
-    };
-    let label = format!("tune {id}");
-    let created = run(&[
-        "tab",
-        "create",
-        "--cwd",
-        &root.display().to_string(),
-        "--label",
-        &label,
-        "--focus",
-    ])?;
-    let pane =
-        find_string(&created, "pane_id").context("herdr did not report the new tab's pane")?;
-    let name = format!("tune-{id}");
-    run(&[
-        "agent",
-        "start",
-        &name,
-        "--kind",
-        &agent_kind,
-        "--pane",
-        &pane,
-        "--timeout",
-        "60000",
-    ])?;
-    run(&["agent", "prompt", &pane, prompt])?;
-    Ok(())
-}
-
-/// First string value under `key` anywhere in a JSON document.
-fn find_string(value: &serde_json::Value, key: &str) -> Option<String> {
-    match value {
-        serde_json::Value::Object(map) => map
-            .get(key)
-            .and_then(|found| found.as_str().map(str::to_owned))
-            .or_else(|| map.values().find_map(|child| find_string(child, key))),
-        serde_json::Value::Array(items) => items.iter().find_map(|child| find_string(child, key)),
-        _ => None,
     }
 }
 
