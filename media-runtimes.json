@@ -113,9 +113,9 @@
       "variant": "YuE2 3B Comfy INT8 ConvRot, native ABC planning and audio generation",
       "tasks": ["music"],
       "inputs": ["text", "lyrics", "abc"],
-      "status": "local",
+      "status": "unverified",
       "script": "media-models/generate-yue2.sh",
-      "description": "Shared-engine song generation through native ComfyUI YuE2 nodes. Supply API-format workflow JSON with style, lyrics and optional ABC planning; the included recipe saves FLAC. The standalone Python script remains available separately.",
+      "description": "Shared-engine song generation through native ComfyUI YuE2 nodes. Supply API-format workflow JSON with style, lyrics and optional ABC planning; the included recipe saves FLAC. Unverified: no YuE2 weights are installed on this host.",
       "requirements": [
         "Prepared shared ComfyUI server with native YuE2 nodes",
         "Compatible bundled YuE2 Comfy checkpoint already installed under checkpoints",
@@ -125,7 +125,7 @@
         "workflows/yue2/audio_yue2_text2music_api.json derives from the installed official template and includes ABC planning. A supplied ABC string can replace that link.",
         "Standalone CLI flags are not translated into a shared workflow: edit the graph inputs for style, lyrics, seeds and duration.",
         "ComfyUI owns device scheduling. Shared use requires the scoped-job ownership assertion described in docs/comfyui-ltx-yue2.md.",
-        "Weights and real generation acceptance remain unverified. The retained standalone script uses its original separate Python runtime and assets."
+        "Weights and real generation acceptance remain unverified (#23). The standalone YuE checkout and Python runtime were retired 2026-12-10; generate-yue2.sh only points at the ComfyUI route."
       ]
     },
     {

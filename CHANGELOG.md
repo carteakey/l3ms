@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed (YuE2 standalone path retired, 2026-12-10)
+
+- YuE2 now runs only through ComfyUI's native YuE2 nodes. The `yue2-music` profile is marked `unverified` (no weights installed; #23). Removed the standalone runtime: `maintenance/setup-yue2.sh`, `media-models/yue2_runner.py` and its test, the `install-yue` command in `setup-media-runtimes.sh`, and the YuE2 step in `download-media-stack.sh`. `generate-yue2.sh` now prints the ComfyUI route and exits, because every media profile must declare a script. `docs/yue2-setup.md` keeps the model notes. ACE-Step 1.5 and HeartMuLa cover local music.
+
 ## [1.2.0] - 2026-12-10
 
 ### Changed (polystrata-lean re-sliced onto upstream main, 2026-12-10)

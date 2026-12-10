@@ -1,4 +1,4 @@
-# YuE2 Foundation Music Model Setup & Runbook
+# YuE2 Foundation Music Model Notes
 
 YuE2 (developed by Multimodal Art Projection / M-A-P) is an open-weights foundation model for full-song and long-form music generation, unifying symbolic planning (ABC score) and high-fidelity audio synthesis (48 kHz stereo).
 
@@ -19,7 +19,7 @@ YuE2 (developed by Multimodal Art Projection / M-A-P) is an open-weights foundat
 3. **Listening Decoder (YuE2-Vae)**:
    - High-fidelity variational autoencoder converting acoustic latents to 48 kHz stereo FLAC.
 
-## Hardware & Quantization on Yeti (RTX 4070 12 GB)
+## Hardware & Quantization on Yeti (RTX 4070 12 GB, retired standalone runtime)
 
 - **FP8 AR Quantization**: On Ada Lovelace architectures (compute capability 8.9), YuE2 dynamically quantizes autoregressive linear projections to E4M3 FP8 via `torch._scaled_mm`, fitting generation inside 12 GB VRAM.
 - **Memory Budgeting**: `--budget 12` reserves 2 GiB for system overhead and tunes VAE chunk frames to 512.
@@ -28,9 +28,9 @@ YuE2 (developed by Multimodal Art Projection / M-A-P) is an open-weights foundat
 > [!IMPORTANT]
 > Always ensure llama-swap and competing GPU workloads are unloaded or paused before starting YuE2 generation.
 
-## Pinned Model Files
+## Pinned Model Files (retired standalone runtime)
 
-The pinned model weights and manifests are documented in [`models/yue2-files.txt`](file:///home/kchauhan/repos/l2m2/models/yue2-files.txt):
+The standalone runtime pinned these files (manifest: [`models/yue2-files.txt`](../models/yue2-files.txt)). The ComfyUI route uses a bundled Comfy checkpoint instead:
 
 | Component | Repository | Revision | Size | SHA-256 |
 |---|---|---|---|---|
@@ -40,72 +40,19 @@ The pinned model weights and manifests are documented in [`models/yue2-files.txt
 
 Weights reside under `L3MS_MEDIA_ROOT/YuE2/` (`$HOME/models/media/YuE2`).
 
-## Installation & Maintenance
+## Status (2026-12-10)
 
-Verify environment and model readiness:
-```bash
-./maintenance/setup-yue2.sh check
-```
+YuE2 runs only through the shared ComfyUI engine, using ComfyUI's native YuE2
+nodes and `workflows/yue2/audio_yue2_text2music_api.json`. The profile
+(`media:yue2-music`) is marked `unverified`: no YuE2 weights are installed on
+this host, and real-generation acceptance is tracked in #23.
 
-Run environment diagnostics via the `yue2 doctor` protocol:
-```bash
-./maintenance/setup-yue2.sh doctor
-```
+The standalone path (the `~/repos/YuE` checkout, its Python 3.12 venv,
+`maintenance/setup-yue2.sh`, `media-models/yue2_runner.py`) was retired on
+2026-12-10. ACE-Step 1.5 and HeartMuLa cover local music generation today.
+`media-models/generate-yue2.sh` remains only because every media profile
+declares a script; it prints the ComfyUI route and exits.
 
-Setup or refresh the checkout and Python 3.12 virtual environment:
-```bash
-./maintenance/setup-yue2.sh install-env
-```
-
-Download and verify pinned model weights:
-```bash
-./maintenance/setup-yue2.sh download-models
-```
-
-## Generation
-
-### 1. Via L2M2 CLI Profile
-```bash
-# Style prompt and inline lyrics
-./media-models/generate-yue2.sh --prompt "warm acoustic indie pop, female voice, acoustic guitar" --lyrics "[Verse]\nMorning sun through the glass\nWatch the shadows softly pass"
-
-# Using a request JSON file
-./media-models/generate-yue2.sh --request prompts/yue2-city-lights.json
-```
-
-### 2. Direct Script Invocation
-```bash
-./media-models/generate-yue2.sh \
-  --prompt "cyberpunk synthwave, punchy bass, female vocals" \
-  --lyrics-file prompts/lyrics.txt \
-  --cot full \
-  --quantization fp8 \
-  --budget 12 \
-  --output ~/media-output/my-first-song
-```
-
-### 3. Stage-Separated Inspection (Plan -> Audio)
-YuE2 allows stopping after score generation to inspect and edit the ABC score before synthesis:
-```bash
-# Step 1: Generate only the symbolic score plan
-./media-models/generate-yue2.sh \
-  --prompt "jazz ballad, mellow saxophone, soft piano" \
-  --lyrics-file prompts/lyrics.txt \
-  --stage plan \
-  --output ~/media-output/jazz-plan
-
-# Step 2: Supply edited score back to synthesize audio
-./media-models/generate-yue2.sh \
-  --prompt "jazz ballad, mellow saxophone, soft piano" \
-  --lyrics-file prompts/lyrics.txt \
-  --abc-file ~/media-output/jazz-plan/score.abc \
-  --output ~/media-output/jazz-song
-```
-
-## Output Artifacts
-
-Each run outputs to a dedicated timestamped directory retaining complete reproducibility records:
-- `audio.flac`: 48 kHz 24-bit stereo song file.
-- `score.abc`: Generated or supplied ABC musical notation with melody, harmony, and lyrics alignment.
-- `plan.json`: Symbolic plan tokens and request metadata.
-- `result.json`: Generation receipt, timings, model hashes, and truncation flags.
+To enable YuE2, install a compatible YuE2 Comfy checkpoint under ComfyUI's
+`checkpoints` and run the workflow as described in
+[LTX-2.5 / YuE2 ComfyUI notes](comfyui-ltx-yue2.md).

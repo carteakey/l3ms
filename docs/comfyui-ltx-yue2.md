@@ -69,7 +69,8 @@ Output prefixes are relative to that server's ComfyUI output directory; returned
 artifacts are collected by the root route. These are generated server filenames,
 not a promise of a fixed local `result.wav` or `result.mp4` filename.
 
-The manifest retains `media-models/generate-ltx-2.5.sh` and
-`media-models/generate-yue2.sh` for direct standalone use. Their separate Python
-runtimes, flags, input conditioning and model layout remain separate from this
-shared workflow route.
+The manifest retains `media-models/generate-ltx-2.5.sh` for direct standalone use.
+Its separate Python runtime, flags, input conditioning and model layout remain
+separate from this shared workflow route. YuE2 has no standalone path: the YuE
+checkout and its Python runtime were retired on 2026-12-10, and
+`media-models/generate-yue2.sh` only prints this route.

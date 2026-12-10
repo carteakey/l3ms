@@ -41,7 +41,7 @@ Architecture, quant formats, and per-lane setup guides:
 - **[Classifier Triage (Jev / pi codemode)](pi-jev-classifier-workflow.md)** - Automated benchmark and log triage via `/jev-bench` and `/jev-log`.
 - **[Media Models Overview](media-models.md)** & **[Media Generation Runbook](media-generation-runbook.md)** - ComfyUI (`comfyui_auto`) and `audio.cpp` (`audiocpp_auto`) routing through `llama-swap`.
 - **[ComfyUI Setup](comfyui-setup.md)**, **[LTX-2.5 / YuE2 ComfyUI Notes](comfyui-ltx-yue2.md)**, **[Qwen Image 2.1](qwen-image-2.1-setup.md)**, **[Qwen Image 2.1 Turbo](qwen-image-2.1-turbo-setup.md)**, **[Krea 2](krea-2-setup.md)**, **[FLUX.2 Klein 9B](flux-2-klein-9b-setup.md)**, **[Z-Image Turbo](z-image-turbo-setup.md)** - Image and video workflow runbooks.
-- **[audio.cpp Runtimes](audio-cpp-runtimes.md)**, **[YuE2 Setup](yue2-setup.md)**, **[MiniMax-H3 Quality Notes](minimax-h3-quality-notes.md)** - Audio, TTS, and music generation notes.
+- **[audio.cpp Runtimes](audio-cpp-runtimes.md)**, **[YuE2 Notes](yue2-setup.md)**, **[MiniMax-H3 Quality Notes](minimax-h3-quality-notes.md)** - Audio, TTS, and music generation notes.
 - **[Blender MCP Setup](blender-mcp-setup.md)** - Headless and interactive Blender 5.2 LTS MCP workflows.
 - **[CPU-Native Workflows](cpu-native-workflows.md)** & **[Native GPU Workflows](native-gpu-workflows.md)** - Direct runtime profiles and GPU handoff constraints.
 - **[ComfyUI MCP & Tailscale Notes](2026-09-25-comfyui-mcp-tailscale.md)** & **[Qwen Code CLI Setup](qwen-code-cli.md)** - Client integration guides.
