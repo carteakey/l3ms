@@ -64,4 +64,27 @@ vendor-forks
 *.bak*
 scratch/
 .local/
+.local
+
+# Agent-local and sandbox stubs (per-host tool state, never source)
+.aws/
+.claude/settings.json
+.cursor/
+.eden/
+.envrc
+.gemini
+.hg/
+.husky/
+.mcp.json
+.muse/
+.sl/
+
+# Loose root images (screenshots and exports land elsewhere; none tracked at root)
+/*.jpg
+/*.png
+
+# Large binary log artifacts (future files only; tracked evidence stays tracked).
+# Text evidence (.log/.json/.jsonl/.md) remains the record; see logs/README.md.
+logs/**/*.bin
+logs/**/*.png
 
