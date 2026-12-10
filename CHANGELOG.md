@@ -7,6 +7,16 @@
 - **`polystrata-lean` now cuts from upstream PolyStrata main** (`3649b66fa`, `v0.2.20-poly.12+73`) plus the PLE-shard/ASPM and `STRATA_FORCE_BLOCK_DRAFT` patches and a fresh Metal/SYCL prune (#20). Inkling 2 Mini decodes **105.7 -> 113.0 t/s** (+7%) with prefill up 1-2%; Qwen3.8 plat is even. Both Inkling configs set `STRATA_POLY_ASYNC_RETURN=0`, main's one default that costs prefill on the 4070. Quality checked with full-vocab teacher-forced logits: 97.5% top-1 against the old cut, next-token accuracy within noise (`logs/results/inkling-quality-20261210/`). The old cut is tagged `polystrata-lean-poly6` with its binaries in `build-poly6/`.
 - New harnesses: `bench-inkling-bisect.sh`, `bench-inkling-main-rollbacks.sh`, `bench-inkling-main-confirm.sh`, `bench-lean-v2-ab.sh`, and `inkling-quality{.sh,-run.sh,.py}` (`poly_logits_dump` rows, KL over the full vocab). `bench-strata-tuning-ab.sh` gains `c:<arm>` arms on a third binary (`ENGINE_C`) and shortens long arm labels in file names.
 
+### Changed (repo hygiene & mirror reconciliation, 2026-12-10)
+
+- `.gitignore` now covers agent-local stubs (`.aws/`, `.cursor/`, `.muse/`, `.sl/`, `.hg/`, `.husky/`, `.gemini`, `.eden/`, `.claude/settings.json`, `.envrc`, `.mcp.json`), loose root images (`/*.jpg`, `/*.png`; none tracked at root), and future large log binaries (`logs/**/*.bin`, `logs/**/*.png`). Already-tracked log evidence stays tracked; policy in `logs/README.md`.
+- CI gains a ShellCheck error gate for `maintenance/**/*.sh` only (`shellcheck -S error`); `bench-models/` stays ungated. `maintenance/llama-sweep.sh` gained its missing shebang (the gate's first catch).
+- `ARCHITECTURE.md` sources of truth now name GitHub Issues on `carteakey/l3ms` as authoritative (Linear retired 2026-11-07).
+- Closed #13, #17, #18 on GitHub with the dated TODO evidence and dropped their TODO lines. Restored the missing `1.0.0` and `0.8.0` changelog headers so versions read 1.1.0, 1.0.0, 0.8.0, 0.7.0 (#29).
+- `src/app.rs` split by mechanical moves (16,337 to about 12,750 lines, no behaviour change): direct-native predicates into `control::direct_run`, task form editor into `control::task_form`, tuning-agent spawn into `commands`, and script, download, chat, serve-config and direct-run method clusters into `src/app/*.rs`.
+- Legacy Python exit checklist (`docs/migration/legacy-python-exit.md`, #26); stray `sortling.py` archived to `_archive/` (the `~/repos/sortling` copy is newer).
+- Home disk-pressure report (`docs/incidents/2026-12-10-home-disk-pressure.md`): 44.4 GiB of low-risk reclaim identified, nothing deleted.
+
 ### Added (Model view build & quality rows, 2026-12-09)
 
 - Model view `build` row: the engine checkout's `git describe`, commit date and commits behind its upstream ref (with the last fetch's age; `BUILD.json` version for bundles). Read on refresh, never fetched.
@@ -1502,6 +1512,21 @@
 - llama-swap v247 API alignment (src/llama_swap.rs): model state now parses the nested `status.value` field from `/v1/models` (top-level `state`/`status` strings still honored for older routers) — states no longer show "unknown"; model load switched from the nonexistent `POST /models/load` to `GET /upstream/{model}/load` (verified live: triggers the on-demand startup path and holds until health-check); per-model unload moved to `POST /api/models/unload` with the existing `{"model": id}` body (verified live: `DELETE /upstream/{model}` does not evict a still-starting process, the API endpoint does).
 
 - Model Browser auto-scan: entering the Browser tab (F4, palette, or tab cycling) now scans the GGUF path automatically when it has never been scanned or changed since the last scan (mirrors the Chat tab auto-connect); manual `r` rescan unchanged. Previously the table sat empty until a manual scan.
+
+## [1.0.0] - 2026-09-14
+
+- Version bump in `39dc3542` ("CAR-97 media: extract media runtimes into standalone
+  l2m2; bump v1.0.0 with Param Builder and live telemetry"). No dedicated changelog
+  section was written for this release; its entries sit in the Unreleased material
+  later folded into [1.1.0] above. Header restored 2026-12-10 (#29); no tag exists
+  for this version.
+
+## [0.8.0] - 2026-09-01
+
+- Version bump in `2ee5a221` (CAR-97, 2026-09-01). No dedicated changelog section
+  was written for this release; its entries sit in the Unreleased material later
+  folded into [1.1.0] above. Header restored 2026-12-10 (#29); no tag exists for
+  this version.
 
 ## [0.7.0] - 2026-08-31
 
