@@ -10,7 +10,8 @@ the operational files remain useful throughout the migration.
 - `bench-models/bench-*.sh` declares benchmark entry points.
 - `model_downloader/models_config.json` declares model downloads.
 - The repository is authoritative for code and public documentation.
-- Linear issue `CAR-97` is authoritative for the committed Rust-port work.
+- GitHub Issues on `carteakey/l3ms` are authoritative for committed work
+  (Linear retired 2026-11-07).
 
 The terminal application orchestrates these files; it does not replace them
 with an internal database or generated UI-only configuration.
