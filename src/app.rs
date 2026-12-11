@@ -11151,8 +11151,10 @@ mod tests {
                 request_id: 7,
                 result: Ok(ChatCompletion {
                     content: "stale completion".into(),
+                    reasoning: String::new(),
                     completion_tokens: Some(1),
                     elapsed: Duration::from_secs(1),
+                    ttft: None,
                 }),
             })
             .unwrap();
