@@ -107,7 +107,7 @@ pub struct ChatViewExtras<'a> {
     pub stream_tokens: Option<u64>,
     /// Composer lines for the multi-line input box (1..=4 rows shown).
     pub composer_lines: Option<&'a [String]>,
-    /// Composer cursor as `(line_index, column_index)`.
+    /// Composer cursor as `(line_index, display_column)`.
     pub composer_cursor: Option<(usize, usize)>,
     /// Slash-command suggestions as `(name, summary)` pairs.
     pub slash_suggestions: &'a [(&'a str, &'a str)],
@@ -397,12 +397,7 @@ pub fn draw_enhanced(frame: &mut Frame, area: Rect, data: &ChatViewData, extras:
                 let row = line_index.saturating_sub(start).min(last_row);
                 let col_width = lines
                     .get(line_index)
-                    .map(|line| {
-                        line.chars()
-                            .take(cursor_col)
-                            .map(|c| c.width().unwrap_or(0))
-                            .sum::<usize>()
-                    })
+                    .map(|line| cursor_col.min(line.width()))
                     .unwrap_or(0);
                 let cursor_x = composer_area
                     .x
