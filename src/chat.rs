@@ -1372,7 +1372,19 @@ mod tests {
             stream.read_exact(&mut byte).unwrap();
             request.push(byte[0]);
         }
-        String::from_utf8(request).unwrap()
+        let header_text = String::from_utf8(request).unwrap();
+        if let Some(len) = header_text.lines().find_map(|line| {
+            let (name, value) = line.split_once(':')?;
+            name.eq_ignore_ascii_case("content-length")
+                .then(|| value.trim().parse::<usize>().ok())
+                .flatten()
+        }) {
+            let mut body = vec![0_u8; len];
+            if len > 0 {
+                stream.read_exact(&mut body).unwrap();
+            }
+        }
+        header_text
     }
 
     fn write_http_response(stream: &mut impl Write, content_type: &str, body: &str) {
