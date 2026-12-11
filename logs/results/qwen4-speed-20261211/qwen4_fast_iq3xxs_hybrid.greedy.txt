@@ -1,0 +1,29 @@
+[qwen4_fast_iq3xxs_hybrid] url=http://127.0.0.1:8031 model=qwen4-35b-a3b prompts=16 temp=0.0 thinking=False manifest=7c23f854c145
+  warmup 1/1 ok
+  [ 1/16] prose_01_consensus   | ptok=   91 ctok= 512 | ttft= 0.127s | dec= 185.6 tok/s | e2e= 177.8 tok/s | mem=11685 MiB
+  [ 2/16] prose_02_gpu_roofline | ptok=  107 ctok= 512 | ttft= 0.123s | dec= 200.1 tok/s | e2e= 191.2 tok/s | mem=11685 MiB
+  [ 3/16] prose_03_db_mvcc     | ptok=   89 ctok= 512 | ttft= 0.115s | dec= 227.8 tok/s | e2e= 217.1 tok/s | mem=11685 MiB
+  [ 4/16] prose_04_tcp_bbr     | ptok=  106 ctok= 512 | ttft= 0.123s | dec= 186.8 tok/s | e2e= 179.1 tok/s | mem=11685 MiB
+  [ 5/16] code_01_lru_ttl      | ptok=  102 ctok= 512 | ttft= 0.125s | dec= 308.5 tok/s | e2e= 287.4 tok/s | mem=11685 MiB
+  [ 6/16] code_02_bplus_search | ptok=   98 ctok= 512 | ttft= 0.117s | dec= 293.8 tok/s | e2e= 275.9 tok/s | mem=11685 MiB
+  [ 7/16] code_03_streaming_sse | ptok=  106 ctok= 512 | ttft= 0.120s | dec= 266.2 tok/s | e2e= 251.0 tok/s | mem=11685 MiB
+  [ 8/16] code_04_cuda_softmax | ptok=   96 ctok= 512 | ttft= 0.113s | dec= 253.9 tok/s | e2e= 240.9 tok/s | mem=11685 MiB
+  [ 9/16] json_01_incident     | ptok=  256 ctok= 364 | ttft= 0.181s | dec= 364.6 tok/s | e2e= 309.4 tok/s | mem=11685 MiB
+  [10/16] json_02_tool_plan    | ptok=  111 ctok= 512 | ttft= 0.113s | dec= 309.5 tok/s | e2e= 290.3 tok/s | mem=11685 MiB
+  [11/16] edit_01_ratelimiter  | ptok=  606 ctok= 640 | ttft= 0.229s | dec= 379.5 tok/s | e2e= 334.6 tok/s | mem=11685 MiB
+  [12/16] edit_02_async_retry  | ptok=  605 ctok= 640 | ttft= 0.225s | dec= 389.5 tok/s | e2e= 343.1 tok/s | mem=11685 MiB
+  [13/16] long8k_01_bughunt    | ptok=10042 ctok= 512 | ttft= 2.616s | dec= 296.6 tok/s | e2e= 118.0 tok/s | mem=11685 MiB
+  [14/16] long8k_02_audit      | ptok=11112 ctok= 512 | ttft= 2.846s | dec= 294.7 tok/s | e2e= 111.8 tok/s | mem=11685 MiB
+  [15/16] long16k_01_dualbug   | ptok=20472 ctok= 512 | ttft= 5.221s | dec= 281.9 tok/s | e2e=  72.8 tok/s | mem=11685 MiB
+  [16/16] long16k_02_refactor  | ptok=22079 ctok= 512 | ttft= 5.673s | dec= 304.1 tok/s | e2e=  69.6 tok/s | mem=11685 MiB
+
+=== SUMMARY [qwen4_fast_iq3xxs_hybrid] ===
+  Overall : decode=271.3 tok/s (macro 283.9) | e2e=170.8 | ttft_mean=1.129s
+  prose           : decode= 198.7 tok/s (macro  200.1) | ttft=0.12-0.13s | pp=805 tok/s
+  code            : decode= 278.9 tok/s (macro  280.6) | ttft=0.11-0.12s | pp=847 tok/s
+  json            : decode= 330.2 tok/s (macro  337.0) | ttft=0.11-0.18s | pp=1251 tok/s
+  edit            : decode= 384.4 tok/s (macro  384.5) | ttft=0.23-0.23s | pp=2671 tok/s
+  long_8k         : decode= 295.7 tok/s (macro  295.7) | ttft=2.62-2.85s | pp=3873 tok/s
+  long_16k        : decode= 292.6 tok/s (macro  293.0) | ttft=5.22-5.67s | pp=3906 tok/s
+  long_all_8k_18k : decode= 294.1 tok/s (macro  294.3) | ttft=2.62-5.67s | pp=3895 tok/s
+Saved -> /home/kchauhan/repos/l3ms/logs/results/qwen4-speed-20261211/qwen4_fast_iq3xxs_hybrid.greedy.json

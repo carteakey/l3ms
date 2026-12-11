@@ -51,6 +51,10 @@ macros:
   "strata_q4_config":        "${env.L3MS_ROOT}/vendor/strata-q4/strata-qwen4-35b-a3b.json"
   "strata_q4_vision_config": "${env.L3MS_ROOT}/vendor/strata-q4/strata-qwen4-35b-a3b-vision.json"
   "strata_q4_loop_config":   "${env.L3MS_ROOT}/vendor/strata-q4/strata-qwen4-35b-a3b-loop.json"
+  # strata-q4-next: Strata 0.1.78 control + 0.1.77 q4_lite engine (GSQ-RCO-IQ3_XXS + Q8_0 PLE + DFlash 2)
+  "strata_q4_next_python":        "${env.L3MS_ROOT}/vendor/strata-q4-next/components/control/0.1.78/python/bin/python3.12"
+  "strata_q4_next_server":        "${env.L3MS_ROOT}/vendor/strata-q4-next/components/control/0.1.78/serve/server.py"
+  "strata_q4_next_iq3xxs_config": "${env.L3MS_ROOT}/vendor/strata-q4-next/strata-qwen4-35b-a3b-iq3xxs-df2-k8v4.json"
   "qwen4_llama_server":      "${env.L3MS_ROOT}/vendor/llama.cpp-master/build/bin/llama-server"
   # inkling2: custom lean Ada sm_89 llama.cpp build (fallback) + PolyStrata Lean strata-poly (primary, 256k elastic)
   "inkling2_server":                 "${env.L3MS_ROOT}/vendor/llama.cpp-inkling2-lean/build/bin/llama-server"
@@ -140,8 +144,8 @@ models:
   # ===========================================================================
 
   "qwen4-35b-a3b":
-    name: "Qwen4 35B-A3B (Primary · 128 t/s)"
-    description: "Primary daily driver and startup preload: Qwen4-35B-A3B UD-Q4_K_XL + Q8_0 PLE + updated MTP (--spec 4) on Strata 0.1.74. 256k K8V4 elastic KV, 128.1 t/s greedy decode, 2,458/3,008 t/s pp2k/pp8k."
+    name: "Qwen4 35B-A3B (Primary · 218 t/s)"
+    description: "Primary daily driver and startup preload: Qwen4-35B-A3B GSQ-RCO-IQ3_XXS + Q8_0 PLE + DFlash 2 (--spec 6 --draft-conf 0.35) on Strata 0.1.78/0.1.77. 256k K8V4 elastic KV, 218.2 t/s sampled / 240.0 t/s greedy (16-prompt A/B), 3,443/3,527 t/s pp8k/pp16k."
     aliases:
       - "qwen4"
       - "qwen4-35b"
@@ -163,6 +167,23 @@ models:
           top_p: 0.8
           top_k: 20
           presence_penalty: 1.5
+    proxy: http://127.0.0.1:${inference_port}
+    cmd: |
+      taskset -c ${cpu_range} ${strata_q4_next_python}
+      ${strata_q4_next_server}
+      --engine strata
+      --config ${strata_q4_next_iq3xxs_config}
+      --fit-max-tokens
+      --host 0.0.0.0
+      --port ${inference_port}
+
+  "qwen4-35b-a3b-q4":
+    name: "Qwen4 35B-A3B Q4 (Fallback · 128 t/s)"
+    description: "Previous primary fallback: Qwen4-35B-A3B UD-Q4_K_XL + Q8_0 PLE + updated MTP (--spec 4) on Strata 0.1.74. 256k K8V4 elastic KV, 117.8 t/s sampled / 122.1 t/s greedy (16-prompt A/B)."
+    unlisted: true
+    aliases:
+      - "qwen4-q4"
+    ttl: 3600
     proxy: http://127.0.0.1:${inference_port}
     cmd: |
       taskset -c ${cpu_range} ${strata_python}
@@ -606,8 +627,8 @@ groups:
 
 # ===========================================================================
 # Startup: preload the default so the first request is instant.
-# qwen4-35b-a3b is the default — Strata 0.1.74 (v0.2.26) UD-Q4_K_XL + Q8_0 PLE
-# + MTP (--spec 3), 256k K8V4 elastic KV, ~119 t/s steady decode, ttl: 0.
+# qwen4-35b-a3b is the default — Strata 0.1.78/0.1.77 GSQ-RCO-IQ3_XXS + Q8_0 PLE
+# + DFlash 2 (--spec 6 --draft-conf 0.35), 256k K8V4 elastic KV, 218.2 t/s sampled / 240.0 t/s greedy, ttl: 0.
 # ===========================================================================
 hooks:
   on_startup:

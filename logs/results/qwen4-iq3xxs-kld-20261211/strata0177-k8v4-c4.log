@@ -1,0 +1,100 @@
+strata: sm_89 (Ada): 17 speed switches on by default (STRATA_SM89_PERF=0 turns them off, as does STRATA_DEFAULTS=026; a switch you set is kept; ADAPT_FETCH is on because this card has 16 GiB of memory or less, it does not give bit-for-bit the same text, STRATA_ADAPT_FETCH=0 turns it off): ADAPT_LAG ATTN_DAILY GR_UP75 GU_SWIGLU QSA_ROWS B6_MMVQ_ROWS HC_UPMIX Q80_ROWS1 EXP_MODE SIDE_MIXER DEQUANT_SIDE LFUSE PLE_COMPACT PLE_COPY_STREAM PREFILL_CPU_SHARE_NT PREFILL_CPU_SHARE_MAX ADAPT_FETCH
+strata generate: CPU expert kernels: AVX-2
+strata generate: native pack: /mnt/media/models/strata-data/packs/qwen4-35b-a3b-gsq-rco-iq3_xxs experts (largest blob 1.35 MB), token embedding BF16 in mapped host memory (970 MiB, 0.7 s)
+strata generate: 172 MiB of weights loaded from /mnt/media/models/strata-data/packs/qwen4-35b-a3b-gsq-rco-iq3_xxs in 0.1 s (392 canonical tensors skipped: served natively)
+native dense: blk.3.attn_k.weight is BF16 in the file: served as Q8_0 like its siblings (#4741)
+native dense: blk.3.attn_v.weight is BF16 in the file: served as Q8_0 like its siblings (#4741)
+native dense: blk.7.attn_k.weight is BF16 in the file: served as Q8_0 like its siblings (#4741)
+native dense: blk.7.attn_v.weight is BF16 in the file: served as Q8_0 like its siblings (#4741)
+native dense: blk.11.attn_k.weight is BF16 in the file: served as Q8_0 like its siblings (#4741)
+native dense: blk.11.attn_v.weight is BF16 in the file: served as Q8_0 like its siblings (#4741)
+native dense: blk.15.attn_k.weight is BF16 in the file: served as Q8_0 like its siblings (#4741)
+native dense: blk.15.attn_v.weight is BF16 in the file: served as Q8_0 like its siblings (#4741)
+native dense: blk.19.attn_k.weight is BF16 in the file: served as Q8_0 like its siblings (#4741)
+native dense: blk.19.attn_v.weight is BF16 in the file: served as Q8_0 like its siblings (#4741)
+native dense: blk.23.attn_k.weight is BF16 in the file: served as Q8_0 like its siblings (#4741)
+native dense: blk.23.attn_v.weight is BF16 in the file: served as Q8_0 like its siblings (#4741)
+native dense: blk.27.attn_k.weight is BF16 in the file: served as Q8_0 like its siblings (#4741)
+native dense: blk.27.attn_v.weight is BF16 in the file: served as Q8_0 like its siblings (#4741)
+native dense: blk.31.attn_k.weight is BF16 in the file: served as Q8_0 like its siblings (#4741)
+native dense: blk.31.attn_v.weight is BF16 in the file: served as Q8_0 like its siblings (#4741)
+native dense: blk.35.attn_k.weight is BF16 in the file: served as Q8_0 like its siblings (#4741)
+native dense: blk.35.attn_v.weight is BF16 in the file: served as Q8_0 like its siblings (#4741)
+native dense: blk.39.attn_k.weight is BF16 in the file: served as Q8_0 like its siblings (#4741)
+native dense: blk.39.attn_v.weight is BF16 in the file: served as Q8_0 like its siblings (#4741)
+strata: STRATA_HC_Q8=1: 0.33 GiB of Q8_0 hyper-connection projections for the verify read
+strata generate: 494 native projection matrices, 1241.47 MiB of weights, in 0.5 s
+strata: the PLE table (20.3 GiB) was not locked in RAM: this program may lock only 0.0 GiB (RLIMIT_MEMLOCK). It still works, with the table's pages faulted in but reclaimable; the lock was measured up to 6% faster in decode (#4671). In a systemd service set LimitMEMLOCK=infinity, elsewhere run `ulimit -l unlimited`
+strata generate: --ple-io ram chosen by the residency policy (the table is 20.3 GiB, the expert arena still to fill 10.0 GiB and 53.2 GiB of RAM is available; STRATA_PLE_AUTO_RAM=0 keeps the direct reads, --ple-io direct forces them)
+strata generate: PLE table loaded (not locked) (--ple-io ram chosen by the residency policy) in 0.1 s
+strata generate: profile /mnt/media/models/strata-data/models/qwen4-35b-a3b/prepared/GSQ-RCO-IQ3_XXS/expert-profile-40x256.bin: 10240 ranked pairs, built for 10240 slots
+strata generate: PLE on, table 160003584 rows of /mnt/dev/models/ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF/Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS-00002-of-00002.gguf
+strata generate: --draft dflash2: on a 12 GB NVIDIA card the MTP drafter was faster in most measurements (code prompts at a window of 6 gained 3%); continuing as asked
+strata generate: experimental native Q6_K head, 417177600 bytes, in 0.1 s
+strata generate: GPU 0: NVIDIA GeForce RTX 4070, compute capability 8.9
+strata prefill: warmed the BF16 and FP16 GEMM libraries on GPU 0 in 1357 ms (STRATA_PREFILL_WARM=0 skips)
+strata generate: expert arena read through the file cache (buffered (not Windows))
+strata generate: expert arena: cudaHostRegister PORTABLE ok; MAP_HUGETLB unavailable (needed 5775 2 MiB pages, vm.nr_hugepages=0); transparent huge pages are on for every mapping (THP always): MADV_HUGEPAGE not requested
+strata generate: loaded 11.28 GiB at 2.48 GiB/s
+strata generate: GPU host-callback thread started before host-core pinning
+strata generate: CPU pool tasks/phase: 18 (automatic), participating threads: 6
+strata generate: CPU pool: 5 workers by default (6 physical cores, 12 logical processors; bounded by every physical core but the host's)
+strata generate: 5 pool workers on logical processors 2,4,6,8,10, the host thread on 0 (draining too) (--host-core first)
+strata generate: CPU workers on logical processors 2,4,...,10 (5 workers, one per physical core; host on 0)
+strata aux cpus: threads that are neither pool workers nor the host go to CPUs 1 (off at start; a request's aux_cpus=1 turns it on)
+strata generate: expert cache auto: 7.73 GiB free, 512 MiB reserved (+226 MiB for the draft head, +256 MiB for what is allocated after the cache) -> 6137 slots
+strata generate: expert cache 6139 slots, 6.76 GiB of VRAM; policy is
+strata generate: the GPU computes the experts in the cache; it rounds differently from the CPU,
+                 so a reply can differ slightly from a run without the cache (same quality:
+                 bench/results/2026-09-27-cache-parity).
+                 PROFILE, ranked by routing frequency, no eviction.
+strata generate: pre-filled 6139 of 6139 slots from the profile in 0.3 s (22419 MB/s); slot 0 verified
+strata generate: R4 hit path ON - resident experts are computed on the GPU
+strata generate: 5 expert-pool workers + the host thread
+strata generate: session is up (engine 0.1.77)
+strata generate: sampling greedy
+strata generate: token graph hit path: 6139 resident experts, decided on the device
+prefill: the CPU share is ON by default for prompt chunks up to 6144 tokens (the idle CPU takes some of the experts the GPU would stream; answers can differ slightly from 0.1.40.3, mean KL ~0.004 below 1024 tokens, ~0.011 at 1-3K). STRATA_PREFILL_CPU_SHARE=0 turns it off, STRATA_PREFILL_CPU_SHARE_MAX=1024 keeps the old limit.
+strata: prompt kernels: chunks of 6144 tokens or more run 39 of 40 layers on the fused kernels and 1 on the FP16 path; shorter chunks run 39 on the staged fused entry and 1 on the FP16 path.
+strata generate: prompt path borrows 335 cache slots (0.37 GiB)
+strata prefill: QSA layers: norm + rope in one pass on, attention gate in the attention epilogue off
+strata generate: 335 lent slots refilled in 16.5 ms
+strata generate: prefill 512 tokens in 1 chunks, 270.6 ms (1892.0 tok/s); experts streamed 1894 (1894 by DMA, host 14.9 ms), resident 4159, on the CPU 1357 (share 0.45); PLE 0.1 ms
+strata hc: CUDA0: the hyper-connection read runs as staged (the norm per token and stream, the down projection's activations staged ahead by cp.async); checked bit for bit against the plain read on this card (STRATA_HC_SPLIT=1 or 0 for the earlier ones)
+strata verify: window up to 8 tokens, 53.7 MiB of device buffers
+strata dflash2: 106299-token draft head (170.3 MiB), drafter 399 MiB of VRAM (Q4_0 weights)
+strata dflash2: selector codebooks: Q4_0 rows (about 174 MiB less than bf16)
+strata generate: DFlash2 drafter on (/mnt/media/models/strata-data/dflash2/qwen4-35b-a3b-dflash2.q4_0-selq4.pack, graphs captured in 2 ms), no MTP layer is loaded (--draft-fallback none)
+strata generate: STRATA_ADAPT_FETCH=2 (the default for this card) is not used in this run (the adaptive tier is off)
+strata verify: capturing the 1-token window (700 MiB of VRAM free)
+strata verify: captured the 1-token window (upload no error, sync no error) in 6.7 ms
+strata verify: capturing the 3-token window (688 MiB of VRAM free)
+strata verify: captured the 3-token window (upload no error, sync no error) in 7.1 ms
+strata verify: capturing the 2-token window (676 MiB of VRAM free)
+strata verify: captured the 2-token window (upload no error, sync no error) in 6.9 ms
+strata verify: capturing the 5-token window (662 MiB of VRAM free)
+strata verify: captured the 5-token window (upload no error, sync no error) in 7.0 ms
+strata verify: capturing the 4-token window (650 MiB of VRAM free)
+strata verify: captured the 4-token window (upload no error, sync no error) in 8.0 ms
+strata verify: capturing the 6-token window (636 MiB of VRAM free)
+strata verify: captured the 6-token window (upload no error, sync no error) in 6.9 ms
+strata generate: position 616, 104 tokens, 64 rounds
+strata verify: capturing the 8-token window (624 MiB of VRAM free)
+strata verify: captured the 8-token window (upload no error, sync no error) in 7.0 ms
+strata generate: position 729, 217 tokens, 128 rounds
+strata generate: position 846, 334 tokens, 192 rounds
+strata generate: position 982, 470 tokens, 256 rounds
+speculation              277 rounds of 8, drafts accepted 238 of 455 (0.523), 1.86 tokens per round
+follow                   183 of 511 emitted tokens differ from the argmax
+window sizes             T1:63 T2:99 T3:54 T4:22 T5:15 T6:23 T7:0 T8:1  (min draft probability 0.00, draft-conf 0.35, cost rule 0)
+suffix drafts            5 windows, drafts accepted 8 of 18
+accepted per round       0:155 1:67 2:24 3:13 4:6 5:12 6:0 7:0
+verify window            wait for rings 6.605  pool 7.442  host 0.019  commit 0.006 ms/round; CPU experts 3.04 distinct / 4.89 routed per layer
+pool multi               gate/up 7.648  quantize 0.000  down 0.000 ms/round; 19.6 GB/s over the rows phases; CPU pool call 7.415 ms/round
+dispatch                 plan 0.059  activation quantize 0.094  jobs 0.014  run 7.245 ms/round
+pcie experts             2.64 distinct experts per layer read over PCIe (share 141/256 of the misses)
+dflash2                  1.401 ms/round drafting (276 rounds, GPU 0.000), 399 MiB of VRAM
+prompt  : 333 745 313 198 285 6697 476 1272 363 198 262 19455 198 262 413 1420 76024 313 198 285 3902 76024 14610 11 6761 58 15 1089 10804 11 594 14166 11 9495 14676 11 369 73361 11 369 13596 1174 198 262 333 745 313 198 285 1042 5041 12931 283 1528 63898 7 198 309 328 9242 487 198 309 594 82644 622 84422 11 198 309 10804 21439 4989 1453 198 309 10804 21439 19486 1453 198 309 7111 198 309 6761 58 15 906 2998 11 198 285 6688 198 285 1042 1429 283 12931 5270 2061 198 285 12931 8310 581 2470 3631 822 476 22138 7 198 309 30809 476 7723 7 198 388 594 2171 16715 220 313 14166 92 3842 198 388 318 1748 58 15 906 2998 430 21609 553 82 2541 1060 5062 7 2506 681 198 309 6667 198 309 9495 14676 11 198 285 57774 198 285 3899 8475 13192 7 198 309 47690 476 902 24777 20077 12726 11 30809 476 12566 30863 58 15 906 2998 7025 681 198 309 6761 58 15 1089 198 285 6688 198 262 333 198 262 30809 476 7390 58807 14610 11 6761 58 16 1089 594 58831 1174 271 262 1042 4570 283 6761 58 18 5098 198 262 413 4570 5270 2518 220 16 15 15 313 198 285 1042 71592 283 13425 476 2186 363 198 309 641 18498 78921 476 15371 8 198 309 641 63106 2477 17355 476 34972 7 18 21 681 42794 476 34972 7 21 19 45047 198 309 641 22705 7 18 8 198 309 641 6744 68652 1174 198 285 3902 18615 14610 11 71592 58 15 1089 10804 1174 198 285 3902 35985 14610 11 71592 58 16 1089 10804 1174 198 262 333 745 313 198 285 1042 4779 9278 283 4779 853 1506 32872 553 2798 363 430 560 16 21 348 220 17 478 220 16 26 198 285 1042 39950 283 13425 476 2186 363 198 309 641 18498 78921 476 18051 8 198 309 641 63106 2477 17355 476 6022 7 19 681 42794 476 4232 61095 9278 45047 198 309 641 6744 68652 1174 198 285 3902 35985 14610 11 39950 58 15 1089 10804 1174 198 285 3902 18615 14610 11 39950 58 16 1089 10804 1174 198 262 333 198 262 413 12639 9278 835 220 15 313 198 285 3899 8475 13192 7 198 309 47690 476 902 33542 82 476 767 1469 20397 2031 58 198 388 3376 81 487 328 16662 3842 198 388 3376 49 17044 17 487 328 37691 3842 198 388 3376 65 487 328 26157 3842 198 388 3376 83 487 328 83 2792 3842 198 388 3376 67 487 328 12516 3842 198 388 3376 29993 328 8389 3842 198 309 2205 5553 198 309 6761 58 19 1089 198 285 6688 198 262 333 198 92 271 2490 3437 279 2552 1500 2640 1238 279 1528 25 279 1558 321 1092 424 369 198
+output  : 2490 3604 11 466 3069 1017 369 6643 11 1179 279 14456 13 198 8556 2552 34298 32872 25 594 39688 30895 8 1411 894 313 198 262 1042 1092 283 2353 594 24151 21439 313 198 285 10241 1349 476 50 18913 3598 8 574 2353 10804 23645 313 198 309 4188 2257 520 8 413 3756 3356 606 328 7255 1060 1 574 3443 9991 198 388 13470 306 92 9306 22440 40945 198 388 3756 714 547 625 198 1779 271 2 220497 220 19 15 22 15 220 16 17 18295 733 2133 44804 1021 27718 205869 1723 595 88 31789 271 82405 11436 2948 10677 321 30744 42903 53845 23424 1608 71570 53030 2600 58873 17458 2133 12 18555 7673 38068 14 341 7728 6971 63 383 1510 205869 1723 595 88 63 318 45 28392 220497 220 19 15 22 15 220 16 17 18295 1510 3445 62 23 24 7561 15153 585 20 12 16 17 21 15 15 42 1510 59178 63 18471 11 220 21 19 18295 42310 20 11 52965 220 16 18 13 20 11 5404 220 21 17 15 13 22 18 13 15 19 553 271 4277 271 550 220 16 13 2088 38012 35919 14241 10677 318 15719 220 17 15 17 21 12 16 17 12 15 23 8 271 82405 440 1510 636 2933 1284 21055 5558 63 10184 318 45697 21966 11 1510 18 15 4006 22 20 20112 33 63 25045 18588 1354 8 1608 9575 1510 3445 62 23 24 63 52965 478 5097 5602 7752 26157 15087 25 271 91 35547 7683 735 10636 26842 735 2088 38012 27718 205869 1723 595 88 31789 735 17529 735 198 91 535 4277 735 12091 25 735 12091 25 735 535 4277 735 198 91 2972 18232 1354 16439 2998 318 35 17 35 2880 11 220 20 16 17 20112 33 31230 735 220 20 15 19 13 17 18295 2600 735 2972 19 20 20 13 23 18295 2600 332 735 220 24 15 13 19 4 314 30744 469 68376 21 55 15686 318 17 15 17 21 12 16 16 12 17 19 8 735 198 91 2972 51901 68 9040 19 830 16 21 462 17 35 387 19936 14122 318 17 20 21 20112 33 31230 735 3835 17 23 18295 2600 735 2972 17 20 13 15 18295 2600 332 735 10906 6220 364 3357 4534 11668 6126 6009 16350 318 17 15 17 21 12 16 16 12 17 19 8 735 198 91 2972 30576 42310 20 4310 16439 2998 318 16 17 14145 11 42310 20 12 20 21 15 15 31230 735 220 23 24 13 21 18295 2600 735 2972 22 23 13 17 18295 2600 332 735 220 23 22 13 18 4 314 15686 73879 22 24 13 17 18295 2600 332 15686 26 189816 18 15 13 18 188460 5972 1510 21 15 13 15 18295 2600 63 506 42310 20 12 19 23 15 15 11 220
+decode                   511 tokens in 4663.2 ms  ->  109.58 tok/s
+prefill                  512 tokens in 287.3 ms  ->  1782.28 tok/s  (time to first token 393.4 ms)

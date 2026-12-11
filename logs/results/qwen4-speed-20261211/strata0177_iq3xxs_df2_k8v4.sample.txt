@@ -1,0 +1,29 @@
+[strata0177_iq3xxs_df2_k8v4] url=http://127.0.0.1:8031 model=qwen4-35b-a3b-gsq-rco-iq3_xxs prompts=16 temp=1.0 thinking=False manifest=e9734c3593f4
+  warmup 1/1 ok
+  [ 1/16] prose_01_consensus   | ptok=   98 ctok= 512 | ttft= 0.232s | dec= 165.9 tok/s | e2e= 154.6 tok/s | mem=11241 MiB
+  [ 2/16] prose_02_gpu_roofline | ptok=  114 ctok= 512 | ttft= 0.234s | dec= 181.6 tok/s | e2e= 167.9 tok/s | mem=11241 MiB
+  [ 3/16] prose_03_db_mvcc     | ptok=   96 ctok= 512 | ttft= 0.232s | dec= 175.8 tok/s | e2e= 163.1 tok/s | mem=11241 MiB
+  [ 4/16] prose_04_tcp_bbr     | ptok=  113 ctok= 512 | ttft= 0.234s | dec= 168.6 tok/s | e2e= 156.8 tok/s | mem=11241 MiB
+  [ 5/16] code_01_lru_ttl      | ptok=  109 ctok= 512 | ttft= 0.232s | dec= 232.9 tok/s | e2e= 211.0 tok/s | mem=11241 MiB
+  [ 6/16] code_02_bplus_search | ptok=  105 ctok= 512 | ttft= 0.222s | dec= 223.9 tok/s | e2e= 204.4 tok/s | mem=11241 MiB
+  [ 7/16] code_03_streaming_sse | ptok=  113 ctok= 512 | ttft= 0.231s | dec= 183.7 tok/s | e2e= 169.9 tok/s | mem=11241 MiB
+  [ 8/16] code_04_cuda_softmax | ptok=  103 ctok= 512 | ttft= 0.221s | dec= 234.9 tok/s | e2e= 213.7 tok/s | mem=11241 MiB
+  [ 9/16] json_01_incident     | ptok=  263 ctok= 293 | ttft= 0.300s | dec= 277.5 tok/s | e2e= 216.6 tok/s | mem=11241 MiB
+  [10/16] json_02_tool_plan    | ptok=  118 ctok= 512 | ttft= 0.216s | dec= 244.9 tok/s | e2e= 222.3 tok/s | mem=11241 MiB
+  [11/16] edit_01_ratelimiter  | ptok=  613 ctok= 640 | ttft= 0.372s | dec= 295.0 tok/s | e2e= 252.1 tok/s | mem=11241 MiB
+  [12/16] edit_02_async_retry  | ptok=  612 ctok= 640 | ttft= 0.356s | dec= 319.1 tok/s | e2e= 271.4 tok/s | mem=11241 MiB
+  [13/16] long8k_01_bughunt    | ptok=10049 ctok= 512 | ttft= 2.959s | dec= 217.5 tok/s | e2e=  96.5 tok/s | mem=11241 MiB
+  [14/16] long8k_02_audit      | ptok=11119 ctok= 512 | ttft= 3.191s | dec= 238.1 tok/s | e2e=  95.9 tok/s | mem=11241 MiB
+  [15/16] long16k_01_dualbug   | ptok=20479 ctok= 512 | ttft= 5.728s | dec= 207.9 tok/s | e2e=  62.5 tok/s | mem=11241 MiB
+  [16/16] long16k_02_refactor  | ptok=22086 ctok= 512 | ttft= 6.292s | dec= 242.9 tok/s | e2e=  61.0 tok/s | mem=11241 MiB
+
+=== SUMMARY [strata0177_iq3xxs_df2_k8v4] ===
+  Overall : decode=218.2 tok/s (macro 225.6) | e2e=139.8 | ttft_mean=1.328s
+  prose           : decode= 172.8 tok/s (macro  173.0) | ttft=0.23-0.23s | pp=452 tok/s
+  code            : decode= 216.7 tok/s (macro  218.8) | ttft=0.22-0.23s | pp=475 tok/s
+  json            : decode= 255.8 tok/s (macro  261.2) | ttft=0.22-0.30s | pp=737 tok/s
+  edit            : decode= 306.6 tok/s (macro  307.1) | ttft=0.36-0.37s | pp=1682 tok/s
+  long_8k         : decode= 227.3 tok/s (macro  227.8) | ttft=2.96-3.19s | pp=3442 tok/s
+  long_16k        : decode= 224.0 tok/s (macro  225.4) | ttft=5.73-6.29s | pp=3541 tok/s
+  long_all_8k_18k : decode= 225.7 tok/s (macro  226.6) | ttft=2.96-6.29s | pp=3508 tok/s
+Saved -> /home/kchauhan/repos/l3ms/logs/results/qwen4-speed-20261211/strata0177_iq3xxs_df2_k8v4.sample.json

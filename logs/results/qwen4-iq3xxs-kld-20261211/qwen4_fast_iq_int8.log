@@ -1,0 +1,9 @@
+GPU: NVIDIA GeForce RTX 4070 (sm_89, 46 SMs, 11.64 GiB VRAM)
+  embed_tokens (0.95 GiB) -> zero-copy UVA pinned RAM (saves VRAM!)
+Loaded dense weights (0.20 GiB raw + 1.68 GiB s8tc_packed) in 1.80s
+Loaded PLE IQ4_NL table (10.73 GiB) into zero-copy UVA RAM in 4.41s
+Experts resident: 6970/10240 (68.1% VRAM = 7.64 GiB, Hybrid-CPU+DMA RAM = 11.28 GiB, profile=yes, AVX2+AdaptCache) loaded in 8.69s
+Wave 9 Hybrid Offload ON: 8 CPU threads (AVX2+FMA exact-INT8) + 6970-slot Adaptive VRAM Cache + 2x32 DMA Prefill Staging
+Ready! max_seq=2048 (INT8 KV, QSA-Top2048 INT8-TC) | VRAM used: 11.29 / 11.64 GiB (0.35 GiB free)
+CUDA Graphs captured (T=1..8 dense+sparse, pf_chunk=4096, commit[1..8], df_vocab=98304)!
+[KLD] Dumped 8192 x 248320 FP16 logits to /mnt/media/kld-tmp/qwen4_fast_iq_int8.q4lg in 24.92s

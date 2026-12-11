@@ -1,0 +1,101 @@
+[serve] Reserved http://127.0.0.1:8031 — loading tokenizer from /mnt/media/models/chenwainuo/Qwen4-35B-A3B-qwen4_fast/tokenizer-compat...
+[serve] Starting engine: /home/kchauhan/repos/l3ms/vendor/qwen4_fast/qwen4_fast_iq --model /mnt/media/models/chenwainuo/Qwen4-35B-A3B-qwen4_fast/iq3_xxs/qwen4_iq.q4iq --ple-gguf /mnt/media/models/chenwainuo/Qwen4-35B-A3B-qwen4_fast/iq3_xxs/Qwen4-35B-A3B-ngram-IQ4_NL.gguf --dflash /mnt/media/models/chenwainuo/Qwen4-35B-A3B-qwen4_fast/iq3_xxs/dflash2_q4.q4iq --max-seq 65536 --kv int8 --serve-stdin --expert-profile profiles/expert_profile_q4ep.bin --allow-sampling
+[engine] GPU: NVIDIA GeForce RTX 4070 (sm_89, 46 SMs, 11.64 GiB VRAM)
+[engine] embed_tokens (0.95 GiB) -> zero-copy UVA pinned RAM (saves VRAM!)
+[engine] Loaded dense weights (0.20 GiB raw + 1.68 GiB s8tc_packed + compact DF2-Q4 LM) in 1.89s
+[engine] Loaded DFlash2 drafter (159.0 MiB VRAM + 0-VRAM UVA codebooks)
+[engine] Loaded PLE IQ4_NL table (10.73 GiB) into zero-copy UVA RAM in 4.44s
+[engine] Experts resident: 6017/10240 (58.8% VRAM = 6.59 GiB, Hybrid-CPU+DMA RAM = 11.28 GiB, profile=yes, AVX2+AdaptCache) loaded in 8.71s
+[engine] Wave 9 Hybrid Offload ON: 8 CPU threads (AVX2+FMA exact-INT8) + 6017-slot Adaptive VRAM Cache + 2x32 DMA Prefill Staging
+[engine] Ready! max_seq=65536 (INT8 KV, QSA-Top2048 INT8-TC) | VRAM used: 11.29 / 11.64 GiB (0.35 GiB free)
+[engine] CUDA Graphs captured (T=1..8 dense+sparse, pf_chunk=4096, commit[1..8], DFlash2+Verify mega, df_vocab=98304, Lattice-DDTree ON)!
+[serve] Engine READY (weights resident in VRAM).
+
+=== qwen4_fast ready ===
+  Chat UI  : http://127.0.0.1:8031
+  API / v1 : http://127.0.0.1:8031/v1
+  Telemetry: http://127.0.0.1:8031/v1/telemetry
+  Model ID : qwen4-35b-a3b
+  Backend  : iq3_xxs (kv=int8, max_seq=65536, gpu=NVIDIA GeForce RTX 4070)
+  Context  : 65,536 tok · Mode: hybrid · reasoning=off
+  Sampling : GEN_S (Qwen4 default temp=1.0/0.7, top_p=0.95, top_k=20)
+
+[http] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+[http] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+[http] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+[http] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+[http] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+[http] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+[http] 127.0.0.1 - "POST /v1/chat/completions HTTP/1.1" 200 -
+[gen] stream prompt=30 comp=2 prefill=814 tok/s decode=65.8 tok/s accept=3.00x finish=stop
+[http] 127.0.0.1 - "POST /v1/chat/completions HTTP/1.1" 200 -
+[gen] stream prompt=91 comp=512 prefill=725 tok/s decode=185.6 tok/s accept=2.40x finish=length
+[http] 127.0.0.1 - "POST /v1/chat/completions HTTP/1.1" 200 -
+[gen] stream prompt=107 comp=512 prefill=874 tok/s decode=200.1 tok/s accept=2.59x finish=length
+[http] 127.0.0.1 - "POST /v1/chat/completions HTTP/1.1" 200 -
+[gen] stream prompt=89 comp=512 prefill=782 tok/s decode=227.8 tok/s accept=2.87x finish=length
+[http] 127.0.0.1 - "POST /v1/chat/completions HTTP/1.1" 200 -
+[gen] stream prompt=106 comp=512 prefill=872 tok/s decode=186.8 tok/s accept=2.38x finish=length
+[http] 127.0.0.1 - "POST /v1/chat/completions HTTP/1.1" 200 -
+[gen] stream prompt=102 comp=512 prefill=825 tok/s decode=308.5 tok/s accept=4.66x finish=length
+[http] 127.0.0.1 - "POST /v1/chat/completions HTTP/1.1" 200 -
+[gen] stream prompt=98 comp=512 prefill=849 tok/s decode=293.8 tok/s accept=4.14x finish=length
+[http] 127.0.0.1 - "POST /v1/chat/completions HTTP/1.1" 200 -
+[gen] stream prompt=106 comp=512 prefill=888 tok/s decode=266.2 tok/s accept=3.59x finish=length
+[http] 127.0.0.1 - "POST /v1/chat/completions HTTP/1.1" 200 -
+[gen] stream prompt=96 comp=512 prefill=862 tok/s decode=253.9 tok/s accept=3.47x finish=length
+[http] 127.0.0.1 - "POST /v1/chat/completions HTTP/1.1" 200 -
+[gen] stream prompt=256 comp=364 prefill=1428 tok/s decode=364.6 tok/s accept=7.12x finish=stop
+[http] 127.0.0.1 - "POST /v1/chat/completions HTTP/1.1" 200 -
+[gen] stream prompt=111 comp=512 prefill=998 tok/s decode=309.4 tok/s accept=4.41x finish=length
+[http] 127.0.0.1 - "POST /v1/chat/completions HTTP/1.1" 200 -
+[gen] stream prompt=606 comp=640 prefill=2670 tok/s decode=379.5 tok/s accept=6.39x finish=length
+[http] 127.0.0.1 - "POST /v1/chat/completions HTTP/1.1" 200 -
+[gen] stream prompt=605 comp=640 prefill=2717 tok/s decode=389.5 tok/s accept=6.34x finish=length
+[http] 127.0.0.1 - "POST /v1/chat/completions HTTP/1.1" 200 -
+[gen] stream prompt=10042 comp=512 prefill=3856 tok/s decode=296.6 tok/s accept=4.82x finish=length
+[http] 127.0.0.1 - "POST /v1/chat/completions HTTP/1.1" 200 -
+[gen] stream prompt=11112 comp=512 prefill=3919 tok/s decode=294.7 tok/s accept=4.59x finish=length
+[http] 127.0.0.1 - "POST /v1/chat/completions HTTP/1.1" 200 -
+[gen] stream prompt=20472 comp=512 prefill=3937 tok/s decode=282.0 tok/s accept=4.20x finish=length
+[http] 127.0.0.1 - "POST /v1/chat/completions HTTP/1.1" 200 -
+[gen] stream prompt=22079 comp=512 prefill=3907 tok/s decode=304.1 tok/s accept=4.69x finish=length
+[http] 127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+[http] 127.0.0.1 - "POST /v1/chat/completions HTTP/1.1" 200 -
+[gen] stream prompt=30 comp=2 prefill=446 tok/s decode=46.1 tok/s accept=3.00x finish=stop
+[http] 127.0.0.1 - "POST /v1/chat/completions HTTP/1.1" 200 -
+[gen] stream prompt=92 comp=512 prefill=770 tok/s decode=178.6 tok/s accept=2.20x finish=length
+[http] 127.0.0.1 - "POST /v1/chat/completions HTTP/1.1" 200 -
+[gen] stream prompt=108 comp=512 prefill=890 tok/s decode=209.6 tok/s accept=2.65x finish=length
+[http] 127.0.0.1 - "POST /v1/chat/completions HTTP/1.1" 200 -
+[gen] stream prompt=90 comp=512 prefill=774 tok/s decode=211.2 tok/s accept=2.64x finish=length
+[http] 127.0.0.1 - "POST /v1/chat/completions HTTP/1.1" 200 -
+[gen] stream prompt=107 comp=512 prefill=860 tok/s decode=191.1 tok/s accept=2.39x finish=length
+[http] 127.0.0.1 - "POST /v1/chat/completions HTTP/1.1" 200 -
+[gen] stream prompt=103 comp=512 prefill=828 tok/s decode=296.0 tok/s accept=4.26x finish=length
+[http] 127.0.0.1 - "POST /v1/chat/completions HTTP/1.1" 200 -
+[gen] stream prompt=99 comp=512 prefill=849 tok/s decode=243.5 tok/s accept=3.50x finish=length
+[http] 127.0.0.1 - "POST /v1/chat/completions HTTP/1.1" 200 -
+[gen] stream prompt=107 comp=512 prefill=876 tok/s decode=262.3 tok/s accept=3.57x finish=length
+[http] 127.0.0.1 - "POST /v1/chat/completions HTTP/1.1" 200 -
+[gen] stream prompt=97 comp=512 prefill=856 tok/s decode=272.0 tok/s accept=3.65x finish=length
+[http] 127.0.0.1 - "POST /v1/chat/completions HTTP/1.1" 200 -
+[gen] stream prompt=257 comp=311 prefill=1368 tok/s decode=343.1 tok/s accept=6.78x finish=stop
+[http] 127.0.0.1 - "POST /v1/chat/completions HTTP/1.1" 200 -
+[gen] stream prompt=112 comp=512 prefill=961 tok/s decode=326.1 tok/s accept=4.69x finish=length
+[http] 127.0.0.1 - "POST /v1/chat/completions HTTP/1.1" 200 -
+[gen] stream prompt=607 comp=640 prefill=2669 tok/s decode=397.8 tok/s accept=6.67x finish=length
+[http] 127.0.0.1 - "POST /v1/chat/completions HTTP/1.1" 200 -
+[gen] stream prompt=606 comp=640 prefill=2703 tok/s decode=366.1 tok/s accept=5.87x finish=length
+[http] 127.0.0.1 - "POST /v1/chat/completions HTTP/1.1" 200 -
+[gen] stream prompt=10043 comp=512 prefill=3858 tok/s decode=292.7 tok/s accept=4.73x finish=length
+[http] 127.0.0.1 - "POST /v1/chat/completions HTTP/1.1" 200 -
+[gen] stream prompt=11113 comp=512 prefill=3914 tok/s decode=267.1 tok/s accept=3.97x finish=length
+[http] 127.0.0.1 - "POST /v1/chat/completions HTTP/1.1" 200 -
+[gen] stream prompt=20473 comp=512 prefill=3934 tok/s decode=263.0 tok/s accept=4.06x finish=length
+[http] 127.0.0.1 - "POST /v1/chat/completions HTTP/1.1" 200 -
+[gen] stream prompt=22080 comp=512 prefill=3905 tok/s decode=241.5 tok/s accept=3.49x finish=length
+
+[serve] Shutting down (signal 15)...
+Exception ignored while finalizing file <_io.TextIOWrapper name=6 encoding='UTF-8'>:
+BrokenPipeError: [Errno 32] Broken pipe

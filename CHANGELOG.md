@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Changed (Qwen4-35B-A3B primary promoted to GSQ-RCO-IQ3_XXS + DFlash 2, 2026-12-11)
+
+- Promoted `strata-qwen4-35b-a3b-iq3xxs-df2-k8v4.json` (`vendor/strata-q4-next`, Strata `0.1.78` control + `0.1.77` `q4_lite` engine) as the primary `qwen4-35b-a3b` tier in `llama-swap.yaml`: `ISTA-DASLab/GSQ-RCO-IQ3_XXS` + `Q8_0` PLE + DFlash 2 (`--spec 6 --draft-conf 0.35 --draft-tap block-input`), 256k elastic `k8v4` KV, and `--pcie-frac 0.55`. Reaches **218.2 t/s** sampled (**240.0 t/s** greedy) on the 16-prompt A/B suite (`logs/results/qwen4-speed-20261211/`), up from `117.8 / 122.1 t/s` on the previous `UD-Q4_K_XL` + MTP setup, with **95.25%** top-1 agreement against same-GGUF `llama.cpp` f16 KV and next-token accuracy within binomial SE (`67.59%` vs `68.05%` / `67.96%` `UD-Q4_K_XL`, `logs/results/qwen4-iq3xxs-kld-20261211/`).
+- Preserved the previous `UD-Q4_K_XL` + MTP Strata `0.1.74` config as unlisted fallback `qwen4-35b-a3b-q4` (`qwen4-q4`).
+
 ### Changed (YuE2 standalone path retired, 2026-12-10)
 
 - YuE2 now runs only through ComfyUI's native YuE2 nodes. The `yue2-music` profile is marked `unverified` (no weights installed; #23). Removed the standalone runtime: `maintenance/setup-yue2.sh`, `media-models/yue2_runner.py` and its test, the `install-yue` command in `setup-media-runtimes.sh`, and the YuE2 step in `download-media-stack.sh`. `generate-yue2.sh` now prints the ComfyUI route and exits, because every media profile must declare a script. `docs/yue2-setup.md` keeps the model notes. ACE-Step 1.5 and HeartMuLa cover local music.
