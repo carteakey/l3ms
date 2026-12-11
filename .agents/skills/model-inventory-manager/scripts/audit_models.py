@@ -56,14 +56,19 @@ def is_path_served(
     real_path: str,
     served_paths: set[str],
     served_shard_keys: set[tuple[str, str]],
+    served_dirs: set[str] | None = None,
 ) -> bool:
-    """Return True if a file or any sibling shard of its multi-shard GGUF is served."""
+    """Return True if a file, any sibling shard, or a parent pack/mtp directory is served."""
     if real_path in served_paths or raw_path in served_paths:
         return True
     for candidate in (raw_path, real_path):
         key = shard_group_key(candidate)
         if key is not None and key in served_shard_keys:
             return True
+        if served_dirs:
+            for d in served_dirs:
+                if candidate.startswith(d + os.sep):
+                    return True
     return False
 
 
@@ -172,11 +177,17 @@ def scan_inventory(root: Path = ROOT, scan_roots: list[Path] = SCAN_ROOTS) -> di
 
     served_paths: set[str] = set()
     served_shard_keys: set[tuple[str, str]] = set()
+    served_dirs: set[str] = set()
+    dir_flags = {"--pack", "--mtp", "--model-dir", "--pack-path"}
     for m_cfg in swap_models.values():
         cmd = str(m_cfg.get("cmd", ""))
-        for part in cmd.split():
+        tokens = cmd.split()
+        for idx, part in enumerate(tokens):
+            p = part.replace("${env.L3MS_ROOT}", str(root))
+            if idx > 0 and tokens[idx - 1] in dir_flags and os.path.isdir(p):
+                served_dirs.add(os.path.abspath(p))
+                served_dirs.add(str(Path(p).resolve()))
             if part.endswith(tuple(MODEL_EXTENSIONS)) or "mmproj" in part:
-                p = part.replace("${env.L3MS_ROOT}", str(root))
                 if os.path.exists(p):
                     raw_norm = os.path.abspath(p)
                     real_norm = str(Path(p).resolve())
@@ -216,7 +227,7 @@ def scan_inventory(root: Path = ROOT, scan_roots: list[Path] = SCAN_ROOTS) -> di
                     real = str(p.resolve())
                     is_link = p.is_symlink()
 
-                    is_served_llm = is_path_served(raw, real, served_paths, served_shard_keys)
+                    is_served_llm = is_path_served(raw, real, served_paths, served_shard_keys, served_dirs)
                     is_media = (
                         "/models/media/" in real
                         or real in comfy_paths

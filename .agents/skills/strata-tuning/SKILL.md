@@ -138,7 +138,7 @@ Before adding an arm to `bench-models/bench-strata-tuning-ab.sh`:
   `/usr/local/bin/l3ms-cpu-power` is installed with its sudoers grant the script prints
   `sudo /usr/local/bin/l3ms-cpu-power apply` and exits 4 instead). Re-run the
   paired control in the new state before quoting any row taken before 14:35:35.
-- **Check `PCIe probe:` before trusting a low decode row.** When the RTX 4070 wakes from idle, PCIe ASPM starts the link at Gen1 (`3.4 GB/s`). If Strata's startup probe finishes while still transitioning (`5.9–8.5 GB/s`), it clamps `pcie_frac` to `0.10` instead of `0.30` and costs ~15 t/s for the whole run (explaining 55–61 t/s outliers). Verify `PCIe probe:` >= `20 GB/s` in the engine log (and keep `--pcie-frac 0.30` in served configs plus the 4x warmup in `polystrata-lean`).
+- **Check `PCIe probe:` before trusting a low decode row.** When the RTX 4070 wakes from idle, PCIe ASPM starts the link at Gen1 (`3.4 GB/s`). If Strata's startup probe finishes while still transitioning (`5.9–8.5 GB/s`), it clamps `pcie_frac` to `0.10` instead of `0.30` and costs ~15 t/s for the whole run (explaining 55–61 t/s outliers); on Qwen4 (`0.1.77`), pinning `--pcie-frac 0.55` also prevents the startup probe from clamping prefill CPU-share to `3,072` tokens (avoiding a ~500 t/s prefill drop on `--prefill 4096`). Verify `PCIe probe:` >= `20 GB/s` in the engine log (and keep `--pcie-frac` pinned in served configs plus the 4x warmup in `polystrata-lean`).
 - **Quality gate before promoting** any arm that changes what gets routed or which tokens the
   draft head can propose (`STRATA_ROUTE_PRIOR`, a custom `--expert-profile`, a custom
   `--mtp-draft-vocab`): read a real Pi session's output before it goes into the served config.

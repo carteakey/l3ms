@@ -41,18 +41,19 @@ Follow `.agents/skills/inference-optimisation/SKILL.md` and `.agents/skills/stra
 1. Gate on `./maintenance/cpu-power-state.sh check` (`governor=performance`) and stop `llama-swap.service` (`systemctl --user stop llama-swap.service`) for full-VRAM runs.
 2. Measure the `llama.cpp` baseline first (`llama-bench` with semicolon-separated `-ot`, e.g. `-ot "per_layer_token_embd\.weight=CPU;blk\.[0-9]+\.ffn_.*_exps\.weight=CPU"`).
 3. Create the Strata run config (`vendor/strata-<family>/strata-<model>.json`) and run controlled A/B ladders (`base` at start and end) via `bench-models/bench-strata-tuning-ab.sh` (`TG_WARMUP=6`, `TG_PROBES=4`, `PP_SIZES="2048,8192"`).
-4. Test high-payoff levers one at a time (e.g., `--spec 5`, `STRATA_GR_NORM_FAST=1`, `--pcie-frac`, `--mtp-q4`, `--kv k8v4 --kv-grow`, `--ple-io mmap`, `--aux-cpus auto`). Promote only winners that beat both flanking controls without regressing prefill or needle checks.
+4. Test high-payoff levers one at a time (e.g., `GSQ-RCO` low-bit quant + `Q4_0` DFlash 2 drafter to free ~1.55 GiB from MTP into the expert cache, `--pcie-frac 0.55` to prevent Gen1 ASPM cold-probe dips and prefill CPU-share clamps, `--spec`, `STRATA_GR_NORM_FAST=1`, `--kv k8v4 --kv-grow`, `--ple-io mmap`, `--aux-cpus auto`). Promote only winners that beat both flanking controls without regressing prefill or needle checks.
+5. **Mandatory Quality Gate (before promotion):** Run teacher-forced top-1/KLD on identical token IDs (`llama-perplexity --kl-divergence-base` on the same GGUF with `f16` KV + `qwen4-strata-kld.sh` `--spec-follow --window-hashes`, gating every heavy arm on `free -m >= 12 GB`). Record `logs/results/<name>-<date>/{README.md,kld.jsonl}` with `profile`, `reference`, and `floor`; confirm next-token accuracy is within binomial SE and KLD is explained.
 
-**Done when:** winning config is locked in `vendor/strata-<family>/strata-<model>.json` with `tg_steady_mean`, `pp2k`/`pp8k`, `needle_4k`, and peak VRAM recorded.
+**Done when:** winning config is locked in `vendor/strata-<family>/strata-<model>.json` with `tg_steady_mean`, `pp2k`/`pp8k`, `needle_4k`, peak VRAM, and passing quality-gate row recorded.
 
 ## 4. Wire `llama-swap.yaml` & Verify Serving
 
 1. Snapshot `llama-swap.yaml` to `.local/backups/llama-swap.yaml.bak-$(date +%Y%m%d-%H%M%S)`.
-2. Add macros and model entries for primary (`<model>`), vision (`<model>-vision`), and `llama.cpp` fallback (`<model>-llama`, `unlisted: true`). Keep `"reasoning_budget_tokens": 0` (never cap thinking with a token budget; let `reasoning_effort` govern it).
-3. Validate with `python3 maintenance/check-serving-configs.py --local-paths`.
-4. Restart `systemctl --user restart llama-swap.service` and verify with `./maintenance/l3ms-ctl.sh health` and `./maintenance/l3ms-ctl.sh smoke <model>` (plus `<model>-vision`).
+2. Add macros and model entries for primary (`<model>`), vision (`<model>-vision`), and fallback (`<model>-q4` / `<model>-llama`, `unlisted: true`). Keep `"reasoning_budget_tokens": 0` (never cap thinking with a token budget; let `reasoning_effort` govern it).
+3. Regenerate schemas and validate with `python3 maintenance/gen-serve-schema.py && python3 maintenance/gen-serve-schema.py --check && python3 maintenance/check-serving-configs.py --local-paths`.
+4. Deploy with `~/services/l3ms/deploy-from-repo.sh` (or `systemctl --user restart llama-swap.service`) and verify `./maintenance/l3ms-ctl.sh health`, `./maintenance/l3ms-ctl.sh ui-check`, and `./maintenance/l3ms-ctl.sh smoke <model>` (plus both default thinking-ON and `home-assistant` thinking-OFF aliases).
 
-**Done when:** `check-serving-configs.py --local-paths` passes and `l3ms-ctl.sh smoke` returns `OK` for both primary and vision entries.
+**Done when:** `gen-serve-schema.py --check` and `check-serving-configs.py --local-paths` pass, `ui-check` returns HTTP 200, and thinking/non-thinking smoke tests return `OK`.
 
 ## 5. Head-to-Head Task Evaluation
 
