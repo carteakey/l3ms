@@ -7,6 +7,7 @@
 
 pub mod brand;
 pub mod chat;
+pub mod chat_picker;
 pub mod config_editor;
 pub mod jobs;
 pub mod model_view;
