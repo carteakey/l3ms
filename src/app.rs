@@ -531,6 +531,8 @@ struct App {
     chat_temperature: f64,
     chat_max_tokens: u32,
     chat_thinking: bool,
+    chat_show_reasoning: bool,
+    chat_model_changed_tick: u64,
     chat_sessions: Vec<ChatSessionSummary>,
     chat_sessions_state: TableState,
     show_chat_sessions: bool,
@@ -777,6 +779,8 @@ impl App {
             chat_temperature: 0.8,
             chat_max_tokens: 2048,
             chat_thinking: false,
+            chat_show_reasoning: false,
+            chat_model_changed_tick: 0,
             chat_sessions: Vec::new(),
             chat_sessions_state: TableState::default().with_selected(Some(0)),
             show_chat_sessions: false,
@@ -916,7 +920,16 @@ impl App {
             {
                 self.refresh_models_quietly();
             }
-            if self.last_anim_tick.elapsed() >= Duration::from_millis(120) {
+            let active_chat_anim = self.view == View::Chat
+                && (self.chat_pending
+                    || self.chat_connection_pending
+                    || self.anim_tick.saturating_sub(self.chat_model_changed_tick) < 16);
+            let anim_interval = if active_chat_anim {
+                Duration::from_millis(80)
+            } else {
+                Duration::from_millis(120)
+            };
+            if self.last_anim_tick.elapsed() >= anim_interval {
                 self.anim_tick = self.anim_tick.wrapping_add(1);
                 self.last_anim_tick = Instant::now();
                 if !self.model_is_working() {
@@ -929,7 +942,12 @@ impl App {
                 self.router_changed_tick = self.anim_tick;
             }
             terminal.draw(|frame| self.draw(frame))?;
-            if event::poll(Duration::from_millis(100))? {
+            let poll_timeout = if active_chat_anim {
+                Duration::from_millis(33)
+            } else {
+                Duration::from_millis(100)
+            };
+            if event::poll(poll_timeout)? {
                 if let Event::Key(key) = event::read()? {
                     if key.kind == event::KeyEventKind::Press {
                         self.handle_key(key)?;
@@ -1752,10 +1770,25 @@ impl App {
             self.handle_download_input_key(key);
             return Ok(());
         }
+        // Shift+Tab tabs straight out to the previous view, even while
+        // typing in the Chat composer. The task form and Download keep Tab
+        // for their own fields.
+        let shift_tab = key.code == KeyCode::BackTab
+            || (key.code == KeyCode::Tab && key.modifiers.contains(KeyModifiers::SHIFT));
+        if shift_tab && self.input_mode != InputMode::TaskForm && self.view != View::Download {
+            self.open_view(self.view.step(-1));
+            return Ok(());
+        }
         // Download uses Tab for its own fields; Esc on its table reaches the
         // sidebar instead.
-        if matches!(key.code, KeyCode::Tab | KeyCode::BackTab)
-            && matches!(self.input_mode, InputMode::Normal | InputMode::ChatMessage)
+        if key.code == KeyCode::Tab
+            && matches!(
+                self.input_mode,
+                InputMode::Normal
+                    | InputMode::ChatMessage
+                    | InputMode::ChatEndpoint
+                    | InputMode::ChatSystemPrompt
+            )
             && (self.sidebar_focused || self.view != View::Download)
         {
             self.toggle_focus();
@@ -1820,13 +1853,16 @@ impl App {
 
     fn handle_global_navigation_key(&mut self, key: KeyEvent) -> bool {
         let alt = key.modifiers.contains(KeyModifiers::ALT);
+        let control = key.modifiers.contains(KeyModifiers::CONTROL);
         let destination = match key.code {
             KeyCode::F(number @ 1..=4) => Some(View::from_index(number as usize - 1)),
-            KeyCode::Char(digit @ '1'..='4') if alt => {
+            KeyCode::Char(digit @ '1'..='4') if alt || control => {
                 Some(View::from_index(digit as usize - '1' as usize))
             }
             KeyCode::Left if alt => Some(self.view.step(-1)),
             KeyCode::Right if alt => Some(self.view.step(1)),
+            KeyCode::PageUp if control => Some(self.view.step(-1)),
+            KeyCode::PageDown if control => Some(self.view.step(1)),
             _ => None,
         };
         let Some(destination) = destination else {
@@ -1840,6 +1876,9 @@ impl App {
     fn open_view(&mut self, view: View) {
         self.leave_tab_inputs();
         if view.is_utility() && !self.view.is_utility() {
+            self.return_view = self.view;
+        }
+        if view == View::Chat && self.view != View::Chat {
             self.return_view = self.view;
         }
         self.view = view;
@@ -2143,8 +2182,17 @@ impl App {
             (View::Bench, KeyCode::Char('v'), _, true) => Some(CommandId::BenchRestoreScript),
             (View::Chat, KeyCode::Char('g'), true, _) => Some(CommandId::ChatConnect),
             (View::Chat, KeyCode::Char('b'), true, _) => Some(CommandId::ChatDetect),
+            (View::Chat, KeyCode::Char('m'), true, _) => Some(CommandId::ChatSwitchModel),
+            (View::Chat, KeyCode::Char('m'), _, true) => Some(CommandId::ChatSwitchModel),
+            (View::Chat, KeyCode::Char('n'), true, _) => Some(CommandId::ChatClear),
             (View::Chat, KeyCode::Char('x'), true, _) => Some(CommandId::ChatClear),
+            (View::Chat, KeyCode::Char('o'), true, _) => Some(CommandId::ChatSessions),
+            (View::Chat, KeyCode::Char('s'), true, _) => Some(CommandId::ChatSave),
             (View::Chat, KeyCode::Char('s'), _, true) => Some(CommandId::ChatSave),
+            (View::Chat, KeyCode::Char('l'), true, _) => Some(CommandId::ChatPrompts),
+            (View::Chat, KeyCode::Char('t'), _, true) => Some(CommandId::ChatToggleThinking),
+            (View::Chat, KeyCode::Char('v'), _, true) => Some(CommandId::ChatToggleReasoning),
+            (View::Chat, KeyCode::Char('r'), true, _) => Some(CommandId::ChatRefreshModels),
             (View::Browser, KeyCode::Char('r'), _, true) => Some(CommandId::BrowserScan),
             (View::Browser, KeyCode::Char('g'), _, true) => Some(CommandId::BrowserFocusPath),
             (View::Browser, KeyCode::Char('j'), _, true) => Some(CommandId::BrowserFocusTable),
@@ -2286,6 +2334,9 @@ impl App {
                     self.task_form_editor = None;
                 }
                 self.input_mode = InputMode::Normal;
+                if self.view == View::Chat {
+                    self.status = "Normal mode · 1–4 views · Esc back · i compose · m model".into();
+                }
             }
             KeyCode::Enter => match self.input_mode {
                 InputMode::TaskForm => {
@@ -2348,6 +2399,21 @@ impl App {
             }
             KeyCode::PageDown if self.view == View::Chat => {
                 self.chat_scroll_from_bottom = self.chat_scroll_from_bottom.saturating_sub(8);
+            }
+            KeyCode::Up
+                if self.view == View::Chat && key.modifiers.contains(KeyModifiers::SHIFT) =>
+            {
+                self.chat_scroll_from_bottom = self.chat_scroll_from_bottom.saturating_add(2);
+            }
+            KeyCode::Down
+                if self.view == View::Chat && key.modifiers.contains(KeyModifiers::SHIFT) =>
+            {
+                self.chat_scroll_from_bottom = self.chat_scroll_from_bottom.saturating_sub(2);
+            }
+            KeyCode::End
+                if self.view == View::Chat && key.modifiers.contains(KeyModifiers::CONTROL) =>
+            {
+                self.chat_scroll_from_bottom = 0;
             }
             KeyCode::Backspace => match self.input_mode {
                 InputMode::ModelFilter => {
@@ -2623,6 +2689,30 @@ impl App {
             ChatIncreaseMaxTokens => {
                 self.chat_max_tokens = self.chat_max_tokens.saturating_mul(2).min(65_536)
             }
+            ChatSwitchModel => {
+                if self.chat_picker_model_indices().is_empty() {
+                    self.status = "Connect to a Chat endpoint first (Ctrl+G / Ctrl+B)".into();
+                } else {
+                    self.select_next_chat_model();
+                    self.chat_model_changed_tick = self.anim_tick;
+                }
+            }
+            ChatToggleReasoning => {
+                self.chat_show_reasoning = !self.chat_show_reasoning;
+                self.status = if self.chat_show_reasoning {
+                    "Thought blocks expanded".into()
+                } else {
+                    "Thought blocks collapsed".into()
+                };
+            }
+            ChatPreviousModel => {
+                self.select_previous_chat_model();
+                self.chat_model_changed_tick = self.anim_tick;
+            }
+            ChatNextModel => {
+                self.select_next_chat_model();
+                self.chat_model_changed_tick = self.anim_tick;
+            }
             BrowserSelectPrevious => {
                 let count = self.visible_browser_files().len();
                 select_previous_table(&mut self.browser_state, count)
@@ -2714,18 +2804,31 @@ impl App {
 
     fn handle_chat_key(&mut self, key: KeyEvent) {
         match key.code {
-            KeyCode::Char('i') | KeyCode::Enter => self.input_mode = InputMode::ChatMessage,
+            KeyCode::Char('i') | KeyCode::Char('a') | KeyCode::Enter => {
+                self.input_mode = InputMode::ChatMessage
+            }
             KeyCode::Esc => {
                 if !self.cancel_chat_request() {
-                    self.input_mode = InputMode::Normal;
+                    let back = if self.return_view == View::Chat {
+                        View::Overview
+                    } else {
+                        self.return_view
+                    };
+                    self.open_view(back);
                 }
             }
-            KeyCode::Char('x') => {
+            KeyCode::Char('c') | KeyCode::Char('x') => {
                 self.cancel_chat_request();
                 self.chat_history.clear();
                 self.chat_streaming.clear();
                 self.chat_scroll_from_bottom = 0;
                 self.status = "Chat cleared".into();
+            }
+            KeyCode::Char('u') if key.modifiers.contains(KeyModifiers::CONTROL) => {
+                self.chat_scroll_from_bottom = self.chat_scroll_from_bottom.saturating_add(8);
+            }
+            KeyCode::Char('d') if key.modifiers.contains(KeyModifiers::CONTROL) => {
+                self.chat_scroll_from_bottom = self.chat_scroll_from_bottom.saturating_sub(8);
             }
             KeyCode::PageUp => {
                 self.chat_scroll_from_bottom = self.chat_scroll_from_bottom.saturating_add(8);
@@ -2733,14 +2836,34 @@ impl App {
             KeyCode::PageDown => {
                 self.chat_scroll_from_bottom = self.chat_scroll_from_bottom.saturating_sub(8);
             }
-            KeyCode::End => {
+            KeyCode::Char('G') | KeyCode::End => {
                 self.chat_scroll_from_bottom = 0;
+            }
+            KeyCode::Char('g') | KeyCode::Home => {
+                self.chat_scroll_from_bottom = usize::MAX / 2;
             }
             KeyCode::Char('r') => self.refresh_chat_models(),
             KeyCode::Char('e') => self.input_mode = InputMode::ChatEndpoint,
-            KeyCode::Up | KeyCode::Char('k') => self.select_previous_chat_model(),
-            KeyCode::Down | KeyCode::Char('j') => self.select_next_chat_model(),
+            KeyCode::Down | KeyCode::Char('j') => {
+                self.chat_scroll_from_bottom = self.chat_scroll_from_bottom.saturating_sub(2);
+            }
+            KeyCode::Up | KeyCode::Char('k') => {
+                self.chat_scroll_from_bottom = self.chat_scroll_from_bottom.saturating_add(2);
+            }
+            KeyCode::Char('m') => {
+                if let Err(error) = self.execute_command(CommandId::ChatSwitchModel) {
+                    self.status = format!("Chat: {error:#}");
+                }
+            }
+            KeyCode::Char('<') | KeyCode::Char(',') => self.select_previous_chat_model(),
+            KeyCode::Char('>') | KeyCode::Char('.') => self.select_next_chat_model(),
+            KeyCode::Char('v') => {
+                if let Err(error) = self.execute_command(CommandId::ChatToggleReasoning) {
+                    self.status = format!("Chat: {error:#}");
+                }
+            }
             KeyCode::Char('o') => self.open_chat_sessions(),
+            KeyCode::Char('s') => self.save_chat_session(),
             KeyCode::Char('p') => self.input_mode = InputMode::ChatSystemPrompt,
             KeyCode::Char('l') => self.open_chat_prompts(),
             KeyCode::Char('K') => self.kill_detected_chat_server(),
@@ -2854,6 +2977,7 @@ impl App {
     fn select_previous_chat_model(&mut self) {
         let count = self.chat_picker_model_indices().len();
         select_previous_table(&mut self.chat_model_state, count);
+        self.chat_model_changed_tick = self.anim_tick;
         if let Some(model) = self.selected_chat_model() {
             self.status = format!("Chat model: {}", model.id);
         }
@@ -2862,6 +2986,7 @@ impl App {
     fn select_next_chat_model(&mut self) {
         let count = self.chat_picker_model_indices().len();
         select_next_table(&mut self.chat_model_state, count);
+        self.chat_model_changed_tick = self.anim_tick;
         if let Some(model) = self.selected_chat_model() {
             self.status = format!("Chat model: {}", model.id);
         }
@@ -3421,6 +3546,7 @@ impl App {
         };
 
         self.chat_model_state.select(Some(picker_index));
+        self.chat_model_changed_tick = self.anim_tick;
         self.view = View::Chat;
         self.input_mode = InputMode::ChatMessage;
         self.status = format!(
@@ -5757,7 +5883,7 @@ impl App {
         } else if self.input_mode == InputMode::TaskForm {
             "Tab fields · Ctrl+Enter run · Esc discard"
         } else if self.input_mode == InputMode::ChatMessage {
-            "Enter send · Esc leave box, then 1–4"
+            "Ctrl+M model · Shift+Tab view · Tab sidebar · Esc nav · Enter send"
         } else if self.input_mode == InputMode::ModelFilter {
             "type to filter · Enter keep · Esc done"
         } else if self.input_mode != InputMode::Normal {
@@ -5836,7 +5962,7 @@ impl App {
         let mut help = vec![
             Line::from(Span::styled("L3MS key bindings", theme::title())),
             Line::from(""),
-            Line::from("1–4 views (also F1–F4, Alt+1–4) · Tab model list ↔ pane · Esc leaves a utility · Ctrl+P palette · q quit"),
+            Line::from("1–4 views (also F1–F4, Alt+1–4, Ctrl+1–4) · Tab model list ↔ pane · Shift+Tab previous view · Esc leaves a utility · Ctrl+P palette · q quit"),
             Line::from(""),
         ];
         let section = |help: &mut Vec<Line<'static>>,
@@ -11417,6 +11543,199 @@ mod tests {
             app.modified_key_command(KeyEvent::new(KeyCode::Char('b'), KeyModifiers::CONTROL,)),
             Some(CommandId::ChatDetect)
         );
+    }
+
+    #[test]
+    fn shift_tab_tabs_out_of_chat_from_the_composer() {
+        let fixture = AppFixture::new();
+        let mut app = fixture.app();
+        connect_test_chat(
+            &mut app,
+            vec![test_chat_model("local-chat", "unloaded", false)],
+        );
+        app.view = View::Chat;
+        app.input_mode = InputMode::ChatMessage;
+        app.sidebar_focused = false;
+        app.handle_key(KeyEvent::new(KeyCode::BackTab, KeyModifiers::SHIFT))
+            .unwrap();
+        assert_eq!(app.view, View::Model);
+
+        app.view = View::Chat;
+        app.input_mode = InputMode::ChatMessage;
+        app.sidebar_focused = false;
+        app.handle_key(KeyEvent::new(KeyCode::Tab, KeyModifiers::SHIFT))
+            .unwrap();
+        assert_eq!(app.view, View::Model);
+    }
+
+    #[test]
+    fn ctrl_digits_switch_views_from_the_composer() {
+        let fixture = AppFixture::new();
+        let mut app = fixture.app();
+        connect_test_chat(
+            &mut app,
+            vec![test_chat_model("local-chat", "unloaded", false)],
+        );
+        for digit in '1'..='4' {
+            app.view = View::Chat;
+            app.input_mode = InputMode::ChatMessage;
+            app.sidebar_focused = false;
+            app.handle_key(KeyEvent::new(KeyCode::Char(digit), KeyModifiers::CONTROL))
+                .unwrap();
+            assert_eq!(
+                app.view,
+                View::from_index(digit as usize - '1' as usize),
+                "Ctrl+{digit}"
+            );
+        }
+    }
+
+    #[test]
+    fn tab_toggles_the_sidebar_from_chat_inputs() {
+        let fixture = AppFixture::new();
+        let mut app = fixture.app();
+        connect_test_chat(
+            &mut app,
+            vec![test_chat_model("local-chat", "unloaded", false)],
+        );
+        for mode in [
+            InputMode::ChatMessage,
+            InputMode::ChatEndpoint,
+            InputMode::ChatSystemPrompt,
+        ] {
+            app.view = View::Chat;
+            app.input_mode = mode.clone();
+            app.sidebar_focused = false;
+            app.handle_key(KeyEvent::new(KeyCode::Tab, KeyModifiers::NONE))
+                .unwrap();
+            assert!(app.sidebar_focused, "mode: {mode:?}");
+        }
+    }
+
+    #[test]
+    fn esc_steps_from_the_composer_to_normal_to_the_return_view() {
+        let fixture = AppFixture::new();
+        let mut app = fixture.app();
+        connect_test_chat(
+            &mut app,
+            vec![test_chat_model("local-chat", "unloaded", false)],
+        );
+        app.view = View::Jobs;
+        app.sidebar_focused = false;
+        app.open_view(View::Chat);
+        assert_eq!(app.return_view, View::Jobs);
+        assert_eq!(app.input_mode, InputMode::ChatMessage);
+
+        app.handle_key(KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE))
+            .unwrap();
+        assert_eq!(app.view, View::Chat);
+        assert_eq!(app.input_mode, InputMode::Normal);
+
+        app.handle_key(KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE))
+            .unwrap();
+        assert_eq!(app.view, View::Jobs);
+    }
+
+    #[test]
+    fn ctrl_m_cycles_the_chat_model_without_leaving_the_composer() {
+        let fixture = AppFixture::new();
+        let mut app = fixture.app();
+        connect_test_chat(
+            &mut app,
+            vec![
+                test_chat_model("chat-one", "loaded", false),
+                test_chat_model("chat-two", "unloaded", false),
+            ],
+        );
+        app.initialize_chat_model_selection();
+        assert_eq!(app.selected_chat_model().unwrap().id, "chat-one");
+        app.view = View::Chat;
+        app.input_mode = InputMode::ChatMessage;
+        app.sidebar_focused = false;
+        app.anim_tick = 41;
+        app.chat_model_changed_tick = 0;
+
+        app.handle_key(KeyEvent::new(KeyCode::Char('m'), KeyModifiers::CONTROL))
+            .unwrap();
+        assert_eq!(app.selected_chat_model().unwrap().id, "chat-two");
+        assert_eq!(app.chat_model_changed_tick, 41);
+        assert_eq!(app.view, View::Chat);
+        assert_eq!(app.input_mode, InputMode::ChatMessage);
+
+        app.anim_tick = 42;
+        app.handle_key(KeyEvent::new(KeyCode::Char('m'), KeyModifiers::ALT))
+            .unwrap();
+        assert_eq!(app.selected_chat_model().unwrap().id, "chat-one");
+        assert_eq!(app.chat_model_changed_tick, 42);
+        assert_eq!(app.input_mode, InputMode::ChatMessage);
+    }
+
+    #[test]
+    fn sending_a_chat_message_keeps_the_composer_focused() {
+        let fixture = AppFixture::new();
+        let mut app = fixture.app();
+        connect_test_chat(
+            &mut app,
+            vec![test_chat_model("local-chat", "loaded", false)],
+        );
+        app.initialize_chat_model_selection();
+        app.view = View::Chat;
+        app.input_mode = InputMode::ChatMessage;
+        app.chat_input = "hello there".into();
+
+        app.send_chat_message();
+
+        assert_eq!(app.input_mode, InputMode::ChatMessage);
+        assert!(app.chat_pending);
+        assert!(app.chat_input.is_empty());
+    }
+
+    #[test]
+    fn chat_normal_mode_scrolls_and_toggles_thought_blocks() {
+        let fixture = AppFixture::new();
+        let mut app = fixture.app();
+        connect_test_chat(
+            &mut app,
+            vec![test_chat_model("local-chat", "loaded", false)],
+        );
+        app.view = View::Chat;
+        app.input_mode = InputMode::Normal;
+        app.sidebar_focused = false;
+        app.chat_scroll_from_bottom = 10;
+        let press = |app: &mut App, key: KeyEvent| app.handle_key(key).unwrap();
+
+        press(
+            &mut app,
+            KeyEvent::new(KeyCode::Char('j'), KeyModifiers::NONE),
+        );
+        assert_eq!(app.chat_scroll_from_bottom, 8);
+        press(
+            &mut app,
+            KeyEvent::new(KeyCode::Char('k'), KeyModifiers::NONE),
+        );
+        assert_eq!(app.chat_scroll_from_bottom, 10);
+        press(
+            &mut app,
+            KeyEvent::new(KeyCode::Char('G'), KeyModifiers::NONE),
+        );
+        assert_eq!(app.chat_scroll_from_bottom, 0);
+        press(
+            &mut app,
+            KeyEvent::new(KeyCode::Char('g'), KeyModifiers::NONE),
+        );
+        assert_eq!(app.chat_scroll_from_bottom, usize::MAX / 2);
+
+        assert!(!app.chat_show_reasoning);
+        press(
+            &mut app,
+            KeyEvent::new(KeyCode::Char('v'), KeyModifiers::NONE),
+        );
+        assert!(app.chat_show_reasoning);
+        press(
+            &mut app,
+            KeyEvent::new(KeyCode::Char('v'), KeyModifiers::NONE),
+        );
+        assert!(!app.chat_show_reasoning);
     }
 
     #[test]

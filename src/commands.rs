@@ -135,6 +135,10 @@ pub enum CommandId {
     ChatIncreaseTemperature,
     ChatDecreaseMaxTokens,
     ChatIncreaseMaxTokens,
+    ChatSwitchModel,
+    ChatToggleReasoning,
+    ChatPreviousModel,
+    ChatNextModel,
     BrowserSelectPrevious,
     BrowserSelectNext,
     BrowserScan,
@@ -177,7 +181,7 @@ pub enum CommandId {
 impl CommandId {
     /// Every command identifier. Kept in declaration order for completeness
     /// checks and integrations which want to validate their dispatch table.
-    pub const ALL: [Self; 104] = [
+    pub const ALL: [Self; 108] = [
         Self::Quit,
         Self::ShowHelp,
         Self::ShowPalette,
@@ -245,6 +249,10 @@ impl CommandId {
         Self::ChatIncreaseTemperature,
         Self::ChatDecreaseMaxTokens,
         Self::ChatIncreaseMaxTokens,
+        Self::ChatSwitchModel,
+        Self::ChatToggleReasoning,
+        Self::ChatPreviousModel,
+        Self::ChatNextModel,
         Self::BrowserSelectPrevious,
         Self::BrowserSelectNext,
         Self::BrowserScan,
@@ -354,6 +362,10 @@ impl CommandId {
             Self::ChatIncreaseTemperature => "chat.increase-temperature",
             Self::ChatDecreaseMaxTokens => "chat.decrease-max-tokens",
             Self::ChatIncreaseMaxTokens => "chat.increase-max-tokens",
+            Self::ChatSwitchModel => "chat.switch-model",
+            Self::ChatToggleReasoning => "chat.toggle-reasoning",
+            Self::ChatPreviousModel => "chat.previous-model",
+            Self::ChatNextModel => "chat.next-model",
             Self::BrowserSelectPrevious => "browser.select-previous",
             Self::BrowserSelectNext => "browser.select-next",
             Self::BrowserScan => "browser.scan",
@@ -949,7 +961,7 @@ pub static COMMANDS: &[CommandSpec] = &[
     command!(
         ChatRefreshModels,
         Chat,
-        "r",
+        "Ctrl+R / r",
         "Refresh models",
         "Chat: refresh llama-swap models",
         true,
@@ -985,7 +997,7 @@ pub static COMMANDS: &[CommandSpec] = &[
     command!(
         ChatPrompts,
         Chat,
-        "l",
+        "Ctrl+L / l",
         "Prompt library",
         "Chat: load a saved system prompt",
         true,
@@ -994,7 +1006,7 @@ pub static COMMANDS: &[CommandSpec] = &[
     command!(
         ChatClear,
         Chat,
-        "Ctrl+X / x",
+        "Ctrl+N / x",
         "Clear chat",
         "Chat: clear current conversation",
         true,
@@ -1003,7 +1015,7 @@ pub static COMMANDS: &[CommandSpec] = &[
     command!(
         ChatSave,
         Chat,
-        "Alt+S",
+        "Alt+S / Ctrl+S",
         "Save session",
         "Chat: save session as Markdown and JSON",
         true,
@@ -1012,7 +1024,7 @@ pub static COMMANDS: &[CommandSpec] = &[
     command!(
         ChatSessions,
         Chat,
-        "o",
+        "Ctrl+O / o",
         "Saved sessions",
         "Chat: browse and load saved sessions",
         true,
@@ -1030,7 +1042,7 @@ pub static COMMANDS: &[CommandSpec] = &[
     command!(
         ChatToggleThinking,
         Chat,
-        "t",
+        "Alt+T / t",
         "Toggle thinking",
         "Chat: toggle /think prefix",
         true,
@@ -1071,6 +1083,42 @@ pub static COMMANDS: &[CommandSpec] = &[
         "Chat: increase maximum response tokens",
         true,
         ["length", "longer"]
+    ),
+    command!(
+        ChatSwitchModel,
+        Chat,
+        "Ctrl+M / m",
+        "Switch model",
+        "Chat: open model switcher or cycle model",
+        true,
+        ["model", "switch", "picker"]
+    ),
+    command!(
+        ChatToggleReasoning,
+        Chat,
+        "v / Alt+V",
+        "Toggle thought blocks",
+        "Chat: expand or collapse model thought blocks",
+        true,
+        ["think", "reasoning", "collapse"]
+    ),
+    command!(
+        ChatPreviousModel,
+        Chat,
+        "< / ,",
+        "Previous model",
+        "Chat: select previous model",
+        true,
+        ["model", "prev"]
+    ),
+    command!(
+        ChatNextModel,
+        Chat,
+        "> / .",
+        "Next model",
+        "Chat: select next model",
+        true,
+        ["model", "next"]
     ),
     command!(
         BrowserSelectPrevious,

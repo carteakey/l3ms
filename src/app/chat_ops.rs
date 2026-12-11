@@ -23,7 +23,6 @@ impl App {
             self.status = "A foreground native task is active or unconfirmed; resolve its outcome before sending Chat".into();
             return;
         }
-        self.input_mode = InputMode::Normal;
         let prompt = self.chat_input.trim().to_owned();
         if prompt.is_empty() || self.chat_pending {
             return;
