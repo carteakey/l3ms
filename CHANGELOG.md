@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Added (Chat usability overhaul, 2026-12-11)
+
+- Chat composer is now a multiline editor (`ChatComposer`): submission history with draft preservation, word and line editing (`Ctrl+W`/`Ctrl+U`/`Ctrl+K`), `Shift+Enter` or `Ctrl+J` for a newline, and bracketed paste that inserts without sending. Slash commands run from the composer (`/model`, `/think`, `/temp`, `/max`, `/sys`, `/clear`, `/new`, `/save`, `/sessions`, `/prompts`, `/connect`, `/detect`, `/overview`, `/models`, `/jobs`, `/help`) with Tab completion while typing the command.
+- `Ctrl+M` opens a fuzzy model picker modal (ranked by query, loaded state and current model; `Ctrl+L` loads the highlighted model, `Ctrl+R` refreshes, `Ctrl+U` clears the query) instead of cycling models.
+- Replies stream reasoning and content separately: `<think>` blocks show as collapsible thought blocks (`v` to toggle) with per-turn model, tok/s and elapsed badges, Markdown rendering, and live TTFT and token counts while waiting. Loaded sessions split stored `<think>` blocks into the same per-turn reasoning display.
+
 ### Changed (Qwen4-35B-A3B primary promoted to GSQ-RCO-IQ3_XXS + DFlash 2, 2026-12-11)
 
 - Promoted `strata-qwen4-35b-a3b-iq3xxs-df2-k8v4.json` (`vendor/strata-q4-next`, Strata `0.1.78` control + `0.1.77` `q4_lite` engine) as the primary `qwen4-35b-a3b` tier in `llama-swap.yaml`: `ISTA-DASLab/GSQ-RCO-IQ3_XXS` + `Q8_0` PLE + DFlash 2 (`--spec 6 --draft-conf 0.35 --draft-tap block-input`), 256k elastic `k8v4` KV, and `--pcie-frac 0.55`. Reaches **218.2 t/s** sampled (**240.0 t/s** greedy) on the 16-prompt A/B suite (`logs/results/qwen4-speed-20261211/`), up from `117.8 / 122.1 t/s` on the previous `UD-Q4_K_XL` + MTP setup, with **95.25%** top-1 agreement against same-GGUF `llama.cpp` f16 KV and next-token accuracy within binomial SE (`67.59%` vs `68.05%` / `67.96%` `UD-Q4_K_XL`, `logs/results/qwen4-iq3xxs-kld-20261211/`).

@@ -37,9 +37,10 @@ use crate::control::{
 };
 use crate::{
     chat::{
-        detect_chat_server, detected_servers, terminate_detected_server, ChatClient,
-        ChatCompletion, ChatModelInventory, ChatRequest,
+        detect_chat_server, detected_servers, split_think_blocks, terminate_detected_server,
+        ChatClient, ChatCompletion, ChatModelInventory, ChatRequest, ChatStreamDelta,
     },
+    chat_composer::{parse_slash_command, ChatComposer, ParsedSlashCommand},
     chat_history::ChatHistory,
     commands::{
         command, search_all_commands, spawn_tuning_agent, tune_prompt, visible_commands,
@@ -74,6 +75,7 @@ use crate::{
     text_buffer::TextBuffer,
     theme,
     ui::{
+        chat_picker::{self, ChatModelOption, ChatModelPickerState},
         model_view, shell,
         sidebar::{self, JobRow, ModelRow, Section as SidebarSection, SidebarModel},
         statusbar::{self, StatusInputs},
@@ -82,7 +84,9 @@ use crate::{
 };
 use anyhow::{Context, Result};
 use crossterm::{
-    event::{self, Event, KeyCode, KeyEvent, KeyModifiers},
+    event::{
+        self, DisableBracketedPaste, EnableBracketedPaste, Event, KeyCode, KeyEvent, KeyModifiers,
+    },
     execute,
     terminal::{disable_raw_mode, enable_raw_mode, EnterAlternateScreen, LeaveAlternateScreen},
 };
@@ -445,6 +449,10 @@ enum BackgroundEvent {
         request_id: u64,
         delta: String,
     },
+    ChatReasoningDelta {
+        request_id: u64,
+        delta: String,
+    },
     ChatFinished {
         request_id: u64,
         result: Result<ChatCompletion, String>,
@@ -470,6 +478,18 @@ enum BackgroundEvent {
         result: Result<DownloadPreflight, String>,
     },
     Telemetry(Result<SystemTelemetrySnapshot, String>),
+}
+
+/// App-owned mirror of `ui::chat::ChatTurnMeta` for one history record.
+/// `chat_turn_meta` stays aligned by index with `chat_history.records()`
+/// for records created through send/finish/load; older records loaded or
+/// pushed without meta simply render without a badge block.
+#[derive(Debug, Clone, Default, PartialEq)]
+struct OwnedChatTurnMeta {
+    model: Option<String>,
+    reasoning: String,
+    tok_s: Option<f64>,
+    elapsed_secs: Option<f64>,
 }
 
 struct App {
@@ -512,9 +532,16 @@ struct App {
     bench_state: ListState,
     bench_editor: ScriptEditorState,
 
-    chat_input: String,
+    chat_composer: ChatComposer,
+    chat_model_picker: ChatModelPickerState,
     chat_history: ChatHistory,
+    chat_turn_meta: Vec<OwnedChatTurnMeta>,
     chat_streaming: String,
+    chat_streaming_reasoning: String,
+    chat_pending_started: Option<Instant>,
+    chat_pending_model: Option<String>,
+    chat_ttft: Option<Duration>,
+    chat_stream_chunks: u64,
     chat_scroll_from_bottom: usize,
     chat_pending: bool,
     chat_endpoint_draft: String,
@@ -759,9 +786,16 @@ impl App {
             bench_filter: String::new(),
             bench_state: ListState::default().with_selected(Some(0)),
             bench_editor,
-            chat_input: String::new(),
+            chat_composer: ChatComposer::new(),
+            chat_model_picker: ChatModelPickerState::default(),
             chat_history: ChatHistory::default(),
+            chat_turn_meta: Vec::new(),
             chat_streaming: String::new(),
+            chat_streaming_reasoning: String::new(),
+            chat_pending_started: None,
+            chat_pending_model: None,
+            chat_ttft: None,
+            chat_stream_chunks: 0,
             chat_scroll_from_bottom: 0,
             chat_pending: false,
             chat_endpoint_draft: env::var("LLAMA_SWAP_URL")
@@ -948,10 +982,14 @@ impl App {
                 Duration::from_millis(100)
             };
             if event::poll(poll_timeout)? {
-                if let Event::Key(key) = event::read()? {
-                    if key.kind == event::KeyEventKind::Press {
-                        self.handle_key(key)?;
+                match event::read()? {
+                    Event::Key(key) => {
+                        if key.kind == event::KeyEventKind::Press {
+                            self.handle_key(key)?;
+                        }
                     }
+                    Event::Paste(text) => self.handle_chat_paste(&text),
+                    _ => {}
                 }
             }
         }
@@ -1304,7 +1342,31 @@ impl App {
                     if self.chat_stream_request_id != request_id {
                         continue;
                     }
+                    if self.chat_ttft.is_none() {
+                        self.chat_ttft = Some(
+                            self.chat_pending_started
+                                .map_or_else(|| Duration::ZERO, |started| started.elapsed()),
+                        );
+                    }
+                    self.chat_stream_chunks = self.chat_stream_chunks.saturating_add(1);
                     append_bounded_text(&mut self.chat_streaming, &delta, MAX_CHAT_PREVIEW_BYTES);
+                }
+                BackgroundEvent::ChatReasoningDelta { request_id, delta } => {
+                    if self.chat_stream_request_id != request_id {
+                        continue;
+                    }
+                    if self.chat_ttft.is_none() {
+                        self.chat_ttft = Some(
+                            self.chat_pending_started
+                                .map_or_else(|| Duration::ZERO, |started| started.elapsed()),
+                        );
+                    }
+                    self.chat_stream_chunks = self.chat_stream_chunks.saturating_add(1);
+                    append_bounded_text(
+                        &mut self.chat_streaming_reasoning,
+                        &delta,
+                        MAX_CHAT_PREVIEW_BYTES,
+                    );
                 }
                 BackgroundEvent::ChatFinished { request_id, result } => {
                     if self.chat_stream_request_id != request_id {
@@ -1312,6 +1374,8 @@ impl App {
                     }
                     self.chat_pending = false;
                     self.chat_stream_cancellation = None;
+                    self.chat_pending_started = None;
+                    let pending_model = self.chat_pending_model.take();
                     match result {
                         Ok(completion) => {
                             let status = match (
@@ -1326,7 +1390,21 @@ impl App {
                                     completion.elapsed.as_secs_f64()
                                 ),
                             };
-                            self.chat_history.push("assistant", completion.content);
+                            let tok_s = completion.tokens_per_second();
+                            let elapsed_secs = completion.elapsed.as_secs_f64();
+                            let content = if completion.content.is_empty() {
+                                "[reasoning only — press v to inspect]".to_owned()
+                            } else {
+                                completion.content
+                            };
+                            self.chat_history.push("assistant", content);
+                            self.chat_turn_meta.push(OwnedChatTurnMeta {
+                                model: pending_model
+                                    .or_else(|| self.selected_chat_model().map(|model| model.id)),
+                                reasoning: completion.reasoning,
+                                tok_s,
+                                elapsed_secs: Some(elapsed_secs),
+                            });
                             self.status = status;
                         }
                         Err(error) => {
@@ -1335,6 +1413,7 @@ impl App {
                         }
                     }
                     self.chat_streaming.clear();
+                    self.chat_streaming_reasoning.clear();
                 }
                 BackgroundEvent::ChatSessionsListed(result) => {
                     self.chat_session_pending = false;
@@ -1373,7 +1452,13 @@ impl App {
                             let count = session.history.len();
                             let saved = session.saved.clone();
                             self.chat_history.replace_with_session(session);
+                            self.rebuild_chat_turn_meta();
                             self.chat_streaming.clear();
+                            self.chat_streaming_reasoning.clear();
+                            self.chat_pending_started = None;
+                            self.chat_pending_model = None;
+                            self.chat_ttft = None;
+                            self.chat_stream_chunks = 0;
                             self.chat_scroll_from_bottom = 0;
                             self.show_chat_sessions = false;
                             self.status = format!("Loaded chat {saved} · {count} message(s)");
@@ -1726,6 +1811,10 @@ impl App {
             self.open_palette();
             return Ok(());
         }
+        if self.chat_model_picker.open {
+            self.handle_chat_model_picker_key(key);
+            return Ok(());
+        }
         if self.handle_global_navigation_key(key) {
             return Ok(());
         }
@@ -1781,6 +1870,15 @@ impl App {
         }
         // Download uses Tab for its own fields; Esc on its table reaches the
         // sidebar instead.
+        if key.code == KeyCode::Tab
+            && self.view == View::Chat
+            && self.input_mode == InputMode::ChatMessage
+            && !self.sidebar_focused
+            && !self.chat_composer.slash_suggestions().is_empty()
+        {
+            self.chat_composer.complete_slash();
+            return Ok(());
+        }
         if key.code == KeyCode::Tab
             && matches!(
                 self.input_mode,
@@ -2119,6 +2217,7 @@ impl App {
         self.show_deleted_configs = false;
         self.show_chat_prompts = false;
         self.show_help = false;
+        self.chat_model_picker.close();
     }
 
     fn request_quit(&mut self) {
@@ -2353,7 +2452,18 @@ impl App {
                         }
                     }
                 }
-                InputMode::ChatMessage => self.send_chat_message(),
+                InputMode::ChatMessage => {
+                    if key.modifiers.contains(KeyModifiers::SHIFT)
+                        || key.modifiers.contains(KeyModifiers::ALT)
+                    {
+                        self.chat_composer.insert_newline();
+                    } else if let Some(command) = parse_slash_command(self.chat_composer.text()) {
+                        let _ = self.chat_composer.take_submission();
+                        self.execute_chat_slash_command(command);
+                    } else {
+                        self.send_chat_message();
+                    }
+                }
                 InputMode::ChatEndpoint => self.start_chat_connect(),
                 InputMode::BrowserPath => {
                     self.input_mode = InputMode::Normal;
@@ -2415,6 +2525,85 @@ impl App {
             {
                 self.chat_scroll_from_bottom = 0;
             }
+            KeyCode::Left if self.input_mode == InputMode::ChatMessage => {
+                if key.modifiers.contains(KeyModifiers::CONTROL)
+                    || key.modifiers.contains(KeyModifiers::ALT)
+                {
+                    self.chat_composer.move_word_left();
+                } else {
+                    self.chat_composer.move_left();
+                }
+            }
+            KeyCode::Right if self.input_mode == InputMode::ChatMessage => {
+                if key.modifiers.contains(KeyModifiers::CONTROL)
+                    || key.modifiers.contains(KeyModifiers::ALT)
+                {
+                    self.chat_composer.move_word_right();
+                } else {
+                    self.chat_composer.move_right();
+                }
+            }
+            KeyCode::Home if self.input_mode == InputMode::ChatMessage => {
+                self.chat_composer.move_home();
+            }
+            KeyCode::End if self.input_mode == InputMode::ChatMessage => {
+                self.chat_composer.move_end();
+            }
+            KeyCode::Up if self.input_mode == InputMode::ChatMessage => {
+                self.chat_composer.move_up();
+            }
+            KeyCode::Down if self.input_mode == InputMode::ChatMessage => {
+                self.chat_composer.move_down();
+            }
+            KeyCode::Delete if self.input_mode == InputMode::ChatMessage => {
+                self.chat_composer.delete_forward();
+            }
+            KeyCode::Char('j')
+                if self.input_mode == InputMode::ChatMessage
+                    && key.modifiers.contains(KeyModifiers::CONTROL) =>
+            {
+                self.chat_composer.insert_newline();
+            }
+            KeyCode::Char('a')
+                if self.input_mode == InputMode::ChatMessage
+                    && key.modifiers.contains(KeyModifiers::CONTROL) =>
+            {
+                self.chat_composer.move_home();
+            }
+            KeyCode::Char('e')
+                if self.input_mode == InputMode::ChatMessage
+                    && key.modifiers.contains(KeyModifiers::CONTROL) =>
+            {
+                self.chat_composer.move_end();
+            }
+            KeyCode::Char('w')
+                if self.input_mode == InputMode::ChatMessage
+                    && key.modifiers.contains(KeyModifiers::CONTROL) =>
+            {
+                self.chat_composer.delete_word_back();
+            }
+            KeyCode::Char('u')
+                if self.input_mode == InputMode::ChatMessage
+                    && key.modifiers.contains(KeyModifiers::CONTROL) =>
+            {
+                self.chat_composer.kill_to_start();
+            }
+            KeyCode::Char('k')
+                if self.input_mode == InputMode::ChatMessage
+                    && key.modifiers.contains(KeyModifiers::CONTROL) =>
+            {
+                self.chat_composer.kill_to_end();
+            }
+            KeyCode::Char(_)
+                if self.input_mode == InputMode::ChatMessage
+                    && key.modifiers.contains(KeyModifiers::ALT) => {}
+            KeyCode::Char(character)
+                if self.input_mode == InputMode::ChatMessage
+                    && !key.modifiers.contains(KeyModifiers::CONTROL)
+                    && !key.modifiers.contains(KeyModifiers::ALT) =>
+            {
+                self.chat_composer.insert_char(character);
+            }
             KeyCode::Backspace => match self.input_mode {
                 InputMode::ModelFilter => {
                     self.model_filter.pop();
@@ -2434,7 +2623,7 @@ impl App {
                     clamp_table_selection(&mut self.browser_state, count);
                 }
                 InputMode::ChatMessage => {
-                    self.chat_input.pop();
+                    self.chat_composer.backspace();
                 }
                 InputMode::ChatSystemPrompt => {
                     self.chat_system_prompt.pop();
@@ -2466,7 +2655,7 @@ impl App {
                         let count = self.visible_browser_files().len();
                         clamp_table_selection(&mut self.browser_state, count);
                     }
-                    InputMode::ChatMessage => self.chat_input.push(character),
+                    InputMode::ChatMessage => self.chat_composer.insert_char(character),
                     InputMode::ChatSystemPrompt => self.chat_system_prompt.push(character),
                     InputMode::ChatEndpoint => self.chat_endpoint_draft.push(character),
                     InputMode::TaskForm => {
@@ -2657,8 +2846,11 @@ impl App {
             ClearLog => self.clear_activity_log("Log"),
             ChatCompose => self.input_mode = InputMode::ChatMessage,
             ChatSend => {
-                if self.chat_input.trim().is_empty() {
+                if self.chat_composer.text().trim().is_empty() {
                     self.input_mode = InputMode::ChatMessage;
+                } else if let Some(command) = parse_slash_command(self.chat_composer.text()) {
+                    let _ = self.chat_composer.take_submission();
+                    self.execute_chat_slash_command(command);
                 } else {
                     self.send_chat_message();
                 }
@@ -2671,7 +2863,13 @@ impl App {
             ChatClear => {
                 self.cancel_chat_request();
                 self.chat_history.clear();
+                self.chat_turn_meta.clear();
                 self.chat_streaming.clear();
+                self.chat_streaming_reasoning.clear();
+                self.chat_pending_started = None;
+                self.chat_pending_model = None;
+                self.chat_ttft = None;
+                self.chat_stream_chunks = 0;
                 self.chat_scroll_from_bottom = 0;
                 self.status = "Chat cleared".into();
             }
@@ -2690,11 +2888,10 @@ impl App {
                 self.chat_max_tokens = self.chat_max_tokens.saturating_mul(2).min(65_536)
             }
             ChatSwitchModel => {
-                if self.chat_picker_model_indices().is_empty() {
-                    self.status = "Connect to a Chat endpoint first (Ctrl+G / Ctrl+B)".into();
-                } else {
-                    self.select_next_chat_model();
-                    self.chat_model_changed_tick = self.anim_tick;
+                let return_to_composer = self.input_mode == InputMode::ChatMessage;
+                self.chat_model_picker.open_with("", return_to_composer);
+                if self.chat_model_picker_options().is_empty() && !self.chat_connection_pending {
+                    self.status = "No chat models yet · Ctrl+R refresh or Ctrl+G connect".into();
                 }
             }
             ChatToggleReasoning => {
@@ -2820,7 +3017,13 @@ impl App {
             KeyCode::Char('c') | KeyCode::Char('x') => {
                 self.cancel_chat_request();
                 self.chat_history.clear();
+                self.chat_turn_meta.clear();
                 self.chat_streaming.clear();
+                self.chat_streaming_reasoning.clear();
+                self.chat_pending_started = None;
+                self.chat_pending_model = None;
+                self.chat_ttft = None;
+                self.chat_stream_chunks = 0;
                 self.chat_scroll_from_bottom = 0;
                 self.status = "Chat cleared".into();
             }
@@ -4084,6 +4287,16 @@ impl App {
             self.draw_chat_prompts(frame);
         } else if self.script_versions_target.is_some() {
             self.draw_script_versions(frame);
+        } else if self.chat_model_picker.open {
+            let options = self.chat_model_picker_options();
+            chat_picker::draw(
+                frame,
+                frame.area(),
+                &self.chat_model_picker,
+                &options,
+                self.anim_tick,
+                self.chat_connection_pending,
+            );
         } else if self.input_mode == InputMode::TaskForm {
             self.draw_task_form(frame);
         }
@@ -4651,7 +4864,10 @@ impl App {
     }
 
     fn draw_chat(&self, frame: &mut Frame, area: Rect) {
-        use crate::ui::chat::{self, ChatConnection, ChatEditFocus, ChatTurn, ChatViewData};
+        use crate::ui::chat::{
+            self, ChatConnection, ChatEditFocus, ChatTurn, ChatTurnMeta, ChatViewData,
+            ChatViewExtras,
+        };
         let connection = if self.chat_connection_pending {
             ChatConnection::Connecting
         } else if self.chat_client.is_some() {
@@ -4675,6 +4891,20 @@ impl App {
             InputMode::ChatSystemPrompt => ChatEditFocus::SystemPrompt,
             _ => ChatEditFocus::None,
         };
+        let engine_live_tok_s = self
+            .engine_live
+            .as_ref()
+            .filter(|live| live.state == "generating")
+            .and_then(|live| live.tok_s);
+        let fallback_live_tok_s = match (self.chat_pending_started, self.chat_ttft) {
+            (Some(started), Some(ttft)) => {
+                let since_first = started.elapsed().saturating_sub(ttft);
+                let secs = since_first.as_secs_f64();
+                (secs > 0.0 && self.chat_stream_chunks > 0)
+                    .then(|| self.chat_stream_chunks as f64 / secs)
+            }
+            _ => None,
+        };
         let data = ChatViewData {
             connection,
             endpoint: &self.chat_endpoint_draft,
@@ -4685,18 +4915,59 @@ impl App {
             thinking: self.chat_thinking,
             turns: &turns,
             streaming: &self.chat_streaming,
-            input: &self.chat_input,
+            input: self.chat_composer.text(),
             pending: self.chat_pending,
             edit_focus,
             scroll_from_bottom: self.chat_scroll_from_bottom,
             tick: self.anim_tick,
-            live_tok_s: self
-                .engine_live
-                .as_ref()
-                .filter(|live| live.state == "generating")
-                .and_then(|live| live.tok_s),
+            live_tok_s: engine_live_tok_s.or(fallback_live_tok_s),
         };
-        chat::draw(frame, area, &data);
+        let composer_width = area.width.saturating_sub(2).saturating_sub(2) as usize;
+        let viewport = self.chat_composer.viewport(composer_width, 4);
+        let slash_pairs: Vec<(&str, &str)> = if self.input_mode == InputMode::ChatMessage {
+            self.chat_composer
+                .slash_suggestions()
+                .iter()
+                .take(4)
+                .map(|spec| (spec.name, spec.summary))
+                .collect()
+        } else {
+            Vec::new()
+        };
+        let selected_model_state = self.selected_chat_model().map(|model| model.state);
+        let model_changed_age = (self.chat_model_changed_tick > 0)
+            .then(|| {
+                self.anim_tick
+                    .checked_sub(self.chat_model_changed_tick)
+                    .filter(|age| *age < 12)
+            })
+            .flatten();
+        let turn_meta: Vec<ChatTurnMeta<'_>> = self
+            .chat_turn_meta
+            .iter()
+            .map(|meta| ChatTurnMeta {
+                model: meta.model.as_deref(),
+                reasoning: &meta.reasoning,
+                tok_s: meta.tok_s,
+                elapsed_secs: meta.elapsed_secs,
+            })
+            .collect();
+        let extras = ChatViewExtras {
+            model_state: selected_model_state.as_deref(),
+            model_changed_age,
+            streaming_reasoning: &self.chat_streaming_reasoning,
+            show_reasoning: self.chat_show_reasoning,
+            pending_elapsed_secs: self
+                .chat_pending_started
+                .map(|started| started.elapsed().as_secs_f64()),
+            ttft_secs: self.chat_ttft.map(|ttft| ttft.as_secs_f64()),
+            stream_tokens: (self.chat_stream_chunks > 0).then_some(self.chat_stream_chunks),
+            composer_lines: Some(&viewport.lines),
+            composer_cursor: Some((viewport.cursor_row, viewport.cursor_col)),
+            slash_suggestions: &slash_pairs,
+            turn_meta: &turn_meta,
+        };
+        chat::draw_enhanced(frame, area, &data, &extras);
     }
 
     fn draw_browser(&mut self, frame: &mut Frame, area: Rect) {
@@ -6813,7 +7084,7 @@ impl TerminalSession {
     fn new() -> Result<Self> {
         enable_raw_mode().context("enable terminal raw mode")?;
         let mut stdout = io::stdout();
-        if let Err(error) = execute!(stdout, EnterAlternateScreen) {
+        if let Err(error) = execute!(stdout, EnterAlternateScreen, EnableBracketedPaste) {
             let _ = disable_raw_mode();
             return Err(error).context("enter alternate screen");
         }
@@ -6821,7 +7092,7 @@ impl TerminalSession {
         match Terminal::new(backend) {
             Ok(terminal) => Ok(Self { terminal }),
             Err(error) => {
-                let _ = execute!(io::stdout(), LeaveAlternateScreen);
+                let _ = execute!(io::stdout(), DisableBracketedPaste, LeaveAlternateScreen);
                 let _ = disable_raw_mode();
                 Err(error).context("initialize terminal")
             }
@@ -6836,7 +7107,11 @@ impl TerminalSession {
 impl Drop for TerminalSession {
     fn drop(&mut self) {
         let _ = disable_raw_mode();
-        let _ = execute!(self.terminal.backend_mut(), LeaveAlternateScreen);
+        let _ = execute!(
+            self.terminal.backend_mut(),
+            DisableBracketedPaste,
+            LeaveAlternateScreen
+        );
         let _ = self.terminal.show_cursor();
     }
 }
@@ -9452,12 +9727,12 @@ mod tests {
             Some("interrupted")
         );
 
-        app.chat_input = "unsent chat draft".into();
+        app.chat_composer.set_text("unsent chat draft");
         app.send_chat_message();
         assert!(app
             .status
             .contains("resolve its outcome before sending Chat"));
-        assert_eq!(app.chat_input, "unsent chat draft");
+        assert_eq!(app.chat_composer.text(), "unsent chat draft");
         assert!(!app.chat_pending);
         let persisted =
             fs::read_to_string(crate::state_store::jobs_path_in(&fixture.data)).unwrap();
@@ -11257,7 +11532,7 @@ mod tests {
             ],
         );
         app.chat_endpoint_draft = "http://uncommitted-draft.example".into();
-        app.chat_input = "unsent chat draft".into();
+        app.chat_composer.set_text("unsent chat draft");
         app.chat_system_prompt = "preserved system prompt".into();
         app.chat_history.push("user", "earlier conversation");
         app.chat_sessions = vec![ChatSessionSummary {
@@ -11296,7 +11571,7 @@ mod tests {
             app.chat_client.as_ref().unwrap().base_url(),
             "http://connected.example"
         );
-        assert_eq!(app.chat_input, "unsent chat draft");
+        assert_eq!(app.chat_composer.text(), "unsent chat draft");
         assert_eq!(app.chat_system_prompt, "preserved system prompt");
         assert_eq!(app.chat_history, previous_history);
         assert_eq!(app.chat_sessions, previous_sessions);
@@ -11380,7 +11655,7 @@ mod tests {
                 | Refusal::DisabledModel
                 | Refusal::NonChatModel => {}
             }
-            let input_before = app.chat_input.clone();
+            let input_before = app.chat_composer.text().to_owned();
             app.handle_key(KeyEvent::new(KeyCode::Char('f'), KeyModifiers::NONE))
                 .unwrap();
 
@@ -11388,7 +11663,7 @@ mod tests {
             assert_eq!(app.input_mode, InputMode::Normal, "case: {expected_status}");
             assert!(app.task_form_editor.is_none(), "case: {expected_status}");
             assert!(app.status.contains(expected_status), "{}", app.status);
-            assert_eq!(app.chat_input, input_before);
+            assert_eq!(app.chat_composer.text(), input_before.as_str());
             assert!(!app.chat_connection_pending || matches!(case, Refusal::ConnectionPending));
             assert!(!app.chat_pending || matches!(case, Refusal::ActiveRequest));
         }
@@ -11400,7 +11675,7 @@ mod tests {
         let fixture = AppFixture::new();
         let mut app = fixture.app();
         let previous_history = app.chat_history.clone();
-        app.chat_input = "unsent draft".into();
+        app.chat_composer.set_text("unsent draft");
         app.input_mode = InputMode::ChatMessage;
         app.direct_native_admission_closed = true;
         app.direct_native_summary = Some(DirectNativeSummary {
@@ -11414,7 +11689,7 @@ mod tests {
             result: None,
         });
         app.send_chat_message();
-        assert_eq!(app.chat_input, "unsent draft");
+        assert_eq!(app.chat_composer.text(), "unsent draft");
         assert_eq!(app.input_mode, InputMode::ChatMessage);
         assert!(!app.chat_pending);
         assert_eq!(app.chat_history, previous_history);
@@ -11440,10 +11715,10 @@ mod tests {
             receiver,
             worker: thread::spawn(|| {}),
         });
-        app.chat_input = "unsent active-run draft".into();
+        app.chat_composer.set_text("unsent active-run draft");
         app.input_mode = InputMode::ChatMessage;
         app.send_chat_message();
-        assert_eq!(app.chat_input, "unsent active-run draft");
+        assert_eq!(app.chat_composer.text(), "unsent active-run draft");
         assert_eq!(app.input_mode, InputMode::ChatMessage);
         assert!(!app.chat_pending);
         assert_eq!(app.chat_history, previous_history);
@@ -11639,7 +11914,7 @@ mod tests {
     }
 
     #[test]
-    fn ctrl_m_cycles_the_chat_model_without_leaving_the_composer() {
+    fn ctrl_m_opens_picker_and_enter_selects_the_filtered_model() {
         let fixture = AppFixture::new();
         let mut app = fixture.app();
         connect_test_chat(
@@ -11659,16 +11934,36 @@ mod tests {
 
         app.handle_key(KeyEvent::new(KeyCode::Char('m'), KeyModifiers::CONTROL))
             .unwrap();
+        assert!(app.chat_model_picker.open);
+        assert!(app.chat_model_picker.return_to_composer);
+        assert_eq!(app.selected_chat_model().unwrap().id, "chat-one");
+
+        for ch in "two".chars() {
+            app.handle_key(KeyEvent::new(KeyCode::Char(ch), KeyModifiers::NONE))
+                .unwrap();
+        }
+        assert_eq!(app.chat_model_picker.query, "two");
+        let options = app.chat_model_picker_options();
+        assert_eq!(
+            app.chat_model_picker.selected_model_id(&options).as_deref(),
+            Some("chat-two")
+        );
+
+        app.handle_key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE))
+            .unwrap();
+        assert!(!app.chat_model_picker.open);
         assert_eq!(app.selected_chat_model().unwrap().id, "chat-two");
         assert_eq!(app.chat_model_changed_tick, 41);
         assert_eq!(app.view, View::Chat);
         assert_eq!(app.input_mode, InputMode::ChatMessage);
 
-        app.anim_tick = 42;
         app.handle_key(KeyEvent::new(KeyCode::Char('m'), KeyModifiers::ALT))
             .unwrap();
-        assert_eq!(app.selected_chat_model().unwrap().id, "chat-one");
-        assert_eq!(app.chat_model_changed_tick, 42);
+        assert!(app.chat_model_picker.open);
+        app.handle_key(KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE))
+            .unwrap();
+        assert!(!app.chat_model_picker.open);
+        assert_eq!(app.selected_chat_model().unwrap().id, "chat-two");
         assert_eq!(app.input_mode, InputMode::ChatMessage);
     }
 
@@ -11683,13 +11978,309 @@ mod tests {
         app.initialize_chat_model_selection();
         app.view = View::Chat;
         app.input_mode = InputMode::ChatMessage;
-        app.chat_input = "hello there".into();
+        app.chat_composer.set_text("hello there");
 
         app.send_chat_message();
 
         assert_eq!(app.input_mode, InputMode::ChatMessage);
         assert!(app.chat_pending);
-        assert!(app.chat_input.is_empty());
+        assert!(app.chat_composer.is_empty());
+    }
+
+    #[test]
+    fn slash_commands_execute_and_clear_the_composer() {
+        let fixture = AppFixture::new();
+        let mut app = fixture.app();
+        connect_test_chat(
+            &mut app,
+            vec![test_chat_model("local-chat", "loaded", false)],
+        );
+        app.initialize_chat_model_selection();
+        app.view = View::Chat;
+        app.input_mode = InputMode::ChatMessage;
+        app.sidebar_focused = false;
+        let enter = |app: &mut App| {
+            app.handle_key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE))
+                .unwrap();
+        };
+
+        app.chat_composer.set_text("/think on");
+        enter(&mut app);
+        assert!(app.chat_thinking);
+        assert!(app.chat_composer.is_empty());
+        assert_eq!(app.input_mode, InputMode::ChatMessage);
+
+        app.chat_composer.set_text("/think");
+        enter(&mut app);
+        assert!(!app.chat_thinking);
+        assert!(app.chat_composer.is_empty());
+
+        app.chat_composer.set_text("/temp 0.3");
+        enter(&mut app);
+        assert_eq!(app.chat_temperature, 0.3);
+        assert!(app.chat_composer.is_empty());
+
+        app.chat_history.push("user", "earlier");
+        app.chat_turn_meta.push(OwnedChatTurnMeta::default());
+        app.chat_composer.set_text("/clear");
+        enter(&mut app);
+        assert!(app.chat_history.is_empty());
+        assert!(app.chat_turn_meta.is_empty());
+        assert!(app.chat_composer.is_empty());
+        assert_eq!(app.view, View::Chat);
+
+        app.chat_composer.set_text("/model qwen");
+        enter(&mut app);
+        assert!(app.chat_composer.is_empty());
+        assert!(app.chat_model_picker.open);
+        assert_eq!(app.chat_model_picker.query, "qwen");
+        assert!(app.chat_model_picker.return_to_composer);
+        app.handle_key(KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE))
+            .unwrap();
+        assert!(!app.chat_model_picker.open);
+        assert_eq!(app.input_mode, InputMode::ChatMessage);
+
+        app.chat_composer.set_text("/overview");
+        enter(&mut app);
+        assert!(app.chat_composer.is_empty());
+        assert_eq!(app.view, View::Overview);
+    }
+
+    #[test]
+    fn tab_completes_slash_suggestion_and_toggles_focus_for_plain_text() {
+        let fixture = AppFixture::new();
+        let mut app = fixture.app();
+        connect_test_chat(
+            &mut app,
+            vec![test_chat_model("local-chat", "loaded", false)],
+        );
+        app.initialize_chat_model_selection();
+        app.view = View::Chat;
+        app.input_mode = InputMode::ChatMessage;
+        app.sidebar_focused = false;
+
+        app.chat_composer.set_text("/mo");
+        app.handle_key(KeyEvent::new(KeyCode::Tab, KeyModifiers::NONE))
+            .unwrap();
+        assert_eq!(app.chat_composer.text(), "/model ");
+        assert!(!app.sidebar_focused);
+
+        app.chat_composer.set_text("plain text");
+        app.handle_key(KeyEvent::new(KeyCode::Tab, KeyModifiers::NONE))
+            .unwrap();
+        assert!(app.sidebar_focused);
+    }
+
+    #[test]
+    fn composer_cursor_editing_keys_shift_enter_and_paste() {
+        let fixture = AppFixture::new();
+        let mut app = fixture.app();
+        connect_test_chat(
+            &mut app,
+            vec![test_chat_model("local-chat", "loaded", false)],
+        );
+        app.initialize_chat_model_selection();
+        app.view = View::Chat;
+        app.input_mode = InputMode::ChatMessage;
+        app.sidebar_focused = false;
+        let press = |app: &mut App, key: KeyEvent| app.handle_key(key).unwrap();
+
+        app.chat_composer.set_text("hello world");
+        for _ in 0..5 {
+            press(&mut app, KeyEvent::new(KeyCode::Left, KeyModifiers::NONE));
+        }
+        assert_eq!(app.chat_composer.cursor_byte(), 6);
+        press(
+            &mut app,
+            KeyEvent::new(KeyCode::Char('w'), KeyModifiers::CONTROL),
+        );
+        assert_eq!(app.chat_composer.text(), "world");
+        assert_eq!(app.chat_composer.cursor_byte(), 0);
+
+        app.chat_composer.set_text("hello world");
+        for _ in 0..5 {
+            press(&mut app, KeyEvent::new(KeyCode::Left, KeyModifiers::NONE));
+        }
+        press(
+            &mut app,
+            KeyEvent::new(KeyCode::Char('u'), KeyModifiers::CONTROL),
+        );
+        assert_eq!(app.chat_composer.text(), "world");
+        assert_eq!(app.chat_composer.cursor_byte(), 0);
+
+        app.chat_composer.set_text("hello world");
+        press(&mut app, KeyEvent::new(KeyCode::Home, KeyModifiers::NONE));
+        for _ in 0..5 {
+            press(&mut app, KeyEvent::new(KeyCode::Right, KeyModifiers::NONE));
+        }
+        press(
+            &mut app,
+            KeyEvent::new(KeyCode::Char('k'), KeyModifiers::CONTROL),
+        );
+        assert_eq!(app.chat_composer.text(), "hello");
+        assert_eq!(app.chat_composer.cursor_byte(), 5);
+
+        app.chat_composer.set_text("line1");
+        press(&mut app, KeyEvent::new(KeyCode::Enter, KeyModifiers::SHIFT));
+        assert_eq!(app.chat_composer.text(), "line1\n");
+        assert!(!app.chat_pending);
+        assert!(app.chat_history.is_empty());
+        press(
+            &mut app,
+            KeyEvent::new(KeyCode::Char('j'), KeyModifiers::CONTROL),
+        );
+        assert_eq!(app.chat_composer.text(), "line1\n\n");
+
+        app.handle_chat_paste("pasted\ntext\r\nmore");
+        assert_eq!(app.chat_composer.text(), "line1\n\npasted\ntext\nmore");
+        assert!(!app.chat_pending);
+        assert!(app.chat_history.is_empty());
+    }
+
+    #[test]
+    fn composer_up_down_keys_recall_history_and_restore_the_draft() {
+        let fixture = AppFixture::new();
+        let mut app = fixture.app();
+        connect_test_chat(
+            &mut app,
+            vec![test_chat_model("local-chat", "loaded", false)],
+        );
+        app.initialize_chat_model_selection();
+        app.view = View::Chat;
+        app.input_mode = InputMode::ChatMessage;
+        app.sidebar_focused = false;
+
+        app.chat_composer.set_text("first message");
+        assert_eq!(
+            app.chat_composer.take_submission(),
+            Some("first message".to_owned())
+        );
+        app.chat_composer.set_text("second message");
+        assert_eq!(
+            app.chat_composer.take_submission(),
+            Some("second message".to_owned())
+        );
+        app.chat_composer.set_text("wip draft");
+
+        app.handle_key(KeyEvent::new(KeyCode::Up, KeyModifiers::NONE))
+            .unwrap();
+        assert_eq!(app.chat_composer.text(), "second message");
+        app.handle_key(KeyEvent::new(KeyCode::Up, KeyModifiers::NONE))
+            .unwrap();
+        assert_eq!(app.chat_composer.text(), "first message");
+        app.handle_key(KeyEvent::new(KeyCode::Down, KeyModifiers::NONE))
+            .unwrap();
+        assert_eq!(app.chat_composer.text(), "second message");
+        app.handle_key(KeyEvent::new(KeyCode::Down, KeyModifiers::NONE))
+            .unwrap();
+        assert_eq!(app.chat_composer.text(), "wip draft");
+    }
+
+    #[test]
+    fn reasoning_deltas_update_turn_meta_and_v_toggles_thought_blocks() {
+        let fixture = AppFixture::new();
+        let mut app = fixture.app();
+        connect_test_chat(
+            &mut app,
+            vec![test_chat_model("local-chat", "loaded", false)],
+        );
+        app.initialize_chat_model_selection();
+        app.view = View::Chat;
+        app.input_mode = InputMode::ChatMessage;
+        app.chat_history.push("user", "question");
+        app.chat_turn_meta.push(OwnedChatTurnMeta::default());
+        app.chat_stream_request_id = 7;
+        app.chat_pending = true;
+        app.chat_pending_started = Some(Instant::now());
+        app.chat_pending_model = Some("local-chat".to_owned());
+
+        app.sender
+            .send(BackgroundEvent::ChatReasoningDelta {
+                request_id: 7,
+                delta: "deep ".to_owned(),
+            })
+            .unwrap();
+        app.sender
+            .send(BackgroundEvent::ChatDelta {
+                request_id: 7,
+                delta: "answer".to_owned(),
+            })
+            .unwrap();
+        app.drain_background_events();
+        assert_eq!(app.chat_streaming_reasoning, "deep ");
+        assert_eq!(app.chat_streaming, "answer");
+        assert!(app.chat_ttft.is_some());
+        assert_eq!(app.chat_stream_chunks, 2);
+
+        app.sender
+            .send(BackgroundEvent::ChatFinished {
+                request_id: 7,
+                result: Ok(ChatCompletion {
+                    content: "answer final".to_owned(),
+                    reasoning: "deep thought".to_owned(),
+                    completion_tokens: Some(3),
+                    elapsed: Duration::from_secs(2),
+                    ttft: Some(Duration::from_millis(10)),
+                }),
+            })
+            .unwrap();
+        app.drain_background_events();
+        assert!(!app.chat_pending);
+        assert!(app.chat_streaming.is_empty());
+        assert!(app.chat_streaming_reasoning.is_empty());
+        assert_eq!(app.chat_history.records().len(), 2);
+        assert_eq!(app.chat_history.records()[1].role, "assistant");
+        assert_eq!(app.chat_history.records()[1].content, "answer final");
+        assert_eq!(app.chat_turn_meta.len(), app.chat_history.records().len());
+        let meta = &app.chat_turn_meta[1];
+        assert_eq!(meta.model.as_deref(), Some("local-chat"));
+        assert_eq!(meta.reasoning, "deep thought");
+        assert_eq!(meta.tok_s, Some(1.5));
+        assert_eq!(meta.elapsed_secs, Some(2.0));
+
+        app.input_mode = InputMode::Normal;
+        assert!(!app.chat_show_reasoning);
+        app.handle_key(KeyEvent::new(KeyCode::Char('v'), KeyModifiers::NONE))
+            .unwrap();
+        assert!(app.chat_show_reasoning);
+        app.handle_key(KeyEvent::new(KeyCode::Char('v'), KeyModifiers::NONE))
+            .unwrap();
+        assert!(!app.chat_show_reasoning);
+    }
+
+    #[test]
+    fn chat_session_loaded_splits_think_blocks_into_turn_meta() {
+        let fixture = AppFixture::new();
+        let mut app = fixture.app();
+        app.sender
+            .send(BackgroundEvent::ChatSessionLoaded(Ok(ChatSession {
+                saved: "2026-01-01T00:00:00Z".to_owned(),
+                history: vec![
+                    crate::state_store::ChatMessage {
+                        role: "user".to_owned(),
+                        content: "question".to_owned(),
+                    },
+                    crate::state_store::ChatMessage {
+                        role: "assistant".to_owned(),
+                        content: "<think>deep</think>visible answer".to_owned(),
+                    },
+                    crate::state_store::ChatMessage {
+                        role: "assistant".to_owned(),
+                        content: "plain".to_owned(),
+                    },
+                ],
+            })))
+            .unwrap();
+        app.drain_background_events();
+
+        let records = app.chat_history.records();
+        assert_eq!(records.len(), 3);
+        assert_eq!(records[1].content, "visible answer");
+        assert_eq!(records[2].content, "plain");
+        assert_eq!(app.chat_turn_meta.len(), 3);
+        assert_eq!(app.chat_turn_meta[0].reasoning, "");
+        assert_eq!(app.chat_turn_meta[1].reasoning, "deep");
+        assert_eq!(app.chat_turn_meta[2].reasoning, "");
     }
 
     #[test]

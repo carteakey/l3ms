@@ -126,6 +126,23 @@ utilities should become forms rather than be restyled.
 
 ## Decision log
 
+- **2026-12-11**: Chat overhaul. The composer is a multiline `ChatComposer`
+  (history recall with draft preservation, word and line editing, wrapped
+  viewport) with slash commands (`/model`, `/think`, `/temp`, `/max`,
+  `/sys`, `/clear`/`/new`, `/save`, `/sessions`, `/prompts`, `/connect`,
+  `/detect`, `/overview`, `/models`, `/jobs`, `/help`) parsed on Enter and
+  completed with Tab while typing the command token.
+  `Shift+Enter`/`Ctrl+J` inserts a newline and bracketed paste inserts
+  text without sending. `Ctrl+M` opens a fuzzy model picker modal
+  (ranked filter, `Ctrl+L` loads the highlighted model on llama-swap,
+  `Ctrl+R` refreshes) instead of cycling models. Replies stream as
+  reasoning and content events: `<think>` blocks render as collapsible
+  thought blocks (`v` toggles) with per-turn model, tok/s and elapsed
+  badges, Markdown rendering for content, and live TTFT/token counts in
+  the conversation heading. Construct animations (model-change decode,
+  thinking wave, streaming cursor) stay deterministic at `tick = 0` for
+  goldens. `Shift+Tab` and `Ctrl+1-4` switch views and `Esc Esc` steps
+  back, as before.
 - **2026-12-09 (later)**: The Model view says which build runs a profile and
   how well it holds the model, next to how fast it is. `build` is the
   engine checkout's `git describe`, commit date and `upstream +N` against
