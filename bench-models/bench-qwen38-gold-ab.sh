@@ -4,8 +4,10 @@
 #   OLD=path/to/llama-server NEW=path/to/llama-server ORDER="old new old new" bash bench-models/bench-qwen38-gold-ab.sh
 #
 # The command line is the served one from llama-swap.yaml (UD-IQ2_XS + Q8_0 PLE, --fit, -c 98304, q8_0 K/V,
-# ngram-mod speculation), on 127.0.0.1:$PORT. Each arm is gated on available RAM (MIN_AVAIL_MIB, default 12000):
-# back-to-back runs that pin or map tens of GB hung KPC twice on 2026-12-09. Router must be stopped.
+# ngram-mod speculation), on 127.0.0.1:$PORT. Each arm is gated on the shared heavy-job slot
+# (require_heavy_slot: lock + MemAvailable >= MIN_AVAIL_MIB, default 12000 + GPU owner check,
+# bench-env.sh, issue #42): back-to-back runs that pin or map tens of GB hung KPC twice on 2026-12-09.
+# Router must be stopped.
 # Rows: logs/results/qwen38-gold-ab.jsonl (label qwen38-gold-<arm>-b<build>).
 set -uo pipefail
 REPO="$(cd -- "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -27,8 +29,9 @@ if systemctl --user is-active --quiet llama-swap.service; then echo "stop llama-
 bench_emit_frontmatter > "$TMP/frontmatter.yaml"
 for arm in ${ORDER:-old new old new}; do
   case "$arm" in old) BIN="$OLD" ;; new) BIN="$NEW" ;; *) echo "unknown arm $arm"; continue ;; esac
-  avail=$(free -m | awk '/^Mem:/{print $7}')
-  if [ "$avail" -lt "$MIN_AVAIL_MIB" ]; then echo "abort: $avail MiB available < $MIN_AVAIL_MIB"; break; fi
+  # First arm takes the shared slot (lock held until this script exits); later arms re-check RAM only.
+  if ! require_heavy_slot; then echo "abort: heavy-slot gate refused"; break; fi
+  avail="$(bench_mem_available_mib)"
   build=$("$BIN" --version 2>&1 | sed -n 's/.*build \([0-9]*\).*/\1/p' | head -1)
   echo "== $arm b$build (avail $avail MiB)"
   GGML_CUDA_GRAPH_OPT=1 taskset -c 0-11 "$BIN" "${ARGS[@]}" > "$TMP/$arm-b$build.log" 2>&1 &

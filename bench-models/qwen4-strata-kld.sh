@@ -11,11 +11,12 @@
 # stays empty on the native path, and the Qwen4 engine refuses logprobs=), so the metric is top-1, not KLD.
 #
 # Arms overlay the served vendor/strata-q4/strata-qwen4-35b-a3b.json args (conversation cache dropped).
-# Router must be stopped, and give the box room: each arm pins host memory (MIN_AVAIL_MIB gate below).
+# Router must be stopped, and give the box room: each arm pins host memory (require_heavy_slot gate below).
 # Rows: $D/kld.jsonl, scored by bench-models/qwen4-strata-kld.py. PROFILE=<llama-swap id> marks the arm that IS a
 # served profile (the TUI's Model view shows its newest row); FLOOR=<reference vs itself> adds the noise floor.
 set -euo pipefail
 REPO="$(cd -- "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+source "$REPO/bench-models/bench-env.sh"
 ARM="$1"; CHUNKS="${2:-8}"
 W="${W:-/mnt/dev/kld-tmp}"; D="${D:-$REPO/logs/results/qwen4-kld-20261209}"
 PY="$REPO/.venv-comfy/bin/python"; CFG="$REPO/vendor/strata-q4/strata-qwen4-35b-a3b.json"
@@ -50,8 +51,9 @@ case "$ARM" in
 esac
 set_arg --max-context 2048
 [ -n "${EXPERT_CACHE:-}" ] && set_arg --expert-cache "$EXPERT_CACHE"
-avail=$(free -m | awk '/^Mem:/{print $7}')
-[ "$avail" -ge "${MIN_AVAIL_MIB:-12000}" ] || { echo "abort: $avail MiB available"; exit 1; }
+# One shared heavy-job slot: exclusive lock (held until this script exits), MemAvailable >=
+# MIN_AVAIL_MIB, and no foreign GPU compute process (bench-env.sh, issue #42).
+require_heavy_slot || exit 1
 DUMPS=()
 for c in $(seq 0 $((CHUNKS-1))); do
   out="$W/strata-$ARM-c$c.hashes"

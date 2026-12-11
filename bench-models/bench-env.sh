@@ -293,6 +293,101 @@ if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
   esac
 fi
 
+# Heavy-job slot (issue #42): one shared gate so only one heavy bench/KLD job runs at a time.
+# KPC hung twice on 2026-12-09 from overlapping heavy jobs (back-to-back pinned Strata runs plus a
+# mapped llama-perplexity; Strata holding VRAM while mpv took Xid 13 MMU faults). The three gates,
+# in order:
+#   1. exclusive flock on $L3MS_HEAVY_LOCK (default /tmp/l3ms-heavy-job.lock). The calling shell
+#      holds the lock until it exits, so a second heavy job refuses instead of colliding.
+#   2. MemAvailable >= MIN_AVAIL_MIB (default 12000), waiting up to HEAVY_RAM_WAIT seconds.
+#   3. no non-L3MS compute process on the GPU (nvidia-smi --query-compute-apps). Desktop
+#      compositors are ignored, L3MS engine names and processes whose exe/cwd live under this
+#      repo are allowed, anything else refuses.
+# Idempotent: repeat calls in the same shell keep the lock and only re-check RAM.
+# Overrides: L3MS_HEAVY_LOCK, HEAVY_SLOT_WAIT (lock wait, default 600s), HEAVY_RAM_WAIT
+#   (default 120s), HEAVY_POLL (both waits, default 10s), L3MS_GPU_ALLOW (extra allowed GPU
+#   process names), L3MS_GPU_IGNORE (extra ignored names), L3MS_SKIP_GPU_CHECK=1 (bypass gate 3,
+#   e.g. GPU-less hosts). Refusal returns 1 with the reason on stderr.
+bench_mem_available_mib() {
+  awk '/^MemAvailable:/ {print int($2 / 1024)}' /proc/meminfo
+}
+
+bench_wait_ram() { # <min_mib> <wait_s> <poll_s> -> 0 once MemAvailable clears the floor
+  local min="$1" wait="$2" poll="$3" avail waited=0
+  while avail="$(bench_mem_available_mib)" && [ "$avail" -lt "$min" ]; do
+    [ "$waited" -ge "$wait" ] && {
+      echo "require_heavy_slot: refusing, MemAvailable ${avail:-?} MiB < ${min} (waited ${wait}s)" >&2
+      return 1
+    }
+    sleep "$poll"; waited=$((waited + poll))
+  done
+  [ -n "$avail" ] # meminfo unreadable counts as a refusal
+}
+
+bench_gpu_slot_free() {
+  [ -n "${L3MS_SKIP_GPU_CHECK:-}" ] && return 0
+  if ! command -v nvidia-smi >/dev/null 2>&1; then
+    echo "require_heavy_slot: refusing, nvidia-smi not found (L3MS_SKIP_GPU_CHECK=1 bypasses)" >&2
+    return 1
+  fi
+  local out rc=0
+  out="$(nvidia-smi --query-compute-apps=pid,process_name,used_memory --format=csv,noheader 2>/dev/null)" || rc=$?
+  if [ "$rc" -ne 0 ]; then echo "require_heavy_slot: refusing, nvidia-smi query failed" >&2; return 1; fi
+  # Empty output (or the driver's "No running processes found") means nobody holds the GPU.
+  case "$out" in ""|*No*running*processes*) return 0 ;; esac
+  local ignore_re="^(kwin_wayland|kwin_x11|Xorg|Xwayland|gnome-shell|plasmashell)${L3MS_GPU_IGNORE:+|$(echo "$L3MS_GPU_IGNORE" | tr ' ' '|')}"
+  local allow_re="^(strata|strata-poly|strata-lean|strata-server|llama-server|llama-swap|llama-perplexity|llama-bench)${L3MS_GPU_ALLOW:+|$(echo "$L3MS_GPU_ALLOW" | tr ' ' '|')}"
+  local repo="${L3MS_BENCH_REPO:-}" line pid name foreign=()
+  [ -z "$repo" ] && repo="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+  while IFS= read -r line; do
+    [ -z "$line" ] && continue
+    pid="$(echo "$line" | cut -d, -f1 | tr -d ' ')"
+    name="$(echo "$line" | cut -d, -f2 | tr -d ' ' | cut -d/ -f1)"
+    [[ "$name" =~ $ignore_re ]] && continue   # desktop/display compositor
+    [[ "$name" =~ $allow_re ]] && continue    # L3MS engine, allowlisted
+    [ -d "/proc/$pid" ] || { foreign+=("$line  (pid gone, owner unverifiable)"); continue; }
+    local cwd resolved
+    cwd="$(readlink -f "/proc/$pid/cwd" 2>/dev/null || true)"
+    resolved="$(readlink -f "/proc/$pid/exe" 2>/dev/null || true)"
+    case "$cwd" in "$repo"|"$repo"/*) continue ;; esac     # process lives in this repo
+    case "$resolved" in "$repo"|"$repo"/*) continue ;; esac # engine binary vendored in this repo
+    foreign+=("$line  (owner unverified: name=$name cwd=${cwd:-?})")
+  done <<< "$out"
+  if [ "${#foreign[@]}" -gt 0 ]; then
+    echo "require_heavy_slot: refusing, non-L3MS compute processes hold the GPU:" >&2
+    printf '  %s\n' "${foreign[@]}" >&2
+    echo "  (L3MS_GPU_ALLOW=<name...> allowlists; L3MS_SKIP_GPU_CHECK=1 bypasses)" >&2
+    return 1
+  fi
+  return 0
+}
+
+require_heavy_slot() {
+  local lock="${L3MS_HEAVY_LOCK:-/tmp/l3ms-heavy-job.lock}"
+  local min_avail="${MIN_AVAIL_MIB:-12000}" poll="${HEAVY_POLL:-10}"
+  local lock_wait="${HEAVY_SLOT_WAIT:-600}" ram_wait="${HEAVY_RAM_WAIT:-120}"
+  local waited=0
+  if [ "${L3MS_HEAVY_SLOT_HELD:-0}" = 1 ]; then
+    bench_wait_ram "$min_avail" "$ram_wait" "$poll" || return 1
+    return 0
+  fi
+  if ! exec 9>"$lock"; then
+    echo "require_heavy_slot: refusing, cannot open lock file $lock" >&2
+    return 1
+  fi
+  while ! flock -n 9; do
+    if [ "$waited" -ge "$lock_wait" ]; then
+      echo "require_heavy_slot: refusing, another heavy job holds $lock (waited ${lock_wait}s)" >&2
+      exec 9>&-
+      return 1
+    fi
+    sleep "$poll"; waited=$((waited + poll))
+  done
+  if ! bench_wait_ram "$min_avail" "$ram_wait" "$poll"; then exec 9>&-; return 1; fi
+  if ! bench_gpu_slot_free; then exec 9>&-; return 1; fi
+  L3MS_HEAVY_SLOT_HELD=1
+}
+
 # bench_engine_build <binary>: the engine build a row came from, for the TUI's BUILD column
 # (bench-qwen38-refresh-probe.py --engine-build). git describe of the checkout holding the
 # binary, else a bundle's BUILD.json version, else empty.

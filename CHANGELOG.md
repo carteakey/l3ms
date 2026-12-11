@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added (Shared heavy-job slot gate, 2026-12-11)
+
+- `bench-models/bench-env.sh` gains `require_heavy_slot` (#42): one shared gate so only one heavy bench/KLD job runs at a time. It takes an exclusive `flock` on `${L3MS_HEAVY_LOCK:-/tmp/l3ms-heavy-job.lock}` (held until the caller exits), waits for `MemAvailable >= MIN_AVAIL_MIB` (default 12000) then refuses, and refuses while a non-L3MS compute process holds the GPU (`nvidia-smi --query-compute-apps`; desktop compositors and L3MS engine names/repo-owned processes are allowed, `L3MS_GPU_ALLOW`/`L3MS_GPU_IGNORE`/`L3MS_SKIP_GPU_CHECK` override). `qwen4-strata-kld.sh`, `bench-qwen38-gold-ab.sh` and `bench-strata-tuning-ab.sh` now use it instead of their ad-hoc memory gates; `bench-models/test-heavy-slot.sh` self-tests the gate with a mocked `nvidia-smi` (12 cases, no live services touched).
+
 ### Added (Chat usability overhaul, 2026-12-11)
 
 - Chat composer is now a multiline editor (`ChatComposer`): submission history with draft preservation, word and line editing (`Ctrl+W`/`Ctrl+U`/`Ctrl+K`), `Shift+Enter` or `Ctrl+J` for a newline, and bracketed paste that inserts without sending. Slash commands run from the composer (`/model`, `/think`, `/temp`, `/max`, `/sys`, `/clear`, `/new`, `/save`, `/sessions`, `/prompts`, `/connect`, `/detect`, `/overview`, `/models`, `/jobs`, `/help`) with Tab completion while typing the command.

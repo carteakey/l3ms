@@ -438,13 +438,10 @@ PY
 }
 
 run_arm() { # label
-  # Memory gate (2026-12-09: back-to-back pinned runs hung KPC twice). Wait up to 2 min for the
-  # previous engine's pages to go, then refuse the arm rather than push the box into swap.
-  local avail waited=0
-  while avail=$(awk '/MemAvailable/ {print int($2/1024)}' /proc/meminfo); [ "$avail" -lt "${MIN_AVAIL_MIB:-12000}" ]; do
-    [ "$waited" -ge 120 ] && { echo "== $1: skipped, MemAvailable ${avail} MiB < ${MIN_AVAIL_MIB:-12000}"; return 1; }
-    sleep 10; waited=$((waited + 10))
-  done
+  # Shared heavy-job slot (bench-env.sh, issue #42; 2026-12-09: back-to-back pinned runs hung KPC
+  # twice). The first arm takes the lock (held until this script exits); later arms wait for
+  # MemAvailable and refuse rather than push the box into swap.
+  require_heavy_slot || { echo "== $1: skipped, heavy-slot gate refused"; return 1; }
   # A label may repeat (the ladder convention runs the control first and last), so the log paths
   # carry a sequence number: without it the second "base" appends to the first one's engine log and
   # every cumulative counter read out of it (drafts accepted/offered above all) is double-counted.
