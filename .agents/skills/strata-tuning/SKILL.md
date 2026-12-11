@@ -163,7 +163,7 @@ maintenance/l3ms-ctl.sh ui-check
 
 A reasoning model asked for fewer than 64 tokens answers with empty `content` and everything in
 `reasoning_content`. That is not a failure; check `reasoning_content` before calling the tier down.
-Then record the verdict in [`docs/strata-tuning-matrix.md`](file:///home/kchauhan/repos/l3ms/docs/strata-tuning-matrix.md) (promoted or rejected table), write the measured row into [`docs/strata-perf-next-steps-2026-10.md`](file:///home/kchauhan/repos/l3ms/docs/strata-perf-next-steps-2026-10.md), [`AGENTS.md`](file:///home/kchauhan/repos/l3ms/AGENTS.md) (tier line) and `CHANGELOG.md`, and update or close the corresponding GitHub Issue on `carteakey/l3ms`.
+Then record the verdict in [`docs/strata-tuning-matrix.md`](file:///home/kchauhan/repos/l3ms/docs/strata-tuning-matrix.md) (promoted or rejected table), write the measured row into [`docs/strata-perf-next-steps-2026-10.md`](file:///home/kchauhan/repos/l3ms/docs/strata-perf-next-steps-2026-10.md), [`AGENTS.md`](file:///home/kchauhan/repos/l3ms/AGENTS.md) (tier line) and `CHANGELOG.md`, and update or close the corresponding GitHub Issue on `carteakey/l3ms`. Also sync Pi (`~/.pi/agent/models.json` after backing up to `.bak-$(date +%Y%m%d-%H%M%S)` and `~/repos/agentk/configs/pi/models.json` keeping `"apiKey": "${LLAMA_SWAP_API_KEY}"`, verified with `pi --list-models`), and if updating a `carteakey.dev` post, refresh the top `{% progression_chart %}`, frontmatter `title`/`description`, `src/_data/benchmarks.yaml`, and `## Changelog`, then run `npm run check:content && npm run check:design`.
 
 ## Benching the model you are running on
 

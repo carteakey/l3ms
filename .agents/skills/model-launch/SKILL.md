@@ -52,8 +52,10 @@ Follow `.agents/skills/inference-optimisation/SKILL.md` and `.agents/skills/stra
 2. Add macros and model entries for primary (`<model>`), vision (`<model>-vision`), and fallback (`<model>-q4` / `<model>-llama`, `unlisted: true`). Keep `"reasoning_budget_tokens": 0` (never cap thinking with a token budget; let `reasoning_effort` govern it).
 3. Regenerate schemas and validate with `python3 maintenance/gen-serve-schema.py && python3 maintenance/gen-serve-schema.py --check && python3 maintenance/check-serving-configs.py --local-paths`.
 4. Deploy with `~/services/l3ms/deploy-from-repo.sh` (or `systemctl --user restart llama-swap.service`) and verify `./maintenance/l3ms-ctl.sh health`, `./maintenance/l3ms-ctl.sh ui-check`, and `./maintenance/l3ms-ctl.sh smoke <model>` (plus both default thinking-ON and `home-assistant` thinking-OFF aliases).
+5. **Sync Pi configs:** Back up `~/.pi/agent/models.json` to `~/.pi/agent/models.json.bak-$(date +%Y%m%d-%H%M%S)`, update `providers.llama-swap.models` with the new descriptions, context windows, and endpoints/fallbacks (preserving the local `apiKey`), mirror the sanitized model list into `~/repos/agentk/configs/pi/models.json` (keeping `"apiKey": "${LLAMA_SWAP_API_KEY}"`) and update `defaultModel` in `settings.json` if the primary changed, then verify with `pi --list-models`.
+6. **Sync `carteakey.dev` benchmark surfaces:** When publishing or updating a companion post in `~/repos/carteakey.dev/src/posts/local-inference/`, update ALL data surfaces — not just an appended section/table — including the top `{% progression_chart %}` (or headline `{% chart %}`), frontmatter `title`/`description` (keeping `description <= 120` chars), `~/repos/carteakey.dev/src/_data/benchmarks.yaml`, and `## Changelog`, then run `npm run check:content && npm run check:design` before committing.
 
-**Done when:** `gen-serve-schema.py --check` and `check-serving-configs.py --local-paths` pass, `ui-check` returns HTTP 200, and thinking/non-thinking smoke tests return `OK`.
+**Done when:** `gen-serve-schema.py --check` and `check-serving-configs.py --local-paths` pass, `ui-check` returns HTTP 200, thinking/non-thinking smoke tests return `OK`, `pi --list-models` reflects the new tiers, and any updated `carteakey.dev` post passes `check:content` and `check:design`.
 
 ## 5. Head-to-Head Task Evaluation
 
