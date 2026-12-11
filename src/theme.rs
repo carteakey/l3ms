@@ -162,6 +162,42 @@ pub fn good() -> Style {
     Style::default().fg(PHOSPHOR)
 }
 
+/// Reasoning text: secondary colour, italic so it reads as an aside.
+pub fn thinking() -> Style {
+    Style::default().fg(DIM).add_modifier(Modifier::ITALIC)
+}
+
+/// Inline code in chat content.
+pub fn code_inline() -> Style {
+    Style::default().fg(CYAN)
+}
+
+/// Code fence chrome: the corner tags and gutter bar.
+pub fn code_fence() -> Style {
+    Style::default().fg(DIM)
+}
+
+/// The selected model, shown as a highlighted pill in the chat settings bar.
+pub fn model_pill() -> Style {
+    Style::default()
+        .bg(SELECTION_BG)
+        .fg(PHOSPHOR)
+        .add_modifier(Modifier::BOLD)
+}
+
+/// Composer mode pill while composing a message.
+pub fn mode_compose() -> Style {
+    badge()
+}
+
+/// Composer mode pill while navigating (no text entry).
+pub fn mode_nav() -> Style {
+    Style::default()
+        .fg(BG)
+        .bg(AMBER)
+        .add_modifier(Modifier::BOLD)
+}
+
 /// Chat speaker labels.
 pub fn speaker_user() -> Style {
     Style::default().fg(AMBER).add_modifier(Modifier::BOLD)
@@ -219,6 +255,30 @@ mod tests {
         ] {
             assert!(contrast(color, BG) >= 4.5, "{name} contrast too low");
         }
+    }
+
+    #[test]
+    fn chat_semantic_styles_meet_contrast() {
+        // thinking() and code_fence() are DIM on BG; code_inline() is CYAN on BG.
+        assert!(
+            contrast(DIM, BG) >= 4.5,
+            "thinking/code_fence contrast too low"
+        );
+        assert!(contrast(CYAN, BG) >= 4.5, "code_inline contrast too low");
+        // model_pill(): PHOSPHOR on SELECTION_BG.
+        assert!(contrast(PHOSPHOR, SELECTION_BG) >= 4.5);
+        // mode_compose(): BG on PHOSPHOR. mode_nav(): BG on AMBER.
+        assert!(contrast(BG, PHOSPHOR) >= 4.5);
+        assert!(contrast(BG, AMBER) >= 4.5);
+        assert_eq!(thinking().fg, Some(DIM));
+        assert_eq!(code_inline().fg, Some(CYAN));
+        assert_eq!(code_fence().fg, Some(DIM));
+        assert_eq!(model_pill().fg, Some(PHOSPHOR));
+        assert_eq!(model_pill().bg, Some(SELECTION_BG));
+        assert_eq!(mode_compose().fg, Some(BG));
+        assert_eq!(mode_compose().bg, Some(PHOSPHOR));
+        assert_eq!(mode_nav().fg, Some(BG));
+        assert_eq!(mode_nav().bg, Some(AMBER));
     }
 
     #[test]

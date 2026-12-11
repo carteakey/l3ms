@@ -254,6 +254,60 @@ pub fn decode(text: &str, age: u64, tick: u64) -> String {
         .collect()
 }
 
+/// Bouncing scanner bar `width` cells wide: a bright head sweeping back and
+/// forth over a dim track. At `tick = 0` the head sits at the left edge.
+pub fn loading_sweep(tick: u64, width: usize) -> Vec<Span<'static>> {
+    if width == 0 {
+        return Vec::new();
+    }
+    if width == 1 {
+        return vec![Span::styled("█", theme::title())];
+    }
+    let period = 2 * (width - 1);
+    let raw = (tick as usize) % period;
+    let head = if raw < width { raw } else { period - raw };
+    (0..width)
+        .map(|i| {
+            let distance = i.abs_diff(head);
+            let (glyph, style) = match distance {
+                0 => ("█", theme::title()),
+                1 => ("▓", theme::title()),
+                2 => ("▒", theme::dim()),
+                _ => ("░", theme::dim()),
+            };
+            Span::styled(glyph, style)
+        })
+        .collect()
+}
+
+/// Animated reasoning pulse: a diamond wave travelling across `width` cells,
+/// the peak lit with the title style, the rest dim.
+pub fn thinking_wave(tick: u64, width: usize) -> Vec<Span<'static>> {
+    const FRAMES: [&str; 4] = ["◇", "◈", "◆", "◈"];
+    (0..width)
+        .map(|i| {
+            let index = (i + tick as usize) % FRAMES.len();
+            let style = if index == 2 {
+                theme::title()
+            } else {
+                theme::dim()
+            };
+            Span::styled(FRAMES[index], style)
+        })
+        .collect()
+}
+
+/// Breathing block cursor appended to streaming output. `tick = 0` is the
+/// clean half-block so golden renders stay stable; later frames breathe
+/// through the full block shapes.
+pub fn stream_cursor(tick: u64) -> &'static str {
+    const FRAMES: [&str; 6] = ["█", "▉", "▊", "▋", "▊", "▉"];
+    if tick == 0 {
+        return "▍";
+    }
+    FRAMES[((tick - 1) as usize) % FRAMES.len()]
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -305,6 +359,49 @@ mod tests {
         for glyph in RAIN_GLYPHS.iter().chain(RAIN_ASCII) {
             assert_eq!(glyph.to_string().width(), 1, "{glyph}");
         }
+    }
+
+    #[test]
+    fn construct_animations_fit_width_and_stay_clean_at_tick_zero() {
+        assert!(loading_sweep(0, 0).is_empty());
+        assert!(thinking_wave(0, 0).is_empty());
+        for width in [1usize, 2, 18, 20] {
+            let sweep: String = loading_sweep(3, width)
+                .iter()
+                .map(|s| s.content.as_ref())
+                .collect();
+            assert_eq!(sweep.chars().count(), width);
+            let wave: String = thinking_wave(3, width)
+                .iter()
+                .map(|s| s.content.as_ref())
+                .collect();
+            assert_eq!(wave.chars().count(), width);
+        }
+        // At tick 0 the sweep head is at the left edge and the wave peaks early.
+        let sweep0: String = loading_sweep(0, 6)
+            .iter()
+            .map(|s| s.content.as_ref())
+            .collect();
+        assert_eq!(sweep0, "█▓▒░░░");
+        let wave0: String = thinking_wave(0, 5)
+            .iter()
+            .map(|s| s.content.as_ref())
+            .collect();
+        assert_eq!(wave0, "◇◈◆◈◇");
+        // The sweep bounces: heads at tick 0 and tick 2*width-2 coincide.
+        let a: String = loading_sweep(0, 5)
+            .iter()
+            .map(|s| s.content.as_ref())
+            .collect();
+        let b: String = loading_sweep(8, 5)
+            .iter()
+            .map(|s| s.content.as_ref())
+            .collect();
+        assert_eq!(a, b);
+        assert_eq!(stream_cursor(0), "▍");
+        assert_eq!(stream_cursor(1), "█");
+        assert_ne!(stream_cursor(1), stream_cursor(2));
+        assert_eq!(stream_cursor(7), stream_cursor(1));
     }
 
     #[test]

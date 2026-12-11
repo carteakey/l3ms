@@ -3,6 +3,7 @@
 
 use ratatui::{
     layout::{Constraint, Direction, Layout, Rect},
+    style::{Modifier, Style},
     text::{Line, Span},
     widgets::{Paragraph, Wrap},
     Frame,
@@ -72,6 +73,48 @@ pub struct ChatViewData<'a> {
     pub live_tok_s: Option<f64>,
 }
 
+/// Per-turn metadata for the assistant turn at the same index in
+/// `ChatViewData::turns`. All fields are optional; a missing entry or an
+/// empty `reasoning` renders exactly like the plain view.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct ChatTurnMeta<'a> {
+    pub model: Option<&'a str>,
+    pub reasoning: &'a str,
+    pub tok_s: Option<f64>,
+    pub elapsed_secs: Option<f64>,
+}
+
+/// Enhanced chat inputs that `draw` does not know about. Kept separate so
+/// existing `ChatViewData` construction in `app` and the golden tests stays
+/// untouched; `draw` renders with `ChatViewExtras::default()`.
+#[derive(Debug, Clone, Default)]
+pub struct ChatViewExtras<'a> {
+    /// `loaded`, `loading`, or any other state label for the model pill;
+    /// `None` derives the glyph from the connection state.
+    pub model_state: Option<&'a str>,
+    /// Ticks since the selected model last changed; below 12 the model name
+    /// plays the decode transition.
+    pub model_changed_age: Option<u64>,
+    /// Reasoning text streaming right now, shown like a turn thought block.
+    pub streaming_reasoning: &'a str,
+    /// Whether thought blocks are expanded (`true`) or collapsed (`false`).
+    pub show_reasoning: bool,
+    /// Seconds spent waiting for the first token of the pending reply.
+    pub pending_elapsed_secs: Option<f64>,
+    /// Time to first token for the streaming reply, once known.
+    pub ttft_secs: Option<f64>,
+    /// Tokens streamed so far for the pending reply, once reported.
+    pub stream_tokens: Option<u64>,
+    /// Composer lines for the multi-line input box (1..=4 rows shown).
+    pub composer_lines: Option<&'a [String]>,
+    /// Composer cursor as `(line_index, column_index)`.
+    pub composer_cursor: Option<(usize, usize)>,
+    /// Slash-command suggestions as `(name, summary)` pairs.
+    pub slash_suggestions: &'a [(&'a str, &'a str)],
+    /// Per-turn metadata aligned with `ChatViewData::turns` by index.
+    pub turn_meta: &'a [ChatTurnMeta<'a>],
+}
+
 const STATES: [&str; 3] = ["Disconnected", "Connecting", "Connected"];
 
 /// Tail-slice `text` so its display width fits within `budget` cells.
@@ -97,6 +140,10 @@ fn tail_window(text: &str, budget: usize) -> (&str, usize) {
 }
 
 pub fn draw(frame: &mut Frame, area: Rect, data: &ChatViewData) {
+    draw_enhanced(frame, area, data, &ChatViewExtras::default());
+}
+
+pub fn draw_enhanced(frame: &mut Frame, area: Rect, data: &ChatViewData, extras: &ChatViewExtras) {
     let inner = widgets::padded(area);
     if inner.height < 5 || inner.width < 16 {
         return;
@@ -107,14 +154,24 @@ pub fn draw(frame: &mut Frame, area: Rect, data: &ChatViewData) {
         ChatEditFocus::Endpoint | ChatEditFocus::SystemPrompt
     );
     let settings_height = if inline_edit { 2 } else { 1 };
+    let composer_rows: u16 = match extras.composer_lines {
+        Some(lines) => lines.len().min(4).max(1) as u16,
+        None => 1,
+    };
+    let banner_rows: u16 = if data.scroll_from_bottom > 0 { 1 } else { 0 };
+    let slash_rows: u16 = extras.slash_suggestions.len().min(4) as u16;
+    // Rows: header, settings, conversation, scrollback banner, slash
+    // suggestions, separator, composer, hints.
     let parts = Layout::default()
         .direction(Direction::Vertical)
         .constraints([
             Constraint::Length(2),
             Constraint::Length(settings_height),
             Constraint::Min(2),
+            Constraint::Length(banner_rows),
+            Constraint::Length(slash_rows),
             Constraint::Length(1),
-            Constraint::Length(1),
+            Constraint::Length(composer_rows),
             Constraint::Length(1),
         ])
         .split(inner);
@@ -151,12 +208,38 @@ pub fn draw(frame: &mut Frame, area: Rect, data: &ChatViewData) {
     } else {
         widgets::clip(
             data.system_prompt.trim(),
-            (width as usize).saturating_sub(42).max(8),
+            (width as usize).saturating_sub(54).max(8),
         )
     };
-    let mut settings_lines = vec![Line::from(vec![
+    let display_label = match extras.model_changed_age {
+        Some(age) if age < 12 => brand::decode(model_label, age, data.tick),
+        _ => model_label.to_owned(),
+    };
+    let pill_glyph = if data.selected_model.is_none() && extras.model_state.is_none() {
+        match data.connection {
+            ChatConnection::Connecting => "◐",
+            _ => "○",
+        }
+    } else {
+        match extras.model_state {
+            Some("loaded") => "●",
+            Some("loading") => "◐",
+            Some(_) => "○",
+            None => match data.connection {
+                ChatConnection::Connected(_) => "●",
+                ChatConnection::Connecting => "◐",
+                ChatConnection::Disconnected => "○",
+            },
+        }
+    };
+    let mut settings_spans = vec![
         Span::styled("model ", theme::dim()),
-        Span::styled(model_label.to_owned(), theme::text()),
+        Span::styled(format!("{pill_glyph} {display_label}"), theme::model_pill()),
+    ];
+    if width >= 56 {
+        settings_spans.push(Span::styled(" [Ctrl+M]", theme::dim()));
+    }
+    settings_spans.extend([
         Span::styled("  temp ", theme::dim()),
         Span::styled(format!("{:.1}", data.temperature), theme::text()),
         Span::styled("  max ", theme::dim()),
@@ -171,7 +254,8 @@ pub fn draw(frame: &mut Frame, area: Rect, data: &ChatViewData) {
             },
         ),
         Span::styled(format!("  system: {sys_summary}"), theme::dim()),
-    ])];
+    ]);
+    let mut settings_lines = vec![Line::from(settings_spans)];
     if inline_edit {
         let (label, value) = match data.edit_focus {
             ChatEditFocus::Endpoint => ("endpoint ", data.endpoint),
@@ -192,19 +276,61 @@ pub fn draw(frame: &mut Frame, area: Rect, data: &ChatViewData) {
     }
     frame.render_widget(Paragraph::new(settings_lines), parts[1]);
 
-    draw_conversation(frame, parts[2], data);
+    draw_conversation(frame, parts[2], data, extras);
+
+    if banner_rows == 1 {
+        frame.render_widget(
+            Paragraph::new(Line::from(Span::styled(
+                format!(
+                    "↑ scrolled {} lines · End jump to latest",
+                    data.scroll_from_bottom
+                ),
+                theme::dim(),
+            ))),
+            parts[3],
+        );
+    }
+    if slash_rows > 0 {
+        let slash_lines: Vec<Line<'static>> = extras
+            .slash_suggestions
+            .iter()
+            .take(4)
+            .enumerate()
+            .map(|(index, (name, summary))| {
+                if index == 0 {
+                    Line::from(Span::styled(
+                        format!("  /{name}   {summary}"),
+                        theme::selected(),
+                    ))
+                } else {
+                    Line::from(vec![
+                        Span::styled(format!("  /{name}"), theme::text()),
+                        Span::styled(format!("   {summary}"), theme::dim()),
+                    ])
+                }
+            })
+            .collect();
+        frame.render_widget(Paragraph::new(slash_lines), parts[4]);
+    }
 
     let sep_style = if data.edit_focus == ChatEditFocus::Message {
         theme::border_focused()
     } else {
         theme::dim()
     };
+    let (mode_label, mode_style) = if data.edit_focus == ChatEditFocus::Message {
+        ("COMPOSE", theme::mode_compose())
+    } else {
+        ("NAV", theme::mode_nav())
+    };
+    let mode_pill = format!(" {mode_label} ");
+    let rule_width = (width as usize).saturating_sub(mode_pill.width());
     frame.render_widget(
-        Paragraph::new(Line::from(Span::styled(
-            "─".repeat(width as usize),
-            sep_style,
-        ))),
-        parts[3],
+        Paragraph::new(Line::from(vec![
+            Span::styled(mode_pill, mode_style),
+            Span::styled("─".repeat(rule_width), sep_style),
+        ])),
+        parts[5],
     );
 
     let prompt_prefix = "› ";
@@ -216,64 +342,159 @@ pub fn draw(frame: &mut Frame, area: Rect, data: &ChatViewData) {
     } else {
         String::new()
     };
-    let input_budget =
-        (width as usize).saturating_sub(prompt_prefix.width() + status_suffix.width() + 1);
-    let (shown_input, shown_input_width) = tail_window(data.input, input_budget);
     let prompt_style = if data.edit_focus == ChatEditFocus::Message {
         theme::title()
     } else {
         theme::dim()
     };
-    let mut composer_spans = vec![
-        Span::styled(prompt_prefix, prompt_style),
-        Span::styled(shown_input.to_owned(), theme::text()),
-    ];
-    if !status_suffix.is_empty() {
-        composer_spans.push(Span::styled(status_suffix, theme::warning()));
-    }
-    frame.render_widget(Paragraph::new(Line::from(composer_spans)), parts[4]);
-    if data.edit_focus == ChatEditFocus::Message {
-        let cursor_x = parts[4]
-            .x
-            .saturating_add(prompt_prefix.width() as u16 + shown_input_width as u16)
-            .min(parts[4].right().saturating_sub(1));
-        frame.set_cursor_position((cursor_x, parts[4].y));
+    let show_placeholder = data.input.is_empty()
+        && extras
+            .composer_lines
+            .is_none_or(|l| l.iter().all(|s| s.is_empty()));
+    let placeholder = format!(
+        "Message {}… (/ commands · Ctrl+M model · Tab sidebar)",
+        data.selected_model.unwrap_or("model")
+    );
+    let composer_area = parts[6];
+    if let Some(lines) = extras.composer_lines {
+        let start = lines.len().saturating_sub(4);
+        let shown = &lines[start..];
+        if show_placeholder {
+            let mut spans = vec![
+                Span::styled(prompt_prefix, prompt_style),
+                Span::styled(placeholder, theme::dim()),
+            ];
+            if !status_suffix.is_empty() {
+                spans.push(Span::styled(status_suffix, theme::warning()));
+            }
+            frame.render_widget(Paragraph::new(Line::from(spans)), composer_area);
+            if data.edit_focus == ChatEditFocus::Message {
+                frame.set_cursor_position((composer_area.x + 2, composer_area.y));
+            }
+        } else {
+            let last_row = shown.len().saturating_sub(1);
+            let composer_lines: Vec<Line<'static>> = shown
+                .iter()
+                .enumerate()
+                .map(|(index, line)| {
+                    let prefix = if index == 0 { prompt_prefix } else { "  " };
+                    let mut spans = vec![
+                        Span::styled(prefix, prompt_style),
+                        Span::styled(line.clone(), theme::text()),
+                    ];
+                    if index == last_row && !status_suffix.is_empty() {
+                        spans.push(Span::styled(status_suffix.clone(), theme::warning()));
+                    }
+                    Line::from(spans)
+                })
+                .collect();
+            frame.render_widget(Paragraph::new(composer_lines), composer_area);
+            if data.edit_focus == ChatEditFocus::Message {
+                let (cursor_line, cursor_col) = extras
+                    .composer_cursor
+                    .unwrap_or_else(|| (lines.len().saturating_sub(1), usize::MAX));
+                let line_index = cursor_line.min(lines.len().saturating_sub(1));
+                let row = line_index.saturating_sub(start).min(last_row);
+                let col_width = lines
+                    .get(line_index)
+                    .map(|line| {
+                        line.chars()
+                            .take(cursor_col)
+                            .map(|c| c.width().unwrap_or(0))
+                            .sum::<usize>()
+                    })
+                    .unwrap_or(0);
+                let cursor_x = composer_area
+                    .x
+                    .saturating_add(prompt_prefix.width() as u16 + col_width as u16)
+                    .min(composer_area.right().saturating_sub(1));
+                frame.set_cursor_position((cursor_x, composer_area.y + row as u16));
+            }
+        }
+    } else if show_placeholder {
+        let mut spans = vec![
+            Span::styled(prompt_prefix, prompt_style),
+            Span::styled(placeholder, theme::dim()),
+        ];
+        if !status_suffix.is_empty() {
+            spans.push(Span::styled(status_suffix, theme::warning()));
+        }
+        frame.render_widget(Paragraph::new(Line::from(spans)), composer_area);
+        if data.edit_focus == ChatEditFocus::Message {
+            let cursor_x = composer_area
+                .x
+                .saturating_add(prompt_prefix.width() as u16)
+                .min(composer_area.right().saturating_sub(1));
+            frame.set_cursor_position((cursor_x, composer_area.y));
+        }
+    } else {
+        let input_budget =
+            (width as usize).saturating_sub(prompt_prefix.width() + status_suffix.width() + 1);
+        let (shown_input, shown_input_width) = tail_window(data.input, input_budget);
+        let mut composer_spans = vec![
+            Span::styled(prompt_prefix, prompt_style),
+            Span::styled(shown_input.to_owned(), theme::text()),
+        ];
+        if !status_suffix.is_empty() {
+            composer_spans.push(Span::styled(status_suffix, theme::warning()));
+        }
+        frame.render_widget(Paragraph::new(Line::from(composer_spans)), composer_area);
+        if data.edit_focus == ChatEditFocus::Message {
+            let cursor_x = composer_area
+                .x
+                .saturating_add(prompt_prefix.width() as u16 + shown_input_width as u16)
+                .min(composer_area.right().saturating_sub(1));
+            frame.set_cursor_position((cursor_x, composer_area.y));
+        }
     }
 
     let hints = if data.edit_focus == ChatEditFocus::Message {
         widgets::key_hints(&[
             ("Enter", "send"),
-            ("Esc", "leave box"),
-            ("Tab", "models"),
-            ("PgUp/Dn", "scroll"),
+            ("Shift+Enter", "newline"),
+            ("Ctrl+M", "model"),
+            ("/", "cmd"),
+            ("Tab", "sidebar"),
+            ("Shift+Tab", "view"),
+            ("Esc", "nav"),
         ])
     } else {
         widgets::key_hints(&[
-            ("i/Enter", "compose"),
-            ("j/k", "model"),
-            ("PgUp/Dn", "scroll"),
-            ("t", "think"),
+            ("i", "compose"),
+            ("m", "model"),
+            ("j/k", "scroll"),
+            ("v", "think"),
+            ("t", "/think"),
             ("[/]", "temp"),
             ("o", "sessions"),
-            ("Alt+S", "save"),
+            ("Esc", "back"),
         ])
     };
-    frame.render_widget(Paragraph::new(hints), parts[5]);
+    frame.render_widget(Paragraph::new(hints), parts[7]);
 }
 
-fn draw_conversation(frame: &mut Frame, area: Rect, data: &ChatViewData) {
+fn draw_conversation(frame: &mut Frame, area: Rect, data: &ChatViewData, extras: &ChatViewExtras) {
     if area.height == 0 {
         return;
     }
     let mut note_parts = vec![format!("{} messages", data.turns.len())];
     let spin = brand::spinner(data.tick);
-    if data.pending && data.streaming.is_empty() {
+    if data.pending && data.streaming.is_empty() && extras.streaming_reasoning.is_empty() {
         note_parts.push(format!("{spin} waiting…"));
+    } else if data.pending && data.streaming.is_empty() {
+        note_parts.push(format!("{spin} thinking…"));
     } else if data.pending || !data.streaming.is_empty() {
-        note_parts.push(match data.live_tok_s.filter(|rate| *rate > 0.0) {
+        let mut note = match data.live_tok_s.filter(|rate| *rate > 0.0) {
             Some(rate) => format!("{spin} streaming · {rate:.1} tok/s"),
             None => format!("{spin} streaming…"),
-        });
+        };
+        if let Some(ttft) = extras.ttft_secs {
+            note.push_str(&format!(" · ttft {ttft:.1}s"));
+        }
+        if let Some(tokens) = extras.stream_tokens {
+            note.push_str(&format!(" · {tokens} tok"));
+        }
+        note_parts.push(note);
     } else if data.scroll_from_bottom > 0 {
         note_parts.push(format!("scrolled ↑{}", data.scroll_from_bottom));
     }
@@ -293,22 +514,56 @@ fn draw_conversation(frame: &mut Frame, area: Rect, data: &ChatViewData) {
         return;
     }
     let mut lines = Vec::new();
-    for turn in data.turns {
+    for (index, turn) in data.turns.iter().enumerate() {
         let (label, style) = if turn.role == "user" {
             ("you", theme::speaker_user())
         } else {
             (turn.role, theme::speaker_assistant())
         };
-        lines.push(Line::from(Span::styled(label.to_owned(), style)));
+        let meta = extras.turn_meta.get(index);
+        let mut header_spans = vec![Span::styled(label.to_owned(), style)];
+        if turn.role != "user" {
+            if let Some(meta) = meta {
+                let mut badge = String::new();
+                if let Some(model) = meta.model {
+                    badge.push_str(model);
+                }
+                if let Some(rate) = meta.tok_s {
+                    if !badge.is_empty() {
+                        badge.push_str(" · ");
+                    }
+                    badge.push_str(&format!("{rate:.1} tok/s"));
+                }
+                if let Some(elapsed) = meta.elapsed_secs {
+                    if !badge.is_empty() {
+                        badge.push_str(" · ");
+                    }
+                    badge.push_str(&format!("{elapsed:.1}s"));
+                }
+                if !badge.is_empty() {
+                    header_spans.push(Span::styled(format!("  {badge}"), theme::dim()));
+                }
+            }
+        }
+        lines.push(Line::from(header_spans));
+        if turn.role != "user" {
+            if let Some(meta) = meta {
+                if !meta.reasoning.is_empty() {
+                    lines.extend(reasoning_lines(meta.reasoning, extras.show_reasoning));
+                }
+            }
+        }
         if turn.content.is_empty() {
             lines.push(Line::raw(""));
-        } else {
+        } else if turn.role == "user" {
             for content_line in turn.content.lines() {
                 lines.push(Line::from(Span::styled(
                     content_line.to_owned(),
                     theme::text(),
                 )));
             }
+        } else {
+            lines.extend(render_markdown_lines(turn.content, theme::text()));
         }
         lines.push(Line::raw(""));
     }
@@ -317,34 +572,45 @@ fn draw_conversation(frame: &mut Frame, area: Rect, data: &ChatViewData) {
             format!("{spin} assistant · streaming"),
             theme::speaker_assistant(),
         )));
-        let stream_lines: Vec<&str> = data.streaming.lines().collect();
+        if !extras.streaming_reasoning.is_empty() {
+            lines.extend(reasoning_lines(
+                extras.streaming_reasoning,
+                extras.show_reasoning,
+            ));
+        }
+        let mut stream_lines = render_markdown_lines(data.streaming, theme::text());
         if stream_lines.is_empty() {
-            lines.push(Line::from(Span::styled("▍", theme::title())));
-        } else {
-            let last_idx = stream_lines.len() - 1;
-            for (idx, content_line) in stream_lines.into_iter().enumerate() {
-                if idx == last_idx && data.pending {
-                    lines.push(Line::from(vec![
-                        Span::styled(content_line.to_owned(), theme::text()),
-                        Span::styled("▍", theme::title()),
-                    ]));
-                } else {
-                    lines.push(Line::from(Span::styled(
-                        content_line.to_owned(),
-                        theme::text(),
-                    )));
-                }
+            stream_lines.push(Line::raw(""));
+        }
+        if data.pending {
+            if let Some(last) = stream_lines.last_mut() {
+                last.spans.push(Span::styled(
+                    brand::stream_cursor(data.tick).to_owned(),
+                    theme::title(),
+                ));
             }
         }
+        lines.extend(stream_lines);
+    } else if data.pending && !extras.streaming_reasoning.is_empty() {
+        lines.push(Line::from(Span::styled(
+            format!("{spin} assistant · thinking…"),
+            theme::speaker_assistant(),
+        )));
+        lines.push(Line::from(brand::thinking_wave(data.tick, 18)));
+        lines.extend(reasoning_lines(
+            extras.streaming_reasoning,
+            extras.show_reasoning,
+        ));
     } else if data.pending {
         lines.push(Line::from(Span::styled(
             format!("{spin} assistant · thinking…"),
             theme::speaker_assistant(),
         )));
-        lines.push(Line::from(Span::styled(
-            brand::signal_wave(data.tick, true, false, 18),
-            theme::dim(),
-        )));
+        let mut sweep = brand::loading_sweep(data.tick, 20);
+        if let Some(elapsed) = extras.pending_elapsed_secs {
+            sweep.push(Span::styled(format!(" {elapsed:.1}s"), theme::dim()));
+        }
+        lines.push(Line::from(sweep));
     }
     if lines.is_empty() {
         if data.connection == ChatConnection::Connecting {
@@ -352,19 +618,14 @@ fn draw_conversation(frame: &mut Frame, area: Rect, data: &ChatViewData) {
                 format!("{spin} Connecting to {}…", data.endpoint),
                 theme::warning(),
             )));
+            lines.push(Line::from(brand::loading_sweep(data.tick, 22)));
             lines.push(Line::raw(""));
         } else if body.height >= 9 && body.width >= 44 {
-            let caption = match data.connection {
-                ChatConnection::Connected(n) => format!("ready · {n} models"),
-                ChatConnection::Connecting => "connecting…".into(),
-                ChatConnection::Disconnected => "disconnected".into(),
-            };
-            lines.extend(brand::logo_lines(
-                data.tick,
-                false,
-                data.connection == ChatConnection::Disconnected,
-                &caption,
-            ));
+            lines.extend(brand::logo_shimmer(data.tick));
+            lines.push(Line::from(Span::styled(
+                "local inference workbench",
+                theme::text(),
+            )));
             lines.push(Line::raw(""));
         }
         lines.push(Line::from(Span::styled(
@@ -372,9 +633,19 @@ fn draw_conversation(frame: &mut Frame, area: Rect, data: &ChatViewData) {
             theme::dim(),
         )));
         lines.push(Line::from(Span::styled(
-            "Connect with Ctrl+G, detect with Ctrl+B, or pick a model with ↑/↓.",
+            "Ctrl+M switch model · / commands · Tab sidebar · Shift+Tab/Ctrl+1–4 switch view · Esc Esc back",
             theme::dim(),
         )));
+        if !data.pending && data.connection != ChatConnection::Connecting && body.width >= 76 {
+            lines.push(Line::raw(""));
+            lines.extend(brand::rain_lines(
+                body.width.min(76),
+                2,
+                data.tick,
+                11,
+                brand::Rain::Faint,
+            ));
+        }
     }
     let total_rows = widgets::wrapped_height(&lines, body.width) as usize;
     let visible_rows = body.height as usize;
@@ -389,6 +660,157 @@ fn draw_conversation(frame: &mut Frame, area: Rect, data: &ChatViewData) {
     );
 }
 
+/// Thought block lines for `reasoning`: one collapsed summary line, or the
+/// expanded header plus one guttered line per reasoning line.
+fn reasoning_lines(reasoning: &str, show_reasoning: bool) -> Vec<Line<'static>> {
+    if reasoning.is_empty() {
+        return Vec::new();
+    }
+    if !show_reasoning {
+        let count = reasoning.lines().count().max(1);
+        return vec![Line::from(Span::styled(
+            format!("▸ Thought ({count} lines · v expand)"),
+            theme::thinking(),
+        ))];
+    }
+    let mut lines = vec![Line::from(Span::styled("▾ Thought", theme::thinking()))];
+    for line in reasoning.lines() {
+        lines.push(Line::from(vec![
+            Span::styled("│ ", theme::thinking()),
+            Span::styled(line.to_owned(), theme::thinking()),
+        ]));
+    }
+    lines
+}
+
+/// Lightweight Markdown for assistant content: fenced code blocks with a
+/// corner tag and gutter, `#` headings, `-` and `*` bullets, and inline
+/// code and bold spans. Anything unrecognised renders as plain text.
+fn render_markdown_lines(content: &str, base_style: Style) -> Vec<Line<'static>> {
+    if content.is_empty() {
+        return vec![Line::raw("")];
+    }
+    let mut lines = Vec::new();
+    let mut in_fence = false;
+    for raw_line in content.lines() {
+        let trimmed = raw_line.trim_start();
+        if trimmed.starts_with("```") {
+            if in_fence {
+                lines.push(Line::from(Span::styled("└", theme::code_fence())));
+                in_fence = false;
+            } else {
+                let language = trimmed[3..].trim();
+                let header = if language.is_empty() {
+                    "┌".to_owned()
+                } else {
+                    format!("┌ {language}")
+                };
+                lines.push(Line::from(Span::styled(header, theme::code_fence())));
+                in_fence = true;
+            }
+            continue;
+        }
+        if in_fence {
+            lines.push(Line::from(vec![
+                Span::styled("│ ", theme::code_fence()),
+                Span::styled(raw_line.to_owned(), theme::code_inline()),
+            ]));
+            continue;
+        }
+        let hashes = trimmed.chars().take_while(|c| *c == '#').count();
+        if (1..=6).contains(&hashes) && trimmed[hashes..].starts_with(' ') {
+            lines.push(Line::from(Span::styled(
+                trimmed[hashes..].trim().to_owned(),
+                theme::title(),
+            )));
+            continue;
+        }
+        if let Some(rest) = trimmed
+            .strip_prefix("- ")
+            .or_else(|| trimmed.strip_prefix("* "))
+        {
+            let mut spans = vec![Span::styled("• ", base_style)];
+            spans.extend(inline_spans(rest, base_style));
+            lines.push(Line::from(spans));
+            continue;
+        }
+        lines.push(Line::from(inline_spans(raw_line, base_style)));
+    }
+    if in_fence {
+        lines.push(Line::from(Span::styled("└", theme::code_fence())));
+    }
+    if lines.is_empty() {
+        lines.push(Line::raw(""));
+    }
+    lines
+}
+
+/// Inline spans for one Markdown line: backtick code in the code style and
+/// double-asterisk spans in bold. Unclosed markers stay literal.
+fn inline_spans(text: &str, base_style: Style) -> Vec<Span<'static>> {
+    let mut spans = Vec::new();
+    let mut rest = text;
+    let mut bold = false;
+    while !rest.is_empty() {
+        let tick_index = rest.find('`');
+        let star_index = rest.find("**");
+        let next = match (tick_index, star_index) {
+            (Some(a), Some(b)) => Some(a.min(b)),
+            (Some(a), None) => Some(a),
+            (None, b) => b,
+        };
+        let Some(index) = next else {
+            let style = if bold {
+                base_style.add_modifier(Modifier::BOLD)
+            } else {
+                base_style
+            };
+            spans.push(Span::styled(rest.to_owned(), style));
+            break;
+        };
+        if index > 0 {
+            let style = if bold {
+                base_style.add_modifier(Modifier::BOLD)
+            } else {
+                base_style
+            };
+            spans.push(Span::styled(rest[..index].to_owned(), style));
+            rest = &rest[index..];
+            continue;
+        }
+        if rest.starts_with("**") {
+            if rest[2..].contains("**") {
+                bold = !bold;
+            } else {
+                let style = if bold {
+                    base_style.add_modifier(Modifier::BOLD)
+                } else {
+                    base_style
+                };
+                spans.push(Span::styled("**".to_owned(), style));
+            }
+            rest = &rest[2..];
+            continue;
+        }
+        // Backtick at the front.
+        if let Some(close) = rest[1..].find('`') {
+            let mut style = theme::code_inline();
+            if bold {
+                style = style.add_modifier(Modifier::BOLD);
+            }
+            spans.push(Span::styled(rest[1..1 + close].to_owned(), style));
+            rest = &rest[1 + close + 1..];
+        } else {
+            spans.push(Span::styled("`".to_owned(), base_style));
+            rest = &rest[1..];
+        }
+    }
+    if spans.is_empty() {
+        spans.push(Span::styled(String::new(), base_style));
+    }
+    spans
+}
+
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
@@ -398,6 +820,19 @@ pub(crate) mod tests {
         let mut terminal = Terminal::new(TestBackend::new(width, height)).unwrap();
         terminal
             .draw(|frame| draw(frame, frame.area(), data))
+            .unwrap();
+        crate::ui::golden::buffer_text(terminal.backend().buffer())
+    }
+
+    fn render_enhanced(
+        width: u16,
+        height: u16,
+        data: &ChatViewData,
+        extras: &ChatViewExtras,
+    ) -> String {
+        let mut terminal = Terminal::new(TestBackend::new(width, height)).unwrap();
+        terminal
+            .draw(|frame| draw_enhanced(frame, frame.area(), data, extras))
             .unwrap();
         crate::ui::golden::buffer_text(terminal.backend().buffer())
     }
@@ -464,7 +899,10 @@ pub(crate) mod tests {
             stream_view.contains("⠸ assistant · streaming"),
             "{stream_view}"
         );
-        assert!(stream_view.contains("Hello world▍"), "{stream_view}");
+        assert!(
+            stream_view.contains(&format!("Hello world{}", brand::stream_cursor(3))),
+            "{stream_view}"
+        );
     }
 
     #[test]
@@ -493,6 +931,146 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn enhanced_markdown_fence_heading_bullet_and_inline_render() {
+        let turns = [ChatTurn {
+            role: "assistant",
+            content: "# Speed\nbefore\n```rust\nlet x = 1;\n```\nafter `code` and **bold**\n- first\n* second",
+        }];
+        let text = render_enhanced(100, 24, &sample(&turns), &ChatViewExtras::default());
+        assert!(text.contains("Speed"), "{text}");
+        assert!(text.contains("┌ rust"), "{text}");
+        assert!(text.contains("│ let x = 1;"), "{text}");
+        assert!(text.contains("└"), "{text}");
+        assert!(text.contains("after code and bold"), "{text}");
+        assert!(text.contains("• first"), "{text}");
+        assert!(text.contains("• second"), "{text}");
+    }
+
+    #[test]
+    fn enhanced_thought_blocks_collapse_expand_and_carry_badges() {
+        let turns = [
+            ChatTurn {
+                role: "user",
+                content: "hi",
+            },
+            ChatTurn {
+                role: "assistant",
+                content: "answer",
+            },
+        ];
+        let meta = [
+            ChatTurnMeta::default(),
+            ChatTurnMeta {
+                model: Some("qwen38-flash-next-plat"),
+                reasoning: "line one\nline two",
+                tok_s: Some(42.5),
+                elapsed_secs: Some(1.5),
+            },
+        ];
+        let collapsed = ChatViewExtras {
+            turn_meta: &meta,
+            show_reasoning: false,
+            ..Default::default()
+        };
+        let text = render_enhanced(100, 24, &sample(&turns), &collapsed);
+        assert!(text.contains("▸ Thought (2 lines · v expand)"), "{text}");
+        assert!(text.contains("42.5 tok/s"), "{text}");
+        assert!(text.contains("qwen38-flash-next-plat"), "{text}");
+        assert!(!text.contains("│ line one"), "{text}");
+
+        let expanded = ChatViewExtras {
+            show_reasoning: true,
+            ..collapsed
+        };
+        let text = render_enhanced(100, 24, &sample(&turns), &expanded);
+        assert!(text.contains("▾ Thought"), "{text}");
+        assert!(text.contains("│ line one"), "{text}");
+        assert!(text.contains("│ line two"), "{text}");
+    }
+
+    #[test]
+    fn enhanced_streaming_reasoning_and_waiting_sweep_render() {
+        let waiting = ChatViewData {
+            pending: true,
+            tick: 0,
+            ..sample(&[])
+        };
+        let extras = ChatViewExtras {
+            pending_elapsed_secs: Some(2.5),
+            ..Default::default()
+        };
+        let text = render_enhanced(100, 20, &waiting, &extras);
+        assert!(text.contains("assistant · thinking…"), "{text}");
+        assert!(text.contains("█▓▒"), "{text}");
+        assert!(text.contains("2.5s"), "{text}");
+
+        let reasoning = ChatViewData {
+            pending: true,
+            tick: 0,
+            ..sample(&[])
+        };
+        let extras = ChatViewExtras {
+            streaming_reasoning: "pondering this",
+            show_reasoning: true,
+            ..Default::default()
+        };
+        let text = render_enhanced(100, 20, &reasoning, &extras);
+        assert!(text.contains("◆"), "{text}");
+        assert!(text.contains("▾ Thought"), "{text}");
+        assert!(text.contains("│ pondering this"), "{text}");
+    }
+
+    #[test]
+    fn enhanced_decode_transition_placeholder_banner_and_suggestions() {
+        let base = ChatViewData {
+            tick: 5,
+            edit_focus: ChatEditFocus::Message,
+            scroll_from_bottom: 7,
+            ..sample(&[])
+        };
+        let composer = vec![String::new()];
+        let suggestions = [("/think", "toggle reasoning"), ("/model", "switch model")];
+        let extras = ChatViewExtras {
+            model_changed_age: Some(1),
+            composer_lines: Some(&composer),
+            composer_cursor: Some((0, 0)),
+            slash_suggestions: &suggestions,
+            ..Default::default()
+        };
+        let text = render_enhanced(110, 26, &base, &extras);
+        let settings_line = text.lines().nth(2).unwrap_or("");
+        assert!(settings_line.contains("● qwen3"), "{text}");
+        assert!(text.contains("Message qwen38-flash-next-plat…"), "{text}");
+        assert!(
+            text.contains("↑ scrolled 7 lines · End jump to latest"),
+            "{text}"
+        );
+        assert!(text.contains("/think"), "{text}");
+        assert!(text.contains("toggle reasoning"), "{text}");
+        assert!(text.contains("COMPOSE"), "{text}");
+    }
+
+    #[test]
+    fn enhanced_multiline_composer_and_nav_mode_render() {
+        let data = ChatViewData {
+            input: "hello world",
+            edit_focus: ChatEditFocus::None,
+            ..sample(&[])
+        };
+        let composer = vec!["hello".to_owned(), "world".to_owned()];
+        let extras = ChatViewExtras {
+            composer_lines: Some(&composer),
+            composer_cursor: Some((1, 5)),
+            ..Default::default()
+        };
+        let text = render_enhanced(100, 24, &data, &extras);
+        assert!(text.contains("hello"), "{text}");
+        assert!(text.contains("world"), "{text}");
+        assert!(text.contains("NAV"), "{text}");
+        assert!(text.contains("i compose"), "{text}");
+    }
+
+    #[test]
     fn narrow_and_tiny_sizes_do_not_panic() {
         let turns = [ChatTurn {
             role: "user",
@@ -500,5 +1078,16 @@ pub(crate) mod tests {
         }];
         let _ = render(60, 18, &sample(&turns));
         let _ = render(12, 4, &sample(&turns));
+        let composer = vec!["a".to_owned(), "b".to_owned()];
+        let extras = ChatViewExtras {
+            composer_lines: Some(&composer),
+            composer_cursor: Some((1, 1)),
+            slash_suggestions: &[("/x", "demo")],
+            streaming_reasoning: "thinking",
+            ..Default::default()
+        };
+        let _ = render_enhanced(12, 4, &sample(&turns), &extras);
+        let _ = render_enhanced(20, 8, &sample(&turns), &extras);
+        let _ = render_enhanced(60, 18, &sample(&turns), &extras);
     }
 }
