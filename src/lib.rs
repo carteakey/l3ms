@@ -2,6 +2,7 @@ pub mod activity;
 pub mod app;
 pub mod bench_results;
 pub mod chat;
+pub mod chat_composer;
 pub mod chat_history;
 pub mod cli;
 pub mod commands;

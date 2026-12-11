@@ -77,11 +77,19 @@ impl ChatRequest {
     }
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ChatStreamDelta {
+    Reasoning(String),
+    Content(String),
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct ChatCompletion {
     pub content: String,
+    pub reasoning: String,
     pub completion_tokens: Option<u64>,
     pub elapsed: Duration,
+    pub ttft: Option<Duration>,
 }
 
 /// Models returned by `/v1/models`, retaining known non-chat output IDs so
@@ -99,6 +107,117 @@ impl ChatCompletion {
             .then(|| self.completion_tokens.map(|tokens| tokens as f64 / seconds))
             .flatten()
     }
+}
+
+/// Stateful splitter that routes inline think blocks in streamed content
+/// to reasoning and the remaining text to visible content.
+///
+/// Tags may be split arbitrarily across chunks: a trailing partial tag is
+/// held back until later chunks decide whether it completes a tag or is
+/// literal text.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ThinkTagSplitter {
+    in_think: bool,
+    matched: usize,
+    pending: String,
+}
+
+impl ThinkTagSplitter {
+    pub fn new() -> Self {
+        Self {
+            in_think: false,
+            matched: 0,
+            pending: String::new(),
+        }
+    }
+
+    pub fn in_think(&self) -> bool {
+        self.in_think
+    }
+
+    /// Feed one chunk and return the events it completes, coalescing
+    /// consecutive text in the same mode into a single event.
+    pub fn push(&mut self, chunk: &str) -> Vec<ChatStreamDelta> {
+        let mut events = Vec::new();
+        let mut segment = String::new();
+        for ch in chunk.chars() {
+            let target = if self.in_think { "</think>" } else { "<think>" };
+            let expected = target.as_bytes()[self.matched] as char;
+            if ch == expected {
+                self.matched += 1;
+                self.pending.push(ch);
+                if self.matched == target.len() {
+                    flush_segment(&mut segment, self.in_think, &mut events);
+                    self.in_think = !self.in_think;
+                    self.matched = 0;
+                    self.pending.clear();
+                }
+            } else {
+                if self.matched > 0 {
+                    segment.push_str(&self.pending);
+                    self.pending.clear();
+                    self.matched = 0;
+                }
+                if ch == '<' {
+                    self.matched = 1;
+                    self.pending.push(ch);
+                } else {
+                    segment.push(ch);
+                }
+            }
+        }
+        flush_segment(&mut segment, self.in_think, &mut events);
+        events
+    }
+
+    /// Flush any held partial tag as literal text in the current mode.
+    pub fn finish(&mut self) -> Vec<ChatStreamDelta> {
+        let mut events = Vec::new();
+        if !self.pending.is_empty() {
+            let mut segment = std::mem::take(&mut self.pending);
+            self.matched = 0;
+            flush_segment(&mut segment, self.in_think, &mut events);
+        }
+        events
+    }
+}
+
+impl Default for ThinkTagSplitter {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+fn flush_segment(segment: &mut String, in_think: bool, events: &mut Vec<ChatStreamDelta>) {
+    if segment.is_empty() {
+        return;
+    }
+    let text = std::mem::take(segment);
+    events.push(if in_think {
+        ChatStreamDelta::Reasoning(text)
+    } else {
+        ChatStreamDelta::Content(text)
+    });
+}
+
+/// Splits inline `<think>...</think>` blocks from raw assistant text,
+/// returning `(reasoning, visible_content)`. Unclosed `<think>` treats
+/// the trailing portion as reasoning.
+pub fn split_think_blocks(raw: &str) -> (String, String) {
+    let mut splitter = ThinkTagSplitter::new();
+    let mut reasoning = String::new();
+    let mut content = String::new();
+    let mut collect = |events: Vec<ChatStreamDelta>| {
+        for event in events {
+            match event {
+                ChatStreamDelta::Reasoning(text) => reasoning.push_str(&text),
+                ChatStreamDelta::Content(text) => content.push_str(&text),
+            }
+        }
+    };
+    collect(splitter.push(raw));
+    collect(splitter.finish());
+    (reasoning, content)
 }
 
 /// An authenticated OpenAI-compatible client owned by the Chat workflow.
@@ -235,6 +354,15 @@ impl ChatClient {
             cancellation,
             &mut on_delta,
         ))
+    }
+
+    pub fn stream_completion_events(
+        &self,
+        request: &ChatRequest,
+        cancellation: &AtomicBool,
+        mut on_event: impl FnMut(ChatStreamDelta) -> bool,
+    ) -> Result<ChatCompletion> {
+        stream_completion_events_inner(self, request, cancellation, &mut on_event)
     }
 }
 
@@ -391,6 +519,139 @@ pub fn stream_completion(
     client.stream_completion(request, &mut on_delta)
 }
 
+struct SseAccumulator {
+    content: String,
+    reasoning: String,
+    completion_tokens: Option<u64>,
+    ttft: Option<Duration>,
+    started: Instant,
+    splitter: ThinkTagSplitter,
+}
+
+impl SseAccumulator {
+    fn new(started: Instant) -> Self {
+        Self {
+            content: String::new(),
+            reasoning: String::new(),
+            completion_tokens: None,
+            ttft: None,
+            started,
+            splitter: ThinkTagSplitter::new(),
+        }
+    }
+
+    fn note_first_delta(&mut self) {
+        if self.ttft.is_none() {
+            self.ttft = Some(self.started.elapsed());
+        }
+    }
+
+    fn emit(
+        &mut self,
+        event: ChatStreamDelta,
+        cancellation: Option<&AtomicBool>,
+        on_event: &mut impl FnMut(ChatStreamDelta) -> bool,
+    ) -> Result<()> {
+        match &event {
+            ChatStreamDelta::Reasoning(text) => {
+                self.note_first_delta();
+                self.reasoning.push_str(text);
+            }
+            ChatStreamDelta::Content(text) => {
+                self.note_first_delta();
+                self.content.push_str(text);
+            }
+        }
+        if is_cancelled(cancellation) || !on_event(event) {
+            anyhow::bail!("chat stream cancelled");
+        }
+        Ok(())
+    }
+
+    fn emit_many(
+        &mut self,
+        events: Vec<ChatStreamDelta>,
+        cancellation: Option<&AtomicBool>,
+        on_event: &mut impl FnMut(ChatStreamDelta) -> bool,
+    ) -> Result<()> {
+        for event in events {
+            self.emit(event, cancellation, on_event)?;
+        }
+        Ok(())
+    }
+
+    /// Handle one SSE line; returns true when the stream is done.
+    fn handle_line(
+        &mut self,
+        line: &[u8],
+        cancellation: Option<&AtomicBool>,
+        on_event: &mut impl FnMut(ChatStreamDelta) -> bool,
+    ) -> Result<bool> {
+        let line = String::from_utf8_lossy(line);
+        let Some(data) = line.trim_end().strip_prefix("data:") else {
+            return Ok(false);
+        };
+        let data = data.trim();
+        if data == "[DONE]" {
+            self.finish(cancellation, on_event)?;
+            return Ok(true);
+        }
+        let event: Value = match serde_json::from_str(data) {
+            Ok(event) => event,
+            Err(_) => return Ok(false),
+        };
+        if let Some(tokens) = event
+            .pointer("/usage/completion_tokens")
+            .and_then(Value::as_u64)
+        {
+            self.completion_tokens = Some(tokens);
+        }
+        for pointer in [
+            "/choices/0/delta/reasoning_content",
+            "/choices/0/delta/reasoning",
+        ] {
+            if let Some(text) = event.pointer(pointer).and_then(Value::as_str) {
+                if !text.is_empty() {
+                    self.emit(
+                        ChatStreamDelta::Reasoning(text.to_owned()),
+                        cancellation,
+                        on_event,
+                    )?;
+                }
+            }
+        }
+        if let Some(delta) = event
+            .pointer("/choices/0/delta/content")
+            .and_then(Value::as_str)
+        {
+            if !delta.is_empty() {
+                let events = self.splitter.push(delta);
+                self.emit_many(events, cancellation, on_event)?;
+            }
+        }
+        Ok(false)
+    }
+
+    fn finish(
+        &mut self,
+        cancellation: Option<&AtomicBool>,
+        on_event: &mut impl FnMut(ChatStreamDelta) -> bool,
+    ) -> Result<()> {
+        let events = self.splitter.finish();
+        self.emit_many(events, cancellation, on_event)
+    }
+
+    fn into_completion(self, elapsed: Duration) -> ChatCompletion {
+        ChatCompletion {
+            content: self.content,
+            reasoning: self.reasoning,
+            completion_tokens: self.completion_tokens,
+            elapsed,
+            ttft: self.ttft,
+        }
+    }
+}
+
 fn stream_completion_inner(
     client: &ChatClient,
     request: &ChatRequest,
@@ -419,6 +680,62 @@ fn stream_completion_inner(
     completion.elapsed = started.elapsed();
     anyhow::ensure!(
         !completion.content.is_empty(),
+        "chat stream completed without assistant content"
+    );
+    Ok(completion)
+}
+
+fn stream_completion_events_inner(
+    client: &ChatClient,
+    request: &ChatRequest,
+    cancellation: &AtomicBool,
+    on_event: &mut impl FnMut(ChatStreamDelta) -> bool,
+) -> Result<ChatCompletion> {
+    validate_request(request)?;
+    if cancellation.load(Ordering::Acquire) {
+        anyhow::bail!("chat stream cancelled");
+    }
+    let http_request = client
+        .client
+        .post(endpoint_url(&client.base_url, "/v1/chat/completions"))
+        .header(ACCEPT, "text/event-stream")
+        .header(CONTENT_TYPE, "application/json")
+        .json(&request.payload());
+
+    let started = Instant::now();
+    let response = http_request.send().context("send streaming chat request")?;
+    let status = response.status();
+    if !status.is_success() {
+        return Err(response_error(status, response));
+    }
+    let mut reader = BufReader::new(response);
+    let mut acc = SseAccumulator::new(started);
+    let mut line = Vec::with_capacity(1024);
+    loop {
+        if cancellation.load(Ordering::Acquire) {
+            anyhow::bail!("chat stream cancelled");
+        }
+        line.clear();
+        let bytes = match reader.read_until(b'\n', &mut line) {
+            Ok(bytes) => bytes,
+            Err(error) if is_read_timeout(&error) => continue,
+            Err(error) => return Err(error).context("read chat event stream"),
+        };
+        if bytes == 0 {
+            break;
+        }
+        anyhow::ensure!(
+            line.len() <= MAX_SSE_LINE_BYTES,
+            "chat event line exceeds {MAX_SSE_LINE_BYTES} bytes"
+        );
+        if acc.handle_line(&line, Some(cancellation), on_event)? {
+            break;
+        }
+    }
+    acc.finish(Some(cancellation), on_event)?;
+    let completion = acc.into_completion(started.elapsed());
+    anyhow::ensure!(
+        !completion.content.is_empty() || !completion.reasoning.is_empty(),
         "chat stream completed without assistant content"
     );
     Ok(completion)
@@ -457,10 +774,15 @@ async fn stream_completion_async(
         return Err(async_response_error(status, &body));
     }
 
+    let mut on_event = |event: ChatStreamDelta| -> bool {
+        match event {
+            ChatStreamDelta::Content(text) => on_delta(&text),
+            ChatStreamDelta::Reasoning(_) => true,
+        }
+    };
     let mut response = response;
     let mut line = Vec::with_capacity(1024);
-    let mut content = String::new();
-    let mut completion_tokens = None;
+    let mut acc = SseAccumulator::new(started);
     let mut done = false;
     while !done {
         if cancellation.load(Ordering::Acquire) {
@@ -481,13 +803,7 @@ async fn stream_completion_async(
                 "chat event line exceeds {MAX_SSE_LINE_BYTES} bytes"
             );
             if byte == b'\n' {
-                done = consume_sse_line(
-                    &line,
-                    &mut content,
-                    &mut completion_tokens,
-                    cancellation,
-                    on_delta,
-                )?;
+                done = acc.handle_line(&line, Some(cancellation), &mut on_event)?;
                 line.clear();
                 if done {
                     break;
@@ -496,64 +812,17 @@ async fn stream_completion_async(
         }
     }
     if !line.is_empty() && !done {
-        let _ = consume_sse_line(
-            &line,
-            &mut content,
-            &mut completion_tokens,
-            cancellation,
-            on_delta,
-        )?;
+        let _ = acc.handle_line(&line, Some(cancellation), &mut on_event)?;
     }
+    if !done {
+        acc.finish(Some(cancellation), &mut on_event)?;
+    }
+    let completion = acc.into_completion(started.elapsed());
     anyhow::ensure!(
-        !content.is_empty(),
+        !completion.content.is_empty(),
         "chat stream completed without assistant content"
     );
-    Ok(ChatCompletion {
-        content,
-        completion_tokens,
-        elapsed: started.elapsed(),
-    })
-}
-
-fn consume_sse_line(
-    line: &[u8],
-    content: &mut String,
-    completion_tokens: &mut Option<u64>,
-    cancellation: &AtomicBool,
-    on_delta: &mut impl FnMut(&str) -> bool,
-) -> Result<bool> {
-    let line = String::from_utf8_lossy(line);
-    let Some(data) = line.trim_end().strip_prefix("data:") else {
-        return Ok(false);
-    };
-    let data = data.trim();
-    if data == "[DONE]" {
-        return Ok(true);
-    }
-    let event: Value = match serde_json::from_str(data) {
-        Ok(event) => event,
-        Err(_) => return Ok(false),
-    };
-    if let Some(tokens) = event
-        .pointer("/usage/completion_tokens")
-        .and_then(Value::as_u64)
-    {
-        *completion_tokens = Some(tokens);
-    }
-    let Some(delta) = event
-        .pointer("/choices/0/delta/content")
-        .and_then(Value::as_str)
-    else {
-        return Ok(false);
-    };
-    if delta.is_empty() {
-        return Ok(false);
-    }
-    content.push_str(delta);
-    if cancellation.load(Ordering::Acquire) || !on_delta(delta) {
-        anyhow::bail!("chat stream cancelled");
-    }
-    Ok(false)
+    Ok(completion)
 }
 
 fn async_response_error(status: StatusCode, body: &[u8]) -> anyhow::Error {
@@ -596,8 +865,31 @@ fn consume_sse_with_cancellation(
     on_delta: &mut impl FnMut(&str) -> bool,
     cancellation: Option<&AtomicBool>,
 ) -> Result<ChatCompletion> {
-    let mut content = String::new();
-    let mut completion_tokens = None;
+    let mut on_event = |event: ChatStreamDelta| -> bool {
+        match event {
+            ChatStreamDelta::Content(text) => on_delta(&text),
+            ChatStreamDelta::Reasoning(_) => true,
+        }
+    };
+    consume_sse_events_inner(&mut reader, cancellation, &mut on_event, false)
+}
+
+#[cfg(test)]
+fn consume_sse_events(
+    mut reader: impl BufRead,
+    on_event: &mut impl FnMut(ChatStreamDelta) -> bool,
+) -> Result<ChatCompletion> {
+    consume_sse_events_inner(&mut reader, None, on_event, true)
+}
+
+fn consume_sse_events_inner(
+    reader: &mut impl BufRead,
+    cancellation: Option<&AtomicBool>,
+    on_event: &mut impl FnMut(ChatStreamDelta) -> bool,
+    require_any: bool,
+) -> Result<ChatCompletion> {
+    let started = Instant::now();
+    let mut acc = SseAccumulator::new(started);
     let mut line = Vec::with_capacity(1024);
     loop {
         if is_cancelled(cancellation) {
@@ -616,43 +908,19 @@ fn consume_sse_with_cancellation(
             line.len() <= MAX_SSE_LINE_BYTES,
             "chat event line exceeds {MAX_SSE_LINE_BYTES} bytes"
         );
-        let line = String::from_utf8_lossy(&line);
-        let Some(data) = line.trim_end().strip_prefix("data:") else {
-            continue;
-        };
-        let data = data.trim();
-        if data == "[DONE]" {
+        if acc.handle_line(&line, cancellation, on_event)? {
             break;
         }
-        let event: Value = match serde_json::from_str(data) {
-            Ok(event) => event,
-            Err(_) => continue,
-        };
-        if let Some(tokens) = event
-            .pointer("/usage/completion_tokens")
-            .and_then(Value::as_u64)
-        {
-            completion_tokens = Some(tokens);
-        }
-        let Some(delta) = event
-            .pointer("/choices/0/delta/content")
-            .and_then(Value::as_str)
-        else {
-            continue;
-        };
-        if delta.is_empty() {
-            continue;
-        }
-        content.push_str(delta);
-        if is_cancelled(cancellation) || !on_delta(delta) {
-            anyhow::bail!("chat stream cancelled");
-        }
     }
-    Ok(ChatCompletion {
-        content,
-        completion_tokens,
-        elapsed: Duration::ZERO,
-    })
+    acc.finish(cancellation, on_event)?;
+    let completion = acc.into_completion(Duration::ZERO);
+    if require_any {
+        anyhow::ensure!(
+            !completion.content.is_empty() || !completion.reasoning.is_empty(),
+            "chat stream completed without assistant content"
+        );
+    }
+    Ok(completion)
 }
 
 fn is_cancelled(cancellation: Option<&AtomicBool>) -> bool {
@@ -743,6 +1011,230 @@ mod tests {
         let input = "data: {\"choices\":[{\"delta\":{\"content\":\"stop\"}}]}\n";
         let error = consume_sse(Cursor::new(input), &mut |_| false).unwrap_err();
         assert!(error.to_string().contains("cancelled"), "{error:#}");
+    }
+
+    #[test]
+    fn think_splitter_handles_tags_split_across_chunks() {
+        let mut splitter = ThinkTagSplitter::new();
+        let mut events = Vec::new();
+        for chunk in ["<thi", "nk>secret</thi", "nk>answer"] {
+            events.extend(splitter.push(chunk));
+        }
+        events.extend(splitter.finish());
+        assert_eq!(
+            events,
+            [
+                ChatStreamDelta::Reasoning("secret".to_owned()),
+                ChatStreamDelta::Content("answer".to_owned()),
+            ]
+        );
+    }
+
+    #[test]
+    fn think_splitter_handles_char_by_char_chunks() {
+        let raw = "<think>abc</think>def<think>ghi</think>jkl";
+        let mut splitter = ThinkTagSplitter::new();
+        let mut reasoning = String::new();
+        let mut content = String::new();
+        for ch in raw.chars() {
+            let mut buf = [0_u8; 4];
+            for event in splitter.push(ch.encode_utf8(&mut buf)) {
+                match event {
+                    ChatStreamDelta::Reasoning(text) => reasoning.push_str(&text),
+                    ChatStreamDelta::Content(text) => content.push_str(&text),
+                }
+            }
+        }
+        for event in splitter.finish() {
+            match event {
+                ChatStreamDelta::Reasoning(text) => reasoning.push_str(&text),
+                ChatStreamDelta::Content(text) => content.push_str(&text),
+            }
+        }
+        assert_eq!(reasoning, "abcghi");
+        assert_eq!(content, "defjkl");
+    }
+
+    #[test]
+    fn think_splitter_keeps_partial_tag_as_literal_text() {
+        let mut splitter = ThinkTagSplitter::new();
+        let mut events = splitter.push("a <thi");
+        events.extend(splitter.push("s is not a tag"));
+        events.extend(splitter.finish());
+        assert_eq!(
+            events,
+            [
+                ChatStreamDelta::Content("a ".to_owned()),
+                ChatStreamDelta::Content("<this is not a tag".to_owned()),
+            ]
+        );
+    }
+
+    #[test]
+    fn split_think_blocks_covers_closed_unclosed_multiple_and_plain() {
+        assert_eq!(
+            split_think_blocks("<think>deep</think>visible"),
+            ("deep".to_owned(), "visible".to_owned())
+        );
+        assert_eq!(
+            split_think_blocks("before<think>deep"),
+            ("deep".to_owned(), "before".to_owned())
+        );
+        assert_eq!(
+            split_think_blocks("<think>one</think>mid<think>two</think>end"),
+            ("onetwo".to_owned(), "midend".to_owned())
+        );
+        assert_eq!(
+            split_think_blocks("plain text"),
+            (String::new(), "plain text".to_owned())
+        );
+        assert_eq!(
+            split_think_blocks("<think>only thought</think>"),
+            ("only thought".to_owned(), String::new())
+        );
+        assert_eq!(split_think_blocks(""), (String::new(), String::new()));
+    }
+
+    #[test]
+    fn sse_events_route_reasoning_content_and_reasoning_fields() {
+        let input = concat!(
+            "data: {\"choices\":[{\"delta\":{\"reasoning_content\":\"deep \"}}]}\n\n",
+            "data: {\"choices\":[{\"delta\":{\"reasoning\":\"thought\"}}]}\n\n",
+            "data: {\"choices\":[{\"delta\":{\"content\":\"answer\"}}]}\n\n",
+            "data: {\"choices\":[],\"usage\":{\"completion_tokens\":3}}\n\n",
+            "data: [DONE]\n\n",
+        );
+        let mut events = Vec::new();
+        let completion = consume_sse_events(Cursor::new(input), &mut |event| {
+            events.push(event);
+            true
+        })
+        .unwrap();
+        assert_eq!(
+            events,
+            [
+                ChatStreamDelta::Reasoning("deep ".to_owned()),
+                ChatStreamDelta::Reasoning("thought".to_owned()),
+                ChatStreamDelta::Content("answer".to_owned()),
+            ]
+        );
+        assert_eq!(completion.reasoning, "deep thought");
+        assert_eq!(completion.content, "answer");
+        assert_eq!(completion.completion_tokens, Some(3));
+        assert!(completion.ttft.is_some());
+    }
+
+    #[test]
+    fn sse_events_split_think_tags_across_content_chunks() {
+        let input = concat!(
+            "data: {\"choices\":[{\"delta\":{\"content\":\"<thi\"}}]}\n\n",
+            "data: {\"choices\":[{\"delta\":{\"content\":\"nk>deep</thi\"}}]}\n\n",
+            "data: {\"choices\":[{\"delta\":{\"content\":\"nk>visible\"}}]}\n\n",
+            "data: [DONE]\n\n",
+        );
+        let mut events = Vec::new();
+        let completion = consume_sse_events(Cursor::new(input), &mut |event| {
+            events.push(event);
+            true
+        })
+        .unwrap();
+        assert_eq!(
+            events,
+            [
+                ChatStreamDelta::Reasoning("deep".to_owned()),
+                ChatStreamDelta::Content("visible".to_owned()),
+            ]
+        );
+        assert_eq!(completion.reasoning, "deep");
+        assert_eq!(completion.content, "visible");
+        assert!(completion.ttft.is_some());
+    }
+
+    #[test]
+    fn sse_events_reasoning_only_completion_succeeds() {
+        let input = concat!(
+            "data: {\"choices\":[{\"delta\":{\"reasoning_content\":\"only reasoning\"}}]}\n\n",
+            "data: [DONE]\n\n",
+        );
+        let completion = consume_sse_events(Cursor::new(input), &mut |_| true).unwrap();
+        assert_eq!(completion.reasoning, "only reasoning");
+        assert_eq!(completion.content, "");
+        assert!(completion.ttft.is_some());
+    }
+
+    #[test]
+    fn sse_events_unclosed_think_is_reasoning_only_and_succeeds() {
+        let input = concat!(
+            "data: {\"choices\":[{\"delta\":{\"content\":\"<think>hidden\"}}]}\n\n",
+            "data: [DONE]\n\n",
+        );
+        let completion = consume_sse_events(Cursor::new(input), &mut |_| true).unwrap();
+        assert_eq!(completion.reasoning, "hidden");
+        assert_eq!(completion.content, "");
+    }
+
+    #[test]
+    fn sse_events_empty_completion_errors() {
+        let input = "data: [DONE]\n\n";
+        let error = consume_sse_events(Cursor::new(input), &mut |_| true).unwrap_err();
+        assert!(
+            error
+                .to_string()
+                .contains("chat stream completed without assistant content"),
+            "{error:#}"
+        );
+    }
+
+    #[test]
+    fn sse_events_callback_can_cancel() {
+        let input = "data: {\"choices\":[{\"delta\":{\"content\":\"stop\"}}]}\n";
+        let error = consume_sse_events(Cursor::new(input), &mut |_| false).unwrap_err();
+        assert!(error.to_string().contains("cancelled"), "{error:#}");
+    }
+
+    #[test]
+    fn connected_client_streams_events_with_reasoning_and_ttft() {
+        let listener = TcpListener::bind(("127.0.0.1", 0)).unwrap();
+        let address = listener.local_addr().unwrap();
+        let server = thread::spawn(move || {
+            let (mut stream, _) = listener.accept().unwrap();
+            let request = read_http_request(&mut stream);
+            assert!(request.contains("POST /v1/chat/completions HTTP/1.1"));
+            write_http_response(
+                &mut stream,
+                "text/event-stream",
+                concat!(
+                    "data: {\"choices\":[{\"delta\":{\"reasoning_content\":\"deep\"}}]}\n\n",
+                    "data: {\"choices\":[{\"delta\":{\"content\":\"<think>more</think>answer\"}}]}\n\n",
+                    "data: {\"choices\":[],\"usage\":{\"completion_tokens\":7}}\n\n",
+                    "data: [DONE]\n\n",
+                ),
+            );
+        });
+        let client = ChatClient::new(format!("http://{address}"), None).unwrap();
+        let request = ChatRequest::new("model-a", vec![("user".into(), "hi".into())]);
+        let cancellation = AtomicBool::new(false);
+        let mut events = Vec::new();
+        let completion = client
+            .stream_completion_events(&request, &cancellation, |event| {
+                events.push(event);
+                true
+            })
+            .unwrap();
+        server.join().unwrap();
+        assert_eq!(
+            events,
+            [
+                ChatStreamDelta::Reasoning("deep".to_owned()),
+                ChatStreamDelta::Reasoning("more".to_owned()),
+                ChatStreamDelta::Content("answer".to_owned()),
+            ]
+        );
+        assert_eq!(completion.reasoning, "deepmore");
+        assert_eq!(completion.content, "answer");
+        assert_eq!(completion.completion_tokens, Some(7));
+        assert!(completion.ttft.is_some());
+        assert!(completion.ttft.unwrap() <= completion.elapsed);
     }
 
     #[test]
