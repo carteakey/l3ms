@@ -353,6 +353,17 @@ models:
             dashboard.build_dashboard_payload(root=ROOT, yaml_text=mutated_preload_yaml, meta=meta)
         self.assertIn("Dashboard metadata drift", str(ctx.exception))
 
+        # 3b. Adding symmetric offload/mmap toggles (e.g. --mmproj-offload) under an existing ID must fail.
+        mutated_offload_yaml = yaml_text.replace(
+            "--alias humanizer-12b",
+            "--alias humanizer-12b --mmproj-offload",
+            1,
+        )
+        with self.assertRaises(SystemExit) as ctx:
+            dashboard.build_dashboard_payload(root=ROOT, yaml_text=mutated_offload_yaml, meta=meta)
+        self.assertIn("Dashboard metadata drift", str(ctx.exception))
+        self.assertIn("humanizer-12b", str(ctx.exception))
+
         # 4. Changing Strata JSON config (quant or drafter) under an existing ID must fail.
         with tempfile.TemporaryDirectory() as tmpdir:
             tmp = Path(tmpdir)

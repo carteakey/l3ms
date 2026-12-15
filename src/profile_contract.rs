@@ -586,6 +586,7 @@ fn canonical_llama_flag(tok: &str) -> &str {
         "-b" => "--batch-size",
         "-ub" => "--ubatch-size",
         "-t" => "--threads",
+        "-nkvo" => "--no-kv-offload",
         other => other,
     }
 }
@@ -618,7 +619,13 @@ fn parse_flag_map(
                 | "--lock-experts"
                 | "--cpu-moe"
                 | "--vision"
+                | "--mmproj-offload"
                 | "--no-mmproj-offload"
+                | "--kv-offload"
+                | "--no-kv-offload"
+                | "--mmap"
+                | "--no-mmap"
+                | "--mlock"
         ) {
             kv_ctx.insert(tok.to_owned(), "true".to_owned());
             i += 1;
@@ -868,6 +875,7 @@ hooks:
         let changed_quant = base_yaml.replace("UD-Q4_K_XL", "IQ3_XXS");
         let changed_drafter = base_yaml.replace("--spec-type draft-mtp --spec-draft-n-max 2", "");
         let changed_preload = base_yaml.replace("- \"demo\"", "- \"other\"");
+        let changed_offload = base_yaml.replace("-c 65536", "-c 65536 --mmproj-offload");
 
         let s_base = resolve_all_from_yaml(base_yaml, temp.path()).unwrap()["demo"]
             .signature
@@ -881,10 +889,14 @@ hooks:
         let s_preload = resolve_all_from_yaml(&changed_preload, temp.path()).unwrap()["demo"]
             .signature
             .clone();
+        let s_offload = resolve_all_from_yaml(&changed_offload, temp.path()).unwrap()["demo"]
+            .signature
+            .clone();
 
         assert_ne!(s_base, s_quant);
         assert_ne!(s_base, s_drafter);
         assert_ne!(s_base, s_preload);
+        assert_ne!(s_base, s_offload);
     }
 
     #[test]

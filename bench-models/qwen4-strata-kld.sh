@@ -45,7 +45,7 @@ if [ "$RESOLVED_ENGINE_KIND" != "strata" ] || [ -z "$RESOLVED_CONFIG_PATH" ] || 
 fi
 
 W="${W:-/mnt/dev/kld-tmp}"
-D="${D:-$REPO/logs/results/qwen4-kld-${RESOLVED_PROFILE_ID}}"
+D="${D:-$REPO/logs/results/qwen4-kld-${RESOLVED_PROFILE_ID}-$(date +%Y%m%d)}"
 PY="$REPO/.venv-comfy/bin/python"
 REF="$W/ref-llama-f16.kld"
 N_CTX=1024

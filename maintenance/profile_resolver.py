@@ -42,6 +42,7 @@ _LLAMA_FLAG_ALIASES: dict[str, str] = {
     "-b": "--batch-size",
     "-ub": "--ubatch-size",
     "-t": "--threads",
+    "-nkvo": "--no-kv-offload",
 }
 
 _DRAFTER_VALUE_FLAGS = {
@@ -108,7 +109,13 @@ _KV_CONTEXT_BOOL_FLAGS = {
     "--lock-experts",
     "--cpu-moe",
     "--vision",
+    "--mmproj-offload",
     "--no-mmproj-offload",
+    "--kv-offload",
+    "--no-kv-offload",
+    "--mmap",
+    "--no-mmap",
+    "--mlock",
 }
 
 _WEIGHT_VALUE_FLAGS = {
