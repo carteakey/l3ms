@@ -4,6 +4,7 @@ pub mod bench_results;
 pub mod chat;
 pub mod chat_composer;
 pub mod chat_history;
+pub mod chat_state;
 pub mod cli;
 pub mod commands;
 pub mod config_store;

@@ -24,12 +24,7 @@ impl App {
 
     #[cfg(target_os = "linux")]
     pub(crate) fn run_direct_native(&mut self) {
-        if self.chat_connection_pending
-            || self.chat_pending
-            || self.chat_stream_cancellation.is_some()
-            || self.chat_session_pending
-            || self.model_action_pending
-        {
+        if self.chat.is_busy() || self.model_action_pending {
             self.status =
                 "Wait for active Chat or model operations before starting foreground native work"
                     .into();
@@ -388,11 +383,7 @@ impl App {
         model_id: Option<&str>,
         task_label: &str,
     ) -> Result<LanguageAdapter, String> {
-        if self.chat_connection_pending
-            || self.chat_pending
-            || self.chat_stream_cancellation.is_some()
-            || self.chat_session_pending
-        {
+        if self.chat.is_busy() {
             return Err(format!(
                 "Wait for the current Chat connection, response, or session action before running {task_label}"
             ));
@@ -403,17 +394,18 @@ impl App {
             ));
         }
         let client = self
-            .chat_client
+            .chat
+            .client
             .as_ref()
             .ok_or_else(|| format!("Connect Chat before running native {task_label}"))?;
-        if self.chat_endpoint_committed.as_deref() != Some(client.base_url()) {
+        if self.chat.endpoint_committed.as_deref() != Some(client.base_url()) {
             return Err(format!(
                 "The current Chat endpoint is not a confirmed connection; reconnect before running {task_label}"
             ));
         }
         // Reserved engine routes (for example audiocpp_auto) are not Chat models.
         if let Some(model_id) = model_id {
-            let Some(model) = self.chat_models.iter().find(|model| model.id == model_id) else {
+            let Some(model) = self.chat.models.iter().find(|model| model.id == model_id) else {
                 return Err(format!(
                     "The exact {task_label} route model is not advertised by the connected Chat endpoint; refresh Chat models"
                 ));
@@ -438,12 +430,7 @@ impl App {
         if !is_direct_comfy_workflow_request(catalog, request) {
             return Err("Direct Comfy work requires a declared ComfyUI workflow task");
         }
-        if self.chat_connection_pending
-            || self.chat_pending
-            || self.chat_stream_cancellation.is_some()
-            || self.chat_session_pending
-            || self.model_action_pending
-        {
+        if self.chat.is_busy() || self.model_action_pending {
             return Err("Wait for active Chat or model operations before running a Comfy workflow");
         }
         if env::var("L3MS_COMFY_SCOPED_JOBS").as_deref() != Ok("1") {
@@ -460,10 +447,11 @@ impl App {
                 Ok(endpoint) => endpoint,
                 Err(env::VarError::NotPresent) => {
                     let client = self
-                        .chat_client
+                        .chat
+                        .client
                         .as_ref()
                         .ok_or("Connect Chat before running a routed Comfy workflow")?;
-                    if self.chat_endpoint_committed.as_deref() != Some(client.base_url()) {
+                    if self.chat.endpoint_committed.as_deref() != Some(client.base_url()) {
                         return Err("Reconnect Chat to confirm the Comfy router endpoint");
                     }
                     return client
