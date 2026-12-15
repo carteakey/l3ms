@@ -21,19 +21,24 @@ jobs:
       # The shell gates are cheap and offline, so they run before the Rust build: they are the only
       # signal the benchmark plumbing gets, and `cargo clippy` already fails on main for unrelated
       # src/ lints, which would skip every later step.
-      - name: Check shell syntax
+      - name: Check shell syntax (supported and historical/experimental)
         run: |
           for script in media-models/*.sh maintenance/*.sh bench-models/*.sh; do
+            bash -n "$script"
+          done
+          # Historical and experimental scripts are preserved for provenance and syntax-checked,
+          # while strict ShellCheck and heavy-slot invariants apply to supported scripts below.
+          for script in bench-models/experimental/*.sh bench-models/archive/*.sh maintenance/experimental/*.sh maintenance/archive/*.sh; do
             bash -n "$script"
           done
       - name: Install shellcheck
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq shellcheck
-      - name: ShellCheck maintenance scripts (error gate)
-        run: find maintenance -name '*.sh' -print0 | xargs -0 shellcheck -S error
-      - name: ShellCheck shared bench plumbing (error gate)
-        run: shellcheck -S error bench-models/bench-env.sh bench-models/test-heavy-slot.sh
+      - name: ShellCheck supported maintenance scripts (error gate)
+        run: shellcheck -S error maintenance/*.sh maintenance/colab/*.sh
+      - name: ShellCheck supported bench scripts (error gate)
+        run: shellcheck -S error bench-models/*.sh
       - name: Test the shared heavy-job slot and router lifecycle (mocked, no GPU)
         run: bash bench-models/test-heavy-slot.sh
       - name: Check formatting

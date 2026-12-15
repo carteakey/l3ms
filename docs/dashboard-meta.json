@@ -348,7 +348,7 @@
         "Master",
         "PLE-on-SSD"
       ],
-      "benchmark": "bench-models/bench-llama-qwen38-flash-next-build-ab.sh"
+      "benchmark": "bench-models/experimental/bench-llama-qwen38-flash-next-build-ab.sh"
     },
     "qwen38-flash-next-plat-abliterated-vision": {
       "displayName": "Qwen3.8-Flash-Next Plat Abliterated Vision",

@@ -441,6 +441,10 @@ mod tests {
         fs::write(bench_dir.join("bench-llama-cpp-beta.sh"), "").unwrap();
         fs::write(bench_dir.join("bench-ik-llama-cpp-gamma.sh"), "").unwrap();
         fs::write(bench_dir.join("run-llama-bench.sh"), "").unwrap();
+        fs::create_dir_all(bench_dir.join("experimental")).unwrap();
+        fs::create_dir_all(bench_dir.join("archive")).unwrap();
+        fs::write(bench_dir.join("experimental/bench-one-off.sh"), "").unwrap();
+        fs::write(bench_dir.join("archive/bench-retired.sh"), "").unwrap();
 
         let run = collect_scripts_in(temp.path(), ScriptMode::Run).unwrap();
         assert_eq!(run.len(), 2);

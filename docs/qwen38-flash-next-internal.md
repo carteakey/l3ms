@@ -285,7 +285,7 @@ sizing on master's hybrid rework — #28104's job. When #28104 (or
 re-runs on plain gold.
 
 **#144 warm-pool param sweep (2026-09-01 evening, sweep script
-`bench-llama-qwen38-flash-next-mtp144-sweep.sh`).** Re-ran the #144-vs-old
+`bench-models/experimental/bench-llama-qwen38-flash-next-mtp144-sweep.sh`).** Re-ran the #144-vs-old
 comparison with the proper warm protocol (2 discarded warm-up gens per fresh
 load, 3 counting probes / 2 code probes, steady = last 2) and swept draft
 params. Results (counting steady / code best, t/s):
@@ -326,7 +326,7 @@ binary again.
 **#28243 test (2026-09-02, "just against master").** Built PR #28243
 (danielhanchen's shared-modules MTP: borrows the target's embed_tokens/
 lm_head, builds on #27836) onto fresh master via
-`maintenance/llama-test-pr.sh 28243` → `vendor/llama.cpp-pr-test-28243`,
+`maintenance/experimental/llama-test-pr.sh 28243` → `vendor/llama.cpp-pr-test-28243`,
 head `d6d782585` (master `67a17c17c`). Hopes were (a) borrow shrinks the
 head's VRAM cost → ncmoe 46 fits, removing the −13% extra-CPU-layer
 penalty, (b) current-master base gains. Results (same warm protocol):
@@ -606,13 +606,13 @@ Conclusion: MTP now works cleanly on this 4070 with the existing quant and
 head. It is useful for code but slightly slower for prose. Keep it opt-in;
 do not replace the gold tier. `n_max=1` is the correct starting point on 12
 GB because larger draft depth and checkpoint geometry previously erased the
-gain. Repro harness: `bench-models/bench-llama-qwen38-flash-next-ik-mtp.sh`.
+gain. Repro harness: `bench-models/experimental/bench-llama-qwen38-flash-next-ik-mtp.sh`.
 Do not pass `-rtr` with this K-quant hybrid layout; ik_llama warns it can pin
 unsupported row-interleaved K-quant work to CPU and reduce prompt speed.
 
 #### ik_llama optimization checklist
 
-Campaign runner: `bench-models/bench-llama-qwen38-flash-next-ik-campaign.sh`.
+Campaign runner: `bench-models/experimental/bench-llama-qwen38-flash-next-ik-campaign.sh`.
 Check an item only after a controlled measurement is recorded here.
 
 - [x] Establish 16k baseline vs MTP `n_max=1,p_min=0.7` at `-ncmoe 46`.
@@ -752,7 +752,7 @@ The smaller 1.78 GB shared head saves **~870 MiB VRAM** compared to `shared-Q8_0
 
 #### 4. Diagnosis: Low Initial Decode Speed in Quick Probes (Cold Page-In vs System State)
 
-During initial layer-fitting probes (`test-gold-layer-fitting.sh`), the first 32-token generation ("Count to 30") reported lower decode speeds (~10.3–15.3 t/s) across all arms, rising to ~14.3–18.8 t/s on the second probe ("Write a poem"), before reaching full steady-state throughput (~19.35–20.65 t/s) on the 1,152-token unique corpus benchmark.
+During initial layer-fitting probes (`bench-models/experimental/test-gold-layer-fitting.sh`), the first 32-token generation ("Count to 30") reported lower decode speeds (~10.3–15.3 t/s) across all arms, rising to ~14.3–18.8 t/s on the second probe ("Write a poem"), before reaching full steady-state throughput (~19.35–20.65 t/s) on the 1,152-token unique corpus benchmark.
 
 **Investigation into System State:**
 - **Host Memory & Swap:** Inspected `/proc/meminfo` and `free -h`. Total RAM is 61.6 GiB, with **54.5 GiB available**. Zram swap usage was **1.0 MiB** out of 61.6 GiB (effectively zero swap activity). Dirty memory was < 1 MiB.
@@ -1212,7 +1212,7 @@ Like AtomicChat, DASLab cleanly isolates the model into two shards:
 2. Download `Qwen3.8-Flash-Next-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf` (47.0 GB) and `...-00002-of-00002.gguf` (28.8 GB).
 3. Test plain decode and prefill with `llama-bench` comparing `-ncmoe 46` vs `--fit on --fit-target 512`.
 4. Validate draft compatibility: test whether Daniel Han's shared-Q4_K_M head attaches cleanly to the non-uniform backbone.
-5. Run the 6-prompt unique corpus benchmark (`bench-llama-qwen38-flash-next-build-ab.sh`) to verify actual empirical tokens/sec and monitor `/proc/<pid>/io read_bytes`.
+5. Run the 6-prompt unique corpus benchmark (`bench-models/experimental/bench-llama-qwen38-flash-next-build-ab.sh`) to verify actual empirical tokens/sec and monitor `/proc/<pid>/io read_bytes`.
 
 ### 13.5 Speculative Decoding Architectures: Autoregressive MTP vs DFlash
 
