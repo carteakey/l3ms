@@ -1,10 +1,10 @@
 # Maintenance & Operational Scripts (`maintenance/`)
 
-Supported operational helpers, serving config guardrails, runtime/workflow installers, and offline regression suites for `L3MS`. All scripts under `maintenance/` and `bench-models/` are indexed in [`scripts-manifest.json`](scripts-manifest.json) and checked by [`check-serving-configs.py`](check-serving-configs.py).
+Supported operational helpers, serving config guardrails, runtime/workflow installers, and offline regression suites for `L3MS`. All `.sh`, `.py`, and `.c` scripts across `bench-models/` (top level, `experimental/`, `archive/`) and `maintenance/` (top level, maintained subdirs `colab/`, `eval/`, `finetune/`, plus `experimental/` and `archive/`) are indexed in [`scripts-manifest.json`](scripts-manifest.json) and checked by [`check-serving-configs.py`](check-serving-configs.py).
 
 | Tier | Location | Policy |
 | :--- | :--- | :--- |
-| **Supported** | `maintenance/` (top level) & maintained subdirs (`colab/`, `configs/`, `eval/`, `finetune/`, `codemode/`) | Visible in TUI Maintenance tab (`maintenance/*.sh`). Enforced by `bash -n`, `shellcheck -S error`, Python unit tests, and `check-serving-configs.py`. |
+| **Supported** | `maintenance/` (top level) & maintained subdirs (`colab/`, `eval/`, `finetune/`) | Top-level `maintenance/*.sh` scripts appear in the TUI Maintenance tab. Enforced by `bash -n`, `shellcheck -S error` (`maintenance/*.sh`, `maintenance/colab/*.sh`), Python unit tests, and `check-serving-configs.py`. (`configs/`, `codemode/`, `sudoers/`, `systemd/`, and `tuned/` hold non-shell config/JS helpers.) |
 | **Experimental** | [`experimental/`](experimental/) | Legacy/ad-hoc engine builders, one-off experiment runners, and non-serving quant downloaders preserved for provenance. Excluded from TUI top-level list and strict router/ShellCheck gates; syntax-checked (`bash -n`). |
 | **Archive** | [`archive/`](archive/) | Scripts for retired models or retired systemd services. Excluded from TUI list and strict ShellCheck gates; syntax-checked (`bash -n`). |
 

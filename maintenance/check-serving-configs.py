@@ -459,6 +459,7 @@ def validate_resolved_profiles(
 SCRIPT_AREAS = ("bench-models", "maintenance")
 SCRIPT_TIERS = ("supported", "experimental", "archive")
 SCRIPT_SUFFIXES = (".sh", ".py", ".c")
+MAINTAINED_MAINTENANCE_SUBDIRS = ("colab", "eval", "finetune")
 BENCH_ENV_PROVIDERS = (
     "bench-env.sh",
     "run-llama-bench.sh",
@@ -477,20 +478,25 @@ HEAVY_SLOT_PROVIDERS = (
 )
 
 
-def _expected_script_parent(area: str, status: str) -> Path:
-    return Path(area) if status == "supported" else Path(area) / status
+def _valid_script_parents(area: str, status: str) -> tuple[Path, ...]:
+    if status != "supported":
+        return (Path(area) / status,)
+    if area == "maintenance":
+        return (Path("maintenance"), *(Path("maintenance") / sub for sub in MAINTAINED_MAINTENANCE_SUBDIRS))
+    return (Path(area),)
 
 
 def _discover_area_scripts(root: Path) -> set[str]:
     found: set[str] = set()
     for area in SCRIPT_AREAS:
         for status in SCRIPT_TIERS:
-            folder = root / _expected_script_parent(area, status)
-            if not folder.is_dir():
-                continue
-            for item in folder.iterdir():
-                if item.is_file() and item.suffix in SCRIPT_SUFFIXES:
-                    found.add(item.relative_to(root).as_posix())
+            for rel_parent in _valid_script_parents(area, status):
+                folder = root / rel_parent
+                if not folder.is_dir():
+                    continue
+                for item in folder.iterdir():
+                    if item.is_file() and item.suffix in SCRIPT_SUFFIXES:
+                        found.add(item.relative_to(root).as_posix())
     return found
 
 
@@ -580,10 +586,11 @@ def validate_script_manifest(root: Path = ROOT, *, check_syntax: bool = True) ->
             errors.append(f"{rel_path}: invalid status {status!r}")
             continue
 
-        expected_parent = _expected_script_parent(area, status)
-        if Path(rel_path).parent != expected_parent:
+        valid_parents = _valid_script_parents(area, status)
+        if Path(rel_path).parent not in valid_parents:
+            allowed = ", ".join(f"{p.as_posix()}/" for p in valid_parents)
             errors.append(
-                f"{rel_path}: status {status!r} requires directory {expected_parent.as_posix()}/"
+                f"{rel_path}: status {status!r} requires directory {allowed}"
             )
             continue
 

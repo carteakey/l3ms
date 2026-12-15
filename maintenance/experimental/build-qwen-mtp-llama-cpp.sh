@@ -10,7 +10,7 @@
 #
 # Environment:
 #   QWEN_MTP_PR_NUMBER   (default: 22673)
-#   Plus any env accepted by maintenance/llama-test-pr.sh
+#   Plus any env accepted by maintenance/experimental/llama-test-pr.sh
 
 set -euo pipefail
 
@@ -19,7 +19,7 @@ QWEN_MTP_PR_NUMBER="${QWEN_MTP_PR_NUMBER:-22673}"
 
 if [ "$#" -gt 0 ]; then
     echo "build-qwen-mtp-llama-cpp.sh does not accept positional args." >&2
-    echo "Set QWEN_MTP_PR_NUMBER (or use maintenance/llama-test-pr.sh directly) instead." >&2
+    echo "Set QWEN_MTP_PR_NUMBER (or use maintenance/experimental/llama-test-pr.sh directly) instead." >&2
     exit 1
 fi
 

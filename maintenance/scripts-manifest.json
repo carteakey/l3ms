@@ -753,6 +753,27 @@
       "summary": "Validate llama-swap.yaml and Strata/PolyStrata serving configs."
     },
     {
+      "path": "maintenance/colab/colab-acct.sh",
+      "area": "maintenance",
+      "status": "supported",
+      "kind": "ops",
+      "summary": "Multi-account wrapper for google-colab-cli (isolates Pro/Ultra OAuth credentials)."
+    },
+    {
+      "path": "maintenance/colab/run-job.sh",
+      "area": "maintenance",
+      "status": "supported",
+      "kind": "ops",
+      "summary": "Colab burst lane job runner with 503 retry, hard timeout, and guaranteed VM stop on exit."
+    },
+    {
+      "path": "maintenance/colab/smoke-l4.sh",
+      "area": "maintenance",
+      "status": "supported",
+      "kind": "test",
+      "summary": "Phase 0 Colab L4 smoke test verifying Ada sm_89 and CU/hr rate."
+    },
+    {
       "path": "maintenance/comfy-cli.sh",
       "area": "maintenance",
       "status": "supported",
@@ -802,6 +823,13 @@
       "summary": "Resumable HTTP downloader for Qwen3.8-Flash-Next UD-IQ2_XS shards 1 & 2."
     },
     {
+      "path": "maintenance/eval/l3ms_eval.py",
+      "area": "maintenance",
+      "status": "supported",
+      "kind": "test",
+      "summary": "Repeatable Tier 1-4 quality eval suite for daily-driver LLM tiers behind llama-swap."
+    },
+    {
       "path": "maintenance/export-qwen-image-workflows.py",
       "area": "maintenance",
       "status": "supported",
@@ -814,6 +842,34 @@
       "status": "supported",
       "kind": "downloader",
       "summary": "Explicit, revision-pinned Nagi-Smol acquisition; never fetch checkpoints."
+    },
+    {
+      "path": "maintenance/finetune/build_inkling_dataset.py",
+      "area": "maintenance",
+      "status": "supported",
+      "kind": "ops",
+      "summary": "Deterministic ETL packager for Inkling 2 Mini fine-tuning datasets."
+    },
+    {
+      "path": "maintenance/finetune/colab_train_inkling_qlora.py",
+      "area": "maintenance",
+      "status": "supported",
+      "kind": "ops",
+      "summary": "Unsloth QLoRA fine-tuning and GGUF export script for Inkling 2 Mini."
+    },
+    {
+      "path": "maintenance/finetune/eval_inkling_baseline.py",
+      "area": "maintenance",
+      "status": "supported",
+      "kind": "test",
+      "summary": "Deterministic Tier 1/4 baseline evaluator for Inkling 2 Mini via llama-swap."
+    },
+    {
+      "path": "maintenance/finetune/test_finetune_pipeline.py",
+      "area": "maintenance",
+      "status": "supported",
+      "kind": "test",
+      "summary": "Offline unit tests for the Inkling 2 Mini fine-tuning dataset/pipeline."
     },
     {
       "path": "maintenance/gen-serve-schema.py",

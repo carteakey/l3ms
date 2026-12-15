@@ -23,7 +23,7 @@ Read `llama-swap.yaml` to understand existing patterns and macros before writing
 - If `--pr-build N` is given:
   - Check if `maintenance/build-<model-family>-llama-cpp.sh` exists
   - If not, create it using an existing `maintenance/build-*.sh` as template
-  - The wrapper must set `PR_NUM=<N>` and delegate to `maintenance/llama-test-pr.sh`
+  - The wrapper must set `PR_NUM=<N>` and delegate to `maintenance/experimental/llama-test-pr.sh`
 - Otherwise, confirm `vendor/llama.cpp/build/bin/llama-server` exists
 
 ### Step 2 — Add downloader profile

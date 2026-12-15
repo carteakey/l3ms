@@ -5,7 +5,7 @@
 # Build a local llama.cpp test branch by merging one or more PR heads.
 #
 # Usage:
-#   ./maintenance/llama-test-pr.sh 20275 [20280 ...]
+#   ./maintenance/experimental/llama-test-pr.sh 20275 [20280 ...]
 #
 # Env overrides:
 #   LLAMA_REPO_URL   (default: https://github.com/ggml-org/llama.cpp)

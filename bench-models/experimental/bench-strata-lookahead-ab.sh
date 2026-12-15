@@ -6,7 +6,7 @@
 # Default order is interleaved to expose startup/environment drift.
 #
 #   ARMS="lookahead_on lookahead_off lookahead_off lookahead_on" \
-#     bash bench-models/bench-strata-lookahead-ab.sh
+#     bash bench-models/experimental/bench-strata-lookahead-ab.sh
 
 set -u
 
