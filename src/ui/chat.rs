@@ -155,7 +155,7 @@ pub fn draw_enhanced(frame: &mut Frame, area: Rect, data: &ChatViewData, extras:
     );
     let settings_height = if inline_edit { 2 } else { 1 };
     let composer_rows: u16 = match extras.composer_lines {
-        Some(lines) => lines.len().min(4).max(1) as u16,
+        Some(lines) => lines.len().clamp(1, 4) as u16,
         None => 1,
     };
     let banner_rows: u16 = if data.scroll_from_bottom > 0 { 1 } else { 0 };
@@ -689,12 +689,12 @@ fn render_markdown_lines(content: &str, base_style: Style) -> Vec<Line<'static>>
     let mut in_fence = false;
     for raw_line in content.lines() {
         let trimmed = raw_line.trim_start();
-        if trimmed.starts_with("```") {
+        if let Some(rest) = trimmed.strip_prefix("```") {
             if in_fence {
                 lines.push(Line::from(Span::styled("└", theme::code_fence())));
                 in_fence = false;
             } else {
-                let language = trimmed[3..].trim();
+                let language = rest.trim();
                 let header = if language.is_empty() {
                     "┌".to_owned()
                 } else {

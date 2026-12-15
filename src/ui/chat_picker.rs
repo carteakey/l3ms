@@ -213,7 +213,7 @@ pub fn draw(
     let filtered = state.filtered(options);
     let count_label = format!("{}/{}", filtered.len(), options.len());
     let row_width = search_row.width as usize;
-    let show_count = row_width >= 2 + count_label.width() + 1;
+    let show_count = row_width > 2 + count_label.width();
     let query_budget = if show_count {
         row_width.saturating_sub(2 + count_label.width() + 1)
     } else {
