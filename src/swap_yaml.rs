@@ -829,6 +829,21 @@ pub fn reload_router_confirmed_with_config(
             }
             match client.list_models() {
                 Ok(models) => {
+                    // Allow journald/systemd one poll interval after the first
+                    // HTTP answer so a delayed post-start config error is never
+                    // missed before reporting success.
+                    let wait = config
+                        .poll_interval
+                        .min(deadline.saturating_duration_since(std::time::Instant::now()));
+                    if !wait.is_zero() {
+                        std::thread::sleep(wait);
+                    }
+                    if let Some(line) = cursor
+                        .as_deref()
+                        .and_then(|cursor| journal_reload_failure(config, cursor))
+                    {
+                        bail!("router failed to load config after restart: {line}");
+                    }
                     verify_router_service_active(config)?;
                     let detail = match effective_resident.as_deref() {
                         Some(id) => format!(
@@ -1972,6 +1987,49 @@ hooks:
                 "{summary}"
             );
             assert_eq!(fs::read_to_string(&kill_log).unwrap().trim(), "-HUP 6160");
+        }
+
+        #[test]
+        fn reload_router_confirmed_catches_journal_failure_after_first_successful_poll() {
+            let temp = tempfile::tempdir().unwrap();
+            let journal_marker = temp.path().join("journal.first_read");
+            let mut config = base_config(temp.path());
+            config.systemctl_bin = write_fake_bin(
+                temp.path(),
+                "systemctl",
+                "case \"$2\" in\n  restart) exit 0 ;;\n  is-active) echo active; exit 0 ;;\n  *) exit 1 ;;\nesac",
+            );
+            // Emit a cursor initially; return empty on the first post-restart
+            // journal read (before HTTP poll), then surface the delayed config
+            // failure on the post-poll re-check.
+            config.journalctl_bin = write_fake_bin(
+                temp.path(),
+                "journalctl",
+                &format!(
+                    "for arg in \"$@\"; do\n  if [ \"$arg\" = \"--show-cursor\" ]; then\n    echo '-- cursor: s=test-cursor-1'\n    exit 0\n  fi\ndone\nif [ ! -f '{}' ]; then\n  touch '{}'\n  exit 0\nfi\necho 'level=ERROR msg=\"failed to load config: missing weight file\"'\nexit 0",
+                    journal_marker.display(),
+                    journal_marker.display()
+                ),
+            );
+
+            let (client, stop, server) = mock_models_server(vec![("200 OK", r#"{"data":[]}"#)]);
+
+            let err = reload_router_confirmed_with_config(
+                &client,
+                Some("qwen4-35b-a3b"),
+                Duration::from_secs(2),
+                &config,
+            )
+            .unwrap_err();
+            stop.store(true, Ordering::Relaxed);
+            server.join().unwrap();
+
+            let text = format!("{err:#}");
+            assert!(
+                text.contains("router failed to load config after restart"),
+                "{text}"
+            );
+            assert!(text.contains("missing weight file"), "{text}");
         }
     }
 }

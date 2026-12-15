@@ -3322,7 +3322,12 @@ impl App {
             } else {
                 format!(" · then preloads {}", preload.join(", "))
             };
-            self.status = format!("Reload router? {evicts}{then} · press R again to confirm");
+            let action = if resident.is_some() || loading.is_some() {
+                "Restart llama-swap.service?"
+            } else {
+                "Reload router?"
+            };
+            self.status = format!("{action} {evicts}{then} · press R again to confirm");
             self.reload_armed = true;
             return;
         }
@@ -13306,9 +13311,40 @@ mod tests {
         app.loaded_model_id = Some("resident-one".into());
         app.reload_router_command();
         assert!(app.reload_armed);
+        assert!(
+            app.status.starts_with("Restart llama-swap.service?"),
+            "{}",
+            app.status
+        );
         assert!(app.status.contains("evicts resident-one"), "{}", app.status);
         assert!(app.status.contains("press R again"), "{}", app.status);
         assert!(!app.model_action_pending);
+
+        // Loading model also arms as a service restart.
+        app.reload_armed = false;
+        app.loaded_model_id = None;
+        app.models = vec![test_chat_model("loading-one", "loading", false)];
+        app.reload_router_command();
+        assert!(app.reload_armed);
+        assert!(
+            app.status.starts_with("Restart llama-swap.service?"),
+            "{}",
+            app.status
+        );
+        assert!(
+            app.status.contains("interrupts the load of loading-one"),
+            "{}",
+            app.status
+        );
+
+        // Idle router keeps the lighter reload wording.
+        app.reload_armed = false;
+        app.models = vec![test_chat_model("idle-one", "unloaded", false)];
+        app.reload_router_command();
+        assert!(app.reload_armed);
+        assert!(app.status.starts_with("Reload router?"), "{}", app.status);
+        assert!(app.status.contains("nothing is resident"), "{}", app.status);
+        assert!(app.status.contains("press R again"), "{}", app.status);
 
         app.reload_armed = false;
         app.model_action_pending = true;
