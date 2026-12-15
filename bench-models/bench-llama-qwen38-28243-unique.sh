@@ -17,7 +17,16 @@ OUTDIR="$LOGDIR/pr28243-unique-$STAMP"
 mkdir -p "$OUTDIR"
 
 # Router lifecycle (bench-env.sh, issue #52): stop llama-swap only when it is up, restore that
-# state on exit, and take the shared heavy-job slot per arm.
+# state on exit, and take the shared heavy-job slot per arm. The server cleanup trap goes in first
+# because require_router_down chains onto whatever EXIT handler exists: nothing may install or
+# clear an EXIT trap afterwards, or the router would be left down.
+ACTIVE_SRV_PID=""
+cleanup_server() {
+  [ -n "$ACTIVE_SRV_PID" ] || return 0
+  kill "$ACTIVE_SRV_PID" 2>/dev/null || true
+  ACTIVE_SRV_PID=""
+}
+trap cleanup_server EXIT
 require_router_down || exit 1
 
 CTX="${CTX:-16384}"
@@ -164,7 +173,7 @@ run_arm() {
   GGML_CUDA_NO_PINNED=1 GGML_CUDA_GRAPH_OPT=1 nohup taskset -c 0-11 "$BIN" \
     "${COMMON_FLAGS[@]}" "${spec_args[@]}" > "$log" 2>&1 &
   local srv_pid=$!
-  trap 'kill $srv_pid 2>/dev/null || true' EXIT
+  ACTIVE_SRV_PID="$srv_pid" # cleaned up by the script-level trap, which also restores the router
 
   echo "Waiting for server to become healthy..."
   local ok=""
@@ -184,7 +193,8 @@ run_arm() {
     echo "Server failed to start. Tail of log:"
     tail -n 30 "$log"
     kill $srv_pid 2>/dev/null || true
-    trap - EXIT
+    wait $srv_pid 2>/dev/null || true
+    ACTIVE_SRV_PID=""
     return 1
   fi
 
@@ -202,7 +212,7 @@ run_arm() {
   echo "Arm $arm completed. Cleaning up server..."
   kill $srv_pid 2>/dev/null || true
   wait $srv_pid 2>/dev/null || true
-  trap - EXIT
+  ACTIVE_SRV_PID=""
   sleep 4
 }
 

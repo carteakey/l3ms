@@ -31,8 +31,8 @@ source "$REPO/bench-models/bench-env.sh"
 
 [ -f "$SUITE" ] || { echo "missing $SUITE"; exit 1; }
 # One shared heavy-job slot per arm (bench-env.sh, issue #52): the first arm takes the exclusive
-# lock, later arms re-check MemAvailable and the GPU owner, so an arm cannot start on a box that
-# another job has filled. FORCE=1 leaves the router up instead of stopping it.
+# lock, the GPU-owner check and the RAM floor, and later arms re-check MemAvailable only, so an arm
+# cannot start on a box another job has since filled. FORCE=1 leaves the router up instead.
 if [ -z "${FORCE:-}" ]; then require_router_down || exit 1; fi
 bench_emit_frontmatter > "$OUT/frontmatter.yaml" 2>&1 || true
 

@@ -311,7 +311,10 @@ Two gates in `bench-env.sh` cover what every full-VRAM harness needs, so no harn
 - `require_router_down` / `bench_router_restore` — stops `llama-swap.service` only when it is
   active, keeps the prior state, and restores that state from a single `EXIT` trap (`FORCE=1` in a
   harness means it runs with the router up instead). `bench_router_restore` is idempotent, so a
-  wrapper that wants the router back before it polls `/health` calls it directly.
+  wrapper that wants the router back before it polls `/health` calls it directly. The helper chains
+  onto the `EXIT` handler that exists when it runs, so install your own cleanup trap *before*
+  `require_router_down` and never install or clear an `EXIT` trap afterwards (the self-test scans
+  for that); a failed stop or a stop that never takes effect refuses and leaves nothing to restore.
 
 ```sh
 source "$(dirname "${BASH_SOURCE[0]}")/bench-env.sh"

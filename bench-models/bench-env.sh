@@ -419,6 +419,7 @@ bench_router_restore() { # idempotent: start the router only if require_router_d
 
 bench_router_trap_restore() { # keep the restore on EXIT, chained after any handler already set
   local prev cmd=""
+  [ "${L3MS_ROUTER_TRAP_INSTALLED:-0}" = 1 ] && return 0 # chain once; a retry must not nest
   prev="$(trap -p EXIT 2>/dev/null)"
   if [ -n "$prev" ]; then
     cmd="${prev#trap -- }"; cmd="${cmd% EXIT}"
@@ -426,6 +427,7 @@ bench_router_trap_restore() { # keep the restore on EXIT, chained after any hand
     cmd="${cmd//\'\\\'\'/\'}"
   fi
   trap "__router_rc=\$?; ${cmd:+$cmd; }bench_router_restore; exit \$__router_rc" EXIT
+  L3MS_ROUTER_TRAP_INSTALLED=1
 }
 
 require_router_down() {
@@ -436,22 +438,26 @@ require_router_down() {
     echo "require_router_down: refusing, systemctl not found (cannot tell whether $unit is up)" >&2
     return 1
   fi
-  L3MS_ROUTER_HANDLED=1
-  if ! bench_router_active; then return 0; fi # nothing to stop, nothing to restore
+  if ! bench_router_active; then
+    L3MS_ROUTER_HANDLED=1 # already down: nothing to stop, nothing to restore
+    return 0
+  fi
   bench_router_trap_restore
   L3MS_ROUTER_STOPPED=1
   if ! systemctl --user stop "$unit" >/dev/null 2>&1; then
-    L3MS_ROUTER_STOPPED=0
+    L3MS_ROUTER_STOPPED=0 # the unit is still up, so there is nothing to restore
     echo "require_router_down: refusing, systemctl --user stop $unit failed" >&2
     return 1
   fi
   while bench_router_active; do
     if [ "$waited" -ge "$stop_wait" ]; then
+      L3MS_ROUTER_STOPPED=0 # it never went down: exit must not start it either
       echo "require_router_down: refusing, $unit still active after ${stop_wait}s" >&2
       return 1
     fi
     sleep 1; waited=$((waited + 1))
   done
+  L3MS_ROUTER_HANDLED=1 # settled: a retry in this shell is a no-op
   # The unit being inactive does not mean the driver released the card; keep the grace the
   # hand-rolled `stop; sleep 5` did before the first arm loads.
   sleep "$settle"

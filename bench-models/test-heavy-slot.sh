@@ -114,12 +114,20 @@ RMOCK="$TDIR/rbin"; mkdir -p "$RMOCK"
 cat > "$RMOCK/systemctl" <<'EOF'
 #!/usr/bin/env bash
 # Mock systemctl --user: is-active reads, stop/start write $L3MS_MOCK_ROUTER_STATE.
+# L3MS_MOCK_STOP_FAILS=<n>    fail the first n stop calls, then succeed
+# L3MS_MOCK_STAY_ACTIVE=1     is-active keeps answering "active" even after a stop (a stuck unit)
 state="${L3MS_MOCK_ROUTER_STATE:?}"
-printf '%s\n' "$*" >> "${L3MS_MOCK_ROUTER_LOG:-/dev/null}"
+log="${L3MS_MOCK_ROUTER_LOG:-/dev/null}"
+printf '%s\n' "$*" >> "$log"
 for a in "$@"; do
   case "$a" in
-    is-active) [ "$(cat "$state" 2>/dev/null)" = active ] && exit 0 || exit 3 ;;
+    is-active)
+      [ "${L3MS_MOCK_STAY_ACTIVE:-0}" = 1 ] && exit 0
+      [ "$(cat "$state" 2>/dev/null)" = active ] && exit 0 || exit 3 ;;
     stop)
+      attempts=$(( $(cat "$log.stops" 2>/dev/null || echo 0) + 1 ))
+      printf '%s\n' "$attempts" > "$log.stops"
+      [ "$attempts" -le "${L3MS_MOCK_STOP_FAILS:-0}" ] && exit 1
       [ "${L3MS_MOCK_STOP_RC:-0}" -ne 0 ] && exit "${L3MS_MOCK_STOP_RC}"
       printf 'inactive\n' > "$state"; exit 0 ;;
     start) printf 'active\n' > "$state"; exit 0 ;;
@@ -134,7 +142,7 @@ chmod +x "$RMOCK/systemctl"
 router_case() {
   local desc="$1" expect="$2" init="$3" body="$4"; shift 4
   printf '%s\n' "$init" > "$RSTATE"
-  : > "$RLOG"
+  : > "$RLOG"; rm -f "$RLOG.stops"
   local rc=0
   env PATH="$RMOCK:/usr/bin:/bin" "$@" \
       L3MS_MOCK_ROUTER_STATE="$RSTATE" L3MS_MOCK_ROUTER_LOG="$RLOG" \
@@ -177,6 +185,18 @@ router_case "router: failed stop refuses and restores nothing" refuse active \
 [ "$(router_state)" = active ] && ok "router: a failed stop leaves the unit alone" \
   || no "router: state $(router_state) after a failed stop"
 
+router_case "router: a failed stop is retried, not silently skipped" pass active \
+  'require_router_down && exit 8; require_router_down || exit 9' L3MS_MOCK_STOP_FAILS=1
+[ "$(router_calls stop)" = 2 ] && ok "router: retry after a failed stop attempted the stop again" \
+  || no "router: $(router_calls stop) stop calls after one failed stop plus a retry, want 2"
+[ "$(router_state)" = active ] && ok "router: retry restored the unit through the chained trap" \
+  || no "router: unit left $(router_state) after a retried stop"
+
+router_case "router: a stop that never takes effect refuses" refuse active \
+  'require_router_down' L3MS_MOCK_STAY_ACTIVE=1 L3MS_ROUTER_STOP_WAIT=1
+[ "$(router_calls start)" = 0 ] && ok "router: stop-wait timeout does not start the unit on EXIT" \
+  || no "router: $(router_calls start) start calls after a stop that never took effect"
+
 router_case "router: explicit restore then EXIT start only once" pass active \
   'require_router_down || exit 9; bench_router_restore || exit 9; [ "$(cat "$L3MS_MOCK_ROUTER_STATE")" = active ] || exit 8'
 [ "$(router_calls start)" = 1 ] && ok "router: explicit restore is not repeated on EXIT" \
@@ -205,6 +225,19 @@ own_gate() { # <label> <grep pattern> -> PASS/FAIL over the supported harnesses
 own_gate "runs its own router stop/start" "^[[:space:]]*(systemctl --user (stop|start) llama-swap\.service|trap 'systemctl --user)"
 own_gate "spins on its own MemAvailable loop" "awk '/MemAvailable/"
 own_gate "hand-rolls a router state restore" "router_was_active|restore_router"
+# require_router_down chains onto the EXIT handler that exists when it runs, so a harness may not
+# install or clear an EXIT trap after it: that silently drops the router restore.
+trap_after="$(awk '
+  FNR == 1 { settled = 0 }
+  /^[[:space:]]*#/ { next }
+  /require_router_down/ { settled = 1; next }
+  settled && /^[[:space:]]*trap[[:space:]]/ && /EXIT/ { printf "%s:%d ", FILENAME, FNR }
+' $(ls bench-models/*.sh | grep -vE 'bench-env\.sh|test-heavy-slot\.sh'))"
+if [ -z "$trap_after" ]; then
+  ok "no harness installs or clears an EXIT trap after require_router_down"
+else
+  no "EXIT trap after require_router_down (drops the router restore): $trap_after"
+fi
 
 # A wrapper stops the router and every arm it spawns must leave the unit alone: the child sees an
 # inactive unit, so it neither stops nor starts anything, and the wrapper still restores at exit.

@@ -111,7 +111,13 @@ main() {
 
   bench_router_restore || rc=$((rc + 1))
   say "unit after start: $(systemctl --user is-active llama-swap.service)"
-  verify_serving || rc=$((rc + 10))
+  # A run that started with the router already down leaves it down (bench_router_restore only
+  # restores what require_router_down stopped), so there is no served tier to poll for 200 s.
+  if bench_router_active; then
+    verify_serving || rc=$((rc + 10))
+  else
+    say "router was inactive before this run and stays inactive, skipping the serving check"
+  fi
 
   journalctl --user -u llama-swap.service --since "-2 min" --no-pager 2>/dev/null |
     grep -iE "health check passed|error|panic" | tail -6

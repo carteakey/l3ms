@@ -51,7 +51,8 @@ arm_args() {
 
 # Router lifecycle and the shared heavy-job slot both come from bench-env.sh (issue #52):
 # require_router_down stops llama-swap only when it is up and restores it on exit, FORCE=1 leaves it
-# up instead, and every arm re-checks MemAvailable plus the GPU owner before it loads.
+# up instead, and every arm re-checks the slot (the first call also takes the lock and the GPU-owner
+# check, later calls re-check MemAvailable) before it loads.
 if [ "${FORCE:-0}" != "1" ]; then require_router_down || exit 1; fi
 bench_emit_frontmatter > "$TMP/frontmatter.yaml"
 for arm in ${ARMS:-base ple mtp2 mtp3 base}; do
