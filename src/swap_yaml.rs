@@ -113,6 +113,52 @@ pub fn parse_macros(text: &str) -> std::collections::HashMap<String, String> {
     macros
 }
 
+/// Parse `env:` lists (`KEY=VALUE`) for every active model entry.
+pub fn parse_entry_envs(text: &str) -> std::collections::HashMap<String, Vec<String>> {
+    let lines: Vec<&str> = text.lines().collect();
+    let Some((section_start, section_end)) = models_section_span(&lines) else {
+        return std::collections::HashMap::new();
+    };
+    let mut envs = std::collections::HashMap::new();
+    let mut index = section_start + 1;
+    while index < section_end {
+        let Some(id) = entry_key(lines[index]) else {
+            index += 1;
+            continue;
+        };
+        let entry_indent = indentation(lines[index]);
+        let mut end = index + 1;
+        while end < section_end && !is_entry_boundary(lines[end]) {
+            end += 1;
+        }
+        let body = &lines[index + 1..end];
+        let mut values = Vec::new();
+        let mut in_env = false;
+        for line in body {
+            let trimmed = line.trim();
+            if trimmed.is_empty() || trimmed.starts_with('#') {
+                continue;
+            }
+            let indent = indentation(line);
+            if indent == entry_indent + 2 {
+                in_env = trimmed == "env:";
+            } else if in_env && indent > entry_indent + 2 {
+                if let Some(rest) = trimmed.strip_prefix('-') {
+                    let val = unquote_yaml_scalar(strip_yaml_inline_comment(rest.trim()).trim());
+                    if !val.is_empty() {
+                        values.push(val.to_owned());
+                    }
+                }
+            } else if indent <= entry_indent + 2 {
+                in_env = false;
+            }
+        }
+        envs.insert(id.to_owned(), values);
+        index = end;
+    }
+    envs
+}
+
 /// Parse every active (non-commented) top-level model entry.
 pub fn parse_entries(text: &str) -> Vec<SwapYamlEntry> {
     let lines: Vec<&str> = text.lines().collect();

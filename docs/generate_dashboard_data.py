@@ -3,8 +3,12 @@
 
 from __future__ import annotations
 
+import argparse
+import difflib
+import importlib.util
 import json
 import re
+import sys
 from pathlib import Path
 
 
@@ -18,6 +22,18 @@ DECISION_MANIFEST = ROOT / "decision-runtimes.json"
 STACK_META = ROOT / "docs" / "stack-meta.json"
 OUTPUT = ROOT / "docs" / "generated-models.js"
 SOURCE_BASE = "https://github.com/carteakey/l3ms/blob/main/"
+
+
+def _load_profile_resolver():
+    resolver_path = ROOT / "maintenance" / "profile_resolver.py"
+    spec = importlib.util.spec_from_file_location("profile_resolver", resolver_path)
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+profile_resolver = _load_profile_resolver()
 
 EVIDENCE_FIELDS = (
     "pp",
@@ -46,187 +62,36 @@ STRATA_PATH_FLAGS = {
     "--ple-gguf": "/path/to/ple-q8.gguf",
     "--expert-profile": "/path/to/expert-profile.bin",
     "--mtp": "/path/to/mtp-draft-dir",
+    "--mtp-draft-vocab": "/path/to/draft-vocab.bin",
     "--model": "/path/to/model.gguf",
     "--draft-model": "/path/to/draft-model.gguf",
     "--mmproj": "/path/to/mmproj.gguf",
+    "--loop-adapter": "/path/to/loop-adapter.safetensors",
 }
 
 
 def parse_scalar(value: str):
-    value = value.strip()
-    if value in {"true", "false"}:
-        return value == "true"
-    if value.startswith('"'):
-        return json.loads(value)
-    if value.startswith("[") and value.endswith("]"):
-        inner = value[1:-1].strip()
-        if not inner:
-            return []
-        return [parse_scalar(part) for part in inner.split(",")]
-    return value
+    return profile_resolver._parse_scalar(value)
 
 
 def parse_macros(text: str) -> dict[str, str]:
-    lines = text.splitlines()
-    macros: dict[str, str] = {}
-    in_macros = False
-    for line in lines:
-        if line == "macros:":
-            in_macros = True
-            continue
-        if in_macros and line and not line.startswith((" ", "#")):
-            break
-        if not in_macros:
-            continue
-        match = re.match(r'^\s+"([^"]+)":\s*(.+?)\s*$', line)
-        if not match:
-            match = re.match(r"^\s+([A-Za-z0-9_.-]+):\s*(.+?)\s*$", line)
-        if match:
-            key, raw = match.groups()
-            val = parse_scalar(raw)
-            if isinstance(val, str):
-                macros[key] = val
-    return macros
+    return profile_resolver.parse_llama_swap_yaml(text)["macros"]
 
 
 def parse_preload(text: str) -> list[str]:
-    lines = text.splitlines()
-    preloaded: list[str] = []
-    in_preload = False
-    for line in lines:
-        if re.match(r"^\s+preload:\s*$", line):
-            in_preload = True
-            continue
-        if in_preload:
-            item_match = re.match(r'^\s+-\s+"([^"]+)"\s*$', line)
-            if not item_match:
-                item_match = re.match(r"^\s+-\s+([A-Za-z0-9_.-]+)\s*$", line)
-            if item_match:
-                preloaded.append(item_match.group(1))
-            elif line.strip() and not line.strip().startswith("#"):
-                break
-    return preloaded
+    return profile_resolver.parse_llama_swap_yaml(text)["preload"]
 
 
 def parse_groups(text: str) -> dict[str, dict]:
-    lines = text.splitlines()
-    groups: dict[str, dict] = {}
-    in_groups = False
-    current_group: str | None = None
-    in_members = False
-    for line in lines:
-        if line == "groups:":
-            in_groups = True
-            continue
-        if in_groups and line and not line.startswith((" ", "#")):
-            break
-        if not in_groups:
-            continue
-        group_match = re.match(r'^  "?([A-Za-z0-9_.-]+)"?:\s*$', line)
-        if group_match:
-            current_group = group_match.group(1)
-            groups[current_group] = {"members": [], "exclusive": True, "swap": True}
-            in_members = False
-            continue
-        if not current_group:
-            continue
-        if re.match(r"^    members:\s*$", line):
-            in_members = True
-            continue
-        if in_members:
-            member_match = re.match(r'^      -\s+"?([^"\s]+)"?\s*$', line)
-            if member_match:
-                groups[current_group]["members"].append(member_match.group(1))
-                continue
-            if line.strip() and not line.strip().startswith("#"):
-                in_members = False
-        field_match = re.match(r"^    ([a-zA-Z_]+):\s*(.*)$", line)
-        if field_match:
-            field, raw = field_match.groups()
-            if raw:
-                groups[current_group][field] = parse_scalar(raw)
-    return groups
+    return profile_resolver.parse_llama_swap_yaml(text)["groups"]
 
 
 def parse_models(text: str) -> dict[str, dict]:
-    lines = text.splitlines()
-    models: dict[str, dict] = {}
-    in_models = False
-    current_id: str | None = None
-    index = 0
-
-    while index < len(lines):
-        line = lines[index]
-        if line == "models:":
-            in_models = True
-            index += 1
-            continue
-        if in_models and line and not line.startswith((" ", "#")):
-            break
-
-        model_match = re.match(r'^  "([^"]+)":\s*$', line) if in_models else None
-        if not model_match and in_models:
-            model_match = re.match(r"^  ([A-Za-z0-9_.-]+):\s*$", line)
-        if model_match:
-            current_id = model_match.group(1)
-            models[current_id] = {"id": current_id, "env": [], "aliases": []}
-            index += 1
-            continue
-
-        if current_id:
-            field_match = re.match(r"^    ([a-zA-Z_]+):\s*(.*)$", line)
-            if field_match:
-                field, raw_value = field_match.groups()
-                raw_stripped = raw_value.strip()
-                if field == "cmd" and raw_stripped in {"|", "|-", ">", ">-"}:
-                    command_lines = []
-                    index += 1
-                    while index < len(lines):
-                        command_line = lines[index]
-                        if command_line and not command_line.startswith("      "):
-                            break
-                        if command_line.startswith("      "):
-                            command_lines.append(command_line[6:])
-                        index += 1
-                    models[current_id]["cmd"] = "\n".join(command_lines).strip()
-                    continue
-                if field == "env":
-                    index += 1
-                    while index < len(lines):
-                        env_match = re.match(r'^      -\s+"(.*)"\s*$', lines[index])
-                        if not env_match:
-                            env_match = re.match(r"^      -\s+([^\s#]+)\s*$", lines[index])
-                        if not env_match:
-                            break
-                        models[current_id]["env"].append(env_match.group(1))
-                        index += 1
-                    continue
-                if field == "aliases":
-                    if raw_stripped.startswith("["):
-                        parsed_aliases = parse_scalar(raw_stripped)
-                        if isinstance(parsed_aliases, list):
-                            models[current_id]["aliases"].extend(str(a) for a in parsed_aliases)
-                        index += 1
-                        continue
-                    index += 1
-                    while index < len(lines):
-                        alias_match = re.match(r'^      -\s+"([^"]+)"\s*$', lines[index])
-                        if not alias_match:
-                            alias_match = re.match(r"^      -\s+([A-Za-z0-9_.:-]+)\s*$", lines[index])
-                        if not alias_match:
-                            break
-                        models[current_id]["aliases"].append(alias_match.group(1))
-                        index += 1
-                    continue
-                if raw_stripped:
-                    models[current_id][field] = parse_scalar(raw_stripped)
-        index += 1
-
-    return models
+    return profile_resolver.parse_llama_swap_yaml(text)["models"]
 
 
 def context_from_command(command: str) -> str:
-    match = re.search(r"(?:--ctx-size|-c)\s+(\d+)", command)
+    match = re.search(r"(?:--ctx-size|-c|--max-context)\s+(\d+)", command)
     if not match:
         return "Custom"
     size = int(match.group(1))
@@ -323,7 +188,15 @@ def _sanitize_path_value(value: str, fallback: str = "/path/to/asset") -> str:
 
 def sanitize_strata_config(raw: dict, kind: str = "strata") -> dict:
     """Return a public-safe, host-path-free excerpt of a Strata/PolyStrata JSON config."""
-    exe_default = "./vendor/polystrata/build/strata-poly" if kind == "polystrata" else "./vendor/strata-lean/build/strata"
+    norm_exe = profile_resolver.normalize_signature_path(raw.get("exe"))
+    if norm_exe and norm_exe.startswith("vendor/"):
+        exe_default = f"./{norm_exe}"
+    else:
+        exe_default = (
+            "./vendor/polystrata-lean/build/strata-poly"
+            if kind == "polystrata"
+            else "./vendor/polystrata-lean/build/strata"
+        )
     raw_args = raw.get("args", [])
     clean_args: list[str] = []
     idx = 0
@@ -454,6 +327,7 @@ def portable_recipe(
     model: dict,
     macros: dict[str, str] | None = None,
     root: Path = ROOT,
+    raw_cfg: dict | None = None,
 ) -> tuple[str, str, str, dict | None]:
     """Return (recipe_kind, recipe_label, command_text, engine_config_excerpt)."""
     kind = detect_recipe_kind(model)
@@ -463,20 +337,24 @@ def portable_recipe(
         return kind, label, base_command, None
 
     config_excerpt = None
-    cmd_raw = model.get("cmd", "")
-    config_match = re.search(r"--config\s+\$\{([A-Za-z_][A-Za-z_0-9]*)\}", cmd_raw)
-    if config_match and macros:
-        macro_name = config_match.group(1)
-        macro_val = macros.get(macro_name, "")
-        if macro_val:
-            resolved_str = macro_val.replace("${env.L3MS_ROOT}", str(root))
-            config_path = Path(resolved_str)
-            if config_path.is_file():
-                try:
-                    raw_cfg = json.loads(config_path.read_text())
-                    config_excerpt = sanitize_strata_config(raw_cfg, kind=kind)
-                except (OSError, json.JSONDecodeError):
-                    config_excerpt = None
+    if raw_cfg is not None:
+        config_excerpt = sanitize_strata_config(raw_cfg, kind=kind)
+    else:
+        cmd_raw = model.get("cmd", "")
+        config_match = re.search(r"--config\s+\$\{([A-Za-z_][A-Za-z_0-9]*)\}", cmd_raw)
+        if config_match and macros:
+            macro_name = config_match.group(1)
+            macro_val = macros.get(macro_name, "")
+            if macro_val:
+                config_path, _source = profile_resolver.resolve_strata_config_path(
+                    macro_val, macros, root
+                )
+                if config_path is not None:
+                    try:
+                        loaded = json.loads(config_path.read_text(encoding="utf-8"))
+                        config_excerpt = sanitize_strata_config(loaded, kind=kind)
+                    except (OSError, json.JSONDecodeError):
+                        config_excerpt = None
 
     if not config_excerpt:
         return kind, label, base_command, None
@@ -496,27 +374,40 @@ def portable_recipe(
     return kind, label, "\n\n".join(parts), config_excerpt
 
 
-def public_doc_url(relative: str) -> str:
+def public_doc_url(relative: str, root: Path = ROOT) -> str:
     if not isinstance(relative, str) or not relative:
         raise SystemExit("Stack guide/evidence path must be a non-empty string")
     path = Path(relative)
     if path.is_absolute() or ".." in path.parts or path.suffix != ".md":
         raise SystemExit(f"Unsafe stack guide/evidence path: {relative}")
-    if not (ROOT / path).is_file():
+    if not (root / path).is_file():
         raise SystemExit(f"Stack guide/evidence does not exist: {relative}")
     return SOURCE_BASE + path.as_posix()
 
 
-def profile_source_url(manifest: Path, profile_id: str) -> str:
+def benchmark_source_url(relative: str | None, profile_id: str, root: Path = ROOT) -> str:
+    if not isinstance(relative, str) or not relative:
+        raise SystemExit(f"Measured dashboard model {profile_id!r} needs a benchmark evidence path")
+    path = Path(relative)
+    if path.is_absolute() or ".." in path.parts:
+        raise SystemExit(f"Unsafe benchmark path for {profile_id!r}: {relative}")
+    if not (root / path).is_file():
+        raise SystemExit(
+            f"Benchmark evidence for {profile_id!r} does not exist in repo: {relative}"
+        )
+    return SOURCE_BASE + path.as_posix()
+
+
+def profile_source_url(manifest: Path, profile_id: str, root: Path = ROOT) -> str:
     marker = f'"id": {json.dumps(profile_id)}'
     lines = manifest.read_text().splitlines()
     matches = [number for number, line in enumerate(lines, 1) if marker in line]
     if len(matches) != 1:
         raise SystemExit(f"Expected one {profile_id} source line in {manifest}")
-    return SOURCE_BASE + manifest.relative_to(ROOT).as_posix() + f"#L{matches[0]}"
+    return SOURCE_BASE + manifest.relative_to(root).as_posix() + f"#L{matches[0]}"
 
 
-def checked_stack_metadata(profiles: list[dict], metadata: dict, lane: str) -> None:
+def checked_stack_metadata(profiles: list[dict], metadata: dict, lane: str, root: Path = ROOT) -> None:
     ids = [profile.get("id") for profile in profiles]
     if any(not isinstance(profile_id, str) or not profile_id for profile_id in ids):
         raise SystemExit(f"{lane} manifest has an empty/invalid profile ID")
@@ -532,9 +423,9 @@ def checked_stack_metadata(profiles: list[dict], metadata: dict, lane: str) -> N
     for profile_id, display in metadata.items():
         if not isinstance(display, dict) or set(display) - ALLOWED_STACK_META_KEYS:
             raise SystemExit(f"Invalid {lane} display metadata for {profile_id}")
-        public_doc_url(display.get("guide"))
+        public_doc_url(display.get("guide"), root=root)
         if display.get("experiment") is not None:
-            public_doc_url(display["experiment"])
+            public_doc_url(display["experiment"], root=root)
         if "modes" in display and (
             lane != "media"
             or not isinstance(display["modes"], list)
@@ -543,11 +434,12 @@ def checked_stack_metadata(profiles: list[dict], metadata: dict, lane: str) -> N
             raise SystemExit(f"Invalid {lane} modes for {profile_id}")
 
 
-def media_public_profiles(manifest: dict, metadata: dict) -> list[dict]:
+def media_public_profiles(manifest: dict, metadata: dict, root: Path = ROOT) -> list[dict]:
     if manifest.get("schema_version") != 1 or not isinstance(manifest.get("profiles"), list):
         raise SystemExit("Unsupported media manifest schema")
     profiles = manifest["profiles"]
-    checked_stack_metadata(profiles, metadata, "media")
+    checked_stack_metadata(profiles, metadata, "media", root=root)
+    manifest_path = root / "media-runtimes.json"
     public = []
     for profile in profiles:
         profile_id = profile["id"]
@@ -556,7 +448,7 @@ def media_public_profiles(manifest: dict, metadata: dict) -> list[dict]:
         if not isinstance(profile.get("tasks"), list) or not all(isinstance(task, str) and task for task in profile["tasks"]):
             raise SystemExit(f"Incomplete media tasks for {profile_id}")
         script = Path(profile["script"])
-        if script.is_absolute() or ".." in script.parts or not (MEDIA_MANIFEST.parent / script).is_file():
+        if script.is_absolute() or ".." in script.parts or not (root / script).is_file():
             raise SystemExit(f"Invalid media script for {profile_id}")
         display = metadata[profile_id]
         public.append({
@@ -572,18 +464,19 @@ def media_public_profiles(manifest: dict, metadata: dict) -> list[dict]:
             "role": display.get("role", ""),
             "vramGb": display.get("vramGb"),
             "ramGb": display.get("ramGb"),
-            "sourceUrl": profile_source_url(MEDIA_MANIFEST, profile_id),
-            "guideUrl": public_doc_url(display["guide"]),
-            "experimentUrl": public_doc_url(display["experiment"]) if display.get("experiment") else None,
+            "sourceUrl": profile_source_url(manifest_path, profile_id, root=root),
+            "guideUrl": public_doc_url(display["guide"], root=root),
+            "experimentUrl": public_doc_url(display["experiment"], root=root) if display.get("experiment") else None,
         })
     return public
 
 
-def decision_public_profiles(manifest: dict, metadata: dict) -> list[dict]:
+def decision_public_profiles(manifest: dict, metadata: dict, root: Path = ROOT) -> list[dict]:
     if not manifest.get("version") or not isinstance(manifest.get("profiles"), list):
         raise SystemExit("Unsupported decision manifest schema")
     profiles = manifest["profiles"]
-    checked_stack_metadata(profiles, metadata, "decisions")
+    checked_stack_metadata(profiles, metadata, "decisions", root=root)
+    manifest_path = root / "decision-runtimes.json"
     public = []
     for profile in profiles:
         profile_id = profile["id"]
@@ -592,7 +485,7 @@ def decision_public_profiles(manifest: dict, metadata: dict) -> list[dict]:
         if profile["type"] not in {"local", "api"}:
             raise SystemExit(f"Unknown decision type for {profile_id}")
         entrypoint = Path(profile["entrypoint"])
-        if entrypoint.is_absolute() or ".." in entrypoint.parts or not (DECISION_MANIFEST.parent / entrypoint).is_file():
+        if entrypoint.is_absolute() or ".." in entrypoint.parts or not (root / entrypoint).is_file():
             raise SystemExit(f"Invalid decision entrypoint for {profile_id}")
         display = metadata[profile_id]
         kind = "hosted" if profile["type"] == "api" else "local"
@@ -608,9 +501,9 @@ def decision_public_profiles(manifest: dict, metadata: dict) -> list[dict]:
             "vramGb": profile.get("vram_gb"),
             "ramGb": 0.0 if kind == "hosted" else (1.0 if profile.get("vram_gb", 0) else 1.5),
             "declaredLatencyMs": profile.get("expected_latency_ms"),
-            "sourceUrl": profile_source_url(DECISION_MANIFEST, profile_id),
-            "guideUrl": public_doc_url(display["guide"]),
-            "experimentUrl": public_doc_url(display["experiment"]) if display.get("experiment") else None,
+            "sourceUrl": profile_source_url(manifest_path, profile_id, root=root),
+            "guideUrl": public_doc_url(display["guide"], root=root),
+            "experimentUrl": public_doc_url(display["experiment"], root=root) if display.get("experiment") else None,
         })
     return public
 
@@ -644,20 +537,87 @@ def embedding_public_profiles(parsed: dict[str, dict], groups: dict[str, dict]) 
     return public
 
 
-def main() -> None:
-    config_text = CONFIG.read_text()
-    parsed = parse_models(config_text)
-    macros = parse_macros(config_text)
-    groups = parse_groups(config_text)
-    preloaded = parse_preload(config_text)
+def _public_resolved_summary(resolved: dict) -> dict:
+    """Public-safe summary of the resolved profile contract (zero host paths)."""
+    c = resolved["contract"]
+    return {
+        "engineId": c["engine"]["id"],
+        "engineKind": c["engine"]["kind"],
+        "quant": c["weights"]["quant"],
+        "drafter": c["drafter"]["kind"],
+        "kvType": c["kv_context"]["kv_type"],
+        "context": resolved["runtime"]["context_label"],
+        "preload": c["preload"],
+        "env": c["env"],
+    }
 
-    meta = json.loads(META.read_text())
-    engines_meta = json.loads(ENGINES_META.read_text()) if ENGINES_META.is_file() else {}
-    community_runs = validate_community_runs(json.loads(COMMUNITY_RUNS.read_text()))
-    stack_meta = json.loads(STACK_META.read_text())
-    media = media_public_profiles(json.loads(MEDIA_MANIFEST.read_text()), stack_meta["media"])
-    decision_manifest = json.loads(DECISION_MANIFEST.read_text())
-    decisions = decision_public_profiles(decision_manifest, stack_meta["decisions"])
+
+def validate_metadata_against_resolved(
+    profile_id: str,
+    display: dict,
+    resolved: dict,
+) -> None:
+    """Fail loudly whenever dashboard metadata disagrees with the resolved profile contract."""
+    contract = resolved["contract"]
+    runtime = resolved["runtime"]
+    actual_sig = resolved["signature"]
+
+    if contract["engine"]["config"] and runtime["config_source"] == "missing":
+        raise SystemExit(
+            f"Dashboard profile {profile_id!r} references missing engine config "
+            f"{contract['engine']['config']!r} (neither in vendor/ nor maintenance/configs/strata/)"
+        )
+
+    expected_sig = display.get("profileSignature")
+    if not isinstance(expected_sig, str) or not expected_sig.startswith("sha256:"):
+        raise SystemExit(
+            f"Dashboard metadata for {profile_id!r} is missing a valid profileSignature "
+            f"(expected {actual_sig}; resolved: {profile_resolver.format_contract_summary(resolved)})"
+        )
+
+    if expected_sig != actual_sig:
+        raise SystemExit(
+            f"Dashboard metadata drift for {profile_id!r}: "
+            f"metadata profileSignature={expected_sig} != resolved {actual_sig}. "
+            f"Resolved contract: {profile_resolver.format_contract_summary(resolved)}. "
+            "Reconcile docs/dashboard-meta.json with llama-swap.yaml before regenerating."
+        )
+
+    if "preload" in display and bool(display["preload"]) != bool(contract["preload"]):
+        raise SystemExit(
+            f"Dashboard metadata preload mismatch for {profile_id!r}: "
+            f"metadata preload={bool(display['preload'])} != resolved preload={contract['preload']}"
+        )
+
+
+def build_dashboard_payload(
+    root: Path = ROOT,
+    *,
+    yaml_text: str | None = None,
+    meta: dict | None = None,
+) -> dict:
+    """Resolve llama-swap.yaml, validate metadata bindings, and assemble dashboard payload."""
+    resolved_all = profile_resolver.resolve_all_profiles(root=root, yaml_text=yaml_text)
+    parsed = resolved_all["models"]
+    macros = resolved_all["macros"]
+    groups = resolved_all["groups"]
+    preloaded = resolved_all["preload"]
+    resolved_profiles = resolved_all["profiles"]
+
+    meta = meta if meta is not None else json.loads((root / "docs" / "dashboard-meta.json").read_text())
+    engines_meta_path = root / "docs" / "engines-meta.json"
+    engines_meta = json.loads(engines_meta_path.read_text()) if engines_meta_path.is_file() else {}
+    community_runs = validate_community_runs(
+        json.loads((root / "docs" / "community-runs.json").read_text())
+    )
+    stack_meta = json.loads((root / "docs" / "stack-meta.json").read_text())
+    media = media_public_profiles(
+        json.loads((root / "media-runtimes.json").read_text()),
+        stack_meta["media"],
+        root=root,
+    )
+    decision_manifest = json.loads((root / "decision-runtimes.json").read_text())
+    decisions = decision_public_profiles(decision_manifest, stack_meta["decisions"], root=root)
     embeddings = embedding_public_profiles(parsed, groups)
 
     # Router declarations for native decisions and media belong in their own
@@ -667,7 +627,6 @@ def main() -> None:
         if profile.get("engine") == "llamacpp"
     }
     native_media_ids = {profile["id"] for profile in media}
-    public_models = []
     active_ids = {
         model_id
         for model_id, model in parsed.items()
@@ -689,6 +648,7 @@ def main() -> None:
             f"Dashboard metadata mismatch; missing={missing or 'none'}, stale={stale or 'none'}"
         )
 
+    public_models = []
     # Declared profiles with no measured throughput stay out of the ranking and
     # are listed separately; a missing measurement is never filled in.
     unmeasured = []
@@ -698,14 +658,22 @@ def main() -> None:
         source = parsed[model_id]
         if source.get("unlisted"):
             raise SystemExit(f"Dashboard model is marked unlisted: {model_id}")
-        context = context_from_command(source.get("cmd", ""))
+
+        resolved = resolved_profiles[model_id]
+        validate_metadata_against_resolved(model_id, display, resolved)
+
+        context = resolved["runtime"]["context_label"]
         if context == "Custom" and display.get("testedContext"):
             context = display["testedContext"]
         recipe_kind, recipe_label, command_text, config_excerpt = portable_recipe(
-            source, macros=macros, root=ROOT
+            source,
+            macros=macros,
+            root=root,
+            raw_cfg=resolved["runtime"]["raw_config"],
         )
         aliases = source.get("aliases", [])
-        is_preload = bool(display.get("preload")) or model_id in preloaded
+        is_preload = bool(resolved["contract"]["preload"])
+        resolved_summary = _public_resolved_summary(resolved)
 
         if display.get("tps") is None:
             unmeasured.append(
@@ -725,6 +693,8 @@ def main() -> None:
                     "quant": display.get("quant"),
                     "tags": display.get("tags", []),
                     "aliases": aliases,
+                    "profileSignature": resolved["signature"],
+                    "resolvedProfile": resolved_summary,
                     "recipeKind": recipe_kind,
                     "recipeLabel": recipe_label,
                     "command": command_text,
@@ -734,6 +704,7 @@ def main() -> None:
             )
             continue
 
+        bench_url = benchmark_source_url(display.get("benchmark"), model_id, root=root)
         public_models.append(
             {
                 **display,
@@ -743,18 +714,32 @@ def main() -> None:
                 "preload": is_preload,
                 "aliases": aliases,
                 "context": context,
+                "profileSignature": resolved["signature"],
+                "resolvedProfile": resolved_summary,
                 "evidence": profile_evidence(display),
                 "recipeKind": recipe_kind,
                 "recipeLabel": recipe_label,
                 "command": command_text,
                 "engineConfig": config_excerpt,
                 "sourceUrl": SOURCE_BASE + "llama-swap.yaml",
-                "benchmarkUrl": f"{SOURCE_BASE}{display['benchmark']}",
+                "benchmarkUrl": bench_url,
             }
         )
 
+    for card in meta.get("spotlight", []):
+        if card.get("lane") == "language":
+            card_id = card.get("modelId")
+            if card_id not in resolved_profiles or card_id not in meta["models"]:
+                raise SystemExit(f"Spotlight language card references unknown active model: {card_id!r}")
+            card_sig = card.get("profileSignature")
+            if card_sig is not None and card_sig != resolved_profiles[card_id]["signature"]:
+                raise SystemExit(
+                    f"Spotlight card drift for {card_id!r}: "
+                    f"profileSignature={card_sig} != resolved {resolved_profiles[card_id]['signature']}"
+                )
+
     public_models.sort(key=lambda model: model["tps"], reverse=True)
-    payload = {
+    return {
         "generatedAt": meta["updated"],
         "system": meta["system"],
         "methodology": meta["methodology"],
@@ -777,16 +762,72 @@ def main() -> None:
         "communityRuns": community_runs,
         "archived": meta["archived"],
     }
-    OUTPUT.write_text(
+
+
+def render_dashboard_js(
+    root: Path = ROOT,
+    *,
+    yaml_text: str | None = None,
+    meta: dict | None = None,
+) -> tuple[str, dict]:
+    payload = build_dashboard_payload(root=root, yaml_text=yaml_text, meta=meta)
+    text = (
         "// Generated by docs/generate_dashboard_data.py. Do not edit by hand.\n"
         f"window.L3MS_DASHBOARD = {json.dumps(payload, indent=2)};\n"
     )
-    print(
-        f"Generated {OUTPUT.relative_to(ROOT)} with {len(public_models)} measured, "
-        f"{len(unmeasured)} unmeasured, {len(embeddings)} embedding, "
-        f"{len(media)} media, and {len(decisions)} decision profiles"
+    return text, payload
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Generate or verify L3MS dashboard data")
+    parser.add_argument(
+        "--check",
+        action="store_true",
+        help="Regenerate in memory and fail if docs/generated-models.js differs byte-for-byte",
     )
+    parser.add_argument("--root", type=Path, default=ROOT, help="Repository root")
+    args = parser.parse_args(argv)
+
+    rendered, payload = render_dashboard_js(root=args.root)
+    output_path = args.root / "docs" / "generated-models.js"
+
+    if args.check:
+        if not output_path.is_file():
+            print(f"ERROR: missing {output_path}", file=sys.stderr)
+            return 1
+        existing = output_path.read_text(encoding="utf-8")
+        if existing != rendered:
+            diff = list(
+                difflib.unified_diff(
+                    existing.splitlines(),
+                    rendered.splitlines(),
+                    fromfile="checked-in docs/generated-models.js",
+                    tofile="regenerated docs/generated-models.js",
+                    n=2,
+                )
+            )
+            print(
+                f"ERROR: docs/generated-models.js is out of date ({len(diff)} diff line(s)). "
+                "Run `python3 docs/generate_dashboard_data.py` to regenerate.",
+                file=sys.stderr,
+            )
+            for line in diff[:40]:
+                print(line, file=sys.stderr)
+            return 1
+        print(
+            f"Verified {output_path.relative_to(args.root)} matches in-memory regeneration "
+            f"({len(payload['models'])} measured, {len(payload['unmeasured'])} unmeasured profiles)."
+        )
+        return 0
+
+    output_path.write_text(rendered, encoding="utf-8")
+    print(
+        f"Generated {output_path.relative_to(args.root)} with {len(payload['models'])} measured, "
+        f"{len(payload['unmeasured'])} unmeasured, {len(payload['embeddings'])} embedding, "
+        f"{len(payload['media'])} media, and {len(payload['decisions'])} decision profiles"
+    )
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

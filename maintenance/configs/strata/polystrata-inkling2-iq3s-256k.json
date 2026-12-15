@@ -1,0 +1,76 @@
+{
+ "exe": "/home/kchauhan/repos/l3ms/vendor/polystrata-lean/build/strata-poly",
+ "args": [
+  "--model",
+  "/mnt/dev/models/ISTA-DASLab/Inkling-2-Mini-GSQ-RCO-GGUF/Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf",
+  "--draft-model",
+  "/mnt/dev/models/ISTA-DASLab/Inkling-2-Mini-GSQ-RCO-GGUF/dflash2-Inkling-2-Mini-Q8_0.gguf",
+  "--max-context",
+  "262144",
+  "--kv",
+  "fp8",
+  "--vram-pool",
+  "--loop-bf16",
+  "--prompt-batch",
+  "2048",
+  "--lock-experts",
+  "--threads",
+  "12",
+  "--window",
+  "4",
+  "--lookup",
+  "3",
+  "--expert-profile",
+  "/home/kchauhan/repos/l3ms/vendor/polystrata-lean/inkling2-iq3s-expert-profile.bin",
+  "--conversation-cache-mib",
+  "3072",
+  "--conversation-cache-slots",
+  "4",
+  "--conversation-cache-min-free-mib",
+  "2560",
+  "--conversation-cache-min-tokens",
+  "1024"
+ ],
+ "cwd": "/home/kchauhan/repos/l3ms/vendor/polystrata-lean/terminal",
+ "tokenizer": "/mnt/dev/models/unsloth/Inkling-2-Mini-GGUF/poly-pack/tokenizer",
+ "model_name": "inkling-2-mini",
+ "display_name": "Inkling 2 Mini GSQ-RCO IQ3_S + DFlash 2 (PolyStrata Lean 256k)",
+ "log": "/home/kchauhan/repos/l3ms/vendor/polystrata-lean/polystrata-inkling2-iq3s-256k.log",
+ "lib_dirs": [
+  "/opt/cuda/bin",
+  "/opt/cuda/lib64"
+ ],
+ "port": 8089,
+ "gpu": 0,
+ "gpus_asked": true,
+ "fit_max_tokens": true,
+ "allowed_hosts": [
+  "yeti-cachy.llama-alnair.ts.net",
+  "yeti-cachy",
+  "100.110.126.24"
+ ],
+ "vision": {
+  "exe": "/home/kchauhan/repos/l3ms/vendor/polystrata-lean/build-vision/bin/strata-vision",
+  "mmproj": "/mnt/dev/models/unsloth/Inkling-2-Mini-GGUF/mmproj-F16.gguf",
+  "model": "/mnt/dev/models/ISTA-DASLab/Inkling-2-Mini-GSQ-RCO-GGUF/Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf",
+  "gpu": false,
+  "threads": 6,
+  "max_tokens": 1024
+ },
+ "sampling": {
+  "temperature": 1.0,
+  "top_p": 1.0,
+  "top_k": 0,
+  "min_p": 0.0,
+  "presence_penalty": 0.0,
+  "repetition_penalty": 1.0
+ },
+ "env": {
+  "STRATA_INK_PRESTAGE": "0",
+  "STRATA_PREFILL_NVFP4": "w4a8",
+  "STRATA_PREFILL_IQ1S": "int8",
+  "STRATA_INK_FAST_CTRL": "1",
+  "STRATA_FORCE_BLOCK_DRAFT": "1",
+  "STRATA_POLY_ASYNC_RETURN": "0"
+ }
+}

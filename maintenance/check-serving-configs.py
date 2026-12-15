@@ -8,6 +8,7 @@ gitignored vendor/ trees are absent) and locally on the serving host.
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import json
 from pathlib import Path
 import re
@@ -16,6 +17,17 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
 EXPECTED_TAILSCALE_HOST = "yeti-cachy.llama-alnair.ts.net"
+
+
+def _load_module(name: str, path: Path):
+    spec = importlib.util.spec_from_file_location(name, path)
+    assert spec and spec.loader
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+profile_resolver = _load_module("profile_resolver", Path(__file__).resolve().parent / "profile_resolver.py")
 
 
 def _unquote(raw: str) -> str:
@@ -328,15 +340,18 @@ def validate_flags(root: Path, macros: dict[str, str], models: dict[str, dict[st
                 _check_value(f"llama-swap.yaml [{name}]", token, spec, value, errors)
             continue
         for config in re.findall(r"--config\s+([^\s]+)", " ".join(tokens)):
+            cfg_path, _source = profile_resolver.resolve_strata_config_path(config, macros, root)
+            if cfg_path is None:
+                continue
             try:
-                data = json.loads(Path(config).read_text(encoding="utf-8"))
+                data = json.loads(cfg_path.read_text(encoding="utf-8"))
             except (OSError, ValueError):
                 continue
             exe = data.get("exe")
             known = builds.get(_build_name(Path(exe))) if exe else None
             if known is None:
                 continue
-            where = f"{Path(config).name} [{name}]"
+            where = f"{cfg_path.name} [{name}]"
             args = [str(arg) for arg in data.get("args", [])]
             for i, token in enumerate(args):
                 if not token.startswith("--"):
@@ -353,6 +368,93 @@ def validate_flags(root: Path, macros: dict[str, str], models: dict[str, dict[st
     return sorted(set(errors))
 
 
+def validate_resolved_profiles(
+    root: Path = ROOT,
+    *,
+    local_paths: bool = False,
+) -> list[str]:
+    """Verify resolved profile invariants, Strata mirror parity, and dashboard regeneration."""
+    errors: list[str] = []
+    swap_path = root / "llama-swap.yaml"
+    if not swap_path.exists():
+        return []
+
+    resolved_all = profile_resolver.resolve_all_profiles(root=root)
+    profiles = resolved_all["profiles"]
+    macros = resolved_all["macros"]
+
+    for preload_id in resolved_all["preload"]:
+        if preload_id not in profiles:
+            errors.append(f"llama-swap.yaml [hooks.on_startup.preload]: unknown model {preload_id!r}")
+        elif profiles[preload_id]["runtime"]["disabled"]:
+            errors.append(f"llama-swap.yaml [hooks.on_startup.preload]: preloaded model {preload_id!r} is disabled")
+
+    tracked_dir = root / "maintenance" / "configs" / "strata"
+    has_dashboard = (root / "docs" / "dashboard-meta.json").is_file()
+
+    for pid, resolved in profiles.items():
+        contract = resolved["contract"]
+        runtime = resolved["runtime"]
+        if contract["engine"]["kind"] in {"strata", "polystrata"} and contract["engine"]["config"]:
+            if runtime["config_source"] == "missing":
+                if local_paths or has_dashboard:
+                    errors.append(
+                        f"llama-swap.yaml [{pid}]: unresolved Strata config {contract['engine']['config']!r} "
+                        "(missing from both vendor/ and maintenance/configs/strata/)"
+                    )
+                continue
+
+            # When a live vendor config exists alongside tracked mirrors, enforce parity so CI
+            # (which uses maintenance/configs/strata/) and the serving host compute identical signatures.
+            cfg_token = contract["engine"]["config"]
+            expanded_live = Path(
+                profile_resolver.expand_macros_for_fs(
+                    f"${{env.L3MS_ROOT}}/{cfg_token}" if cfg_token.startswith("vendor/") else cfg_token,
+                    macros,
+                    root,
+                )
+            )
+            tracked_mirror = tracked_dir / expanded_live.name
+            if expanded_live.is_file():
+                if tracked_mirror.is_file():
+                    try:
+                        live_json = json.loads(expanded_live.read_text(encoding="utf-8"))
+                        mirror_json = json.loads(tracked_mirror.read_text(encoding="utf-8"))
+                    except (OSError, json.JSONDecodeError) as exc:
+                        errors.append(f"Strata config JSON error for [{pid}]: {exc}")
+                    else:
+                        if live_json != mirror_json:
+                            errors.append(
+                                f"llama-swap.yaml [{pid}]: live {expanded_live.relative_to(root)} drifted from "
+                                f"tracked mirror {tracked_mirror.relative_to(root)}"
+                            )
+                elif local_paths and tracked_dir.is_dir():
+                    errors.append(
+                        f"llama-swap.yaml [{pid}]: missing tracked mirror {tracked_mirror.relative_to(root)} "
+                        f"for live {expanded_live.relative_to(root)}"
+                    )
+
+    if has_dashboard:
+        gen_path = root / "docs" / "generate_dashboard_data.py"
+        if gen_path.is_file():
+            dashboard_mod = _load_module("generate_dashboard_data_check", gen_path)
+            try:
+                rendered, _payload = dashboard_mod.render_dashboard_js(root=root)
+            except SystemExit as exc:
+                errors.append(f"dashboard contract check failed: {exc}")
+            else:
+                checked_in_path = root / "docs" / "generated-models.js"
+                if not checked_in_path.is_file():
+                    errors.append("Missing docs/generated-models.js")
+                elif checked_in_path.read_text(encoding="utf-8") != rendered:
+                    errors.append(
+                        "docs/generated-models.js does not match in-memory regeneration "
+                        "(run `python3 docs/generate_dashboard_data.py`)"
+                    )
+
+    return errors
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Validate L3MS llama-swap and Strata/PolyStrata configs")
     parser.add_argument(
@@ -366,6 +468,7 @@ def main() -> int:
     errors = validate_configs(root=args.root, local_paths=args.local_paths)
     macros, models, _ = parse_llama_swap_full(args.root / "llama-swap.yaml")
     errors += validate_flags(args.root, macros, models)
+    errors += validate_resolved_profiles(root=args.root, local_paths=args.local_paths)
     if errors:
         for err in errors:
             print(f"ERROR: {err}", file=sys.stderr)

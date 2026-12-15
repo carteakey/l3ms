@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import os
 from pathlib import Path
+import subprocess
 import tempfile
 import unittest
 
@@ -232,3 +234,74 @@ class ServeSchemaTests(unittest.TestCase):
         self.assertTrue(any("--bogus is not a flag" in e for e in errors), errors)
         self.assertTrue(any("STRATA_HC_Q8 '2'" in e for e in errors), errors)
         self.assertFalse(any("--mtp" in e for e in errors), errors)
+
+
+class ResolvedProfileContractTests(unittest.TestCase):
+    def test_repo_resolved_profiles_and_dashboard_pass(self) -> None:
+        errors = check_serving.validate_resolved_profiles(root=ROOT, local_paths=False)
+        self.assertEqual(errors, [])
+
+    def test_unknown_preload_and_vendor_mirror_drift_fail(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            troot = Path(tmp)
+            live_dir = troot / "vendor" / "strata-x"
+            mirror_dir = troot / "maintenance" / "configs" / "strata"
+            live_dir.mkdir(parents=True)
+            mirror_dir.mkdir(parents=True)
+
+            live_cfg = {
+                "exe": f"{troot}/vendor/strata-x/strata",
+                "args": ["--native", "/mnt/dev/models/demo-IQ3_XXS.gguf", "--kv", "k8v4", "--max-context", "131072"],
+                "env": {"STRATA_GR_NORM_FAST": "1"},
+            }
+            mirror_cfg = dict(live_cfg, env={"STRATA_GR_NORM_FAST": "0"})
+            (live_dir / "demo.json").write_text(json.dumps(live_cfg), encoding="utf-8")
+            (mirror_dir / "demo.json").write_text(json.dumps(mirror_cfg), encoding="utf-8")
+            (troot / "llama-swap.yaml").write_text(
+                'macros:\n'
+                '  "inference_port": "8089"\n'
+                '  "demo_cfg": "${env.L3MS_ROOT}/vendor/strata-x/demo.json"\n'
+                'models:\n'
+                '  "demo":\n'
+                '    proxy: http://127.0.0.1:${inference_port}\n'
+                '    cmd: |\n'
+                '      python server.py --engine strata --config ${demo_cfg} --host 0.0.0.0 --port ${inference_port}\n'
+                'hooks:\n'
+                '  on_startup:\n'
+                '    preload:\n'
+                '      - "nonexistent-preload"\n',
+                encoding="utf-8",
+            )
+            errors = check_serving.validate_resolved_profiles(root=troot, local_paths=True)
+            joined = "\n".join(errors)
+            self.assertIn("unknown model 'nonexistent-preload'", joined)
+            self.assertIn("drifted from tracked mirror", joined)
+
+    def test_qwen4_kld_harness_resolves_served_and_q4_fallback_distinctly(self) -> None:
+        env = dict(os.environ, RESOLVE_ONLY="1")
+        served = subprocess.run(
+            ["bash", str(ROOT / "bench-models" / "qwen4-strata-kld.sh"), "served"],
+            capture_output=True,
+            text=True,
+            check=True,
+            env=env,
+        ).stdout
+        fallback = subprocess.run(
+            ["bash", str(ROOT / "bench-models" / "qwen4-strata-kld.sh"), "q4-fallback"],
+            capture_output=True,
+            text=True,
+            check=True,
+            env=env,
+        ).stdout
+
+        self.assertIn("profile=qwen4-35b-a3b\n", served)
+        self.assertIn("config=vendor/strata-q4-next/strata-qwen4-35b-a3b-iq3xxs-df2-k8v4.json\n", served)
+        self.assertIn("quant=IQ3_XXS\n", served)
+        self.assertIn("drafter=dflash2\n", served)
+        self.assertNotIn("strata-qwen4-35b-a3b.json", served)
+
+        self.assertIn("profile=qwen4-35b-a3b-q4\n", fallback)
+        self.assertIn("label=strata-q4-fallback\n", fallback)
+        self.assertIn("config=vendor/strata-q4/strata-qwen4-35b-a3b.json\n", fallback)
+        self.assertIn("quant=UD-Q4_K_XL\n", fallback)
+        self.assertIn("drafter=mtp\n", fallback)
