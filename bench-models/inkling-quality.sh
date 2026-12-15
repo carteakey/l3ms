@@ -6,10 +6,12 @@
 #   main | main2         upstream main with its promoted CUDA defaults
 #   mainall0             main with every promoted default rolled back (=0)
 #   mainasync0           main with STRATA_POLY_ASYNC_RETURN=0 (the planned served setting)
-# Chunks: /mnt/dev/kld-tmp/inkling/c{0..3}.{prompt,decode}. The router must be stopped. 2026-12-10.
+# Chunks: /mnt/dev/kld-tmp/inkling/c{0..3}.{prompt,decode}. require_router_down stops llama-swap for
+# the run and restores it on exit (bench-env.sh, issue #52); every chunk re-takes the heavy slot.
 set -uo pipefail
 ARM="${1:?arm}"; CHUNKS="${2:-0 1 2 3}"
 REPO="$(cd -- "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+source "$REPO/bench-models/bench-env.sh"
 K=/mnt/dev/kld-tmp/inkling
 MODEL=/mnt/dev/models/ISTA-DASLab/Inkling-2-Mini-GSQ-RCO-GGUF/Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf
 LEAN="$REPO/vendor/polystrata-lean/build/poly_logits_dump"; MAIN="$REPO/vendor/polystrata-main/build-cuda/poly_logits_dump"
@@ -31,10 +33,12 @@ case "$ARM" in
   *) echo "unknown arm $ARM"; exit 2 ;;
 esac
 [ -x "$BIN" ] || { echo "missing $BIN"; exit 1; }
-if systemctl --user is-active --quiet llama-swap.service; then echo "stop llama-swap.service first"; exit 1; fi
+require_router_down || exit 1
 for c in $CHUNKS; do
-  avail=$(awk '/MemAvailable/ {print int($2/1024)}' /proc/meminfo)
-  [ "$avail" -ge "${MIN_AVAIL_MIB:-12000}" ] || { echo "abort: MemAvailable $avail MiB"; exit 1; }
+  # One shared heavy-job slot per chunk: lock + MemAvailable + GPU owner (bench-env.sh, issue #42).
+  # The first chunk takes the lock (held until this script exits); later chunks re-check RAM only.
+  require_heavy_slot || { echo "abort: heavy-slot gate refused"; exit 1; }
+  avail="$(bench_mem_available_mib)"
   out="$K/$ARM/c$c"; mkdir -p "$out"
   echo "== $ARM c$c (avail $avail MiB)"
   LD_LIBRARY_PATH=/opt/cuda/lib64 taskset -c 0-11 "$BIN" "$MODEL" --tokens-file "$K/c$c.prompt" --decode "@$K/c$c.decode" \

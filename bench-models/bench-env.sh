@@ -15,6 +15,8 @@
 #   bench_preflight_warn                      # Warns on non-optimal CPU/GPU/memory states
 #   bench_emit_frontmatter                    # Emits YAML frontmatter (with embedded JSON)
 #   bench_capture_sysinfo_json                # Emits JSON object of system state
+#   require_heavy_slot                        # One heavy GPU job at a time (lock + RAM + GPU owner)
+#   require_router_down                       # Stop llama-swap for a full-VRAM run, restore on EXIT
 
 bench_collect_python() {
   local action="${1:-all}"
@@ -386,6 +388,79 @@ require_heavy_slot() {
   if ! bench_wait_ram "$min_avail" "$ram_wait" "$poll"; then exec 9>&-; return 1; fi
   if ! bench_gpu_slot_free; then exec 9>&-; return 1; fi
   L3MS_HEAVY_SLOT_HELD=1
+}
+
+# Router lifecycle (issue #52): a full-VRAM harness needs llama-swap down while it runs, and every
+# harness used to write its own `trap 'systemctl --user start llama-swap.service' EXIT`, which
+# restarted a router that was already stopped before the run. require_router_down stops the unit
+# only when it is active, records that, and installs a single EXIT trap that restores exactly that
+# state. bench_router_restore() is idempotent, so a harness that wants the router back before it
+# checks serving health can call it directly and the EXIT trap is then a no-op.
+# Overrides: L3MS_ROUTER_UNIT (default llama-swap.service), L3MS_ROUTER_STOP_WAIT (seconds to wait
+# for the unit to go inactive, default 60), L3MS_ROUTER_SETTLE (grace after the stop for the driver
+# to release VRAM, default 5). Refusal returns 1 with the reason on stderr.
+bench_router_unit() { printf '%s\n' "${L3MS_ROUTER_UNIT:-llama-swap.service}"; }
+
+bench_router_active() { # 0 when the router unit is active
+  command -v systemctl >/dev/null 2>&1 || return 1
+  systemctl --user is-active --quiet "$(bench_router_unit)" >/dev/null 2>&1
+}
+
+bench_router_restore() { # idempotent: start the router only if require_router_down stopped it
+  [ "${L3MS_ROUTER_STOPPED:-0}" = 1 ] || return 0
+  L3MS_ROUTER_STOPPED=0
+  local unit; unit="$(bench_router_unit)"
+  if ! systemctl --user start "$unit" >/dev/null 2>&1; then
+    echo "bench_router_restore: systemctl --user start $unit FAILED, the router is down" >&2
+    return 1
+  fi
+  echo "bench_router_restore: $unit restarted (it was active before the heavy job)" >&2
+}
+
+bench_router_trap_restore() { # keep the restore on EXIT, chained after any handler already set
+  local prev cmd=""
+  [ "${L3MS_ROUTER_TRAP_INSTALLED:-0}" = 1 ] && return 0 # chain once; a retry must not nest
+  prev="$(trap -p EXIT 2>/dev/null)"
+  if [ -n "$prev" ]; then
+    cmd="${prev#trap -- }"; cmd="${cmd% EXIT}"
+    case "$cmd" in \'*\') cmd="${cmd#\'}"; cmd="${cmd%\'}" ;; esac
+    cmd="${cmd//\'\\\'\'/\'}"
+  fi
+  trap "__router_rc=\$?; ${cmd:+$cmd; }bench_router_restore; exit \$__router_rc" EXIT
+  L3MS_ROUTER_TRAP_INSTALLED=1
+}
+
+require_router_down() {
+  local unit; unit="$(bench_router_unit)"
+  local stop_wait="${L3MS_ROUTER_STOP_WAIT:-60}" settle="${L3MS_ROUTER_SETTLE:-5}" waited=0
+  if [ "${L3MS_ROUTER_HANDLED:-0}" = 1 ]; then return 0; fi # settled once per shell
+  if ! command -v systemctl >/dev/null 2>&1; then
+    echo "require_router_down: refusing, systemctl not found (cannot tell whether $unit is up)" >&2
+    return 1
+  fi
+  if ! bench_router_active; then
+    L3MS_ROUTER_HANDLED=1 # already down: nothing to stop, nothing to restore
+    return 0
+  fi
+  bench_router_trap_restore
+  L3MS_ROUTER_STOPPED=1
+  if ! systemctl --user stop "$unit" >/dev/null 2>&1; then
+    L3MS_ROUTER_STOPPED=0 # the unit is still up, so there is nothing to restore
+    echo "require_router_down: refusing, systemctl --user stop $unit failed" >&2
+    return 1
+  fi
+  while bench_router_active; do
+    if [ "$waited" -ge "$stop_wait" ]; then
+      L3MS_ROUTER_STOPPED=0 # it never went down: exit must not start it either
+      echo "require_router_down: refusing, $unit still active after ${stop_wait}s" >&2
+      return 1
+    fi
+    sleep 1; waited=$((waited + 1))
+  done
+  L3MS_ROUTER_HANDLED=1 # settled: a retry in this shell is a no-op
+  # The unit being inactive does not mean the driver released the card; keep the grace the
+  # hand-rolled `stop; sleep 5` did before the first arm loads.
+  sleep "$settle"
 }
 
 # bench_engine_build <binary>: the engine build a row came from, for the TUI's BUILD column

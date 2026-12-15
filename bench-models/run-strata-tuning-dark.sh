@@ -8,14 +8,18 @@
 #
 #   setsid nohup bench-models/run-strata-tuning-dark.sh > logs/strata-dark-$(date +%H%M).log 2>&1 &
 #
-# What it does: preflight state to the log, stop llama-swap (unit + its engine children), wait
-# for the card to read idle, run bench-models/bench-strata-tuning-ab.sh, restart the unit,
-# confirm the served tier answers /health, and write a one-line status file next to the log.
+# What it does: preflight state to the log, stop llama-swap through require_router_down (unit + its
+# engine children), wait for the card to read idle, run bench-models/bench-strata-tuning-ab.sh,
+# restore the unit, confirm the served tier answers /health, and write a one-line status file next
+# to the log. The restore is also on EXIT (bench_router_restore is idempotent), so a ladder that
+# fails or is killed does not leave the router down.
 # Serving configs are NOT edited here: promotion happens after the rows have been read.
 
 set -uo pipefail
 
 REPO="/home/kchauhan/repos/l3ms"
+# shellcheck source=/dev/null
+source "$REPO/bench-models/bench-env.sh"
 GRACE="${GRACE:-75}"                      # seconds before the router is stopped
 ARMS="${ARMS:-}"                          # empty -> the harness's default (Exact-switch) ladder
 TG_PROBES="${TG_PROBES:-4}"
@@ -38,7 +42,7 @@ preflight() {
 }
 
 free_card() {
-  systemctl --user stop llama-swap.service
+  require_router_down || return 1
   sleep 6
   pkill -f 'serve/server.py --engine strata' 2>/dev/null
   pkill -f 'build/strata --serve' 2>/dev/null
@@ -94,7 +98,7 @@ main() {
   preflight
   sleep "$GRACE"
   preflight
-  free_card
+  free_card || { say "refusing to run: could not stop llama-swap"; echo "$STAMP rc=2 router=failed log=$LOG" > "$STATUS"; return 2; }
 
   if [ -n "$ARMS" ]; then export ARMS; fi
   export ARMS TG_PROBES TG_WARMUP DEEP_SIZES PP_SIZES
@@ -105,9 +109,15 @@ main() {
   rc=$?
   say "ladder exit $rc"
 
-  systemctl --user start llama-swap.service
+  bench_router_restore || rc=$((rc + 1))
   say "unit after start: $(systemctl --user is-active llama-swap.service)"
-  verify_serving || rc=$((rc + 10))
+  # A run that started with the router already down leaves it down (bench_router_restore only
+  # restores what require_router_down stopped), so there is no served tier to poll for 200 s.
+  if bench_router_active; then
+    verify_serving || rc=$((rc + 10))
+  else
+    say "router was inactive before this run and stays inactive, skipping the serving check"
+  fi
 
   journalctl --user -u llama-swap.service --since "-2 min" --no-pager 2>/dev/null |
     grep -iE "health check passed|error|panic" | tail -6

@@ -4,6 +4,8 @@
 set -euo pipefail
 
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=/dev/null
+source "$ROOT/bench-models/bench-env.sh"
 BIN="${BIN:-$ROOT/vendor/ik_llama.cpp/build/bin/llama-spec-bench}"
 MODEL="${MODEL:-/home/kchauhan/models/qwen38-flash-next/AD-4.27bpw-Q4_K_M-M64/Qwen3.8-Flash-Next-AD-4.27bpw-Q4_K_M-M64-00001-of-00033.gguf}"
 HEAD="${HEAD:-/home/kchauhan/models/qwen38-flash-next/mtp-heads/agentionai-mtp-Q4_K_M.gguf}"
@@ -22,17 +24,9 @@ for path in "$BIN" "$MODEL" "$HEAD"; do
   fi
 done
 
-router_was_active=false
-if systemctl --user is-active --quiet llama-swap.service; then
-  router_was_active=true
-  systemctl --user stop llama-swap.service
-fi
-restore_router() {
-  if [[ "$router_was_active" == true ]]; then
-    systemctl --user start llama-swap.service
-  fi
-}
-trap restore_router EXIT
+# Router lifecycle (bench-env.sh, issue #52): stop llama-swap only when it is up, restore that
+# state on exit, and take the shared heavy-job slot per arm.
+require_router_down || exit 1
 
 common=(
   -m "$MODEL" --defer-ple -ngl 99 -ncmoe "$NCMOE"
@@ -42,10 +36,12 @@ common=(
   --task code,story --repeat "$REPEAT" --output-format jsonl
 )
 
+require_heavy_slot || exit 1
 echo "Running baseline: ncmoe=$NCMOE ctx=$CTX"
 GGML_CUDA_NO_PINNED=1 "$BIN" "${common[@]}" \
   >"$OUT/base.jsonl" 2>"$OUT/base.log"
 
+require_heavy_slot || exit 1
 echo "Running MTP n_max=1"
 GGML_CUDA_NO_PINNED=1 "$BIN" "${common[@]}" \
   -md "$HEAD" -ngld 99 \

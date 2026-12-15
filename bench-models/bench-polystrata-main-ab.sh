@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
 # bench-polystrata-main-ab.sh - before/after: served polystrata-lean vs upstream PolyStrata main
 # (vendor/polystrata-main, build-cuda/), same run configs, paired ladders (lean first and last).
-# Stops llama-swap for the whole run and starts it again at the end, whatever happens.
+# require_router_down (bench-env.sh) stops llama-swap for the whole run and restores it on exit,
+# whatever happens, and only when it was active.
 #   WHICH="qwen38 inkling" (default both)
 set -uo pipefail
 REPO="$(cd -- "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 MAIN="$REPO/vendor/polystrata-main/build-cuda"
 LEAN="$REPO/vendor/polystrata-lean"
-trap 'systemctl --user start llama-swap.service' EXIT
-systemctl --user stop llama-swap.service
-sleep 5
+source "$REPO/bench-models/bench-env.sh"
+require_router_down || exit 1
 for which in ${WHICH:-qwen38 inkling}; do
   case "$which" in
     qwen38)

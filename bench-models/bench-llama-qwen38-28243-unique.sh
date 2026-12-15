@@ -4,6 +4,8 @@
 set -euo pipefail
 
 REPO="$(cd -- "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=/dev/null
+source "$REPO/bench-models/bench-env.sh"
 BIN="$REPO/vendor/llama.cpp-pr-test-28243/build/bin/llama-server"
 MODEL="/home/kchauhan/models/qwen38-flash-next/AD-4.27bpw-Q4_K_M-M64/Qwen3.8-Flash-Next-AD-4.27bpw-Q4_K_M-M64-00001-of-00033.gguf"
 HEAD="/home/kchauhan/models/unsloth/Qwen3.8-Flash-Next-GGUF/MTP/mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf"
@@ -14,10 +16,18 @@ STAMP="$(date +%Y%m%d-%H%M%S)"
 OUTDIR="$LOGDIR/pr28243-unique-$STAMP"
 mkdir -p "$OUTDIR"
 
-if systemctl --user is-active --quiet llama-swap.service; then
-  echo "Stopping llama-swap.service..."
-  systemctl --user stop llama-swap.service
-fi
+# Router lifecycle (bench-env.sh, issue #52): stop llama-swap only when it is up, restore that
+# state on exit, and take the shared heavy-job slot per arm. The server cleanup trap goes in first
+# because require_router_down chains onto whatever EXIT handler exists: nothing may install or
+# clear an EXIT trap afterwards, or the router would be left down.
+ACTIVE_SRV_PID=""
+cleanup_server() {
+  [ -n "$ACTIVE_SRV_PID" ] || return 0
+  kill "$ACTIVE_SRV_PID" 2>/dev/null || true
+  ACTIVE_SRV_PID=""
+}
+trap cleanup_server EXIT
+require_router_down || exit 1
 
 CTX="${CTX:-16384}"
 NCMOE="${NCMOE:-46}"
@@ -147,6 +157,7 @@ run_arm() {
   local arm="$1"
   local n_max="$2"
   local log="$OUTDIR/$arm.server.log"
+  require_heavy_slot || { echo "heavy-slot gate refused, arm $arm skipped"; return 1; }
   echo "================================================================="
   echo "== Arm: $arm (n_max=$n_max, head: $(basename "$HEAD"))"
   echo "================================================================="
@@ -162,7 +173,7 @@ run_arm() {
   GGML_CUDA_NO_PINNED=1 GGML_CUDA_GRAPH_OPT=1 nohup taskset -c 0-11 "$BIN" \
     "${COMMON_FLAGS[@]}" "${spec_args[@]}" > "$log" 2>&1 &
   local srv_pid=$!
-  trap 'kill $srv_pid 2>/dev/null || true' EXIT
+  ACTIVE_SRV_PID="$srv_pid" # cleaned up by the script-level trap, which also restores the router
 
   echo "Waiting for server to become healthy..."
   local ok=""
@@ -182,7 +193,8 @@ run_arm() {
     echo "Server failed to start. Tail of log:"
     tail -n 30 "$log"
     kill $srv_pid 2>/dev/null || true
-    trap - EXIT
+    wait $srv_pid 2>/dev/null || true
+    ACTIVE_SRV_PID=""
     return 1
   fi
 
@@ -200,7 +212,7 @@ run_arm() {
   echo "Arm $arm completed. Cleaning up server..."
   kill $srv_pid 2>/dev/null || true
   wait $srv_pid 2>/dev/null || true
-  trap - EXIT
+  ACTIVE_SRV_PID=""
   sleep 4
 }
 

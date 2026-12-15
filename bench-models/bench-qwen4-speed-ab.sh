@@ -7,9 +7,9 @@
 # vendor/qwen4_fast/benchmarks/a2a_12gb_rtx4070_iq3xxs/ (Strata 0.1.77 IQ3_XXS DFlash2: 248.8 t/s,
 # qwen4_fast 271.1 t/s on a 4070 12 GB).
 #
-# Full-VRAM experiment: stop the router first (this script refuses otherwise).
-#   systemctl --user stop llama-swap.service ; ARMS="..." bench-models/bench-qwen4-speed-ab.sh
-#   systemctl --user start llama-swap.service
+# Full-VRAM experiment: require_router_down (bench-env.sh, issue #52) stops llama-swap for the run
+# and restores it on exit, so no manual stop/start pair is needed. FORCE=1 runs with the router up.
+#   ARMS="..." bench-models/bench-qwen4-speed-ab.sh
 #
 # ARMS is a space-separated list of label=SPEC:
 #   label=strata:<run-config.json>[:<server.py>]   a Strata run config, served by server.py
@@ -27,20 +27,14 @@ MASK="${MASK:-0-11}"
 OUT="${OUT:-$REPO/logs/results/qwen4-speed-$(date +%Y%m%d-%H%M)}"
 LOAD_WAIT_STEPS="${LOAD_WAIT_STEPS:-450}"   # x2 s
 mkdir -p "$OUT"
-"$REPO/bench-models/bench-env.sh" --frontmatter > "$OUT/frontmatter.yaml" 2>&1 || true
+source "$REPO/bench-models/bench-env.sh"
 
-if systemctl --user is-active -q llama-swap.service && [ -z "${FORCE:-}" ]; then
-  echo "llama-swap is running: stop it first (systemctl --user stop llama-swap.service)"; exit 1
-fi
 [ -f "$SUITE" ] || { echo "missing $SUITE"; exit 1; }
-
-wait_mem() {
-  local avail waited=0
-  while avail=$(awk '/MemAvailable/ {print int($2/1024)}' /proc/meminfo); [ "$avail" -lt "${MIN_AVAIL_MIB:-12000}" ]; do
-    [ "$waited" -ge 120 ] && { echo "   MemAvailable ${avail} MiB < ${MIN_AVAIL_MIB:-12000}, skipping"; return 1; }
-    sleep 10; waited=$((waited + 10))
-  done
-}
+# One shared heavy-job slot per arm (bench-env.sh, issue #52): the first arm takes the exclusive
+# lock, the GPU-owner check and the RAM floor, and later arms re-check MemAvailable only, so an arm
+# cannot start on a box another job has since filled. FORCE=1 leaves the router up instead.
+if [ -z "${FORCE:-}" ]; then require_router_down || exit 1; fi
+bench_emit_frontmatter > "$OUT/frontmatter.yaml" 2>&1 || true
 
 stop_group() { # pid
   kill -TERM -- "-$1" 2>/dev/null; for _ in $(seq 1 30); do kill -0 "$1" 2>/dev/null || break; sleep 1; done
@@ -50,7 +44,7 @@ stop_group() { # pid
 run_arm() { # label spec
   local label="$1" spec="$2" kind="${2%%:*}" rest="${2#*:}" log="$OUT/$1.server.log" pid key
   key="${label//-/_}"
-  wait_mem || return 1
+  require_heavy_slot || { echo "   heavy-slot gate refused, arm skipped"; return 1; }
   echo "== $label ($spec)  $(date +%T)"
   case "$kind" in
     strata)
