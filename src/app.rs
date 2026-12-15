@@ -1,5 +1,5 @@
 use std::{
-    collections::{HashMap, HashSet, VecDeque},
+    collections::{BTreeMap, HashMap, HashSet, VecDeque},
     env,
     ffi::OsString,
     fs,
@@ -659,6 +659,8 @@ struct App {
     overview_engines: Vec<crate::ui::overview::OverviewEngine>,
     /// Newest teacher-forced quality row per profile (see `quality_results`).
     quality_rows: HashMap<String, crate::quality_results::QualityRow>,
+    /// Resolved profile contracts and signatures from `llama-swap.yaml`.
+    resolved_profiles: BTreeMap<String, crate::profile_contract::ResolvedProfile>,
     /// On-disk size of each entry's GGUF (shard sets summed).
     model_sizes: HashMap<String, u64>,
     /// What each llama-swap entry serves: weights file, size, context, and
@@ -891,6 +893,7 @@ impl App {
             engine_builds: HashMap::new(),
             overview_engines: Vec::new(),
             quality_rows: HashMap::new(),
+            resolved_profiles: BTreeMap::new(),
             model_sizes: HashMap::new(),
             serve_files: HashMap::new(),
             yaml_macros: HashMap::new(),
@@ -4571,11 +4574,43 @@ impl App {
         }
     }
 
+    fn profile_quality_status(
+        &self,
+        id: &str,
+    ) -> (
+        Option<&crate::quality_results::QualityRow>,
+        crate::quality_results::QualityStatus,
+    ) {
+        let row = self.quality_rows.get(id);
+        let resolved = self.resolved_profiles.get(id);
+        let expected_sig = resolved.map(|p| p.signature.as_str());
+        let binary_build = resolved
+            .and_then(|p| p.contract.engine.binary.as_deref())
+            .and_then(|bin| crate::engine_build::binary_build(bin, &self.root));
+        let expected_build = binary_build.or_else(|| {
+            self.engine_builds.get(id).and_then(|described| {
+                let build = parse_engine_summary(String::new(), described, false).build;
+                (!build.is_empty()).then_some(build)
+            })
+        });
+        let status = crate::quality_results::evaluate(row, expected_sig, expected_build.as_deref());
+        (row, status)
+    }
+
+    fn quality_fact_line(&self, id: &str) -> String {
+        let (row, status) = self.profile_quality_status(id);
+        row.and_then(|row| row.display_with_status(&status))
+            .unwrap_or_else(|| {
+                "[unmeasured] not measured (teacher-forced top-1, see bench-models/qwen4-strata-kld.sh)"
+                    .into()
+            })
+    }
+
     /// `engine` facts: one `git describe` per distinct checkout, not per entry.
     fn refresh_engine_builds(&mut self, entries: &[crate::swap_yaml::SwapYamlEntry]) {
         let mut by_dir: HashMap<std::path::PathBuf, Option<String>> = HashMap::new();
-        let mut engines: Vec<(String, String, bool)> = Vec::new();
-        let mut engine_index: HashMap<std::path::PathBuf, usize> = HashMap::new();
+        let mut active_entries: Vec<(String, std::path::PathBuf, String, String, bool)> =
+            Vec::new();
         self.engine_builds = entries
             .iter()
             .filter_map(|entry| {
@@ -4590,22 +4625,35 @@ impl App {
                 if !entry.disabled {
                     let needs_quality = !self.is_engine_entry(&entry.id)
                         && entry.tasks.iter().any(|task| task == "chat");
-                    let unchecked = needs_quality && !self.quality_rows.contains_key(&entry.id);
-                    if let Some(&idx) = engine_index.get(&canonical) {
-                        engines[idx].2 |= unchecked;
-                    } else {
-                        let name = dir
-                            .file_name()
-                            .and_then(|part| part.to_str())
-                            .unwrap_or("engine")
-                            .to_owned();
-                        engine_index.insert(canonical, engines.len());
-                        engines.push((name, line.clone(), unchecked));
-                    }
+                    let name = dir
+                        .file_name()
+                        .and_then(|part| part.to_str())
+                        .unwrap_or("engine")
+                        .to_owned();
+                    active_entries.push((
+                        entry.id.clone(),
+                        canonical,
+                        name,
+                        line.clone(),
+                        needs_quality,
+                    ));
                 }
                 Some((entry.id.clone(), line))
             })
             .collect();
+        let mut engines: Vec<(String, String, bool)> = Vec::new();
+        let mut engine_index: HashMap<std::path::PathBuf, usize> = HashMap::new();
+        for (id, canonical, name, line, needs_quality) in active_entries {
+            let (_, status) = self.profile_quality_status(&id);
+            let unchecked =
+                needs_quality && status != crate::quality_results::QualityStatus::Verified;
+            if let Some(&idx) = engine_index.get(&canonical) {
+                engines[idx].2 |= unchecked;
+            } else {
+                engine_index.insert(canonical, engines.len());
+                engines.push((name, line, unchecked));
+            }
+        }
         self.overview_engines = engines
             .into_iter()
             .map(|(name, described, unchecked)| parse_engine_summary(name, &described, unchecked))
@@ -4619,6 +4667,7 @@ impl App {
         self.bench_runs.clear();
         self.engine_builds.clear();
         self.overview_engines.clear();
+        self.resolved_profiles.clear();
         self.model_sizes.clear();
         self.serve_files.clear();
         let Ok(yaml) = fs::read_to_string(self.root.join("llama-swap.yaml")) else {
@@ -4626,6 +4675,8 @@ impl App {
         };
         let entries = crate::swap_yaml::parse_entries(&yaml);
         self.yaml_macros = crate::swap_yaml::parse_macros(&yaml);
+        self.resolved_profiles =
+            crate::profile_contract::resolve_all_from_yaml(&yaml, &self.root).unwrap_or_default();
         self.serve_files = entries
             .iter()
             .map(|entry| (entry.id.clone(), self.resolve_serve_file(entry)))
@@ -5627,16 +5678,7 @@ impl App {
             ));
         }
         if entry.is_some() && !engine && profile.key.lane == Lane::Language {
-            facts.push((
-                "quality",
-                self.quality_rows
-                    .get(id)
-                    .and_then(|row| row.display())
-                    .unwrap_or_else(|| {
-                        "not measured (teacher-forced top-1, see bench-models/qwen4-strata-kld.sh)"
-                            .into()
-                    }),
-            ));
+            facts.push(("quality", self.quality_fact_line(id)));
         }
         let chat = profile.key.lane == Lane::Language
             && profile.tasks.len() == 1
@@ -13827,7 +13869,7 @@ models:
             }
         );
 
-        // Once chat-b gets a quality row, strata-q4 clears its unchecked flag.
+        // Legacy rows without profile_signature stay flagged (stale) on Overview.
         fs::write(
             results_dir.join("kld.jsonl"),
             concat!(
@@ -13838,7 +13880,30 @@ models:
         )
         .unwrap();
         app.refresh_bench_rates();
+        assert!(app.overview_engines[0].unchecked);
+        assert!(app
+            .quality_fact_line("chat-a")
+            .starts_with("[stale: legacy row (no fingerprint)] "));
+
+        // Once both chat-a and chat-b carry matching fingerprints & engine_build, strata-q4 clears unchecked.
+        let sig_a = app.resolved_profiles["chat-a"].signature.clone();
+        let sig_b = app.resolved_profiles["chat-b"].signature.clone();
+        fs::write(
+            results_dir.join("kld.jsonl"),
+            format!(
+                concat!(
+                    r#"{{"profile":"chat-a","date":"2026-12-14","top1_agree":0.95,"kld_mean":0.004,"profile_signature":"{sig_a}","engine_build":"0.1.74"}}"#,
+                    "\n",
+                    r#"{{"profile":"chat-b","date":"2026-12-14","top1_agree":0.94,"kld_mean":0.004,"profile_signature":"{sig_b}","engine_build":"0.1.74"}}"#,
+                ),
+                sig_a = sig_a,
+                sig_b = sig_b,
+            ),
+        )
+        .unwrap();
+        app.refresh_bench_rates();
         assert!(!app.overview_engines[0].unchecked);
+        assert!(app.quality_fact_line("chat-a").starts_with("[verified] "));
 
         // Git describe outputs map cleanly to short build and upstream distance.
         let llama = parse_engine_summary(
@@ -13976,5 +14041,72 @@ models:
             app.serve_apply.is_none(),
             "failed-rollback config must not trigger apply"
         );
+    }
+
+    #[test]
+    fn drafter_or_env_change_flips_verified_profile_to_stale_and_unchecked() {
+        let fixture = AppFixture::new();
+        write_stack_fixture(&fixture);
+        let strata_dir = fixture.root.join("vendor/polystrata-lean");
+        let cfg_dir = strata_dir.clone();
+        fs::create_dir_all(&cfg_dir).unwrap();
+        fs::write(strata_dir.join("BUILD.json"), r#"{"version":"0.1.66"}"#).unwrap();
+
+        let cfg_path = cfg_dir.join("strata-test.json");
+        let make_cfg = |spec: &str, env_val: &str| {
+            format!(
+                r#"{{
+  "exe": "{root}/vendor/polystrata-lean/build/strata",
+  "args": ["--native", "/mnt/dev/models/demo.gguf", "--kv", "k8v4", "--spec", "{spec}"],
+  "env": {{"STRATA_ADAPT_FETCH": "{env_val}"}}
+}}"#,
+                root = fixture.root.display(),
+            )
+        };
+        fs::write(&cfg_path, make_cfg("4", "1")).unwrap();
+
+        let yaml = format!(
+            "macros:\n  \"strata_server\": \"${{env.L3MS_ROOT}}/vendor/polystrata-lean/terminal/serve/server.py\"\nmodels:\n  \"chat-a\":\n    cmd: |\n      python ${{strata_server}} --engine strata --config {cfg} --host 0.0.0.0 --port 8089\n",
+            cfg = cfg_path.display(),
+        );
+        fs::write(fixture.root.join("llama-swap.yaml"), &yaml).unwrap();
+
+        let mut app = fixture.app();
+        app.refresh_stack_catalog();
+        app.refresh_bench_rates();
+
+        // Initially unmeasured.
+        assert!(app.overview_engines[0].unchecked);
+        assert!(app.quality_fact_line("chat-a").starts_with("[unmeasured] "));
+
+        let initial_sig = app.resolved_profiles["chat-a"].signature.clone();
+        let results_dir = fixture.root.join("logs/results/run-1");
+        fs::create_dir_all(&results_dir).unwrap();
+        fs::write(
+            results_dir.join("kld.jsonl"),
+            format!(
+                r#"{{"profile":"chat-a","date":"2026-12-14","top1_agree":0.96,"kld_mean":0.003,"profile_signature":"{initial_sig}","engine_build":"0.1.66"}}"#,
+            ),
+        )
+        .unwrap();
+        app.refresh_bench_rates();
+        assert!(!app.overview_engines[0].unchecked);
+        assert!(app.quality_fact_line("chat-a").starts_with("[verified] "));
+
+        // Change ONLY the drafter (--spec 4 -> --spec 6): flips to Stale and unchecked.
+        fs::write(&cfg_path, make_cfg("6", "1")).unwrap();
+        app.refresh_bench_rates();
+        assert!(app.overview_engines[0].unchecked);
+        assert!(app
+            .quality_fact_line("chat-a")
+            .starts_with("[stale: config changed] "));
+
+        // Restore drafter, change ONLY STRATA_ADAPT_FETCH env: still Stale and unchecked.
+        fs::write(&cfg_path, make_cfg("4", "0")).unwrap();
+        app.refresh_bench_rates();
+        assert!(app.overview_engines[0].unchecked);
+        assert!(app
+            .quality_fact_line("chat-a")
+            .starts_with("[stale: config changed] "));
     }
 }

@@ -23,6 +23,21 @@ pub fn checkout_dir(macro_value: &str, root: &Path) -> Option<PathBuf> {
     Some(root.join("vendor").join(name))
 }
 
+/// Read `"version"` from `BUILD.json` next to a resolved engine binary, when present.
+pub fn binary_build(binary: &str, root: &Path) -> Option<String> {
+    let bin = Path::new(binary);
+    let resolved = if bin.is_absolute() {
+        bin.to_path_buf()
+    } else {
+        root.join(bin)
+    };
+    let build_json = resolved.parent()?.join("BUILD.json");
+    let text = std::fs::read_to_string(build_json).ok()?;
+    let value: serde_json::Value = serde_json::from_str(&text).ok()?;
+    let version = value.get("version")?.as_str()?.trim();
+    (!version.is_empty()).then(|| version.to_owned())
+}
+
 /// One line for the Model view's `engine` fact, or `None` when the
 /// checkout is neither a git tree nor a bundle with `BUILD.json`.
 pub fn describe(dir: &Path) -> Option<String> {

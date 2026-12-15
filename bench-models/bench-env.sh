@@ -473,7 +473,30 @@ bench_engine_build() {
   if [ -f "$dir/BUILD.json" ]; then
     python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("version",""))' "$dir/BUILD.json"
   else
-    local top; top="$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null)"
-    case "$top" in */vendor/*) git -C "$dir" describe --tags --always 2>/dev/null ;; esac
+    local top; top="$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null || true)"
+    case "$top" in
+      */vendor/*)
+        git -C "$dir" describe --tags --always 2>/dev/null
+        return 0
+        ;;
+    esac
+    case "$dir" in
+      */vendor/*)
+        local checkout="${dir%%/vendor/*}/vendor/${dir#*/vendor/}"
+        checkout="${checkout%%/vendor/*}/vendor/$(printf '%s' "${dir#*/vendor/}" | cut -d/ -f1)"
+        if [ -f "$checkout/BUILD.json" ]; then
+          python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("version",""))' "$checkout/BUILD.json"
+        fi
+        ;;
+    esac
   fi
+}
+
+# bench_profile_fingerprint <profile_id> <out_file> [repo_root]:
+# Resolve and write a canonical experiment fingerprint JSON via maintenance/profile_resolver.py.
+bench_profile_fingerprint() {
+  local profile_id="$1" out_file="$2" repo="${3:-}"
+  [ -z "$repo" ] && repo="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+  mkdir -p "$(dirname -- "$out_file")"
+  python3 "$repo/maintenance/profile_resolver.py" --root "$repo" --profile "$profile_id" --format fingerprint > "$out_file"
 }

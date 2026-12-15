@@ -13,6 +13,7 @@ probability Strata gives the reference's top token. The same numbers as llama-pe
 prints for a llama.cpp arm, so the rows compare directly.
 """
 import argparse, json, math, struct, sys
+from pathlib import Path
 import numpy as np
 
 
@@ -54,6 +55,31 @@ def log_softmax(x):
     return x - m - np.log(np.exp(x - m).sum(axis=-1, keepdims=True))
 
 
+def _load_fingerprint(fingerprint_json, fingerprint_file):
+    if fingerprint_file:
+        return json.loads(Path(fingerprint_file).read_text(encoding="utf-8"))
+    if fingerprint_json:
+        if fingerprint_json.startswith("@"):
+            return json.loads(Path(fingerprint_json[1:]).read_text(encoding="utf-8"))
+        return json.loads(fingerprint_json)
+    return None
+
+
+def _attach_fingerprint(res, args, method):
+    fp = _load_fingerprint(args.fingerprint_json, args.fingerprint_file)
+    sig = args.profile_signature or (fp.get("profile_signature") if isinstance(fp, dict) else "") or ""
+    eb = args.engine_build or (fp.get("engine_build") if isinstance(fp, dict) else "") or ""
+    if sig:
+        res["profile_signature"] = sig
+    if eb:
+        res["engine_build"] = eb
+    if fp is not None:
+        fp_out = dict(fp) if isinstance(fp, dict) else fp
+        if isinstance(fp_out, dict) and fp_out.get("method") is None:
+            fp_out["method"] = method
+        res["fingerprint"] = fp_out
+
+
 def main():
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -67,6 +93,10 @@ def main():
     c.add_argument("--profile", default="", help="the llama-swap profile this arm IS (only the served arm): the TUI shows it")
     c.add_argument("--reference", default="llama.cpp f16, same GGUF")
     c.add_argument("--floor", type=float, default=None, help="top-1 of the reference against itself (noise floor)")
+    c.add_argument("--profile-signature", default="", help="resolved profile sha256 signature")
+    c.add_argument("--engine-build", default="", help="engine build string (BUILD.json or git describe)")
+    c.add_argument("--fingerprint-json", default="", help="JSON object or @path to experiment fingerprint JSON")
+    c.add_argument("--fingerprint-file", default="", help="path to experiment fingerprint JSON")
     c.add_argument("--out", default="")
     a = ap.parse_args()
 
@@ -108,6 +138,17 @@ def main():
                "reference": a.reference, "floor": a.floor, "env": a.env, "metric": "top1-only (window hashes)", "positions": n,
                "chunks": len(a.dumps), "n_ctx": n_ctx, "top1_agree": float(np.mean(top1)),
                "p_ref_of_pick_mean": float(np.mean(p_pick)), "pick_outside_ref_top5": float(np.mean(off5))}
+        _attach_fingerprint(
+            res,
+            a,
+            {
+                "metric": res["metric"],
+                "reference": a.reference,
+                "floor": a.floor,
+                "chunks": len(a.dumps),
+                "positions": n,
+            },
+        )
         print(json.dumps(res))
         if a.out:
             with open(a.out, "a") as o:
@@ -143,6 +184,17 @@ def main():
            "kld_p99": float(np.percentile(k, 99)), "kld_max": float(k.max()),
            "top1_agree": float(np.mean(top1)), "p_ref_top_mean": float(np.mean(p_top)),
            "ppl": float(math.exp(np.mean(nll)))}
+    _attach_fingerprint(
+        res,
+        a,
+        {
+            "metric": "llama-perplexity --kl-divergence",
+            "reference": a.reference,
+            "floor": a.floor,
+            "chunks": len(a.dumps),
+            "positions": int(k.size),
+        },
+    )
     print(json.dumps(res))
     if a.out:
         with open(a.out, "a") as o:

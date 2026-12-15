@@ -8,6 +8,7 @@ check. Appends one JSON line to --out. System frontmatter comes from
 bench-env.sh, captured by the orchestrator (bench-qwen38-refresh-ab.sh).
 """
 import argparse, json, subprocess, sys, time, urllib.request
+from pathlib import Path
 
 CODE_PROMPTS = [
     "Write a Rust function that parses a CSV line with quoted fields and escaped quotes into Vec<String>, with unit tests.",
@@ -93,6 +94,42 @@ def deep_probe(url, key, approx_tokens, n):
             "draft_acc": (da / dn) if dn else None}
 
 
+def _load_fingerprint(fingerprint_json, fingerprint_file):
+    if fingerprint_file:
+        return json.loads(Path(fingerprint_file).read_text(encoding="utf-8"))
+    if fingerprint_json:
+        if fingerprint_json.startswith("@"):
+            return json.loads(Path(fingerprint_json[1:]).read_text(encoding="utf-8"))
+        return json.loads(fingerprint_json)
+    return None
+
+
+def build_probe_row(a, tg, sampled, pp, deep, needle):
+    tgs = [p["tg"] for p in tg if p["tg"]]
+    # Steady state is the last probes, not the average of all of them. On 2026-10-28 a Strata arm
+    # still climbing at its third measurement probe (70.0, 76.1, 85.1 t/s, draft acceptance climbing
+    # with it: 0.680, 0.715, 0.828) out-read an identical arm 30 minutes later (67.2, 68.7, 72.4),
+    # so tg_mean on a short probe run measures how far along the warm-up each arm happened to be.
+    steady = tgs[-3:] if len(tgs) >= 3 else tgs
+    fp = _load_fingerprint(a.fingerprint_json, a.fingerprint_file)
+    sig = a.profile_signature or (fp.get("profile_signature") if isinstance(fp, dict) else "") or ""
+    eb = a.engine_build or (fp.get("engine_build") if isinstance(fp, dict) else "") or ""
+    res = {"label": a.label, "profile": a.profile, "engine_build": eb, "ts": time.strftime("%F %T"), "config": json.loads(a.meta) if a.meta else {}, "tg_probes": tg,
+           "tg_mean": sum(tgs) / len(tgs) if tgs else None,
+           "tg_steady_mean": sum(steady) / len(steady) if steady else None,
+           "tg_steady_spread": (max(steady) - min(steady)) if steady else None,
+           "tg_min": min(tgs) if tgs else None, "tg_max": max(tgs) if tgs else None,
+           "pp": pp, "deep": deep,
+           "sampled_probes": sampled,
+           "sampled_tg_mean": (sum(p["tg"] for p in sampled if p["tg"]) / len([p for p in sampled if p["tg"]]))
+                              if any(p["tg"] for p in sampled) else None, "needle_4k": needle, "vram_mb": vram_mb()}
+    if sig:
+        res["profile_signature"] = sig
+    if fp is not None:
+        res["fingerprint"] = fp
+    return res
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--url", required=True)
@@ -109,6 +146,9 @@ def main():
     ap.add_argument("--meta", default="", help="JSON object merged into the row as config (engine, args, env, commit)")
     ap.add_argument("--profile", default="", help="llama-swap id this arm IS (served config only): the TUI's bench history shows it")
     ap.add_argument("--engine-build", default="", help="engine build (git describe / BUILD.json version), the TUI's BUILD column")
+    ap.add_argument("--profile-signature", default="", help="resolved profile sha256 signature")
+    ap.add_argument("--fingerprint-json", default="", help="JSON object or @path to experiment fingerprint JSON")
+    ap.add_argument("--fingerprint-file", default="", help="path to experiment fingerprint JSON")
     a = ap.parse_args()
 
     for i in range(a.warmups):
@@ -123,21 +163,7 @@ def main():
     for s in [int(x) for x in a.deep_sizes.split(",") if x]:
         deep[s] = [deep_probe(a.url, a.key, s, 256) for _ in range(2)]
     needle = needle_probe(a.url, a.key, 4096)
-    tgs = [p["tg"] for p in tg if p["tg"]]
-    # Steady state is the last probes, not the average of all of them. On 2026-10-28 a Strata arm
-    # still climbing at its third measurement probe (70.0, 76.1, 85.1 t/s, draft acceptance climbing
-    # with it: 0.680, 0.715, 0.828) out-read an identical arm 30 minutes later (67.2, 68.7, 72.4),
-    # so tg_mean on a short probe run measures how far along the warm-up each arm happened to be.
-    steady = tgs[-3:] if len(tgs) >= 3 else tgs
-    res = {"label": a.label, "profile": a.profile, "engine_build": a.engine_build, "ts": time.strftime("%F %T"), "config": json.loads(a.meta) if a.meta else {}, "tg_probes": tg,
-           "tg_mean": sum(tgs) / len(tgs) if tgs else None,
-           "tg_steady_mean": sum(steady) / len(steady) if steady else None,
-           "tg_steady_spread": (max(steady) - min(steady)) if steady else None,
-           "tg_min": min(tgs) if tgs else None, "tg_max": max(tgs) if tgs else None,
-           "pp": pp, "deep": deep,
-           "sampled_probes": sampled,
-           "sampled_tg_mean": (sum(p["tg"] for p in sampled if p["tg"]) / len([p for p in sampled if p["tg"]]))
-                              if any(p["tg"] for p in sampled) else None, "needle_4k": needle, "vram_mb": vram_mb()}
+    res = build_probe_row(a, tg, sampled, pp, deep, needle)
     with open(a.out, "a") as f:
         f.write(json.dumps(res) + "\n")
     print(json.dumps({k: v for k, v in res.items() if k != "tg_probes"}, indent=1))

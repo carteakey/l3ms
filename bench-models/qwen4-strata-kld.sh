@@ -110,12 +110,14 @@ set_arg --max-context 2048
 
 RUN_CWD="${RESOLVED_CWD:-$(dirname "$RESOLVED_EXE_PATH")}"
 RUN_LD_LIBRARY_PATH="${RESOLVED_LIB_DIRS:-$(dirname "$RESOLVED_EXE_PATH"):/opt/cuda/lib64}"
+ENGINE_BUILD="$(bench_engine_build "$RESOLVED_EXE_PATH")"
 
 if [ "${RESOLVE_ONLY:-0}" = "1" ]; then
   printf 'arm=%s\n' "$ARM"
   printf 'label=%s\n' "$LABEL"
   printf 'profile=%s\n' "$RESOLVED_PROFILE_ID"
   printf 'signature=%s\n' "$RESOLVED_SIGNATURE"
+  printf 'engine_build=%s\n' "$ENGINE_BUILD"
   printf 'config=%s\n' "$RESOLVED_CONFIG_CANON"
   printf 'config_path=%s\n' "$RESOLVED_CONFIG_PATH"
   printf 'exe=%s\n' "$RESOLVED_EXE_PATH"
@@ -141,7 +143,24 @@ for c in $(seq 0 $((CHUNKS-1))); do
     || { echo "chunk $c failed, see $D/strata-$ARM-c$c.log"; tail -5 "$D/strata-$ARM-c$c.log"; exit 1; }
   DUMPS+=("$out")
 done
+EXTRA_COMPARE=()
+case "$ARM" in
+  served|q4-fallback|q4)
+    FP_FILE="$D/fingerprint-$ARM.json"
+    bench_profile_fingerprint "$RESOLVED_PROFILE_ID" "$FP_FILE" "$REPO"
+    EXTRA_COMPARE+=(--profile-signature "$RESOLVED_SIGNATURE" --fingerprint-file "$FP_FILE")
+    ;;
+  *)
+    if [ -n "${PROFILE:-}" ]; then
+      FP_FILE="$D/fingerprint-$ARM.json"
+      bench_profile_fingerprint "$RESOLVED_PROFILE_ID" "$FP_FILE" "$REPO"
+      EXTRA_COMPARE+=(--profile-signature "$RESOLVED_SIGNATURE" --fingerprint-file "$FP_FILE")
+    fi
+    ;;
+esac
+[ -n "$ENGINE_BUILD" ] && EXTRA_COMPARE+=(--engine-build "$ENGINE_BUILD")
 "$PY" "$REPO/bench-models/qwen4-strata-kld.py" compare "$REF" "${DUMPS[@]}" --hashes \
   --label "$LABEL" --env "${ENV[*]}" --out "$D/kld.jsonl" \
-  ${PROFILE:+--profile "$PROFILE"} ${FLOOR:+--floor "$FLOOR"}
+  ${PROFILE:+--profile "$PROFILE"} ${FLOOR:+--floor "$FLOOR"} \
+  "${EXTRA_COMPARE[@]}"
 [ "${KEEP:-0}" = 1 ] || rm -f "${DUMPS[@]}"
