@@ -1,6 +1,6 @@
 # L3MS
 
-`L3MS` (Local **M**ulti**M**odal**M**odel Stack) is a keyboard-first homelab inference stack and systems-engineering workbench. It runs frontier MoE and dense models at interactive speeds (73.0–99.7 tok/s decode) on a single consumer GPU (RTX 4070 12 GB + i5-12600K + 64 GB DDR5-4800) by pairing tiered memory offloading with custom Ada `sm_89` CUDA kernels and dynamic expert caching.
+`L3MS` (Local **M**ulti**M**odal**M**odel Stack) is a keyboard-first homelab inference stack and systems-engineering workbench. It runs frontier MoE models at interactive speeds (up to 218.2 tok/s sampled decode on the primary tier) on a single consumer GPU (RTX 4070 12 GB + i5-12600K + 64 GB DDR5) by pairing NVMe-streamed PLE tables, dynamic expert caching and custom Ada `sm_89` CUDA kernels.
 
 ```text
     __        _____       __  ___       _____
@@ -20,8 +20,8 @@ Language · Media · Decisions
 
 L3MS unifies three operational lanes under a single router ([`llama-swap`](llama-swap.yaml)) and an interactive Rust workbench ([`src/`](src/)):
 
-1. **Language (`strata-lean`, `polystrata-4070`, & `llama.cpp`)**:
-   Runs **Qwen3.8-Flash-Next** (125B MoE + 51B n-gram table, **73.0 t/s** steady decode on [`carteakey/strata-lean`](docs/strata-lean.md)), **Inkling 2 Mini** (26.4B-A5.4B coding + vision MoE, **77.5 t/s fresh / 99.7 t/s edits** on [`polystrata-4070`](docs/inkling-2-mini-optimization.md)), and **Qwen3.8-27B** (`qwen3-8-27b-iq3-xxs`, pure-VRAM dense 27B at **36.7 t/s @ 262k** context) under a clean two-tier residency model alongside E-core CPU utilities (`embeddinggemma-2`). See the [2026-11-26 Stack Audit & Redesign](docs/stack-audit-and-redesign-2026-11-26.md).
+1. **Language (Strata / PolyStrata Lean & `llama.cpp`)**:
+   **Qwen4-35B-A3B** is the primary daily driver and startup preload (**218.2 t/s** sampled / **240.0 t/s** greedy decode, [measurement record](logs/results/qwen4-iq3xxs-kld-20261211/README.md)), alongside **Qwen3.8-Flash-Next** deep reasoning (**76.3–76.7 t/s**), **Inkling 2 Mini** fast coding/vision (**113.0 t/s**, [sweeps & shootout](docs/inkling-2-mini-optimization.md)) and **Gemma 4 26B QAT + MTP** vision (**100.6 t/s**), with `llama.cpp` fallback tiers and always-on CPU E-core utilities (embeddings, 2B triage, Kokoro TTS). See the [served-tier table](#served-language-tiers) below.
 2. **Media**:
    Orchestrates ComfyUI image/video pipelines and audio.cpp speech/music models through router-managed GPU eviction, preventing VRAM collisions with resident language models.
 3. **Decisions**:
@@ -61,6 +61,22 @@ rustup show
 cargo build --release --locked
 ```
 
+### Five-minute offline exploration
+
+Nothing in this path needs a GPU, llama-swap, model weights or any KPC path;
+it only reads the manifests committed at the repository root:
+
+```bash
+cargo build --release --locked
+cargo run -j 4 --offline --locked -- --list stack   # three-lane manifest catalog
+./target/release/l3ms --quickstart                  # printed quick-start
+cargo run --release --locked                        # full TUI
+```
+
+`--list stack` reports `language:`, `media:` and `decisions:` profile IDs. The
+`manifest-only` label means a profile is declared, not that its weights,
+dependencies or service are ready.
+
 Downloads continue to use the repository's Python compatibility boundary.
 Install that dependency into the repository virtual environment so the Rust
 TUI can discover it automatically:
@@ -75,21 +91,24 @@ lives elsewhere.
 
 ## Start TUI
 
+Portable (any Linux box with the Rust toolchain):
+
 ```bash
 cargo run --release --locked
 # or: ./target/release/l3ms
 ```
 
-On the KPC test machine, run the deployed checkout with its existing
-llama-swap service configuration:
+KPC-specific deployment: on the KPC test machine, run the deployed checkout
+with its existing llama-swap service configuration:
 
 ```bash
-./maintenance/run-l3ms-kpc.sh
+./maintenance/run-l3ms-kpc.sh --list run
 ```
 
-The script derives the service port, API key, Rust toolchain environment, and
-downloader Python interpreter. Arguments are passed through to the Rust binary,
-for example `./maintenance/run-l3ms-kpc.sh --list run`.
+The script derives the service port, API key, Rust toolchain environment and
+downloader Python interpreter; arguments pass through to the Rust binary.
+Only this script, the `/mnt/dev/models` weight tree and the `maintenance/systemd/`
+user units are KPC-specific; everything else in this README runs anywhere.
 
 ## Three inference lanes
 
@@ -107,19 +126,43 @@ Setup scripts are in `maintenance/`, runtime manifests are `media-runtimes.json`
 and `decision-runtimes.json`, and model-specific wrappers are in `media-models/`
 and `decision-models/`.
 
-### Language lane: Primary Local Burst Tiers
+### Served language tiers
 
-1. **Frontier MoE — `qwen38-flash-next-plat` (`strata-lean`, startup preload)**:
-   Runs **Qwen3.8-Flash-Next** on **[Strata Lean (`carteakey/strata-lean`)](https://github.com/carteakey/strata-lean)**, a lean Ada Lovelace (`sm_89`) fork optimized for RTX 4070 12 GB:
-   - **Throughput**: **73.0 t/s** steady decode, **1,136 / 1,439–1,888 t/s** pp2k/pp8k.
-   - **Architecture**: Unsloth `UD-IQ2_XS` + dynamic VRAM expert caching (`--kv-grow`, K8V4 128k), native MTP speculative decoding (Q2_0 draft head), unquantized `Q8_0` PLE table streamed from NVMe, and strict mathematical routing (`STRATA_ROUTE_TAIL_SKIP=0`).
-   - **Guide & Benchmarks**: [docs/strata-lean.md](docs/strata-lean.md) and [docs/strata-tuning-matrix.md](docs/strata-tuning-matrix.md).
-2. **Fast Coding + Vision MoE — `inkling-2-mini` (`polystrata-4070`)**:
-   Runs **Inkling 2 Mini 26.4B-A5.4B** (`UD-Q4_K_XL`) on `polystrata-4070` (`v0.2.20-poly.5` + `#313`) with a 256k elastic FP8 KV pool, Ada INT8 Tensor Core NVFP4 prefill (`STRATA_PREFILL_NVFP4=w4a8`), lossless prompt lookup (`--window 6 --lookup 3`), and pure-CPU `strata-vision`:
-   - **Throughput**: **77.5 t/s** fresh coding / **99.7 t/s** code edits, **1,833 / 2,296 / 2,270 t/s** pp2k/8k/20k.
-   - **Guide & Shootout**: [docs/inkling-2-mini-optimization.md](docs/inkling-2-mini-optimization.md).
-3. **Pure-VRAM Dense 27B — `qwen3-8-27b-iq3-xxs` (`llama.cpp`)**:
-   Holds the full 10.17 GiB **Qwen3.8-27B** (`UD-IQ3_XXS`) model plus 262k native context 100% inside 12 GB VRAM (**36.7 t/s**, zero DDR5 decode traffic). See [docs/qwen3-8-27b-local-post.md](docs/qwen3-8-27b-local-post.md) and [docs/stack-audit-and-redesign-2026-11-26.md](docs/stack-audit-and-redesign-2026-11-26.md).
+Every row matches [`llama-swap.yaml`](llama-swap.yaml) and its linked
+measurement record; values not captured in the same run read `not recorded`.
+VRAM is peak resident usage on the 12 GB card, and the mutually exclusive GPU
+profiles hot-swap on one fixed inference port (`8089`) so the engine Web UI is
+always reachable.
+
+**Strata / PolyStrata Lean tiers** — lean Ada `sm_89` engines built from
+[`carteakey/polystrata-lean`](https://github.com/carteakey/polystrata-lean):
+
+| Profile | Role | Quant | Context | Decode (t/s) | Prefill (t/s) | VRAM | Record |
+|---|---|---|---|---|---|---|---|
+| `qwen4-35b-a3b` (startup preload) | Primary daily driver | GSQ-RCO-IQ3_XXS + Q8_0 PLE, DFlash 2 | 256k K8V4 | 218.2 sampled / 240.0 greedy | 3,443 pp8k / 3,527 pp16k | 11.0 GB | [KLD + speed logs](logs/results/qwen4-iq3xxs-kld-20261211/README.md) |
+| `qwen4-35b-a3b-vision` | Multimodal primary | UD-Q4_K_XL + Q8_0 PLE + mmproj-BF16 | 256k | not recorded | not recorded | 11.4 GB | — |
+| `qwen38-flash-next-plat` | Frontier deep reasoning | UD-IQ2_XS + Q8_0 PLE (NVMe-streamed) | 128k | 76.3–76.7 serving A/B; 73.0 in the [tuning matrix](docs/strata-tuning-matrix.md) HC_Q8 row | 1,231 pp2k / 1,784 pp8k / 1,849 pp32k | 11.6 GB | [tuning matrix](docs/strata-tuning-matrix.md) |
+| `qwen38-flash-next-plat-vision` | Deep reasoning + vision | UD-IQ2_XS + Q8_0 PLE + mmproj-F16 | 128k | 58.0 | 1,800 | 11.6 GB | [bench](bench-models/bench_strata_long_horizon.py) |
+| `qwen38-flash-next-plat-abliterated` | Uncensored reasoning | SC117 abliterated IQ3_XXS + Q8_0 PLE | 128k | 62.2 | 1,992 | 11.6 GB | [bench](bench-models/bench-qwen38-refresh-ab.sh) |
+| `qwen38-flash-next-plat-abliterated-vision` | Uncensored reasoning + vision | SC117 abliterated + mmproj | 128k | not recorded | not recorded | 11.6 GB | — |
+| `inkling-2-mini` | Fast coding, prose & vision | GSQ-RCO IQ3_S + DFlash 2 Q8_0 | 256k elastic FP8 | 113.0 re-slice A/B; 109.6 fresh / 112.5 edits on the poly.6 cut | 2,379 pp2k / 2,477 pp8k | 11.7 GB | [sweeps & shootout](docs/inkling-2-mini-optimization.md) |
+
+**llama.cpp tiers** (`vendor/llama.cpp-master`):
+
+| Profile | Role | Quant | Context | Decode (t/s) | Prefill (t/s) | VRAM | Record |
+|---|---|---|---|---|---|---|---|
+| `gemma-4-26b-qat-mtp` | Fastest VLM (QAT + MTP draft) | UD-Q4_K_XL (QAT) + mmproj-BF16 | 128k | 100.6 | not recorded | 10.8 GB | [MTP bench](mtp_bench_gemma.py) |
+| `gemma-4-26b-qat` | QAT baseline control | UD-Q4_K_XL (QAT) + mmproj-BF16 | 128k | 69.0 | not recorded | 10.5 GB | [MTP bench](mtp_bench_gemma.py) |
+| `humanizer-12b` | Prose rewriting | Q6_K | 8k | 29.4 | 560 | 10.5 GB | [bench](bench-models/bench-llama-humanizer.sh) |
+| `qwen38-flash-next` | Gold fallback | GSQ-RCO IQ3_XXS | 96k | 22.8 | 596 | 11.4 GB | [bench](bench-models/bench-qwen38-refresh-ab.sh) |
+| `qwen38-flash-next-exp` | MoE-cache fallback | GSQ-RCO IQ3_XXS | 65k | 24.5 | 452 | 11.5 GB | [bench](bench-models/bench-qwen38-refresh-ab.sh) |
+| `qwen38-flash-next-vision` | Vision fallback | GSQ-RCO IQ3_XXS + mmproj-F16 | 32k | 18.4 | 185 | 10.8 GB | [bench](bench-models/bench-llama-qwen38-flash-next-build-ab.sh) |
+
+Unlisted rollback profiles (`qwen4-35b-a3b-q4`, `qwen4-35b-a3b-loop`,
+`qwen4-35b-a3b-llama`) remain in `llama-swap.yaml`; the dashboard publishes the
+same profiles with portable commands at
+[l3ms.carteakey.dev](https://l3ms.carteakey.dev). Historical redesign context:
+[2026-11-26 Stack Audit & Redesign](docs/stack-audit-and-redesign-2026-11-26.md).
 
 List the three native manifest catalogs without starting a model or contacting
 llama-swap:
@@ -411,7 +454,7 @@ The privileged KPC slow-TG comparison is documented in
 WebAssembly boundaries are recorded in
 [`docs/platform-portability.md`](docs/platform-portability.md).
 
-`CAR-97` remains a work in progress. These implemented slices do not yet imply
+The port remains a work in progress. These implemented slices do not yet imply
 full legacy parity, complete live smoke coverage, or a fully green verification
 matrix.
 
@@ -425,7 +468,8 @@ python3 l3ms.py
 The TUI feature and key list below describes the shared target surface. In the
 Rust binary, `?` opens contextual help and `Ctrl+P` opens the executable command
 palette. See [ARCHITECTURE.md](ARCHITECTURE.md) for the compatibility boundary
-and Linear issue `CAR-97` for the authoritative remaining-work checklist.
+and the open issues on `carteakey/l3ms` (mirrored in [TODO.md](TODO.md)) for the
+authoritative remaining-work checklist.
 
 ## TUI Scope
 
@@ -674,7 +718,8 @@ This project uses semantic versioning. See [CHANGELOG.md](CHANGELOG.md).
 
 ## Roadmap Note
 
-The Rust port is active under `CAR-97`. Python remains as the deliberate
+The Rust port is active, tracked on the open issues of `carteakey/l3ms`
+(mirrored in [TODO.md](TODO.md)). Python remains as the deliberate
 Hugging Face downloader compatibility boundary, while the Textual TUI remains
 available as a fallback until live Rust Chat smoke verification and release
 closure are complete.
