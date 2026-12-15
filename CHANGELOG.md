@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Changed (Separate supported harnesses from experimental one-off scripts, 2026-12-14)
+
+- Separated maintained `supported` workflows from historical/one-off `experimental/` investigations and retired `archive/` scripts across `bench-models/` and `maintenance/` (#56): moved 31 one-off benchmark scripts to `bench-models/experimental/`, 18 legacy builders/probes/downloaders to `maintenance/experimental/`, and 3 retired-model build/sweep scripts to `maintenance/archive/` (fixing internal checkout-root relative paths so moved scripts remain runnable).
+- Added checked manifest [`maintenance/scripts-manifest.json`](maintenance/scripts-manifest.json) and enforced directory boundaries, manifest completeness, `bash -n`, `bench-env.sh` usage, and heavy-slot/router invariants on supported scripts in `maintenance/check-serving-configs.py` (covered by new `ScriptManifestTests` in `maintenance/test_serving_guardrails.py`).
+- Updated `.github/workflows/rust.yml` to enforce `shellcheck -S error` across all supported `bench-models/*.sh` and `maintenance/*.sh` (`maintenance/colab/*.sh`), while syntax-checking `experimental/` and `archive/` scripts separately with `bash -n`.
+- Documented the split in `bench-models/README.md`, `bench-models/experimental/README.md`, `maintenance/README.md`, `maintenance/experimental/README.md`, `maintenance/archive/README.md`, `docs/README.md`, and `docs/bench-runbook.md`, and updated doc/dashboard links (`docs/dashboard-meta.json`, `docs/generated-models.js`).
+
 ### Changed (Every heavy harness onto one heavy-job slot and one router lifecycle, 2026-12-14)
 
 - `bench-models/bench-env.sh` gains `require_router_down` and `bench_router_restore` (#52): a full-VRAM harness stops `llama-swap.service` only when it is active, records that, and restores exactly that state from a single `EXIT` trap. The restore chains any handler the caller already installed, is idempotent, and is chained only once; a stop that fails or never takes effect refuses, clears the restore flag so `EXIT` does not start the unit, and leaves the next call free to retry. `L3MS_ROUTER_UNIT`, `L3MS_ROUTER_STOP_WAIT` and `L3MS_ROUTER_SETTLE` override the unit, the wait for the unit to go inactive and the post-stop VRAM grace.

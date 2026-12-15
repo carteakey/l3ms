@@ -1,6 +1,10 @@
 # archive
 
-Scripts and units retired during the llama-swap migration.
+Scripts and units retired during the llama-swap migration or tied to retired models.
+
+## `build-gpt-oss-puzzle-llama-cpp.sh`, `build-sarvam-llama-cpp.sh`, `llama-sweep.sh`
+
+Build wrappers and sweep command for retired models (`gpt-oss-puzzle`, `sarvam-30b`, and `Qwen3-Coder-Next`).
 
 ## `setup-gemma-vision-service.sh`
 

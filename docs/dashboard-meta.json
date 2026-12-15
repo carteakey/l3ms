@@ -360,7 +360,7 @@
         "Master",
         "PLE-on-SSD"
       ],
-      "benchmark": "bench-models/bench-llama-qwen38-flash-next-build-ab.sh"
+      "benchmark": "bench-models/experimental/bench-llama-qwen38-flash-next-build-ab.sh"
     },
     "qwen38-flash-next-plat-abliterated-vision": {
       "profileSignature": "sha256:9854ee51c3dd6bc4bfd9de8b766fc24d5c76005e386d0a63d2df839571c89abb",

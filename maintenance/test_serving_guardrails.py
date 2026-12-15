@@ -146,6 +146,116 @@ class ServingConfigValidatorTests(unittest.TestCase):
             self.assertIn("unknown member 'ghost-model'", joined)
 
 
+class ScriptManifestTests(unittest.TestCase):
+    def test_repo_script_manifest_is_valid(self) -> None:
+        self.assertEqual(check_serving.validate_script_manifest(root=ROOT), [])
+
+    def test_rejects_unclassified_and_misplaced_scripts(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            troot = Path(tmp)
+            (troot / "bench-models" / "experimental").mkdir(parents=True)
+            (troot / "maintenance").mkdir(parents=True)
+            (troot / "bench-models" / "bench-exp-misplaced.sh").write_text("#!/usr/bin/env bash\n", encoding="utf-8")
+            (troot / "bench-models" / "bench-unclassified.sh").write_text("#!/usr/bin/env bash\n", encoding="utf-8")
+            (troot / "maintenance" / "scripts-manifest.json").write_text(
+                json.dumps({
+                    "schema_version": 1,
+                    "scripts": [
+                        {
+                            "path": "bench-models/bench-exp-misplaced.sh",
+                            "area": "bench-models",
+                            "status": "experimental",
+                        },
+                    ],
+                }),
+                encoding="utf-8",
+            )
+            errors = check_serving.validate_script_manifest(root=troot, check_syntax=False)
+            joined = "\n".join(errors)
+            self.assertIn("requires directory bench-models/experimental/", joined)
+            self.assertIn("bench-models/bench-unclassified.sh: unclassified script", joined)
+
+    def test_enforces_supported_invariants_and_exempts_experimental(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            troot = Path(tmp)
+            (troot / "bench-models" / "experimental").mkdir(parents=True)
+            (troot / "maintenance" / "experimental").mkdir(parents=True)
+            (troot / "bench-models" / "bench-bad.sh").write_text(
+                "#!/usr/bin/env bash\n"
+                "systemctl --user stop llama-swap.service\n"
+                "if then\n",
+                encoding="utf-8",
+            )
+            (troot / "bench-models" / "experimental" / "bench-legacy.sh").write_text(
+                "#!/usr/bin/env bash\n"
+                "systemctl --user stop llama-swap.service\n",
+                encoding="utf-8",
+            )
+            (troot / "maintenance" / "ops-bad.sh").write_text(
+                "#!/usr/bin/env bash\n"
+                "systemctl --user stop llama-swap.service\n",
+                encoding="utf-8",
+            )
+            (troot / "maintenance" / "scripts-manifest.json").write_text(
+                json.dumps({
+                    "schema_version": 1,
+                    "scripts": [
+                        {
+                            "path": "bench-models/bench-bad.sh",
+                            "area": "bench-models",
+                            "status": "supported",
+                            "bench_env": True,
+                            "heavy_slot": True,
+                        },
+                        {
+                            "path": "bench-models/experimental/bench-legacy.sh",
+                            "area": "bench-models",
+                            "status": "experimental",
+                        },
+                        {
+                            "path": "maintenance/ops-bad.sh",
+                            "area": "maintenance",
+                            "status": "supported",
+                        },
+                    ],
+                }),
+                encoding="utf-8",
+            )
+            errors = check_serving.validate_script_manifest(root=troot, check_syntax=True)
+            joined = "\n".join(errors)
+            self.assertIn("bench-models/bench-bad.sh: failed bash -n", joined)
+            self.assertIn("must source bench-env.sh", joined)
+            self.assertIn("heavy_slot=true script must call require_heavy_slot", joined)
+            self.assertIn("must use require_router_down", joined)
+            self.assertIn("maintenance/ops-bad.sh: supported maintenance script must not stop/start llama-swap.service directly", joined)
+            self.assertNotIn("bench-legacy.sh", joined)
+
+    def test_tracks_maintained_maintenance_subdirs(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            troot = Path(tmp)
+            (troot / "maintenance" / "colab").mkdir(parents=True)
+            (troot / "maintenance" / "colab" / "job.sh").write_text("#!/usr/bin/env bash\n", encoding="utf-8")
+            (troot / "maintenance" / "colab" / "unclassified.sh").write_text("#!/usr/bin/env bash\n", encoding="utf-8")
+            (troot / "maintenance" / "scripts-manifest.json").write_text(
+                json.dumps({
+                    "schema_version": 1,
+                    "scripts": [
+                        {
+                            "path": "maintenance/colab/job.sh",
+                            "area": "maintenance",
+                            "status": "supported",
+                        },
+                    ],
+                }),
+                encoding="utf-8",
+            )
+            errors = check_serving.validate_script_manifest(root=troot, check_syntax=True)
+            self.assertEqual(
+                errors,
+                ["maintenance/colab/unclassified.sh: unclassified script missing from maintenance/scripts-manifest.json"],
+            )
+
+
 if __name__ == "__main__":
     unittest.main()
 

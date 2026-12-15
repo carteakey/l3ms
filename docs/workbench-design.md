@@ -186,7 +186,7 @@ What each frontend adds:
 
 - Which reference (herdr-gpui or otherwise) defines the window behaviour to aim for?
 - Which utilities beyond the list above do you reach for (for example headless
-  mode, NAS archive, PR-stack builds via `llama-test-pr.sh`)?
+  mode, NAS archive, PR-stack builds via `maintenance/experimental/llama-test-pr.sh`)?
 - Should Tune expose every flag or only a curated set per engine (today's
   `param_registry.rs` is the curated set)?
 

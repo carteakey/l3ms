@@ -63,7 +63,7 @@ directory, inspect its plan first:
 ./maintenance/prepare-nagi-smol-env.sh --dry-run
 ```
 
-The existing `maintenance/setup-env.sh` retains its original install behavior
+The existing `maintenance/experimental/setup-env.sh` retains its original install behavior
 for standalone compatibility; the pinned Nagi-only path is the separate script
 above and does not run as part of the migration checks.
 

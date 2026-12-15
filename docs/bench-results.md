@@ -176,7 +176,7 @@ fit for 131072 ctx / f16 KV; tg is the comparable metric.
 
 **To reproduce:**
 ```sh
-./bench-models/bench-llama-gemma-26b-qat-mtp.sh
+./bench-models/experimental/bench-llama-gemma-26b-qat-mtp.sh
 ```
 
 ### Qwen3.6-35B-A3B UD-Q6_K + MTP spec-draft — RTX 4070 12 GB / Intel i5-12600K / 64 GB DDR5
@@ -323,7 +323,7 @@ fit-params emits it anyway (harmless).
 **Winner: default build + `partial-cpu` + `-ngl 37`.**
 
 **cuBLAS build (`GGML_CUDA_FORCE_CUBLAS=ON` + `GGML_CUDA_FORCE_DMMV=OFF`) was tested** via
-a separate `build-cublas/` binary (see `maintenance/build-llama-cpp-cublas.sh`), both with
+a separate `build-cublas/` binary (see `maintenance/experimental/build-llama-cpp-cublas.sh`), both with
 a static `-ot` and with fit-params selecting the placement independently. Both landed the
 same `-ngl 37` — fit confirms there is no better VRAM placement available — and both were
 slower than the default build by ~45 t/s pp with no tg gain. The default GGML MMQ kernels
@@ -386,8 +386,8 @@ OVERRIDE_TENSOR="blk\.(5|[6-9]|[0-9][0-9]|[0-9][0-9][0-9])\.ffn_(up|down|gate)_(
 ### Qwen3.6-35B-A3B quickstart
 
 ```sh
-# 1) Build/update mainline llama.cpp
-./maintenance/build-llama-cpp.sh
+# 1) Build/update mainline llama.cpp (legacy builder)
+./maintenance/experimental/build-llama-cpp.sh
 
 # 2) Download UD-Q5_K_XL + vision projector
 ./model_downloader/download_hf_model.py \
@@ -425,8 +425,8 @@ PORT=8003 ./bench-models/run-llama-cpp-qwen3-6-35b-a3b-vision.sh
 ### gpt-oss-puzzle-88B quickstart
 
 ```sh
-# 1) Build puzzle-compatible llama.cpp from upstream PR merge flow
-./maintenance/build-gpt-oss-puzzle-llama-cpp.sh
+# 1) Build puzzle-compatible llama.cpp from upstream PR merge flow (archived)
+./maintenance/archive/build-gpt-oss-puzzle-llama-cpp.sh
 
 # 2) Download MXFP4_MOE quant
 ./model_downloader/download_hf_model.py \
@@ -466,8 +466,8 @@ expert offload patterns rather than high-`ngl` defaults.
 ### Gemma-4-26B-A4B quickstart
 
 ```sh
-# 1) Build/update mainline llama.cpp
-./maintenance/build-llama-cpp.sh
+# 1) Build/update mainline llama.cpp (legacy builder)
+./maintenance/experimental/build-llama-cpp.sh
 
 # 2) Download Gemma 4 26B-A4B UD-Q5_K_XL + mmproj
 ./model_downloader/download_hf_model.py \
