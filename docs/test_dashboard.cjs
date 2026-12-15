@@ -150,9 +150,19 @@ assert.ok(byId.get("decision-list").innerHTML.includes("No measured decision ben
 const tableHtml = byId.get("model-table-body").innerHTML;
 assert.ok(tableHtml.includes("Portable Strata / PolyStrata Recipe"));
 assert.ok(tableHtml.includes("Portable llama.cpp command"));
-assert.ok(tableHtml.includes("73.0"));
-assert.ok(tableHtml.includes("77.5"));
-assert.ok(tableHtml.includes("99.7"));
+assert.ok(dash.models.length > 0);
+for (const model of dash.models) {
+  assert.ok(
+    tableHtml.includes(model.tps.toFixed(1)),
+    `expected model table to include ${model.tps.toFixed(1)} for ${model.id}`
+  );
+  if (model.editTps) {
+    assert.ok(
+      tableHtml.includes(`${model.editTps.toFixed(1)} edit`),
+      `expected model table to include ${model.editTps.toFixed(1)} edit for ${model.id}`
+    );
+  }
+}
 
 // 4. Unified filter pill interaction (e.g., co-resident)
 const coResBtn = queryAll(".filter").find(el => el.dataset.tier === "co-resident");
