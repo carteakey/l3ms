@@ -228,6 +228,31 @@ class ScriptManifestTests(unittest.TestCase):
             self.assertIn("maintenance/ops-bad.sh: supported maintenance script must not stop/start llama-swap.service directly", joined)
             self.assertNotIn("bench-legacy.sh", joined)
 
+    def test_tracks_maintained_maintenance_subdirs(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            troot = Path(tmp)
+            (troot / "maintenance" / "colab").mkdir(parents=True)
+            (troot / "maintenance" / "colab" / "job.sh").write_text("#!/usr/bin/env bash\n", encoding="utf-8")
+            (troot / "maintenance" / "colab" / "unclassified.sh").write_text("#!/usr/bin/env bash\n", encoding="utf-8")
+            (troot / "maintenance" / "scripts-manifest.json").write_text(
+                json.dumps({
+                    "schema_version": 1,
+                    "scripts": [
+                        {
+                            "path": "maintenance/colab/job.sh",
+                            "area": "maintenance",
+                            "status": "supported",
+                        },
+                    ],
+                }),
+                encoding="utf-8",
+            )
+            errors = check_serving.validate_script_manifest(root=troot, check_syntax=True)
+            self.assertEqual(
+                errors,
+                ["maintenance/colab/unclassified.sh: unclassified script missing from maintenance/scripts-manifest.json"],
+            )
+
 
 if __name__ == "__main__":
     unittest.main()

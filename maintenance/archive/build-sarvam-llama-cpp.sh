@@ -9,7 +9,7 @@
 #
 # Environment:
 #   SARVAM_PR_NUMBER   (default: 20275)
-#   Plus any env accepted by maintenance/llama-test-pr.sh
+#   Plus any env accepted by maintenance/experimental/llama-test-pr.sh
 
 set -euo pipefail
 
@@ -18,7 +18,7 @@ SARVAM_PR_NUMBER="${SARVAM_PR_NUMBER:-20275}"
 
 if [ "$#" -gt 0 ]; then
     echo "build-sarvam-llama-cpp.sh does not accept positional args." >&2
-    echo "Set SARVAM_PR_NUMBER (or use maintenance/llama-test-pr.sh directly) instead." >&2
+    echo "Set SARVAM_PR_NUMBER (or use maintenance/experimental/llama-test-pr.sh directly) instead." >&2
     exit 1
 fi
 

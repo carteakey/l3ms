@@ -23,7 +23,7 @@ jobs:
       # src/ lints, which would skip every later step.
       - name: Check shell syntax (supported and historical/experimental)
         run: |
-          for script in media-models/*.sh maintenance/*.sh bench-models/*.sh; do
+          for script in media-models/*.sh maintenance/*.sh maintenance/colab/*.sh bench-models/*.sh; do
             bash -n "$script"
           done
           # Historical and experimental scripts are preserved for provenance and syntax-checked,

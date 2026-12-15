@@ -38,7 +38,7 @@ entry in `llama-swap.yaml` as the template.
   (`gh pr view <n> -R ggml-org/llama.cpp --json state,mergeCommit`).
   Merged: move the worktree forward:
   `git -C vendor/llama.cpp-d3 fetch origin && git -C vendor/llama.cpp-d3 checkout --detach <merge-sha>`.
-  Not merged: build it with `maintenance/llama-test-pr.sh <pr>` and add its own macro.
+  Not merged: build it with `maintenance/experimental/llama-test-pr.sh <pr>` and add its own macro.
   Moving the worktree changes the binary for **every** decision entry, so step 6
   must re-test all of them.
 - Never rebuild `vendor/llama.cpp-master` for this: it serves the gold Qwen tier.
