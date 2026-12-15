@@ -37,11 +37,12 @@ use crate::control::{
 };
 use crate::{
     chat::{
-        detect_chat_server, detected_servers, split_think_blocks, terminate_detected_server,
-        ChatClient, ChatCompletion, ChatModelInventory, ChatRequest, ChatStreamDelta,
+        detect_chat_server, detected_servers, terminate_detected_server, ChatClient,
+        ChatCompletion, ChatModelInventory, ChatStreamDelta,
     },
-    chat_composer::{parse_slash_command, ChatComposer, ParsedSlashCommand},
+    chat_composer::{parse_slash_command, ParsedSlashCommand},
     chat_history::ChatHistory,
+    chat_state::ChatState,
     commands::{
         command, search_all_commands, spawn_tuning_agent, tune_prompt, visible_commands,
         CommandContext, CommandId,
@@ -65,7 +66,7 @@ use crate::{
     script_editor::ScriptEditorState,
     script_lint::lint_shell_script,
     script_store::{collect_scripts_in, command_for_script, pretty_name, ScriptMode},
-    state_store::{self, ChatSession, ChatSessionList, ChatSessionSummary, SavedChatSession},
+    state_store::{self, ChatSession, ChatSessionList, SavedChatSession},
     telemetry::{
         cpu_percent_between, find_first_process_named, find_process_named, query_gpu_telemetry,
         query_host_telemetry, query_server_io, query_system_memory, snapshot_descendants,
@@ -75,7 +76,7 @@ use crate::{
     text_buffer::TextBuffer,
     theme,
     ui::{
-        chat_picker::{self, ChatModelOption, ChatModelPickerState},
+        chat_picker::{self, ChatModelOption},
         model_view, shell,
         sidebar::{self, JobRow, ModelRow, Section as SidebarSection, SidebarModel},
         statusbar::{self, StatusInputs},
@@ -113,7 +114,6 @@ type Tui = Terminal<CrosstermBackend<Stdout>>;
 const BACKGROUND_QUEUE_CAPACITY: usize = 512;
 const EVENTS_PER_TICK: usize = 128;
 const MAX_PROCESS_LINE_BYTES: usize = 16 * 1024;
-const MAX_CHAT_PREVIEW_BYTES: usize = 64 * 1024;
 const TELEMETRY_INTERVAL: Duration = Duration::from_secs(1);
 /// Model server commands whose disk reads count as SSD spill. Strata renames
 /// its main thread to `strata-host`.
@@ -480,18 +480,6 @@ enum BackgroundEvent {
     Telemetry(Result<SystemTelemetrySnapshot, String>),
 }
 
-/// App-owned mirror of `ui::chat::ChatTurnMeta` for one history record.
-/// `chat_turn_meta` stays aligned by index with `chat_history.records()`
-/// for records created through send/finish/load; older records loaded or
-/// pushed without meta simply render without a badge block.
-#[derive(Debug, Clone, Default, PartialEq)]
-struct OwnedChatTurnMeta {
-    model: Option<String>,
-    reasoning: String,
-    tok_s: Option<f64>,
-    elapsed_secs: Option<f64>,
-}
-
 struct App {
     root: PathBuf,
     data_root: PathBuf,
@@ -532,45 +520,11 @@ struct App {
     bench_state: ListState,
     bench_editor: ScriptEditorState,
 
-    chat_composer: ChatComposer,
-    chat_model_picker: ChatModelPickerState,
-    chat_history: ChatHistory,
-    chat_turn_meta: Vec<OwnedChatTurnMeta>,
-    chat_streaming: String,
-    chat_streaming_reasoning: String,
-    chat_pending_started: Option<Instant>,
-    chat_pending_model: Option<String>,
-    chat_ttft: Option<Duration>,
-    chat_stream_chunks: u64,
-    chat_scroll_from_bottom: usize,
-    chat_pending: bool,
-    chat_endpoint_draft: String,
-    chat_endpoint_committed: Option<String>,
-    chat_client: Option<ChatClient>,
-    chat_models: Vec<SwapModel>,
-    chat_non_chat_model_ids: Vec<String>,
-    chat_model_state: TableState,
-    chat_connection_pending: bool,
-    chat_connection_request_id: u64,
-    chat_stream_request_id: u64,
-    chat_stream_cancellation: Option<Arc<AtomicBool>>,
-    chat_system_prompt: String,
-    chat_temperature: f64,
-    chat_max_tokens: u32,
-    chat_thinking: bool,
-    chat_show_reasoning: bool,
-    chat_model_changed_tick: u64,
-    chat_sessions: Vec<ChatSessionSummary>,
-    chat_sessions_state: TableState,
-    show_chat_sessions: bool,
+    chat: ChatState,
     /// The serve-config editor (`e` on a Models row).
     serve_editor: Option<crate::serve_editor::ServeEditor>,
     /// Progress of the editor's apply step (restart + smoke test).
     serve_apply: Option<String>,
-    chat_session_pending: bool,
-    chat_prompts: Vec<String>,
-    chat_prompts_state: ListState,
-    show_chat_prompts: bool,
 
     browser_path: String,
     browser_filter: String,
@@ -640,9 +594,6 @@ struct App {
     deleted_configs_state: TableState,
     /// Trash id awaiting a second `D` in the Deleted configs modal.
     purge_armed: Option<String>,
-    /// Catalog index whose Chat opens once the pending Chat connection
-    /// (a model listing, never a load) succeeds.
-    chat_handoff_pending: Option<usize>,
     /// Last steady decode rate per llama-swap model id, from bench results
     /// whose GGUF path matches the entry's `-m` path.
     bench_rates: HashMap<String, f64>,
@@ -788,44 +739,9 @@ impl App {
             bench_filter: String::new(),
             bench_state: ListState::default().with_selected(Some(0)),
             bench_editor,
-            chat_composer: ChatComposer::new(),
-            chat_model_picker: ChatModelPickerState::default(),
-            chat_history: ChatHistory::default(),
-            chat_turn_meta: Vec::new(),
-            chat_streaming: String::new(),
-            chat_streaming_reasoning: String::new(),
-            chat_pending_started: None,
-            chat_pending_model: None,
-            chat_ttft: None,
-            chat_stream_chunks: 0,
-            chat_scroll_from_bottom: 0,
-            chat_pending: false,
-            chat_endpoint_draft: env::var("LLAMA_SWAP_URL")
-                .unwrap_or_else(|_| DEFAULT_BASE_URL.into()),
-            chat_endpoint_committed: None,
-            chat_client: None,
-            chat_models: Vec::new(),
-            chat_non_chat_model_ids: Vec::new(),
-            chat_model_state: TableState::default().with_selected(Some(0)),
-            chat_connection_pending: false,
-            chat_connection_request_id: 0,
-            chat_stream_request_id: 0,
-            chat_stream_cancellation: None,
-            chat_system_prompt: String::new(),
-            chat_temperature: 0.8,
-            chat_max_tokens: 2048,
-            chat_thinking: false,
-            chat_show_reasoning: false,
-            chat_model_changed_tick: 0,
-            chat_sessions: Vec::new(),
-            chat_sessions_state: TableState::default().with_selected(Some(0)),
-            show_chat_sessions: false,
+            chat: ChatState::new(),
             serve_editor: None,
             serve_apply: None,
-            chat_session_pending: false,
-            chat_prompts: Vec::new(),
-            chat_prompts_state: ListState::default().with_selected(Some(0)),
-            show_chat_prompts: false,
             browser_path,
             browser_filter: String::new(),
             browser_recursive: true,
@@ -885,7 +801,6 @@ impl App {
             deleted_configs: Vec::new(),
             deleted_configs_state: TableState::default().with_selected(Some(0)),
             purge_armed: None,
-            chat_handoff_pending: None,
             bench_rates: HashMap::new(),
             unlisted_models: HashSet::new(),
             yaml_entries: HashMap::new(),
@@ -957,10 +872,8 @@ impl App {
             {
                 self.refresh_models_quietly();
             }
-            let active_chat_anim = self.view == View::Chat
-                && (self.chat_pending
-                    || self.chat_connection_pending
-                    || self.anim_tick.saturating_sub(self.chat_model_changed_tick) < 16);
+            let active_chat_anim =
+                self.view == View::Chat && self.chat.is_animating(self.anim_tick);
             let anim_interval = if active_chat_anim {
                 Duration::from_millis(80)
             } else {
@@ -1038,19 +951,17 @@ impl App {
     }
 
     fn start_chat_connect(&mut self) {
-        if self.chat_connection_pending {
+        if self.chat.connection_pending {
             self.status = "A Chat connection probe is already running".into();
             return;
         }
-        let endpoint = self.chat_endpoint_draft.trim().to_owned();
+        let endpoint = self.chat.endpoint_draft.trim().to_owned();
         if endpoint.is_empty() {
             self.status = "Enter a Chat endpoint before connecting".into();
             self.input_mode = InputMode::ChatEndpoint;
             return;
         }
-        self.chat_connection_request_id = self.chat_connection_request_id.wrapping_add(1);
-        let request_id = self.chat_connection_request_id;
-        self.chat_connection_pending = true;
+        let request_id = self.chat.begin_connection_probe();
         self.status = format!("Connecting to {endpoint}…");
         let api_key = env::var("LLAMA_SWAP_API_KEY").ok();
         let sender = self.sender.clone();
@@ -1081,13 +992,11 @@ impl App {
     }
 
     fn start_chat_detect(&mut self) {
-        if self.chat_connection_pending {
+        if self.chat.connection_pending {
             self.status = "A Chat connection probe is already running".into();
             return;
         }
-        self.chat_connection_request_id = self.chat_connection_request_id.wrapping_add(1);
-        let request_id = self.chat_connection_request_id;
-        self.chat_connection_pending = true;
+        let request_id = self.chat.begin_connection_probe();
         self.status = "Detecting a local Chat server…".into();
         let api_key = env::var("LLAMA_SWAP_API_KEY").ok();
         let sender = self.sender.clone();
@@ -1121,9 +1030,7 @@ impl App {
             Ok(()) => {
                 self.status = format!("Termination requested for detected llama-server PID {pid}");
                 self.push_log(format!("Stopped externally-started llama-server PID {pid}"));
-                self.chat_client = None;
-                self.chat_models.clear();
-                self.chat_non_chat_model_ids.clear();
+                self.chat.clear_client_inventory();
             }
             Err(error) => {
                 self.status = format!("Could not stop detected server PID {pid}");
@@ -1133,17 +1040,15 @@ impl App {
     }
 
     fn refresh_chat_models(&mut self) {
-        let Some(client) = self.chat_client.clone() else {
+        let Some(client) = self.chat.client.clone() else {
             self.start_chat_connect();
             return;
         };
-        if self.chat_connection_pending {
+        if self.chat.connection_pending {
             self.status = "A Chat connection probe is already running".into();
             return;
         }
-        self.chat_connection_request_id = self.chat_connection_request_id.wrapping_add(1);
-        let request_id = self.chat_connection_request_id;
-        self.chat_connection_pending = true;
+        let request_id = self.chat.begin_connection_probe();
         self.status = format!("Refreshing Chat models from {}…", client.base_url());
         let sender = self.sender.clone();
         thread::spawn(move || match client.list_model_inventory() {
@@ -1163,29 +1068,6 @@ impl App {
                 });
             }
         });
-    }
-
-    fn initialize_chat_model_selection(&mut self) {
-        let selectable = self.chat_picker_model_indices();
-        let selected = selectable
-            .iter()
-            .position(|&model_index| self.chat_models[model_index].state == "loaded")
-            .or_else(|| (!selectable.is_empty()).then_some(0));
-        self.chat_model_state.select(selected);
-    }
-
-    fn chat_picker_model_indices(&self) -> Vec<usize> {
-        self.chat_models
-            .iter()
-            .enumerate()
-            .filter(|(_, model)| {
-                !self
-                    .chat_non_chat_model_ids
-                    .iter()
-                    .any(|non_chat_id| non_chat_id == &model.id)
-            })
-            .map(|(index, _)| index)
-            .collect()
     }
 
     fn drain_background_events(&mut self) {
@@ -1308,21 +1190,17 @@ impl App {
                     client,
                     inventory,
                 } => {
-                    if request_id != self.chat_connection_request_id {
+                    if !self
+                        .chat
+                        .apply_connected(request_id, endpoint.clone(), client, inventory)
+                    {
                         continue;
                     }
-                    self.chat_connection_pending = false;
-                    self.chat_endpoint_draft = endpoint.clone();
-                    self.chat_endpoint_committed = Some(endpoint.clone());
-                    self.chat_client = Some(client);
-                    self.chat_models = inventory.models;
-                    self.chat_non_chat_model_ids = inventory.non_chat_model_ids;
-                    self.initialize_chat_model_selection();
                     self.status = format!(
                         "Connected to {endpoint} · {} model(s)",
-                        self.chat_picker_model_indices().len()
+                        self.chat.picker_model_indices().len()
                     );
-                    if let Some(index) = self.chat_handoff_pending.take() {
+                    if let Some(index) = self.chat.handoff_pending.take() {
                         if self.stack_catalog_state.selected() == Some(index) {
                             self.open_sidebar_selection();
                         }
@@ -1333,102 +1211,35 @@ impl App {
                     operation,
                     error,
                 } => {
-                    if request_id != self.chat_connection_request_id {
+                    if !self.chat.fail_connection(request_id) {
                         continue;
                     }
-                    self.chat_connection_pending = false;
-                    self.chat_handoff_pending = None;
                     self.status = format!("Chat {operation} failed");
                     self.push_log(error);
                 }
                 BackgroundEvent::ChatDelta { request_id, delta } => {
-                    if self.chat_stream_request_id != request_id {
-                        continue;
-                    }
-                    if self.chat_ttft.is_none() {
-                        self.chat_ttft = Some(
-                            self.chat_pending_started
-                                .map_or_else(|| Duration::ZERO, |started| started.elapsed()),
-                        );
-                    }
-                    self.chat_stream_chunks = self.chat_stream_chunks.saturating_add(1);
-                    append_bounded_text(&mut self.chat_streaming, &delta, MAX_CHAT_PREVIEW_BYTES);
+                    self.chat.apply_content_delta(request_id, &delta);
                 }
                 BackgroundEvent::ChatReasoningDelta { request_id, delta } => {
-                    if self.chat_stream_request_id != request_id {
-                        continue;
-                    }
-                    if self.chat_ttft.is_none() {
-                        self.chat_ttft = Some(
-                            self.chat_pending_started
-                                .map_or_else(|| Duration::ZERO, |started| started.elapsed()),
-                        );
-                    }
-                    self.chat_stream_chunks = self.chat_stream_chunks.saturating_add(1);
-                    append_bounded_text(
-                        &mut self.chat_streaming_reasoning,
-                        &delta,
-                        MAX_CHAT_PREVIEW_BYTES,
-                    );
+                    self.chat.apply_reasoning_delta(request_id, &delta);
                 }
                 BackgroundEvent::ChatFinished { request_id, result } => {
-                    if self.chat_stream_request_id != request_id {
-                        continue;
-                    }
-                    self.chat_pending = false;
-                    self.chat_stream_cancellation = None;
-                    self.chat_pending_started = None;
-                    let pending_model = self.chat_pending_model.take();
-                    match result {
-                        Ok(completion) => {
-                            let status = match (
-                                completion.completion_tokens,
-                                completion.tokens_per_second(),
-                            ) {
-                                (Some(tokens), Some(rate)) => {
-                                    format!("Chat response: {tokens} tokens · {rate:.1} tok/s")
-                                }
-                                _ => format!(
-                                    "Chat response received in {:.1}s",
-                                    completion.elapsed.as_secs_f64()
-                                ),
-                            };
-                            let tok_s = completion.tokens_per_second();
-                            let elapsed_secs = completion.elapsed.as_secs_f64();
-                            let content = if completion.content.is_empty() {
-                                "[reasoning only — press v to inspect]".to_owned()
-                            } else {
-                                completion.content
-                            };
-                            self.chat_history.push("assistant", content);
-                            self.chat_turn_meta.push(OwnedChatTurnMeta {
-                                model: pending_model
-                                    .or_else(|| self.selected_chat_model().map(|model| model.id)),
-                                reasoning: completion.reasoning,
-                                tok_s,
-                                elapsed_secs: Some(elapsed_secs),
-                            });
-                            self.status = status;
-                        }
-                        Err(error) => {
+                    match self.chat.finish_stream(request_id, result) {
+                        None => continue,
+                        Some(Ok(status)) => self.status = status,
+                        Some(Err(error)) => {
                             self.status = "Chat request failed".into();
                             self.push_log(error);
                         }
                     }
-                    self.chat_streaming.clear();
-                    self.chat_streaming_reasoning.clear();
                 }
                 BackgroundEvent::ChatSessionsListed(result) => {
-                    self.chat_session_pending = false;
+                    self.chat.session_pending = false;
                     match result {
                         Ok(list) => {
-                            self.chat_sessions = list.sessions;
-                            clamp_table_selection(
-                                &mut self.chat_sessions_state,
-                                self.chat_sessions.len(),
-                            );
+                            self.chat.apply_sessions_listed(list.sessions);
                             self.status =
-                                format!("{} saved chat session(s)", self.chat_sessions.len());
+                                format!("{} saved chat session(s)", self.chat.sessions.len());
                             if !list.issues.is_empty() {
                                 self.push_log(format!(
                                     "Ignored {} malformed chat session(s)",
@@ -1449,21 +1260,10 @@ impl App {
                     }
                 }
                 BackgroundEvent::ChatSessionLoaded(result) => {
-                    self.chat_session_pending = false;
+                    self.chat.session_pending = false;
                     match result {
                         Ok(session) => {
-                            let count = session.history.len();
-                            let saved = session.saved.clone();
-                            self.chat_history.replace_with_session(session);
-                            self.rebuild_chat_turn_meta();
-                            self.chat_streaming.clear();
-                            self.chat_streaming_reasoning.clear();
-                            self.chat_pending_started = None;
-                            self.chat_pending_model = None;
-                            self.chat_ttft = None;
-                            self.chat_stream_chunks = 0;
-                            self.chat_scroll_from_bottom = 0;
-                            self.show_chat_sessions = false;
+                            let (saved, count) = self.chat.apply_session_loaded(session);
                             self.status = format!("Loaded chat {saved} · {count} message(s)");
                         }
                         Err(error) => {
@@ -1473,7 +1273,7 @@ impl App {
                     }
                 }
                 BackgroundEvent::ChatSessionSaved(result) => {
-                    self.chat_session_pending = false;
+                    self.chat.session_pending = false;
                     match result {
                         Ok(saved) => {
                             let file_name = saved
@@ -1814,7 +1614,7 @@ impl App {
             self.open_palette();
             return Ok(());
         }
-        if self.chat_model_picker.open {
+        if self.chat.model_picker.open {
             self.handle_chat_model_picker_key(key);
             return Ok(());
         }
@@ -1825,7 +1625,7 @@ impl App {
             self.show_help = false;
             return Ok(());
         }
-        if self.show_chat_sessions {
+        if self.chat.show_sessions {
             if key.code == KeyCode::Char('s') && key.modifiers.contains(KeyModifiers::ALT) {
                 self.save_chat_session();
                 return Ok(());
@@ -1837,7 +1637,7 @@ impl App {
             self.handle_deleted_configs_key(key);
             return Ok(());
         }
-        if self.show_chat_prompts {
+        if self.chat.show_prompts {
             self.handle_chat_prompts_key(key);
             return Ok(());
         }
@@ -1877,9 +1677,9 @@ impl App {
             && self.view == View::Chat
             && self.input_mode == InputMode::ChatMessage
             && !self.sidebar_focused
-            && !self.chat_composer.slash_suggestions().is_empty()
+            && !self.chat.composer.slash_suggestions().is_empty()
         {
-            self.chat_composer.complete_slash();
+            self.chat.composer.complete_slash();
             return Ok(());
         }
         if key.code == KeyCode::Tab
@@ -1987,7 +1787,7 @@ impl App {
         match view {
             View::Chat => {
                 self.input_mode = InputMode::ChatMessage;
-                if self.chat_client.is_none() && !self.chat_connection_pending {
+                if self.chat.client.is_none() && !self.chat.connection_pending {
                     self.start_chat_connect();
                 }
             }
@@ -2154,9 +1954,9 @@ impl App {
                         && profile.tasks.len() == 1
                         && profile.tasks.iter().any(|task| task.as_str() == "chat")
                 });
-                if wants_chat && self.chat_client.is_none() {
-                    self.chat_handoff_pending = self.stack_catalog_state.selected();
-                    if !self.chat_connection_pending {
+                if wants_chat && self.chat.client.is_none() {
+                    self.chat.handoff_pending = self.stack_catalog_state.selected();
+                    if !self.chat.connection_pending {
                         // Lists models only (GET /v1/models); never loads one.
                         self.start_chat_connect();
                     }
@@ -2216,11 +2016,9 @@ impl App {
         self.input_mode = InputMode::Normal;
         self.script_input_target = None;
         self.script_versions_target = None;
-        self.show_chat_sessions = false;
         self.show_deleted_configs = false;
-        self.show_chat_prompts = false;
         self.show_help = false;
-        self.chat_model_picker.close();
+        self.chat.close_modals();
     }
 
     fn request_quit(&mut self) {
@@ -2399,13 +2197,9 @@ impl App {
 
     fn handle_chat_sessions_key(&mut self, key: KeyEvent) {
         match key.code {
-            KeyCode::Esc | KeyCode::Char('o') => self.show_chat_sessions = false,
-            KeyCode::Up | KeyCode::Char('k') => {
-                select_previous_table(&mut self.chat_sessions_state, self.chat_sessions.len())
-            }
-            KeyCode::Down | KeyCode::Char('j') => {
-                select_next_table(&mut self.chat_sessions_state, self.chat_sessions.len())
-            }
+            KeyCode::Esc | KeyCode::Char('o') => self.chat.show_sessions = false,
+            KeyCode::Up | KeyCode::Char('k') => self.chat.select_previous_session(),
+            KeyCode::Down | KeyCode::Char('j') => self.chat.select_next_session(),
             KeyCode::Enter => self.load_selected_chat_session(),
             KeyCode::Char('r') => self.refresh_chat_sessions(),
             _ => {}
@@ -2414,13 +2208,9 @@ impl App {
 
     fn handle_chat_prompts_key(&mut self, key: KeyEvent) {
         match key.code {
-            KeyCode::Esc | KeyCode::Char('l') => self.show_chat_prompts = false,
-            KeyCode::Up | KeyCode::Char('k') => {
-                select_previous_list(&mut self.chat_prompts_state, self.chat_prompts.len())
-            }
-            KeyCode::Down | KeyCode::Char('j') => {
-                select_next_list(&mut self.chat_prompts_state, self.chat_prompts.len())
-            }
+            KeyCode::Esc | KeyCode::Char('l') => self.chat.show_prompts = false,
+            KeyCode::Up | KeyCode::Char('k') => self.chat.select_previous_prompt(),
+            KeyCode::Down | KeyCode::Char('j') => self.chat.select_next_prompt(),
             KeyCode::Enter => self.load_selected_chat_prompt(),
             _ => {}
         }
@@ -2459,9 +2249,9 @@ impl App {
                     if key.modifiers.contains(KeyModifiers::SHIFT)
                         || key.modifiers.contains(KeyModifiers::ALT)
                     {
-                        self.chat_composer.insert_newline();
-                    } else if let Some(command) = parse_slash_command(self.chat_composer.text()) {
-                        let _ = self.chat_composer.take_submission();
+                        self.chat.composer.insert_newline();
+                    } else if let Some(command) = parse_slash_command(self.chat.composer.text()) {
+                        let _ = self.chat.composer.take_submission();
                         self.execute_chat_slash_command(command);
                     } else {
                         self.send_chat_message();
@@ -2508,94 +2298,94 @@ impl App {
                 }
             }
             KeyCode::PageUp if self.view == View::Chat => {
-                self.chat_scroll_from_bottom = self.chat_scroll_from_bottom.saturating_add(8);
+                self.chat.scroll_up(8);
             }
             KeyCode::PageDown if self.view == View::Chat => {
-                self.chat_scroll_from_bottom = self.chat_scroll_from_bottom.saturating_sub(8);
+                self.chat.scroll_down(8);
             }
             KeyCode::Up
                 if self.view == View::Chat && key.modifiers.contains(KeyModifiers::SHIFT) =>
             {
-                self.chat_scroll_from_bottom = self.chat_scroll_from_bottom.saturating_add(2);
+                self.chat.scroll_up(2);
             }
             KeyCode::Down
                 if self.view == View::Chat && key.modifiers.contains(KeyModifiers::SHIFT) =>
             {
-                self.chat_scroll_from_bottom = self.chat_scroll_from_bottom.saturating_sub(2);
+                self.chat.scroll_down(2);
             }
             KeyCode::End
                 if self.view == View::Chat && key.modifiers.contains(KeyModifiers::CONTROL) =>
             {
-                self.chat_scroll_from_bottom = 0;
+                self.chat.scroll_to_bottom();
             }
             KeyCode::Left if self.input_mode == InputMode::ChatMessage => {
                 if key.modifiers.contains(KeyModifiers::CONTROL)
                     || key.modifiers.contains(KeyModifiers::ALT)
                 {
-                    self.chat_composer.move_word_left();
+                    self.chat.composer.move_word_left();
                 } else {
-                    self.chat_composer.move_left();
+                    self.chat.composer.move_left();
                 }
             }
             KeyCode::Right if self.input_mode == InputMode::ChatMessage => {
                 if key.modifiers.contains(KeyModifiers::CONTROL)
                     || key.modifiers.contains(KeyModifiers::ALT)
                 {
-                    self.chat_composer.move_word_right();
+                    self.chat.composer.move_word_right();
                 } else {
-                    self.chat_composer.move_right();
+                    self.chat.composer.move_right();
                 }
             }
             KeyCode::Home if self.input_mode == InputMode::ChatMessage => {
-                self.chat_composer.move_home();
+                self.chat.composer.move_home();
             }
             KeyCode::End if self.input_mode == InputMode::ChatMessage => {
-                self.chat_composer.move_end();
+                self.chat.composer.move_end();
             }
             KeyCode::Up if self.input_mode == InputMode::ChatMessage => {
-                self.chat_composer.move_up();
+                self.chat.composer.move_up();
             }
             KeyCode::Down if self.input_mode == InputMode::ChatMessage => {
-                self.chat_composer.move_down();
+                self.chat.composer.move_down();
             }
             KeyCode::Delete if self.input_mode == InputMode::ChatMessage => {
-                self.chat_composer.delete_forward();
+                self.chat.composer.delete_forward();
             }
             KeyCode::Char('j')
                 if self.input_mode == InputMode::ChatMessage
                     && key.modifiers.contains(KeyModifiers::CONTROL) =>
             {
-                self.chat_composer.insert_newline();
+                self.chat.composer.insert_newline();
             }
             KeyCode::Char('a')
                 if self.input_mode == InputMode::ChatMessage
                     && key.modifiers.contains(KeyModifiers::CONTROL) =>
             {
-                self.chat_composer.move_home();
+                self.chat.composer.move_home();
             }
             KeyCode::Char('e')
                 if self.input_mode == InputMode::ChatMessage
                     && key.modifiers.contains(KeyModifiers::CONTROL) =>
             {
-                self.chat_composer.move_end();
+                self.chat.composer.move_end();
             }
             KeyCode::Char('w')
                 if self.input_mode == InputMode::ChatMessage
                     && key.modifiers.contains(KeyModifiers::CONTROL) =>
             {
-                self.chat_composer.delete_word_back();
+                self.chat.composer.delete_word_back();
             }
             KeyCode::Char('u')
                 if self.input_mode == InputMode::ChatMessage
                     && key.modifiers.contains(KeyModifiers::CONTROL) =>
             {
-                self.chat_composer.kill_to_start();
+                self.chat.composer.kill_to_start();
             }
             KeyCode::Char('k')
                 if self.input_mode == InputMode::ChatMessage
                     && key.modifiers.contains(KeyModifiers::CONTROL) =>
             {
-                self.chat_composer.kill_to_end();
+                self.chat.composer.kill_to_end();
             }
             KeyCode::Char(_)
                 if self.input_mode == InputMode::ChatMessage
@@ -2605,7 +2395,7 @@ impl App {
                     && !key.modifiers.contains(KeyModifiers::CONTROL)
                     && !key.modifiers.contains(KeyModifiers::ALT) =>
             {
-                self.chat_composer.insert_char(character);
+                self.chat.composer.insert_char(character);
             }
             KeyCode::Backspace => match self.input_mode {
                 InputMode::ModelFilter => {
@@ -2626,13 +2416,13 @@ impl App {
                     clamp_table_selection(&mut self.browser_state, count);
                 }
                 InputMode::ChatMessage => {
-                    self.chat_composer.backspace();
+                    self.chat.composer.backspace();
                 }
                 InputMode::ChatSystemPrompt => {
-                    self.chat_system_prompt.pop();
+                    self.chat.system_prompt.pop();
                 }
                 InputMode::ChatEndpoint => {
-                    self.chat_endpoint_draft.pop();
+                    self.chat.endpoint_draft.pop();
                 }
                 InputMode::TaskForm => {
                     if let Some(editor) = self.task_form_editor.as_mut() {
@@ -2658,9 +2448,9 @@ impl App {
                         let count = self.visible_browser_files().len();
                         clamp_table_selection(&mut self.browser_state, count);
                     }
-                    InputMode::ChatMessage => self.chat_composer.insert_char(character),
-                    InputMode::ChatSystemPrompt => self.chat_system_prompt.push(character),
-                    InputMode::ChatEndpoint => self.chat_endpoint_draft.push(character),
+                    InputMode::ChatMessage => self.chat.composer.insert_char(character),
+                    InputMode::ChatSystemPrompt => self.chat.system_prompt.push(character),
+                    InputMode::ChatEndpoint => self.chat.endpoint_draft.push(character),
                     InputMode::TaskForm => {
                         if let Some(editor) = self.task_form_editor.as_mut() {
                             if !editor.insert_char(character) && !character.is_control() {
@@ -2849,10 +2639,10 @@ impl App {
             ClearLog => self.clear_activity_log("Log"),
             ChatCompose => self.input_mode = InputMode::ChatMessage,
             ChatSend => {
-                if self.chat_composer.text().trim().is_empty() {
+                if self.chat.composer.text().trim().is_empty() {
                     self.input_mode = InputMode::ChatMessage;
-                } else if let Some(command) = parse_slash_command(self.chat_composer.text()) {
-                    let _ = self.chat_composer.take_submission();
+                } else if let Some(command) = parse_slash_command(self.chat.composer.text()) {
+                    let _ = self.chat.composer.take_submission();
                     self.execute_chat_slash_command(command);
                 } else {
                     self.send_chat_message();
@@ -2863,56 +2653,42 @@ impl App {
             ChatDetect => self.start_chat_detect(),
             ChatKillDetected => self.kill_detected_chat_server(),
             ChatPrompts => self.open_chat_prompts(),
-            ChatClear => {
-                self.cancel_chat_request();
-                self.chat_history.clear();
-                self.chat_turn_meta.clear();
-                self.chat_streaming.clear();
-                self.chat_streaming_reasoning.clear();
-                self.chat_pending_started = None;
-                self.chat_pending_model = None;
-                self.chat_ttft = None;
-                self.chat_stream_chunks = 0;
-                self.chat_scroll_from_bottom = 0;
-                self.status = "Chat cleared".into();
-            }
+            ChatClear => self.clear_chat_conversation(),
             ChatSave => self.save_chat_session(),
             ChatSessions => self.open_chat_sessions(),
             ChatEditSystemPrompt => self.input_mode = InputMode::ChatSystemPrompt,
-            ChatToggleThinking => self.chat_thinking = !self.chat_thinking,
+            ChatToggleThinking => {
+                self.chat.set_thinking(None);
+            }
             ChatDecreaseTemperature => {
-                self.chat_temperature = (self.chat_temperature - 0.1).max(0.0)
+                self.chat.adjust_temperature(-0.1);
             }
             ChatIncreaseTemperature => {
-                self.chat_temperature = (self.chat_temperature + 0.1).min(10.0)
+                self.chat.adjust_temperature(0.1);
             }
-            ChatDecreaseMaxTokens => self.chat_max_tokens = (self.chat_max_tokens / 2).max(128),
+            ChatDecreaseMaxTokens => {
+                self.chat.halve_max_tokens();
+            }
             ChatIncreaseMaxTokens => {
-                self.chat_max_tokens = self.chat_max_tokens.saturating_mul(2).min(65_536)
+                self.chat.double_max_tokens();
             }
             ChatSwitchModel => {
                 let return_to_composer = self.input_mode == InputMode::ChatMessage;
-                self.chat_model_picker.open_with("", return_to_composer);
-                if self.chat_model_picker_options().is_empty() && !self.chat_connection_pending {
+                self.chat.model_picker.open_with("", return_to_composer);
+                if self.chat_model_picker_options().is_empty() && !self.chat.connection_pending {
                     self.status = "No chat models yet · Ctrl+R refresh or Ctrl+G connect".into();
                 }
             }
             ChatToggleReasoning => {
-                self.chat_show_reasoning = !self.chat_show_reasoning;
-                self.status = if self.chat_show_reasoning {
+                let expanded = self.chat.toggle_show_reasoning();
+                self.status = if expanded {
                     "Thought blocks expanded".into()
                 } else {
                     "Thought blocks collapsed".into()
                 };
             }
-            ChatPreviousModel => {
-                self.select_previous_chat_model();
-                self.chat_model_changed_tick = self.anim_tick;
-            }
-            ChatNextModel => {
-                self.select_next_chat_model();
-                self.chat_model_changed_tick = self.anim_tick;
-            }
+            ChatPreviousModel => self.select_chat_model(false),
+            ChatNextModel => self.select_chat_model(true),
             BrowserSelectPrevious => {
                 let count = self.visible_browser_files().len();
                 select_previous_table(&mut self.browser_state, count)
@@ -3017,52 +2793,28 @@ impl App {
                     self.open_view(back);
                 }
             }
-            KeyCode::Char('c') | KeyCode::Char('x') => {
-                self.cancel_chat_request();
-                self.chat_history.clear();
-                self.chat_turn_meta.clear();
-                self.chat_streaming.clear();
-                self.chat_streaming_reasoning.clear();
-                self.chat_pending_started = None;
-                self.chat_pending_model = None;
-                self.chat_ttft = None;
-                self.chat_stream_chunks = 0;
-                self.chat_scroll_from_bottom = 0;
-                self.status = "Chat cleared".into();
-            }
+            KeyCode::Char('c') | KeyCode::Char('x') => self.clear_chat_conversation(),
             KeyCode::Char('u') if key.modifiers.contains(KeyModifiers::CONTROL) => {
-                self.chat_scroll_from_bottom = self.chat_scroll_from_bottom.saturating_add(8);
+                self.chat.scroll_up(8);
             }
             KeyCode::Char('d') if key.modifiers.contains(KeyModifiers::CONTROL) => {
-                self.chat_scroll_from_bottom = self.chat_scroll_from_bottom.saturating_sub(8);
+                self.chat.scroll_down(8);
             }
-            KeyCode::PageUp => {
-                self.chat_scroll_from_bottom = self.chat_scroll_from_bottom.saturating_add(8);
-            }
-            KeyCode::PageDown => {
-                self.chat_scroll_from_bottom = self.chat_scroll_from_bottom.saturating_sub(8);
-            }
-            KeyCode::Char('G') | KeyCode::End => {
-                self.chat_scroll_from_bottom = 0;
-            }
-            KeyCode::Char('g') | KeyCode::Home => {
-                self.chat_scroll_from_bottom = usize::MAX / 2;
-            }
+            KeyCode::PageUp => self.chat.scroll_up(8),
+            KeyCode::PageDown => self.chat.scroll_down(8),
+            KeyCode::Char('G') | KeyCode::End => self.chat.scroll_to_bottom(),
+            KeyCode::Char('g') | KeyCode::Home => self.chat.scroll_to_top(),
             KeyCode::Char('r') => self.refresh_chat_models(),
             KeyCode::Char('e') => self.input_mode = InputMode::ChatEndpoint,
-            KeyCode::Down | KeyCode::Char('j') => {
-                self.chat_scroll_from_bottom = self.chat_scroll_from_bottom.saturating_sub(2);
-            }
-            KeyCode::Up | KeyCode::Char('k') => {
-                self.chat_scroll_from_bottom = self.chat_scroll_from_bottom.saturating_add(2);
-            }
+            KeyCode::Down | KeyCode::Char('j') => self.chat.scroll_down(2),
+            KeyCode::Up | KeyCode::Char('k') => self.chat.scroll_up(2),
             KeyCode::Char('m') => {
                 if let Err(error) = self.execute_command(CommandId::ChatSwitchModel) {
                     self.status = format!("Chat: {error:#}");
                 }
             }
-            KeyCode::Char('<') | KeyCode::Char(',') => self.select_previous_chat_model(),
-            KeyCode::Char('>') | KeyCode::Char('.') => self.select_next_chat_model(),
+            KeyCode::Char('<') | KeyCode::Char(',') => self.select_chat_model(false),
+            KeyCode::Char('>') | KeyCode::Char('.') => self.select_chat_model(true),
             KeyCode::Char('v') => {
                 if let Err(error) = self.execute_command(CommandId::ChatToggleReasoning) {
                     self.status = format!("Chat: {error:#}");
@@ -3074,27 +2826,23 @@ impl App {
             KeyCode::Char('l') => self.open_chat_prompts(),
             KeyCode::Char('K') => self.kill_detected_chat_server(),
             KeyCode::Char('t') => {
-                self.chat_thinking = !self.chat_thinking;
+                let thinking = self.chat.set_thinking(None);
                 self.status = format!(
                     "Thinking prefix {}",
-                    if self.chat_thinking {
-                        "enabled"
-                    } else {
-                        "disabled"
-                    }
+                    if thinking { "enabled" } else { "disabled" }
                 );
             }
             KeyCode::Char('[') => {
-                self.chat_temperature = (self.chat_temperature - 0.1).max(0.0);
+                self.chat.adjust_temperature(-0.1);
             }
             KeyCode::Char(']') => {
-                self.chat_temperature = (self.chat_temperature + 0.1).min(10.0);
+                self.chat.adjust_temperature(0.1);
             }
             KeyCode::Char('-') => {
-                self.chat_max_tokens = (self.chat_max_tokens / 2).max(128);
+                self.chat.halve_max_tokens();
             }
             KeyCode::Char('+') | KeyCode::Char('=') => {
-                self.chat_max_tokens = self.chat_max_tokens.saturating_mul(2).min(65_536);
+                self.chat.double_max_tokens();
             }
             _ => {}
         }
@@ -3174,26 +2922,13 @@ impl App {
         }
     }
 
-    fn selected_chat_model(&self) -> Option<SwapModel> {
-        let selectable = self.chat_picker_model_indices();
-        let model_index = *selectable.get(self.chat_model_state.selected()?)?;
-        self.chat_models.get(model_index).cloned()
-    }
-
-    fn select_previous_chat_model(&mut self) {
-        let count = self.chat_picker_model_indices().len();
-        select_previous_table(&mut self.chat_model_state, count);
-        self.chat_model_changed_tick = self.anim_tick;
-        if let Some(model) = self.selected_chat_model() {
-            self.status = format!("Chat model: {}", model.id);
-        }
-    }
-
-    fn select_next_chat_model(&mut self) {
-        let count = self.chat_picker_model_indices().len();
-        select_next_table(&mut self.chat_model_state, count);
-        self.chat_model_changed_tick = self.anim_tick;
-        if let Some(model) = self.selected_chat_model() {
+    fn select_chat_model(&mut self, forward: bool) {
+        let model = if forward {
+            self.chat.select_next_model(self.anim_tick)
+        } else {
+            self.chat.select_previous_model(self.anim_tick)
+        };
+        if let Some(model) = model {
             self.status = format!("Chat model: {}", model.id);
         }
     }
@@ -3715,30 +3450,29 @@ impl App {
             self.status = "Selected Chat profile does not resolve to a llama-swap model".into();
             return true;
         };
-        if self.chat_connection_pending {
+        if self.chat.connection_pending {
             self.status =
                 "Wait for the current Chat connection or model refresh before handing off".into();
             return true;
         }
-        if self.chat_pending || self.chat_stream_cancellation.is_some() || self.chat_session_pending
-        {
+        if self.chat.has_active_request_or_session() {
             self.status =
                 "Finish the active Chat response or session action before handing off".into();
             return true;
         }
-        let Some(client) = self.chat_client.as_ref() else {
+        let Some(client) = self.chat.client.as_ref() else {
             self.status = "Connect Chat before opening this llama-swap profile".into();
             return true;
         };
-        if self.chat_endpoint_committed.as_deref() != Some(client.base_url()) {
+        if self.chat.endpoint_committed.as_deref() != Some(client.base_url()) {
             self.status = "The current Chat endpoint is not a confirmed connection; reconnect before handing off".into();
             return true;
         }
-        let Some((model_index, model)) = self
-            .chat_models
+        let Some(model) = self
+            .chat
+            .models
             .iter()
-            .enumerate()
-            .find(|(_, model)| model.id == model_id.as_str())
+            .find(|model| model.id == model_id.as_str())
         else {
             self.status = format!(
                 "Route model {} is not advertised by the connected Chat endpoint; refresh Chat models",
@@ -3751,20 +3485,13 @@ impl App {
             return true;
         }
 
-        let Some(picker_index) = self
-            .chat_picker_model_indices()
-            .iter()
-            .position(|&index| index == model_index)
-        else {
+        if !self.chat.select_model_id(model_id.as_str(), self.anim_tick) {
             self.status = format!(
                 "Route model {} advertises non-chat output and cannot be selected for Chat",
                 model_id
             );
             return true;
-        };
-
-        self.chat_model_state.select(Some(picker_index));
-        self.chat_model_changed_tick = self.anim_tick;
+        }
         self.view = View::Chat;
         self.input_mode = InputMode::ChatMessage;
         self.status = format!(
@@ -4294,23 +4021,23 @@ impl App {
         } else if let Some(editor) = &self.serve_editor {
             let area = centered_rect(92, 88, frame.area());
             crate::ui::config_editor::draw(frame, area, editor, self.serve_apply.as_deref());
-        } else if self.show_chat_sessions {
+        } else if self.chat.show_sessions {
             self.draw_chat_sessions(frame);
         } else if self.show_deleted_configs {
             self.draw_deleted_configs(frame);
-        } else if self.show_chat_prompts {
+        } else if self.chat.show_prompts {
             self.draw_chat_prompts(frame);
         } else if self.script_versions_target.is_some() {
             self.draw_script_versions(frame);
-        } else if self.chat_model_picker.open {
+        } else if self.chat.model_picker.open {
             let options = self.chat_model_picker_options();
             chat_picker::draw(
                 frame,
                 frame.area(),
-                &self.chat_model_picker,
+                &self.chat.model_picker,
                 &options,
                 self.anim_tick,
-                self.chat_connection_pending,
+                self.chat.connection_pending,
             );
         } else if self.input_mode == InputMode::TaskForm {
             self.draw_task_form(frame);
@@ -4714,7 +4441,7 @@ impl App {
     /// Overview: router state, stat tiles, memory and recent requests.
     /// A model is reading a prompt or generating: rain holds still.
     fn model_is_working(&self) -> bool {
-        self.chat_pending
+        self.chat.pending
             || self
                 .engine_live
                 .as_ref()
@@ -4931,16 +4658,19 @@ impl App {
             self, ChatConnection, ChatEditFocus, ChatTurn, ChatTurnMeta, ChatViewData,
             ChatViewExtras,
         };
-        let connection = if self.chat_connection_pending {
+        let connection = if self.chat.connection_pending {
             ChatConnection::Connecting
-        } else if self.chat_client.is_some() {
-            ChatConnection::Connected(self.chat_picker_model_indices().len())
+        } else if self.chat.client.is_some() {
+            ChatConnection::Connected(self.chat.picker_model_indices().len())
         } else {
             ChatConnection::Disconnected
         };
-        let selected_model = self.selected_chat_model().map(|model| model.id);
+        let selected_model = self.chat.selected_model();
+        let selected_model_id = selected_model.as_ref().map(|model| model.id.as_str());
+        let selected_model_state = selected_model.as_ref().map(|model| model.state.as_str());
         let turns: Vec<ChatTurn<'_>> = self
-            .chat_history
+            .chat
+            .history
             .records()
             .iter()
             .map(|message| ChatTurn {
@@ -4959,36 +4689,29 @@ impl App {
             .as_ref()
             .filter(|live| live.state == "generating")
             .and_then(|live| live.tok_s);
-        let fallback_live_tok_s = match (self.chat_pending_started, self.chat_ttft) {
-            (Some(started), Some(ttft)) => {
-                let since_first = started.elapsed().saturating_sub(ttft);
-                let secs = since_first.as_secs_f64();
-                (secs > 0.0 && self.chat_stream_chunks > 0)
-                    .then(|| self.chat_stream_chunks as f64 / secs)
-            }
-            _ => None,
-        };
+        let fallback_live_tok_s = self.chat.live_tok_s();
         let data = ChatViewData {
             connection,
-            endpoint: &self.chat_endpoint_draft,
-            selected_model: selected_model.as_deref(),
-            system_prompt: &self.chat_system_prompt,
-            temperature: self.chat_temperature,
-            max_tokens: self.chat_max_tokens,
-            thinking: self.chat_thinking,
+            endpoint: &self.chat.endpoint_draft,
+            selected_model: selected_model_id,
+            system_prompt: &self.chat.system_prompt,
+            temperature: self.chat.temperature,
+            max_tokens: self.chat.max_tokens,
+            thinking: self.chat.thinking,
             turns: &turns,
-            streaming: &self.chat_streaming,
-            input: self.chat_composer.text(),
-            pending: self.chat_pending,
+            streaming: &self.chat.streaming,
+            input: self.chat.composer.text(),
+            pending: self.chat.pending,
             edit_focus,
-            scroll_from_bottom: self.chat_scroll_from_bottom,
+            scroll_from_bottom: self.chat.scroll_from_bottom,
             tick: self.anim_tick,
             live_tok_s: engine_live_tok_s.or(fallback_live_tok_s),
         };
         let composer_width = area.width.saturating_sub(2).saturating_sub(2) as usize;
-        let viewport = self.chat_composer.viewport(composer_width, 4);
+        let viewport = self.chat.composer.viewport(composer_width, 4);
         let slash_pairs: Vec<(&str, &str)> = if self.input_mode == InputMode::ChatMessage {
-            self.chat_composer
+            self.chat
+                .composer
                 .slash_suggestions()
                 .iter()
                 .take(4)
@@ -4997,16 +4720,16 @@ impl App {
         } else {
             Vec::new()
         };
-        let selected_model_state = self.selected_chat_model().map(|model| model.state);
-        let model_changed_age = (self.chat_model_changed_tick > 0)
+        let model_changed_age = (self.chat.model_changed_tick > 0)
             .then(|| {
                 self.anim_tick
-                    .checked_sub(self.chat_model_changed_tick)
+                    .checked_sub(self.chat.model_changed_tick)
                     .filter(|age| *age < 12)
             })
             .flatten();
         let turn_meta: Vec<ChatTurnMeta<'_>> = self
-            .chat_turn_meta
+            .chat
+            .turn_meta
             .iter()
             .map(|meta| ChatTurnMeta {
                 model: meta.model.as_deref(),
@@ -5016,15 +4739,16 @@ impl App {
             })
             .collect();
         let extras = ChatViewExtras {
-            model_state: selected_model_state.as_deref(),
+            model_state: selected_model_state,
             model_changed_age,
-            streaming_reasoning: &self.chat_streaming_reasoning,
-            show_reasoning: self.chat_show_reasoning,
+            streaming_reasoning: &self.chat.streaming_reasoning,
+            show_reasoning: self.chat.show_reasoning,
             pending_elapsed_secs: self
-                .chat_pending_started
+                .chat
+                .pending_started
                 .map(|started| started.elapsed().as_secs_f64()),
-            ttft_secs: self.chat_ttft.map(|ttft| ttft.as_secs_f64()),
-            stream_tokens: (self.chat_stream_chunks > 0).then_some(self.chat_stream_chunks),
+            ttft_secs: self.chat.ttft.map(|ttft| ttft.as_secs_f64()),
+            stream_tokens: (self.chat.stream_chunks > 0).then_some(self.chat.stream_chunks),
             composer_lines: Some(&viewport.lines),
             composer_cursor: Some((viewport.cursor_row, viewport.cursor_col)),
             slash_suggestions: &slash_pairs,
@@ -6442,14 +6166,14 @@ impl App {
     fn draw_chat_sessions(&mut self, frame: &mut Frame) {
         let area = centered_rect(78, 72, frame.area());
         frame.render_widget(Clear, area);
-        let rows = self.chat_sessions.iter().map(|session| {
+        let rows = self.chat.sessions.iter().map(|session| {
             Row::new([
                 Cell::from(session.saved.clone()),
                 Cell::from(session.message_count.to_string()),
                 Cell::from(session.file_name.clone()),
             ])
         });
-        let title = if self.chat_session_pending {
+        let title = if self.chat.session_pending {
             format!(
                 "Chat sessions · {} loading…",
                 crate::ui::brand::spinner(self.anim_tick)
@@ -6470,7 +6194,7 @@ impl App {
         .block(widgets::modal_block(title))
         .row_highlight_style(theme::selected())
         .highlight_symbol("▶ ");
-        frame.render_stateful_widget(table, area, &mut self.chat_sessions_state);
+        frame.render_stateful_widget(table, area, &mut self.chat.sessions_state);
     }
 
     fn draw_deleted_configs(&mut self, frame: &mut Frame) {
@@ -6579,7 +6303,8 @@ impl App {
         let area = centered_rect(66, 58, frame.area());
         frame.render_widget(Clear, area);
         let items = self
-            .chat_prompts
+            .chat
+            .prompts
             .iter()
             .cloned()
             .map(ListItem::new)
@@ -6591,7 +6316,7 @@ impl App {
             ))
             .highlight_symbol("▶ ")
             .highlight_style(theme::title());
-        frame.render_stateful_widget(list, area, &mut self.chat_prompts_state);
+        frame.render_stateful_widget(list, area, &mut self.chat.prompts_state);
     }
 
     fn draw_script_versions(&mut self, frame: &mut Frame) {
@@ -7301,22 +7026,6 @@ fn stream_reader(
             });
         }
     });
-}
-
-fn append_bounded_text(target: &mut String, addition: &str, max_bytes: usize) {
-    target.push_str(addition);
-    if target.len() <= max_bytes {
-        return;
-    }
-    if max_bytes == 0 {
-        target.clear();
-        return;
-    }
-    let mut remove = target.len() - max_bytes;
-    while remove < target.len() && !target.is_char_boundary(remove) {
-        remove += 1;
-    }
-    target.drain(..remove);
 }
 
 #[cfg(unix)]
@@ -8328,7 +8037,7 @@ fn resolve_single_media_file(
     None
 }
 
-fn clamp_table_selection(state: &mut TableState, count: usize) {
+pub(crate) fn clamp_table_selection(state: &mut TableState, count: usize) {
     if count == 0 {
         state.select(None);
     } else if state.selected().is_none_or(|index| index >= count) {
@@ -8344,7 +8053,7 @@ fn clamp_list_selection(state: &mut ListState, count: usize) {
     }
 }
 
-fn select_previous_table(state: &mut TableState, count: usize) {
+pub(crate) fn select_previous_table(state: &mut TableState, count: usize) {
     if count == 0 {
         state.select(None);
         return;
@@ -8356,7 +8065,7 @@ fn select_previous_table(state: &mut TableState, count: usize) {
     state.select(Some(next));
 }
 
-fn select_next_table(state: &mut TableState, count: usize) {
+pub(crate) fn select_next_table(state: &mut TableState, count: usize) {
     if count == 0 {
         state.select(None);
         return;
@@ -8366,7 +8075,7 @@ fn select_next_table(state: &mut TableState, count: usize) {
     ));
 }
 
-fn select_previous_list(state: &mut ListState, count: usize) {
+pub(crate) fn select_previous_list(state: &mut ListState, count: usize) {
     if count == 0 {
         state.select(None);
         return;
@@ -8378,7 +8087,7 @@ fn select_previous_list(state: &mut ListState, count: usize) {
     state.select(Some(next));
 }
 
-fn select_next_list(state: &mut ListState, count: usize) {
+pub(crate) fn select_next_list(state: &mut ListState, count: usize) {
     if count == 0 {
         state.select(None);
         return;
@@ -8722,12 +8431,12 @@ mod tests {
         api_key: Option<&str>,
         models: Vec<SwapModel>,
     ) {
-        app.chat_endpoint_draft = endpoint.into();
-        app.chat_endpoint_committed = Some(endpoint.into());
-        app.chat_client = Some(ChatClient::new(endpoint, api_key).unwrap());
-        app.chat_models = models;
-        app.chat_non_chat_model_ids.clear();
-        app.chat_model_state.select(Some(0));
+        app.chat.endpoint_draft = endpoint.into();
+        app.chat.endpoint_committed = Some(endpoint.into());
+        app.chat.client = Some(ChatClient::new(endpoint, api_key).unwrap());
+        app.chat.models = models;
+        app.chat.non_chat_model_ids.clear();
+        app.chat.model_state.select(Some(0));
     }
 
     fn connect_test_chat(app: &mut App, models: Vec<SwapModel>) {
@@ -8929,12 +8638,12 @@ mod tests {
         assert!(app.direct_native_job.is_none());
 
         // Admission gating still applies to the routed form.
-        app.chat_pending = true;
+        app.chat.pending = true;
         app.run_direct_native();
         assert!(app.status.contains("Wait for"), "{}", app.status);
         assert!(app.direct_native_job.is_none());
         assert!(app.job_history.records().is_empty());
-        app.chat_pending = false;
+        app.chat.pending = false;
         app.direct_native_admission_closed = true;
         app.begin_model_action("fixture-chat".into(), true);
         assert!(!app.model_action_pending);
@@ -9662,9 +9371,9 @@ mod tests {
                 test_chat_model(router_model, "unloaded", false),
             ],
         );
-        app.chat_non_chat_model_ids = vec![router_model.into()];
-        assert_eq!(app.selected_chat_model().unwrap().id, "another-model");
-        assert!(app.chat_models.iter().any(|model| model.id == router_model));
+        app.chat.non_chat_model_ids = vec![router_model.into()];
+        assert_eq!(app.chat.selected_model().unwrap().id, "another-model");
+        assert!(app.chat.models.iter().any(|model| model.id == router_model));
         open_direct_decision_form_for_profile(&mut app, router_model);
         let editor = app.task_form_editor.as_mut().unwrap();
         assert!(editor.fields.contains(&TaskFormField::DecisionImages));
@@ -9781,13 +9490,13 @@ mod tests {
             Some("interrupted")
         );
 
-        app.chat_composer.set_text("unsent chat draft");
+        app.chat.composer.set_text("unsent chat draft");
         app.send_chat_message();
         assert!(app
             .status
             .contains("resolve its outcome before sending Chat"));
-        assert_eq!(app.chat_composer.text(), "unsent chat draft");
-        assert!(!app.chat_pending);
+        assert_eq!(app.chat.composer.text(), "unsent chat draft");
+        assert!(!app.chat.pending);
         let persisted =
             fs::read_to_string(crate::state_store::jobs_path_in(&fixture.data)).unwrap();
         assert!(!persisted.contains("decision-cancel-secret"));
@@ -9910,20 +9619,20 @@ mod tests {
             );
             match case {
                 "missing-client" => {
-                    app.chat_client = None;
-                    app.chat_endpoint_committed = None;
+                    app.chat.client = None;
+                    app.chat.endpoint_committed = None;
                 }
                 "uncommitted-endpoint" => {
-                    app.chat_endpoint_committed = Some("http://different.example".into());
+                    app.chat.endpoint_committed = Some("http://different.example".into());
                 }
-                "connection-pending" => app.chat_connection_pending = true,
-                "chat-pending" => app.chat_pending = true,
-                "session-pending" => app.chat_session_pending = true,
+                "connection-pending" => app.chat.connection_pending = true,
+                "chat-pending" => app.chat.pending = true,
+                "session-pending" => app.chat.session_pending = true,
                 "missing-route-model" => {
-                    app.chat_models = vec![test_chat_model("another-model", "loaded", false)];
+                    app.chat.models = vec![test_chat_model("another-model", "loaded", false)];
                 }
                 "disabled-route-model" => {
-                    app.chat_models = vec![test_chat_model("local-embeddings", "unloaded", true)];
+                    app.chat.models = vec![test_chat_model("local-embeddings", "unloaded", true)];
                 }
                 _ => unreachable!(),
             }
@@ -10618,7 +10327,7 @@ mod tests {
         assert!(app.script_input_target.is_none());
         assert!(app.running_process.is_none());
         assert!(!app.model_action_pending);
-        assert!(!app.chat_connection_pending);
+        assert!(!app.chat.connection_pending);
     }
 
     #[test]
@@ -10944,7 +10653,7 @@ mod tests {
         );
 
         app.view = View::Chat;
-        app.chat_system_prompt.clear();
+        app.chat.system_prompt.clear();
         terminal.draw(|frame| app.draw(frame)).unwrap();
         let text = terminal_text(&terminal);
         assert!(text.contains("system: —"), "{text}");
@@ -11466,9 +11175,9 @@ mod tests {
     fn stale_chat_events_are_ignored_after_a_new_request() {
         let fixture = AppFixture::new();
         let mut app = fixture.app();
-        app.chat_pending = true;
-        app.chat_stream_request_id = 8;
-        app.chat_streaming = "current".into();
+        app.chat.pending = true;
+        app.chat.stream_request_id = 8;
+        app.chat.streaming = "current".into();
         app.sender
             .send(BackgroundEvent::ChatDelta {
                 request_id: 7,
@@ -11490,10 +11199,11 @@ mod tests {
 
         app.drain_background_events();
 
-        assert!(app.chat_pending);
-        assert_eq!(app.chat_streaming, "current");
+        assert!(app.chat.pending);
+        assert_eq!(app.chat.streaming, "current");
         assert!(app
-            .chat_history
+            .chat
+            .history
             .records()
             .iter()
             .all(|message| message.content != "stale completion"));
@@ -11503,8 +11213,8 @@ mod tests {
     fn chat_endpoint_commits_only_after_the_current_probe_succeeds() {
         let fixture = AppFixture::new();
         let mut app = fixture.app();
-        app.chat_endpoint_draft = "http://draft.example".into();
-        app.chat_connection_request_id = 2;
+        app.chat.endpoint_draft = "http://draft.example".into();
+        app.chat.connection_request_id = 2;
         let client = ChatClient::new("http://connected.example", None).unwrap();
         app.sender
             .send(BackgroundEvent::ChatConnected {
@@ -11515,9 +11225,9 @@ mod tests {
             })
             .unwrap();
         app.drain_background_events();
-        assert!(app.chat_client.is_none());
-        assert_eq!(app.chat_endpoint_committed, None);
-        assert_eq!(app.chat_endpoint_draft, "http://draft.example");
+        assert!(app.chat.client.is_none());
+        assert_eq!(app.chat.endpoint_committed, None);
+        assert_eq!(app.chat.endpoint_draft, "http://draft.example");
 
         app.sender
             .send(BackgroundEvent::ChatConnected {
@@ -11540,10 +11250,10 @@ mod tests {
             .unwrap();
         app.drain_background_events();
         assert_eq!(
-            app.chat_endpoint_committed.as_deref(),
+            app.chat.endpoint_committed.as_deref(),
             Some("http://connected.example")
         );
-        assert_eq!(app.selected_chat_model().unwrap().id, "chat-model");
+        assert_eq!(app.chat.selected_model().unwrap().id, "chat-model");
     }
 
     #[test]
@@ -11551,21 +11261,21 @@ mod tests {
         let fixture = AppFixture::new();
         let mut app = fixture.app();
         app.view = View::Chat;
-        app.chat_pending = true;
-        app.chat_history.push("user", "in progress");
-        app.chat_stream_cancellation = Some(Arc::new(AtomicBool::new(false)));
+        app.chat.pending = true;
+        app.chat.history.push("user", "in progress");
+        app.chat.stream_cancellation = Some(Arc::new(AtomicBool::new(false)));
 
         app.handle_key(KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE))
             .unwrap();
-        assert!(!app.chat_pending);
+        assert!(!app.chat.pending);
         assert_eq!(app.status, "Chat response stopped");
 
-        app.chat_pending = true;
+        app.chat.pending = true;
         app.save_chat_session();
         assert!(app.status.contains("before saving"));
         app.open_chat_sessions();
         assert!(app.status.contains("before loading"));
-        assert!(!app.show_chat_sessions);
+        assert!(!app.chat.show_sessions);
     }
 
     #[test]
@@ -11585,53 +11295,53 @@ mod tests {
                 test_chat_model("local-chat", "unloaded", false),
             ],
         );
-        app.chat_endpoint_draft = "http://uncommitted-draft.example".into();
-        app.chat_composer.set_text("unsent chat draft");
-        app.chat_system_prompt = "preserved system prompt".into();
-        app.chat_history.push("user", "earlier conversation");
-        app.chat_sessions = vec![ChatSessionSummary {
+        app.chat.endpoint_draft = "http://uncommitted-draft.example".into();
+        app.chat.composer.set_text("unsent chat draft");
+        app.chat.system_prompt = "preserved system prompt".into();
+        app.chat.history.push("user", "earlier conversation");
+        app.chat.sessions = vec![crate::state_store::ChatSessionSummary {
             file_name: "saved-session.json".into(),
             saved: "2026-10-10T00:00:00Z".into(),
             message_count: 2,
             json_path: PathBuf::from("saved-session.json"),
             markdown_path: None,
         }];
-        let previous_history = app.chat_history.clone();
-        let previous_sessions = app.chat_sessions.clone();
-        let previous_stream_id = app.chat_stream_request_id;
+        let previous_history = app.chat.history.clone();
+        let previous_sessions = app.chat.sessions.clone();
+        let previous_stream_id = app.chat.stream_request_id;
 
         // Non-chat models before the Chat route must not shift the filtered
         // picker index when the exact route is selected.
-        app.chat_non_chat_model_ids = vec![
+        app.chat.non_chat_model_ids = vec![
             "decision-engine".into(),
             "image-engine".into(),
             "audio-engine".into(),
             "embeddings-engine".into(),
         ];
-        app.initialize_chat_model_selection();
-        assert_eq!(app.selected_chat_model().unwrap().id, "other-loaded-model");
+        app.chat.initialize_model_selection();
+        assert_eq!(app.chat.selected_model().unwrap().id, "other-loaded-model");
         app.handle_key(KeyEvent::new(KeyCode::Char('f'), KeyModifiers::NONE))
             .unwrap();
 
         assert_eq!(app.view, View::Chat);
         assert_eq!(app.input_mode, InputMode::ChatMessage);
-        assert_eq!(app.selected_chat_model().unwrap().id, "local-chat");
-        assert_eq!(app.chat_endpoint_draft, "http://uncommitted-draft.example");
+        assert_eq!(app.chat.selected_model().unwrap().id, "local-chat");
+        assert_eq!(app.chat.endpoint_draft, "http://uncommitted-draft.example");
         assert_eq!(
-            app.chat_endpoint_committed.as_deref(),
+            app.chat.endpoint_committed.as_deref(),
             Some("http://connected.example")
         );
         assert_eq!(
-            app.chat_client.as_ref().unwrap().base_url(),
+            app.chat.client.as_ref().unwrap().base_url(),
             "http://connected.example"
         );
-        assert_eq!(app.chat_composer.text(), "unsent chat draft");
-        assert_eq!(app.chat_system_prompt, "preserved system prompt");
-        assert_eq!(app.chat_history, previous_history);
-        assert_eq!(app.chat_sessions, previous_sessions);
-        assert_eq!(app.chat_stream_request_id, previous_stream_id);
-        assert!(!app.chat_pending);
-        assert!(!app.chat_connection_pending);
+        assert_eq!(app.chat.composer.text(), "unsent chat draft");
+        assert_eq!(app.chat.system_prompt, "preserved system prompt");
+        assert_eq!(app.chat.history, previous_history);
+        assert_eq!(app.chat.sessions, previous_sessions);
+        assert_eq!(app.chat.stream_request_id, previous_stream_id);
+        assert!(!app.chat.pending);
+        assert!(!app.chat.connection_pending);
         assert!(app.task_form_editor.is_none());
         assert!(app.status.contains("no message sent"));
     }
@@ -11686,19 +11396,19 @@ mod tests {
             };
             connect_test_chat(&mut app, advertised_models);
             if matches!(case, Refusal::NonChatModel) {
-                app.chat_non_chat_model_ids = vec!["local-chat".into()];
+                app.chat.non_chat_model_ids = vec!["local-chat".into()];
             }
             match case {
                 Refusal::Disconnected => {
-                    app.chat_client = None;
-                    app.chat_endpoint_committed = None;
+                    app.chat.client = None;
+                    app.chat.endpoint_committed = None;
                 }
-                Refusal::ActiveRequest => app.chat_pending = true,
+                Refusal::ActiveRequest => app.chat.pending = true,
                 Refusal::EndpointMismatch => {
-                    app.chat_endpoint_committed = Some("http://different.example".into());
+                    app.chat.endpoint_committed = Some("http://different.example".into());
                 }
-                Refusal::SessionPending => app.chat_session_pending = true,
-                Refusal::ConnectionPending => app.chat_connection_pending = true,
+                Refusal::SessionPending => app.chat.session_pending = true,
+                Refusal::ConnectionPending => app.chat.connection_pending = true,
                 Refusal::ChangedProfile => fs::write(
                     fixture.root.join("llama-swap.yaml"),
                     "models:\n  local-chat:\n    cmd: server --embedding\n",
@@ -11709,7 +11419,7 @@ mod tests {
                 | Refusal::DisabledModel
                 | Refusal::NonChatModel => {}
             }
-            let input_before = app.chat_composer.text().to_owned();
+            let input_before = app.chat.composer.text().to_owned();
             app.handle_key(KeyEvent::new(KeyCode::Char('f'), KeyModifiers::NONE))
                 .unwrap();
 
@@ -11717,9 +11427,9 @@ mod tests {
             assert_eq!(app.input_mode, InputMode::Normal, "case: {expected_status}");
             assert!(app.task_form_editor.is_none(), "case: {expected_status}");
             assert!(app.status.contains(expected_status), "{}", app.status);
-            assert_eq!(app.chat_composer.text(), input_before.as_str());
-            assert!(!app.chat_connection_pending || matches!(case, Refusal::ConnectionPending));
-            assert!(!app.chat_pending || matches!(case, Refusal::ActiveRequest));
+            assert_eq!(app.chat.composer.text(), input_before.as_str());
+            assert!(!app.chat.connection_pending || matches!(case, Refusal::ConnectionPending));
+            assert!(!app.chat.pending || matches!(case, Refusal::ActiveRequest));
         }
     }
 
@@ -11728,8 +11438,8 @@ mod tests {
     fn active_or_unconfirmed_native_work_blocks_chat_without_losing_the_draft() {
         let fixture = AppFixture::new();
         let mut app = fixture.app();
-        let previous_history = app.chat_history.clone();
-        app.chat_composer.set_text("unsent draft");
+        let previous_history = app.chat.history.clone();
+        app.chat.composer.set_text("unsent draft");
         app.input_mode = InputMode::ChatMessage;
         app.direct_native_admission_closed = true;
         app.direct_native_summary = Some(DirectNativeSummary {
@@ -11743,10 +11453,10 @@ mod tests {
             result: None,
         });
         app.send_chat_message();
-        assert_eq!(app.chat_composer.text(), "unsent draft");
+        assert_eq!(app.chat.composer.text(), "unsent draft");
         assert_eq!(app.input_mode, InputMode::ChatMessage);
-        assert!(!app.chat_pending);
-        assert_eq!(app.chat_history, previous_history);
+        assert!(!app.chat.pending);
+        assert_eq!(app.chat.history, previous_history);
         assert!(app
             .status
             .contains("foreground native task is active or unconfirmed"));
@@ -11769,13 +11479,13 @@ mod tests {
             receiver,
             worker: thread::spawn(|| {}),
         });
-        app.chat_composer.set_text("unsent active-run draft");
+        app.chat.composer.set_text("unsent active-run draft");
         app.input_mode = InputMode::ChatMessage;
         app.send_chat_message();
-        assert_eq!(app.chat_composer.text(), "unsent active-run draft");
+        assert_eq!(app.chat.composer.text(), "unsent active-run draft");
         assert_eq!(app.input_mode, InputMode::ChatMessage);
-        assert!(!app.chat_pending);
-        assert_eq!(app.chat_history, previous_history);
+        assert!(!app.chat.pending);
+        assert_eq!(app.chat.history, previous_history);
         assert!(app
             .status
             .contains("foreground native task is active or unconfirmed"));
@@ -11788,7 +11498,7 @@ mod tests {
         let fixture = AppFixture::new();
         let mut app = fixture.app();
         app.loaded_model_id = Some("workbench-model".into());
-        app.chat_models = vec![
+        app.chat.models = vec![
             SwapModel {
                 id: "chat-loaded".into(),
                 state: "loaded".into(),
@@ -11808,59 +11518,17 @@ mod tests {
                 size_bytes: None,
             },
         ];
-        app.initialize_chat_model_selection();
+        app.chat.initialize_model_selection();
 
-        assert_eq!(app.selected_chat_model().unwrap().id, "chat-loaded");
+        assert_eq!(app.chat.selected_model().unwrap().id, "chat-loaded");
         assert_eq!(app.loaded_model_id.as_deref(), Some("workbench-model"));
-    }
-
-    #[test]
-    fn chat_picker_skips_known_non_chat_models_but_preserves_unknown_and_text_models() {
-        let fixture = AppFixture::new();
-        let mut app = fixture.app();
-        app.chat_models = vec![
-            test_chat_model("loaded-decision", "loaded", false),
-            test_chat_model("image-output", "loaded", false),
-            test_chat_model("audio-output", "loaded", false),
-            test_chat_model("embedding-output", "loaded", false),
-            // This model accepts image input but returns text, so it remains a
-            // valid Chat choice.
-            test_chat_model("text-image", "loaded", false),
-            // Unknown output metadata and older metadata-less entries fail open.
-            test_chat_model("custom-output", "loaded", false),
-            test_chat_model("legacy-model", "unloaded", false),
-            test_chat_model("chat-loaded", "loaded", false),
-            test_chat_model("chat-unloaded", "unloaded", false),
-        ];
-        app.chat_non_chat_model_ids = vec![
-            "loaded-decision".into(),
-            "image-output".into(),
-            "audio-output".into(),
-            "embedding-output".into(),
-        ];
-
-        app.initialize_chat_model_selection();
-        assert_eq!(app.selected_chat_model().unwrap().id, "text-image");
-        assert_eq!(app.chat_models.len(), 9);
-        assert_eq!(app.chat_picker_model_indices(), [4, 5, 6, 7, 8]);
-
-        app.select_previous_chat_model();
-        assert_eq!(app.selected_chat_model().unwrap().id, "chat-unloaded");
-        app.select_next_chat_model();
-        assert_eq!(app.selected_chat_model().unwrap().id, "text-image");
-
-        app.chat_models.truncate(4);
-        app.initialize_chat_model_selection();
-        app.select_next_chat_model();
-        assert!(app.selected_chat_model().is_none());
-        assert_eq!(app.chat_models.len(), 4);
     }
 
     #[test]
     fn chat_shortcuts_keep_f2_composer_focus_and_modified_key_precedence() {
         let fixture = AppFixture::new();
         let mut app = fixture.app();
-        app.chat_client = Some(ChatClient::new("http://chat.example", None).unwrap());
+        app.chat.client = Some(ChatClient::new("http://chat.example", None).unwrap());
 
         app.handle_key(KeyEvent::new(KeyCode::F(3), KeyModifiers::NONE))
             .unwrap();
@@ -11978,46 +11646,46 @@ mod tests {
                 test_chat_model("chat-two", "unloaded", false),
             ],
         );
-        app.initialize_chat_model_selection();
-        assert_eq!(app.selected_chat_model().unwrap().id, "chat-one");
+        app.chat.initialize_model_selection();
+        assert_eq!(app.chat.selected_model().unwrap().id, "chat-one");
         app.view = View::Chat;
         app.input_mode = InputMode::ChatMessage;
         app.sidebar_focused = false;
         app.anim_tick = 41;
-        app.chat_model_changed_tick = 0;
+        app.chat.model_changed_tick = 0;
 
         app.handle_key(KeyEvent::new(KeyCode::Char('m'), KeyModifiers::CONTROL))
             .unwrap();
-        assert!(app.chat_model_picker.open);
-        assert!(app.chat_model_picker.return_to_composer);
-        assert_eq!(app.selected_chat_model().unwrap().id, "chat-one");
+        assert!(app.chat.model_picker.open);
+        assert!(app.chat.model_picker.return_to_composer);
+        assert_eq!(app.chat.selected_model().unwrap().id, "chat-one");
 
         for ch in "two".chars() {
             app.handle_key(KeyEvent::new(KeyCode::Char(ch), KeyModifiers::NONE))
                 .unwrap();
         }
-        assert_eq!(app.chat_model_picker.query, "two");
+        assert_eq!(app.chat.model_picker.query, "two");
         let options = app.chat_model_picker_options();
         assert_eq!(
-            app.chat_model_picker.selected_model_id(&options).as_deref(),
+            app.chat.model_picker.selected_model_id(&options).as_deref(),
             Some("chat-two")
         );
 
         app.handle_key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE))
             .unwrap();
-        assert!(!app.chat_model_picker.open);
-        assert_eq!(app.selected_chat_model().unwrap().id, "chat-two");
-        assert_eq!(app.chat_model_changed_tick, 41);
+        assert!(!app.chat.model_picker.open);
+        assert_eq!(app.chat.selected_model().unwrap().id, "chat-two");
+        assert_eq!(app.chat.model_changed_tick, 41);
         assert_eq!(app.view, View::Chat);
         assert_eq!(app.input_mode, InputMode::ChatMessage);
 
         app.handle_key(KeyEvent::new(KeyCode::Char('m'), KeyModifiers::ALT))
             .unwrap();
-        assert!(app.chat_model_picker.open);
+        assert!(app.chat.model_picker.open);
         app.handle_key(KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE))
             .unwrap();
-        assert!(!app.chat_model_picker.open);
-        assert_eq!(app.selected_chat_model().unwrap().id, "chat-two");
+        assert!(!app.chat.model_picker.open);
+        assert_eq!(app.chat.selected_model().unwrap().id, "chat-two");
         assert_eq!(app.input_mode, InputMode::ChatMessage);
     }
 
@@ -12029,16 +11697,16 @@ mod tests {
             &mut app,
             vec![test_chat_model("local-chat", "loaded", false)],
         );
-        app.initialize_chat_model_selection();
+        app.chat.initialize_model_selection();
         app.view = View::Chat;
         app.input_mode = InputMode::ChatMessage;
-        app.chat_composer.set_text("hello there");
+        app.chat.composer.set_text("hello there");
 
         app.send_chat_message();
 
         assert_eq!(app.input_mode, InputMode::ChatMessage);
-        assert!(app.chat_pending);
-        assert!(app.chat_composer.is_empty());
+        assert!(app.chat.pending);
+        assert!(app.chat.composer.is_empty());
     }
 
     #[test]
@@ -12049,7 +11717,7 @@ mod tests {
             &mut app,
             vec![test_chat_model("local-chat", "loaded", false)],
         );
-        app.initialize_chat_model_selection();
+        app.chat.initialize_model_selection();
         app.view = View::Chat;
         app.input_mode = InputMode::ChatMessage;
         app.sidebar_focused = false;
@@ -12058,45 +11726,47 @@ mod tests {
                 .unwrap();
         };
 
-        app.chat_composer.set_text("/think on");
+        app.chat.composer.set_text("/think on");
         enter(&mut app);
-        assert!(app.chat_thinking);
-        assert!(app.chat_composer.is_empty());
+        assert!(app.chat.thinking);
+        assert!(app.chat.composer.is_empty());
         assert_eq!(app.input_mode, InputMode::ChatMessage);
 
-        app.chat_composer.set_text("/think");
+        app.chat.composer.set_text("/think");
         enter(&mut app);
-        assert!(!app.chat_thinking);
-        assert!(app.chat_composer.is_empty());
+        assert!(!app.chat.thinking);
+        assert!(app.chat.composer.is_empty());
 
-        app.chat_composer.set_text("/temp 0.3");
+        app.chat.composer.set_text("/temp 0.3");
         enter(&mut app);
-        assert_eq!(app.chat_temperature, 0.3);
-        assert!(app.chat_composer.is_empty());
+        assert_eq!(app.chat.temperature, 0.3);
+        assert!(app.chat.composer.is_empty());
 
-        app.chat_history.push("user", "earlier");
-        app.chat_turn_meta.push(OwnedChatTurnMeta::default());
-        app.chat_composer.set_text("/clear");
+        app.chat.history.push("user", "earlier");
+        app.chat
+            .turn_meta
+            .push(crate::chat_state::OwnedChatTurnMeta::default());
+        app.chat.composer.set_text("/clear");
         enter(&mut app);
-        assert!(app.chat_history.is_empty());
-        assert!(app.chat_turn_meta.is_empty());
-        assert!(app.chat_composer.is_empty());
+        assert!(app.chat.history.is_empty());
+        assert!(app.chat.turn_meta.is_empty());
+        assert!(app.chat.composer.is_empty());
         assert_eq!(app.view, View::Chat);
 
-        app.chat_composer.set_text("/model qwen");
+        app.chat.composer.set_text("/model qwen");
         enter(&mut app);
-        assert!(app.chat_composer.is_empty());
-        assert!(app.chat_model_picker.open);
-        assert_eq!(app.chat_model_picker.query, "qwen");
-        assert!(app.chat_model_picker.return_to_composer);
+        assert!(app.chat.composer.is_empty());
+        assert!(app.chat.model_picker.open);
+        assert_eq!(app.chat.model_picker.query, "qwen");
+        assert!(app.chat.model_picker.return_to_composer);
         app.handle_key(KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE))
             .unwrap();
-        assert!(!app.chat_model_picker.open);
+        assert!(!app.chat.model_picker.open);
         assert_eq!(app.input_mode, InputMode::ChatMessage);
 
-        app.chat_composer.set_text("/overview");
+        app.chat.composer.set_text("/overview");
         enter(&mut app);
-        assert!(app.chat_composer.is_empty());
+        assert!(app.chat.composer.is_empty());
         assert_eq!(app.view, View::Overview);
     }
 
@@ -12108,18 +11778,18 @@ mod tests {
             &mut app,
             vec![test_chat_model("local-chat", "loaded", false)],
         );
-        app.initialize_chat_model_selection();
+        app.chat.initialize_model_selection();
         app.view = View::Chat;
         app.input_mode = InputMode::ChatMessage;
         app.sidebar_focused = false;
 
-        app.chat_composer.set_text("/mo");
+        app.chat.composer.set_text("/mo");
         app.handle_key(KeyEvent::new(KeyCode::Tab, KeyModifiers::NONE))
             .unwrap();
-        assert_eq!(app.chat_composer.text(), "/model ");
+        assert_eq!(app.chat.composer.text(), "/model ");
         assert!(!app.sidebar_focused);
 
-        app.chat_composer.set_text("plain text");
+        app.chat.composer.set_text("plain text");
         app.handle_key(KeyEvent::new(KeyCode::Tab, KeyModifiers::NONE))
             .unwrap();
         assert!(app.sidebar_focused);
@@ -12133,25 +11803,25 @@ mod tests {
             &mut app,
             vec![test_chat_model("local-chat", "loaded", false)],
         );
-        app.initialize_chat_model_selection();
+        app.chat.initialize_model_selection();
         app.view = View::Chat;
         app.input_mode = InputMode::ChatMessage;
         app.sidebar_focused = false;
         let press = |app: &mut App, key: KeyEvent| app.handle_key(key).unwrap();
 
-        app.chat_composer.set_text("hello world");
+        app.chat.composer.set_text("hello world");
         for _ in 0..5 {
             press(&mut app, KeyEvent::new(KeyCode::Left, KeyModifiers::NONE));
         }
-        assert_eq!(app.chat_composer.cursor_byte(), 6);
+        assert_eq!(app.chat.composer.cursor_byte(), 6);
         press(
             &mut app,
             KeyEvent::new(KeyCode::Char('w'), KeyModifiers::CONTROL),
         );
-        assert_eq!(app.chat_composer.text(), "world");
-        assert_eq!(app.chat_composer.cursor_byte(), 0);
+        assert_eq!(app.chat.composer.text(), "world");
+        assert_eq!(app.chat.composer.cursor_byte(), 0);
 
-        app.chat_composer.set_text("hello world");
+        app.chat.composer.set_text("hello world");
         for _ in 0..5 {
             press(&mut app, KeyEvent::new(KeyCode::Left, KeyModifiers::NONE));
         }
@@ -12159,10 +11829,10 @@ mod tests {
             &mut app,
             KeyEvent::new(KeyCode::Char('u'), KeyModifiers::CONTROL),
         );
-        assert_eq!(app.chat_composer.text(), "world");
-        assert_eq!(app.chat_composer.cursor_byte(), 0);
+        assert_eq!(app.chat.composer.text(), "world");
+        assert_eq!(app.chat.composer.cursor_byte(), 0);
 
-        app.chat_composer.set_text("hello world");
+        app.chat.composer.set_text("hello world");
         press(&mut app, KeyEvent::new(KeyCode::Home, KeyModifiers::NONE));
         for _ in 0..5 {
             press(&mut app, KeyEvent::new(KeyCode::Right, KeyModifiers::NONE));
@@ -12171,24 +11841,24 @@ mod tests {
             &mut app,
             KeyEvent::new(KeyCode::Char('k'), KeyModifiers::CONTROL),
         );
-        assert_eq!(app.chat_composer.text(), "hello");
-        assert_eq!(app.chat_composer.cursor_byte(), 5);
+        assert_eq!(app.chat.composer.text(), "hello");
+        assert_eq!(app.chat.composer.cursor_byte(), 5);
 
-        app.chat_composer.set_text("line1");
+        app.chat.composer.set_text("line1");
         press(&mut app, KeyEvent::new(KeyCode::Enter, KeyModifiers::SHIFT));
-        assert_eq!(app.chat_composer.text(), "line1\n");
-        assert!(!app.chat_pending);
-        assert!(app.chat_history.is_empty());
+        assert_eq!(app.chat.composer.text(), "line1\n");
+        assert!(!app.chat.pending);
+        assert!(app.chat.history.is_empty());
         press(
             &mut app,
             KeyEvent::new(KeyCode::Char('j'), KeyModifiers::CONTROL),
         );
-        assert_eq!(app.chat_composer.text(), "line1\n\n");
+        assert_eq!(app.chat.composer.text(), "line1\n\n");
 
         app.handle_chat_paste("pasted\ntext\r\nmore");
-        assert_eq!(app.chat_composer.text(), "line1\n\npasted\ntext\nmore");
-        assert!(!app.chat_pending);
-        assert!(app.chat_history.is_empty());
+        assert_eq!(app.chat.composer.text(), "line1\n\npasted\ntext\nmore");
+        assert!(!app.chat.pending);
+        assert!(app.chat.history.is_empty());
     }
 
     #[test]
@@ -12199,35 +11869,35 @@ mod tests {
             &mut app,
             vec![test_chat_model("local-chat", "loaded", false)],
         );
-        app.initialize_chat_model_selection();
+        app.chat.initialize_model_selection();
         app.view = View::Chat;
         app.input_mode = InputMode::ChatMessage;
         app.sidebar_focused = false;
 
-        app.chat_composer.set_text("first message");
+        app.chat.composer.set_text("first message");
         assert_eq!(
-            app.chat_composer.take_submission(),
+            app.chat.composer.take_submission(),
             Some("first message".to_owned())
         );
-        app.chat_composer.set_text("second message");
+        app.chat.composer.set_text("second message");
         assert_eq!(
-            app.chat_composer.take_submission(),
+            app.chat.composer.take_submission(),
             Some("second message".to_owned())
         );
-        app.chat_composer.set_text("wip draft");
+        app.chat.composer.set_text("wip draft");
 
         app.handle_key(KeyEvent::new(KeyCode::Up, KeyModifiers::NONE))
             .unwrap();
-        assert_eq!(app.chat_composer.text(), "second message");
+        assert_eq!(app.chat.composer.text(), "second message");
         app.handle_key(KeyEvent::new(KeyCode::Up, KeyModifiers::NONE))
             .unwrap();
-        assert_eq!(app.chat_composer.text(), "first message");
+        assert_eq!(app.chat.composer.text(), "first message");
         app.handle_key(KeyEvent::new(KeyCode::Down, KeyModifiers::NONE))
             .unwrap();
-        assert_eq!(app.chat_composer.text(), "second message");
+        assert_eq!(app.chat.composer.text(), "second message");
         app.handle_key(KeyEvent::new(KeyCode::Down, KeyModifiers::NONE))
             .unwrap();
-        assert_eq!(app.chat_composer.text(), "wip draft");
+        assert_eq!(app.chat.composer.text(), "wip draft");
     }
 
     #[test]
@@ -12238,15 +11908,17 @@ mod tests {
             &mut app,
             vec![test_chat_model("local-chat", "loaded", false)],
         );
-        app.initialize_chat_model_selection();
+        app.chat.initialize_model_selection();
         app.view = View::Chat;
         app.input_mode = InputMode::ChatMessage;
-        app.chat_history.push("user", "question");
-        app.chat_turn_meta.push(OwnedChatTurnMeta::default());
-        app.chat_stream_request_id = 7;
-        app.chat_pending = true;
-        app.chat_pending_started = Some(Instant::now());
-        app.chat_pending_model = Some("local-chat".to_owned());
+        app.chat.history.push("user", "question");
+        app.chat
+            .turn_meta
+            .push(crate::chat_state::OwnedChatTurnMeta::default());
+        app.chat.stream_request_id = 7;
+        app.chat.pending = true;
+        app.chat.pending_started = Some(Instant::now());
+        app.chat.pending_model = Some("local-chat".to_owned());
 
         app.sender
             .send(BackgroundEvent::ChatReasoningDelta {
@@ -12261,10 +11933,10 @@ mod tests {
             })
             .unwrap();
         app.drain_background_events();
-        assert_eq!(app.chat_streaming_reasoning, "deep ");
-        assert_eq!(app.chat_streaming, "answer");
-        assert!(app.chat_ttft.is_some());
-        assert_eq!(app.chat_stream_chunks, 2);
+        assert_eq!(app.chat.streaming_reasoning, "deep ");
+        assert_eq!(app.chat.streaming, "answer");
+        assert!(app.chat.ttft.is_some());
+        assert_eq!(app.chat.stream_chunks, 2);
 
         app.sender
             .send(BackgroundEvent::ChatFinished {
@@ -12279,62 +11951,27 @@ mod tests {
             })
             .unwrap();
         app.drain_background_events();
-        assert!(!app.chat_pending);
-        assert!(app.chat_streaming.is_empty());
-        assert!(app.chat_streaming_reasoning.is_empty());
-        assert_eq!(app.chat_history.records().len(), 2);
-        assert_eq!(app.chat_history.records()[1].role, "assistant");
-        assert_eq!(app.chat_history.records()[1].content, "answer final");
-        assert_eq!(app.chat_turn_meta.len(), app.chat_history.records().len());
-        let meta = &app.chat_turn_meta[1];
+        assert!(!app.chat.pending);
+        assert!(app.chat.streaming.is_empty());
+        assert!(app.chat.streaming_reasoning.is_empty());
+        assert_eq!(app.chat.history.records().len(), 2);
+        assert_eq!(app.chat.history.records()[1].role, "assistant");
+        assert_eq!(app.chat.history.records()[1].content, "answer final");
+        assert_eq!(app.chat.turn_meta.len(), app.chat.history.records().len());
+        let meta = &app.chat.turn_meta[1];
         assert_eq!(meta.model.as_deref(), Some("local-chat"));
         assert_eq!(meta.reasoning, "deep thought");
         assert_eq!(meta.tok_s, Some(1.5));
         assert_eq!(meta.elapsed_secs, Some(2.0));
 
         app.input_mode = InputMode::Normal;
-        assert!(!app.chat_show_reasoning);
+        assert!(!app.chat.show_reasoning);
         app.handle_key(KeyEvent::new(KeyCode::Char('v'), KeyModifiers::NONE))
             .unwrap();
-        assert!(app.chat_show_reasoning);
+        assert!(app.chat.show_reasoning);
         app.handle_key(KeyEvent::new(KeyCode::Char('v'), KeyModifiers::NONE))
             .unwrap();
-        assert!(!app.chat_show_reasoning);
-    }
-
-    #[test]
-    fn chat_session_loaded_splits_think_blocks_into_turn_meta() {
-        let fixture = AppFixture::new();
-        let mut app = fixture.app();
-        app.sender
-            .send(BackgroundEvent::ChatSessionLoaded(Ok(ChatSession {
-                saved: "2026-01-01T00:00:00Z".to_owned(),
-                history: vec![
-                    crate::state_store::ChatMessage {
-                        role: "user".to_owned(),
-                        content: "question".to_owned(),
-                    },
-                    crate::state_store::ChatMessage {
-                        role: "assistant".to_owned(),
-                        content: "<think>deep</think>visible answer".to_owned(),
-                    },
-                    crate::state_store::ChatMessage {
-                        role: "assistant".to_owned(),
-                        content: "plain".to_owned(),
-                    },
-                ],
-            })))
-            .unwrap();
-        app.drain_background_events();
-
-        let records = app.chat_history.records();
-        assert_eq!(records.len(), 3);
-        assert_eq!(records[1].content, "visible answer");
-        assert_eq!(records[2].content, "plain");
-        assert_eq!(app.chat_turn_meta.len(), 3);
-        assert_eq!(app.chat_turn_meta[0].reasoning, "");
-        assert_eq!(app.chat_turn_meta[1].reasoning, "deep");
-        assert_eq!(app.chat_turn_meta[2].reasoning, "");
+        assert!(!app.chat.show_reasoning);
     }
 
     #[test]
@@ -12348,41 +11985,41 @@ mod tests {
         app.view = View::Chat;
         app.input_mode = InputMode::Normal;
         app.sidebar_focused = false;
-        app.chat_scroll_from_bottom = 10;
+        app.chat.scroll_from_bottom = 10;
         let press = |app: &mut App, key: KeyEvent| app.handle_key(key).unwrap();
 
         press(
             &mut app,
             KeyEvent::new(KeyCode::Char('j'), KeyModifiers::NONE),
         );
-        assert_eq!(app.chat_scroll_from_bottom, 8);
+        assert_eq!(app.chat.scroll_from_bottom, 8);
         press(
             &mut app,
             KeyEvent::new(KeyCode::Char('k'), KeyModifiers::NONE),
         );
-        assert_eq!(app.chat_scroll_from_bottom, 10);
+        assert_eq!(app.chat.scroll_from_bottom, 10);
         press(
             &mut app,
             KeyEvent::new(KeyCode::Char('G'), KeyModifiers::NONE),
         );
-        assert_eq!(app.chat_scroll_from_bottom, 0);
+        assert_eq!(app.chat.scroll_from_bottom, 0);
         press(
             &mut app,
             KeyEvent::new(KeyCode::Char('g'), KeyModifiers::NONE),
         );
-        assert_eq!(app.chat_scroll_from_bottom, usize::MAX / 2);
+        assert_eq!(app.chat.scroll_from_bottom, usize::MAX / 2);
 
-        assert!(!app.chat_show_reasoning);
+        assert!(!app.chat.show_reasoning);
         press(
             &mut app,
             KeyEvent::new(KeyCode::Char('v'), KeyModifiers::NONE),
         );
-        assert!(app.chat_show_reasoning);
+        assert!(app.chat.show_reasoning);
         press(
             &mut app,
             KeyEvent::new(KeyCode::Char('v'), KeyModifiers::NONE),
         );
-        assert!(!app.chat_show_reasoning);
+        assert!(!app.chat.show_reasoning);
     }
 
     #[test]
@@ -12604,15 +12241,6 @@ mod tests {
         assert_eq!(job_id, 42);
         assert!(line.len() < MAX_PROCESS_LINE_BYTES + 64);
         assert!(line.ends_with("[line truncated]"));
-    }
-
-    #[test]
-    fn streaming_preview_is_bounded_at_utf8_boundaries() {
-        let mut preview = "old".to_owned();
-        append_bounded_text(&mut preview, "éclair", 6);
-        assert_eq!(preview, "clair");
-        append_bounded_text(&mut preview, "ignored", 0);
-        assert!(preview.is_empty());
     }
 
     #[test]
@@ -12874,14 +12502,14 @@ mod tests {
         app.persist_jobs("test");
         assert!(fixture.data.path().join("jobs.json").is_file());
 
-        app.chat_history.push("user", "alternate root");
+        app.chat.history.push("user", "alternate root");
         app.save_chat_session();
         let deadline = Instant::now() + Duration::from_secs(2);
-        while app.chat_session_pending && Instant::now() < deadline {
+        while app.chat.session_pending && Instant::now() < deadline {
             thread::sleep(Duration::from_millis(10));
             app.drain_background_events();
         }
-        assert!(!app.chat_session_pending);
+        assert!(!app.chat.session_pending);
         assert!(fixture.data.path().join("chats").is_dir());
         assert!(
             fs::read_dir(fixture.data.path().join("chats"))
