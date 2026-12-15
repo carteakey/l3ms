@@ -8,18 +8,18 @@
 # the server. Drafter: RadixArk/Qwen4-35B-A3B-Dflash2 packed with tools/dflash2_pack.py (same
 # DFlash2DraftModel arch as Flash-Next's, smaller dims, causal attention).
 #
-# Router must be stopped. Logs: logs/results/qwen4-df2-direct-<ts>/
+# require_router_down stops llama-swap for the run and restores it on exit; every arm re-takes the
+# shared heavy-job slot (bench-env.sh, issue #52). Logs: logs/results/qwen4-df2-direct-<ts>/
 set -uo pipefail
 REPO="$(cd -- "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+source "$REPO/bench-models/bench-env.sh"
 Q="$REPO/vendor/strata-q4"
 CFG="$Q/strata-qwen4-35b-a3b.json"
 PY="$REPO/vendor/strata/.venv/bin/python"
 DF2="${DF2:-/mnt/dev/models/RadixArk/Qwen4-35B-A3B-Dflash2}"
 OUT="$REPO/logs/results/qwen4-df2-direct-$(date +%Y%m%d-%H%M%S)"
 mkdir -p "$OUT"
-if systemctl --user is-active --quiet llama-swap.service && [ "${FORCE:-0}" != "1" ]; then
-  echo "stop llama-swap.service first"; exit 1
-fi
+if [ "${FORCE:-0}" != "1" ]; then require_router_down || exit 1; fi
 
 # Engine args from the served config, minus the serve-only conversation cache flags.
 mapfile -t BASE < <(python3 - "$CFG" <<'PY'
@@ -49,6 +49,7 @@ export LD_LIBRARY_PATH="$Q:/opt/cuda/lib64:${LD_LIBRARY_PATH:-}"
 run() { # label prompt sampling... -- extra args
   local label="$1" prompt="$2"; shift 2
   local samp=() ; while [ "$1" != "--" ]; do samp+=("$1"); shift; done; shift
+  require_heavy_slot || { echo "   heavy-slot gate refused, $label $prompt skipped"; return 1; }
   echo "== $label ($prompt)"
   ( cd "$Q" && timeout 900 taskset -c 0-11 ./strata "$@" --tokens-file "$OUT/$prompt.tok" --max-new 512 "${samp[@]}" ) \
      > "$OUT/$label-$prompt.log" 2>&1

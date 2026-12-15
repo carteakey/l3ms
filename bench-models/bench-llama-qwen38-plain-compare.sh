@@ -4,6 +4,8 @@
 set -euo pipefail
 
 REPO="$(cd -- "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=/dev/null
+source "$REPO/bench-models/bench-env.sh"
 MODEL="/home/kchauhan/models/qwen38-flash-next/AD-4.27bpw-Q4_K_M-M64/Qwen3.8-Flash-Next-AD-4.27bpw-Q4_K_M-M64-00001-of-00033.gguf"
 PROMPTS="$REPO/bench-models/prompts/qwen38-flash-next-unique.jsonl"
 PORT=8022
@@ -12,10 +14,9 @@ STAMP="$(date +%Y%m%d-%H%M%S)"
 OUTDIR="$LOGDIR/plain-master-vs-gold-$STAMP"
 mkdir -p "$OUTDIR"
 
-if systemctl --user is-active --quiet llama-swap.service; then
-  echo "Stopping llama-swap.service..."
-  systemctl --user stop llama-swap.service
-fi
+# Router lifecycle (bench-env.sh, issue #52): stop llama-swap only when it is up, restore that
+# state on exit, and take the shared heavy-job slot per arm.
+require_router_down || exit 1
 
 declare -A BINS=(
   [gold]="$REPO/vendor/llama.cpp-master/build/bin/llama-server-gold-9d817213a"
@@ -151,6 +152,7 @@ run_arm() {
   local arm="$1"
   local bin="${BINS[$arm]}"
   local log="$OUTDIR/$arm.server.log"
+  require_heavy_slot || { echo "heavy-slot gate refused, arm $arm skipped"; return 1; }
   echo "================================================================="
   echo "== Arm: $arm ($bin)"
   echo "================================================================="

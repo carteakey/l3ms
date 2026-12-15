@@ -529,14 +529,17 @@ if [ "${DRY_RUN:-0}" = "1" ]; then
 fi
 
 main() {
+# Refusal, not an automatic stop: an agent that sweeps the very model it is served by has to take
+# the router down deliberately (or let run-strata-tuning-dark.sh do it). FORCE=1 runs anyway.
 if systemctl --user is-active --quiet llama-swap.service && [ "${FORCE:-0}" != "1" ]; then
   cat <<'TXT'
 llama-swap.service is active. This sweep measures one loaded model at a time; the router
-would swap the tier out mid-run and every row would be noise. Stop it first:
+would swap the tier out mid-run and every row would be noise. Stop the unit first and start
+it again when the sweep is done, or launch the dark wrapper, which does both and reads a
+status file back:
 
-  systemctl --user stop llama-swap.service
-  bench-models/bench-strata-tuning-ab.sh
-  systemctl --user start llama-swap.service
+  $ systemctl --user stop llama-swap.service    # then rerun this script
+  $ bench-models/run-strata-tuning-dark.sh      # or let this own the stop and the restart
 
 FORCE=1 runs anyway.
 TXT

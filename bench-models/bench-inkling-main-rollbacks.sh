@@ -10,8 +10,8 @@ ALL0="STRATA_POLY_ASYNC_RETURN=0,STRATA_POLY_BELL_MULTI=0,STRATA_POLY_CPU_IQ8=0,
 arms="base b:base"
 for x in ASYNC_RETURN BELL_MULTI CPU_IQ8 FDEC_XOR MOE_FUSED DF2_EARLY_COMMIT TRIM_STACK DENSE_TC; do arms="$arms b:env:STRATA_POLY_$x=0"; done
 arms="$arms b:env:$ALL0 b:base base"
-trap 'systemctl --user start llama-swap.service' EXIT
-systemctl --user stop llama-swap.service; sleep 5
+source "$REPO/bench-models/bench-env.sh"
+require_router_down || exit 1
 ENGINE="$LEAN/build/strata-poly" ENGINE_B="$REPO/vendor/polystrata-main/build-cuda/strata-poly" \
   SRC_CFG="$LEAN/polystrata-inkling2-iq3s-256k.json" PP_SIZES="${PP_SIZES:-2048}" ARMS="$arms" \
   bash "$REPO/bench-models/bench-strata-tuning-ab.sh"

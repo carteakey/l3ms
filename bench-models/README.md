@@ -6,7 +6,8 @@ Active local LLM benchmark scripts, shared runners, and structured JSONL logs fo
 
 | File / Directory | Purpose |
 | :--- | :--- |
-| [`bench-env.sh`](bench-env.sh) | Host preflight warnings and YAML/JSON system frontmatter capture. |
+| [`bench-env.sh`](bench-env.sh) | Host preflight warnings, YAML/JSON system frontmatter capture, and the two shared heavy-run gates: `require_heavy_slot` (#42: lock + `MemAvailable` + GPU owner) and `require_router_down`/`bench_router_restore` (#52: stop `llama-swap` for a full-VRAM run and restore its prior state on `EXIT`). |
+| [`test-heavy-slot.sh`](test-heavy-slot.sh) | Offline self-test for both gates (mocked `nvidia-smi` and `systemctl`, no live service). Runs in CI. |
 | [`log-result.sh`](log-result.sh) | Append structured benchmark rows to `logs/results/<MODEL_KEY>.jsonl`. |
 | [`run-llama-bench.sh`](run-llama-bench.sh) | Shared `llama-bench` runner invoked by per-model wrapper scripts. |
 | [`run-llama-fit-bench.sh`](run-llama-fit-bench.sh) | Shared `--fit` solver benchmark runner. |

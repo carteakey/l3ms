@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 # bench-sanity-5200.sh - 2026-12-09: served-config sanity at DDR5-5200 (documented tier speeds are
 # 5600 numbers) plus a second, reversed-order Inkling lean-vs-upstream-main pair.
-# Stops llama-swap for the run and starts it again at the end, whatever happens.
+# require_router_down (bench-env.sh) stops llama-swap for the run and restores it on exit,
+# whatever happens, and only when it was active.
 set -uo pipefail
 REPO="$(cd -- "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 LEAN="$REPO/vendor/polystrata-lean"; Q4="$REPO/vendor/strata-q4"; MAIN="$REPO/vendor/polystrata-main/build-cuda"
 AB="$REPO/bench-models/bench-strata-tuning-ab.sh"
-trap 'systemctl --user start llama-swap.service' EXIT
-systemctl --user stop llama-swap.service; sleep 5
+source "$REPO/bench-models/bench-env.sh"
+require_router_down || exit 1
 PP="${PP_SIZES:-2048,8192}"
 ENGINE="$LEAN/build/strata" SRC_CFG="$LEAN/strata-ud-iq2_xs-ple_q8.json" PROFILE=qwen38-flash-next-plat \
   PP_SIZES="$PP" ARMS="base" bash "$AB"

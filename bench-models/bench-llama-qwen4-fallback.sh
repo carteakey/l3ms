@@ -49,12 +49,14 @@ arm_args() {
   esac
 }
 
-if systemctl --user is-active --quiet llama-swap.service && [ "${FORCE:-0}" != "1" ]; then
-  echo "stop llama-swap.service first (full-VRAM experiment)"; exit 1
-fi
+# Router lifecycle and the shared heavy-job slot both come from bench-env.sh (issue #52):
+# require_router_down stops llama-swap only when it is up and restores it on exit, FORCE=1 leaves it
+# up instead, and every arm re-checks MemAvailable plus the GPU owner before it loads.
+if [ "${FORCE:-0}" != "1" ]; then require_router_down || exit 1; fi
 bench_emit_frontmatter > "$TMP/frontmatter.yaml"
 for arm in ${ARMS:-base ple mtp2 mtp3 base}; do
   arm_args "$arm" || { echo "unknown arm $arm"; continue; }
+  require_heavy_slot || { echo "   heavy-slot gate refused, arm skipped"; continue; }
   echo "== $arm: ${EXTRA[*]:-none}"
   taskset -c 0-11 "$BIN" "${BASE[@]}" "${EXTRA[@]}" > "$TMP/$arm.log" 2>&1 &
   pid=$!

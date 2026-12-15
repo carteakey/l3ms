@@ -300,6 +300,30 @@ bench-models/
     YYYY-MM-DD_HH-MM-SS_<model>_fit.log
 ```
 
+### Shared heavy-job slot and router lifecycle
+
+Two gates in `bench-env.sh` cover what every full-VRAM harness needs, so no harness writes its own
+(issues #42 and #52):
+
+- `require_heavy_slot` — an exclusive `flock` (held until the shell exits), `MemAvailable >=
+  MIN_AVAIL_MIB` and a GPU-owner check. The first arm of a run takes the slot; every later arm
+  re-calls it, which is a RAM-only re-check.
+- `require_router_down` / `bench_router_restore` — stops `llama-swap.service` only when it is
+  active, keeps the prior state, and restores that state from a single `EXIT` trap (`FORCE=1` in a
+  harness means it runs with the router up instead). `bench_router_restore` is idempotent, so a
+  wrapper that wants the router back before it polls `/health` calls it directly.
+
+```sh
+source "$(dirname "${BASH_SOURCE[0]}")/bench-env.sh"
+require_router_down || exit 1     # or: if [ -z "${FORCE:-}" ]; then require_router_down || exit 1; fi
+require_heavy_slot  || exit 1     # re-call before each arm
+```
+
+`bash bench-models/test-heavy-slot.sh` is the offline self-check (mocked `nvidia-smi` and
+`systemctl`, no live service touched): it covers the lock, RAM and GPU gates, the router
+stop/restore paths and a scan that fails if a supported harness re-introduces its own gate. CI runs
+it on every push.
+
 ### Runner delegation
 
 Every model script sets env vars and then delegates to a runner. Runners write
