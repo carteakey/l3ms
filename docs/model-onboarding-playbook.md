@@ -9,10 +9,10 @@ Decide what binary source is required:
 - upstream `vendor/llama.cpp/build/bin/*`
 - or a PR-merge test build (recommended when architecture support is pending merge)
 
-If PR-merge is needed, add a thin wrapper in `maintenance/` that delegates to:
+If PR-merge is needed, add a thin wrapper in `maintenance/experimental/` that delegates to:
 
 ```bash
-./maintenance/llama-test-pr.sh <pr-number>
+./maintenance/experimental/llama-test-pr.sh <pr-number>
 ```
 
 Wrapper pattern:
@@ -129,7 +129,7 @@ Use targeted download (preferred over enabling all config rows):
 
 ## Worked example: gpt-oss-puzzle-88B
 
-- Build wrapper: `maintenance/build-gpt-oss-puzzle-llama-cpp.sh` (PR `#21032`)
+- Build wrapper: `maintenance/archive/build-gpt-oss-puzzle-llama-cpp.sh` (PR `#21032`)
 - llama-swap entry: `gpt-oss-puzzle-88b` in `llama-swap.yaml` (uses `${puzzle_server}` macro)
 - Bench scripts:
   - `bench-models/bench-llama-cpp-gpt-oss-puzzle-88b.sh`

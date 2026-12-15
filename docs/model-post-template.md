@@ -57,7 +57,7 @@ If a custom PR or fork was needed, describe it here:
 Note any compile-time issues and their fixes.
 -->
 
-> **Easier path**: [carteakey/l3ms](https://github.com/carteakey/l3ms) ships `maintenance/build-llama-cpp.sh` (or a model-specific build helper) that wraps the above with auto-detection of CUDA arch and OS deps.
+> **Easier path**: [carteakey/l3ms](https://github.com/carteakey/l3ms) ships `maintenance/experimental/build-llama-cpp.sh` (or a model-specific build helper) that wraps the above with auto-detection of CUDA arch and OS deps.
 
 ## Download
 

@@ -1183,7 +1183,7 @@ window.L3MS_DASHBOARD = {
         "Master",
         "PLE-on-SSD"
       ],
-      "benchmark": "bench-models/bench-llama-qwen38-flash-next-build-ab.sh",
+      "benchmark": "bench-models/experimental/bench-llama-qwen38-flash-next-build-ab.sh",
       "id": "qwen38-flash-next-vision",
       "name": "Qwen3.8-Flash-Next Vision (llama.cpp Fallback)",
       "description": "Multimodal upstream llama.cpp fallback with vision support at 32k context, delivering 18.4 t/s decode.",
@@ -1210,14 +1210,14 @@ window.L3MS_DASHBOARD = {
         "cacheState": "warm; q8_0 KV; -ncmoe 45",
         "draftAcceptance": null,
         "llamaCppCommit": "b11619 (llama.cpp-master)",
-        "benchmarkCommand": "bash bench-models/bench-llama-qwen38-flash-next-build-ab.sh"
+        "benchmarkCommand": "bash bench-models/experimental/bench-llama-qwen38-flash-next-build-ab.sh"
       },
       "recipeKind": "llama.cpp",
       "recipeLabel": "Portable llama.cpp command",
       "command": "MODEL_PATH=\"/path/to/model.gguf\"\nCPU_RANGE=\"${CPU_RANGE:-0-11}\"\nPORT=\"${PORT:-8080}\"\nQWEN38_MASTER_SERVER=\"/path/to/qwen38_master_server\"\nMMPROJ_PATH=\"/path/to/mmproj.gguf\"\nPLE_MODEL_PATH=\"/path/to/ple-q8.gguf\"\nexport GGML_CUDA_GRAPH_OPT=1\n\ntaskset -c \"$CPU_RANGE\" \"$QWEN38_MASTER_SERVER\" \\\n  -m \"$MODEL_PATH\" \\\n  --ple \"$PLE_MODEL_PATH\" \\\n  --mmproj \"$MMPROJ_PATH\" \\\n  --alias Qwen3.8-Flash-Next-Vision \\\n  -ngl 99 -ncmoe 45 \\\n  -c 32768 --parallel 1 \\\n  -b 2048 -ub 1024 \\\n  -fa on --jinja \\\n  -ctk q8_0 -ctv q8_0 \\\n  -t 10 --threads-batch 12 --prio 2 \\\n  --lazy-mode on \\\n  --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0.0 \\\n  --reasoning-effort xhigh --reasoning-budget 4000 --reasoning-preserve \\\n  --no-warmup \\\n  --host 127.0.0.1 --port \"$PORT\"",
       "engineConfig": null,
       "sourceUrl": "https://github.com/carteakey/l3ms/blob/main/llama-swap.yaml",
-      "benchmarkUrl": "https://github.com/carteakey/l3ms/blob/main/bench-models/bench-llama-qwen38-flash-next-build-ab.sh"
+      "benchmarkUrl": "https://github.com/carteakey/l3ms/blob/main/bench-models/experimental/bench-llama-qwen38-flash-next-build-ab.sh"
     }
   ],
   "unmeasured": [

@@ -184,8 +184,8 @@ update it to `http://<host>:8080/v1`.
   missing mount (`/mnt/lab/models`) is the usual cause.
 - **ik_llama / puzzle / sarvam builds missing** — those models reference
   `${ik_server}`, `${puzzle_server}`, `${sarvam_server}`. Build them via
-  `maintenance/build-ik-llama-cpp.sh`, `maintenance/build-gpt-oss-puzzle-llama-cpp.sh`,
-  `maintenance/build-sarvam-llama-cpp.sh` respectively.
+  `maintenance/experimental/build-ik-llama-cpp.sh`, `maintenance/archive/build-gpt-oss-puzzle-llama-cpp.sh`,
+  `maintenance/archive/build-sarvam-llama-cpp.sh` respectively.
 - **Model stays loaded forever** — `globalTTL: 600` unloads after 10 min
   idle. Pin with `ttl: 0` per-model; evict now via `/models/unload`.
 - **Concurrent models** — the default is single-model swap (LRU). To allow

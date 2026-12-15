@@ -54,7 +54,7 @@ matching the author's setup. No ComfyUI installation or new weights were added.
 
 ## First experiment
 
-Run `maintenance/test-h3-batman.sh`. Default: 640×384 (0.246 MP), 124 requested
+Run `maintenance/experimental/test-h3-batman.sh`. Default: 640×384 (0.246 MP), 124 requested
 frames (~5.17 s at 24 fps before runtime alignment), seed 42, **20 steps**.
 The prompt uses the plant gag with generic generated voices; no voice reference
 or film image is available in this test. One take, one camera, one short exchange.

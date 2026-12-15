@@ -1,0 +1,1246 @@
+{
+  "schema_version": 1,
+  "description": "Checked script inventory separating supported workflows from experimental one-offs and retired archives.",
+  "tiers": {
+    "supported": "Maintained workflows checked by CI (bash -n, shellcheck -S error, and heavy-slot/bench-env invariants).",
+    "experimental": "One-off, dated, or PR-specific investigations, builders, and probes preserved for provenance.",
+    "archive": "Historical scripts for retired models or retired services, kept for reproducibility reference only."
+  },
+  "scripts": [
+    {
+      "path": "bench-models/bench-env.sh",
+      "area": "bench-models",
+      "status": "supported",
+      "kind": "infra",
+      "summary": "bench-env.sh — Standard system environment capture & preflight checks for benchmarks.",
+      "bench_env": true,
+      "heavy_slot": false
+    },
+    {
+      "path": "bench-models/bench-llama-cpp-gemma-4-26b-a4b-fit.sh",
+      "area": "bench-models",
+      "status": "supported",
+      "kind": "harness",
+      "summary": "Gemma-4-26B-A4B-it (UD-Q5_K_XL) — automatic fit-based bench",
+      "bench_env": true,
+      "heavy_slot": false
+    },
+    {
+      "path": "bench-models/bench-llama-cpp-gemma-4-26b-a4b-q6-x-l-fit.sh",
+      "area": "bench-models",
+      "status": "supported",
+      "kind": "harness",
+      "summary": "Gemma-4-26B-A4B-it (UD-Q6_K_XL) — automatic fit-based bench",
+      "bench_env": true,
+      "heavy_slot": false
+    },
+    {
+      "path": "bench-models/bench-llama-cpp-gemma-4-26b-a4b-q6-x-l-strategies.sh",
+      "area": "bench-models",
+      "status": "supported",
+      "kind": "harness",
+      "summary": "Gemma-4-26B-A4B-it (UD-Q6_K_XL) — manual CPU/GPU offload strategy experiments",
+      "bench_env": true,
+      "heavy_slot": false
+    },
+    {
+      "path": "bench-models/bench-llama-cpp-gemma-4-26b-a4b-q6-x-l.sh",
+      "area": "bench-models",
+      "status": "supported",
+      "kind": "harness",
+      "summary": "Gemma-4-26B-A4B-it (UD-Q6_K_XL) — default llama.cpp bench",
+      "bench_env": true,
+      "heavy_slot": false
+    },
+    {
+      "path": "bench-models/bench-llama-cpp-gemma-4-26b-a4b-strategies.sh",
+      "area": "bench-models",
+      "status": "supported",
+      "kind": "harness",
+      "summary": "Gemma-4-26B-A4B-it (UD-Q5_K_XL) — manual CPU/GPU offload strategy experiments",
+      "bench_env": true,
+      "heavy_slot": false
+    },
+    {
+      "path": "bench-models/bench-llama-cpp-gemma-4-26b-a4b.sh",
+      "area": "bench-models",
+      "status": "supported",
+      "kind": "harness",
+      "summary": "Gemma-4-26B-A4B-it (UD-Q5_K_XL) — default llama.cpp bench",
+      "bench_env": true,
+      "heavy_slot": false
+    },
+    {
+      "path": "bench-models/bench-llama-cpp-inkling-2-mini.sh",
+      "area": "bench-models",
+      "status": "supported",
+      "kind": "harness",
+      "summary": "Inkling 2 Mini 26.4B-A5.4B (UD-Q4_K_XL) - custom Ada sm_89 llama.cpp-inkling2-lean bench",
+      "bench_env": true,
+      "heavy_slot": false
+    },
+    {
+      "path": "bench-models/bench-llama-cpp-nemotron-3.5-bolt.sh",
+      "area": "bench-models",
+      "status": "supported",
+      "kind": "harness",
+      "summary": "NVIDIA Nemotron 3.5 Bolt 74B-A9B (24GB IQ2 QAT) — llama.cpp master bench",
+      "bench_env": true,
+      "heavy_slot": false
+    },
+    {
+      "path": "bench-models/bench-llama-humanizer.sh",
+      "area": "bench-models",
+      "status": "supported",
+      "kind": "harness",
+      "summary": "Humanizer 12B Q6_K full-GPU llama-bench harness.",
+      "bench_env": true,
+      "heavy_slot": false
+    },
+    {
+      "path": "bench-models/bench-llama-qwen4-fallback.sh",
+      "area": "bench-models",
+      "status": "supported",
+      "kind": "harness",
+      "summary": "bench-llama-qwen4-fallback.sh - A/B the qwen4-35b-a3b-llama fallback tier (llama.cpp, vendor/llama.cpp-qwen4).",
+      "bench_env": true,
+      "heavy_slot": true
+    },
+    {
+      "path": "bench-models/bench-qwen38-gold-ab.sh",
+      "area": "bench-models",
+      "status": "supported",
+      "kind": "harness",
+      "summary": "bench-qwen38-gold-ab.sh - A/B llama.cpp builds on the served qwen38-flash-next (gold) command line.",
+      "bench_env": true,
+      "heavy_slot": true
+    },
+    {
+      "path": "bench-models/bench-qwen38-refresh-ab.sh",
+      "area": "bench-models",
+      "status": "supported",
+      "kind": "harness",
+      "summary": "Qwen3.8-Flash-Next refresh A/B — llama.cpp gold/exp old vs latest, Strata v0.1.30 vs latest.",
+      "bench_env": true,
+      "heavy_slot": false
+    },
+    {
+      "path": "bench-models/bench-qwen38-refresh-probe.py",
+      "area": "bench-models",
+      "status": "supported",
+      "kind": "harness",
+      "summary": "Engine-agnostic probe for the qwen4exp refresh A/B (llama-server and Strata)."
+    },
+    {
+      "path": "bench-models/bench-qwen4-dflash2-direct.sh",
+      "area": "bench-models",
+      "status": "supported",
+      "kind": "harness",
+      "summary": "bench-qwen4-dflash2-direct.sh - DFlash 2 on Qwen4-35B-A3B, driving the strata-q4 engine directly.",
+      "bench_env": true,
+      "heavy_slot": true
+    },
+    {
+      "path": "bench-models/bench-qwen4-speed-ab.sh",
+      "area": "bench-models",
+      "status": "supported",
+      "kind": "harness",
+      "summary": "bench-qwen4-speed-ab.sh - Qwen4-35B-A3B decode speed A/B across quants, drafters and engines.",
+      "bench_env": true,
+      "heavy_slot": true
+    },
+    {
+      "path": "bench-models/bench-strata-tuning-ab.sh",
+      "area": "bench-models",
+      "status": "supported",
+      "kind": "harness",
+      "summary": "bench-strata-tuning-ab.sh - Strata plat-tier tuning sweep: flags and env only, no rebuild.",
+      "bench_env": true,
+      "heavy_slot": true
+    },
+    {
+      "path": "bench-models/bench_strata_long_horizon.py",
+      "area": "bench-models",
+      "status": "supported",
+      "kind": "harness",
+      "summary": "Strata long-context scaling probe (1k-60k tokens)."
+    },
+    {
+      "path": "bench-models/inkling-quality-run.sh",
+      "area": "bench-models",
+      "status": "supported",
+      "kind": "quality",
+      "summary": "inkling-quality-run.sh - every inkling-quality.sh arm, interleaved, router stopped for the run.",
+      "bench_env": true,
+      "heavy_slot": false
+    },
+    {
+      "path": "bench-models/inkling-quality.py",
+      "area": "bench-models",
+      "status": "supported",
+      "kind": "quality",
+      "summary": "Compare teacher-forced Inkling 2 Mini logits between builds (bench-models/inkling-quality.sh)."
+    },
+    {
+      "path": "bench-models/inkling-quality.sh",
+      "area": "bench-models",
+      "status": "supported",
+      "kind": "quality",
+      "summary": "inkling-quality.sh ARM [CHUNKS] - teacher-forced logits for Inkling 2 Mini (served GSQ-RCO IQ3_S) from",
+      "bench_env": true,
+      "heavy_slot": true
+    },
+    {
+      "path": "bench-models/log-result.sh",
+      "area": "bench-models",
+      "status": "supported",
+      "kind": "infra",
+      "summary": "log-result.sh — parse a llama-bench log and append a JSONL record.",
+      "bench_env": false,
+      "heavy_slot": false
+    },
+    {
+      "path": "bench-models/qwen4-pretokenize.py",
+      "area": "bench-models",
+      "status": "supported",
+      "kind": "harness",
+      "summary": "Pretokenize a chat prompt with Strata's own tokenizer (the pack's vocab.json/merges.txt), as serve/server.py does."
+    },
+    {
+      "path": "bench-models/qwen4-strata-kld.py",
+      "area": "bench-models",
+      "status": "supported",
+      "kind": "quality",
+      "summary": "Does Strata preserve the model? KL divergence of Strata's logits against llama.cpp's."
+    },
+    {
+      "path": "bench-models/qwen4-strata-kld.sh",
+      "area": "bench-models",
+      "status": "supported",
+      "kind": "quality",
+      "summary": "qwen4-strata-kld.sh ARM [CHUNKS] - does Strata preserve Qwen4-35B-A3B? Top-1 agreement with llama.cpp.",
+      "bench_env": true,
+      "heavy_slot": true
+    },
+    {
+      "path": "bench-models/run-ik-llama-bench.sh",
+      "area": "bench-models",
+      "status": "supported",
+      "kind": "infra",
+      "summary": "Shared ik_llama.cpp bench runner. Set env vars before exec'ing this script.",
+      "bench_env": true,
+      "heavy_slot": false
+    },
+    {
+      "path": "bench-models/run-llama-bench.sh",
+      "area": "bench-models",
+      "status": "supported",
+      "kind": "infra",
+      "summary": "Shared llama-bench runner. Set env vars before exec'ing this script.",
+      "bench_env": true,
+      "heavy_slot": false
+    },
+    {
+      "path": "bench-models/run-llama-fit-bench.sh",
+      "area": "bench-models",
+      "status": "supported",
+      "kind": "infra",
+      "summary": "Shared two-stage fit→bench runner.",
+      "bench_env": true,
+      "heavy_slot": false
+    },
+    {
+      "path": "bench-models/run-llama-fit-params.sh",
+      "area": "bench-models",
+      "status": "supported",
+      "kind": "infra",
+      "summary": "Shared llama-fit-params runner. Set env vars before exec'ing this script.",
+      "bench_env": false,
+      "heavy_slot": false
+    },
+    {
+      "path": "bench-models/run-strata-tuning-dark.sh",
+      "area": "bench-models",
+      "status": "supported",
+      "kind": "infra",
+      "summary": "Dark run of the Strata tuning ladder.",
+      "bench_env": true,
+      "heavy_slot": false
+    },
+    {
+      "path": "bench-models/strata-identity-probe.py",
+      "area": "bench-models",
+      "status": "supported",
+      "kind": "quality",
+      "summary": "Identity gate for a Strata tuning arm."
+    },
+    {
+      "path": "bench-models/test-heavy-slot.sh",
+      "area": "bench-models",
+      "status": "supported",
+      "kind": "test",
+      "summary": "test-heavy-slot.sh - self-check for require_heavy_slot (bench-env.sh, issue #42).",
+      "bench_env": true,
+      "heavy_slot": true
+    },
+    {
+      "path": "bench-models/experimental/bench-inkling-bisect.sh",
+      "area": "bench-models",
+      "status": "experimental",
+      "kind": "harness",
+      "summary": "bench-inkling-bisect.sh - 2026-12-10: where in upstream PolyStrata does Inkling 2 Mini's +6% decode"
+    },
+    {
+      "path": "bench-models/experimental/bench-inkling-main-confirm.sh",
+      "area": "bench-models",
+      "status": "experimental",
+      "kind": "harness",
+      "summary": "bench-inkling-main-confirm.sh - 2026-12-10 follow-up to bench-inkling-main-rollbacks.sh: every promoted"
+    },
+    {
+      "path": "bench-models/experimental/bench-inkling-main-rollbacks.sh",
+      "area": "bench-models",
+      "status": "experimental",
+      "kind": "harness",
+      "summary": "bench-inkling-main-rollbacks.sh - 2026-12-10: upstream main (94c421f4c) turned its CUDA opt-ins into"
+    },
+    {
+      "path": "bench-models/experimental/bench-lean-v2-ab.sh",
+      "area": "bench-models",
+      "status": "experimental",
+      "kind": "harness",
+      "summary": "bench-lean-v2-ab.sh - 2026-12-10: served polystrata-lean (poly.6 base) vs the re-slice polystrata-lean-v2"
+    },
+    {
+      "path": "bench-models/experimental/bench-llama-gemma-26b-qat-mtp.sh",
+      "area": "bench-models",
+      "status": "experimental",
+      "kind": "harness",
+      "summary": "Gemma 4 26B QAT (UD-Q4_K_XL) + MTP drafter — fixed fit placement from llama-fit-params"
+    },
+    {
+      "path": "bench-models/experimental/bench-llama-qwen3-8-27b-q2-ctx.sh",
+      "area": "bench-models",
+      "status": "experimental",
+      "kind": "harness",
+      "summary": "Qwen3.8-27B-UD-Q2_K_XL — llama.cpp benchmark, BIG-CONTEXT variant (RTX 4070 12 GB)"
+    },
+    {
+      "path": "bench-models/experimental/bench-llama-qwen3-8-ridge-baseline.sh",
+      "area": "bench-models",
+      "status": "experimental",
+      "kind": "harness",
+      "summary": "Qwen3.8-27B-Ridge-3.7bpw — LOCKED-IN llama.cpp benchmark (RTX 4070 12 GB)"
+    },
+    {
+      "path": "bench-models/experimental/bench-llama-qwen3-8-ridge-mtp.sh",
+      "area": "bench-models",
+      "status": "experimental",
+      "kind": "harness",
+      "summary": "Qwen3.8-27B-Ridge-3.7bpw — llama.cpp MTP comparison (NOT the default)"
+    },
+    {
+      "path": "bench-models/experimental/bench-llama-qwen38-28243-q4km.sh",
+      "area": "bench-models",
+      "status": "experimental",
+      "kind": "harness",
+      "summary": "Benchmark PR #28243 with shared-Q4_K_M draft head (1.78 GB)"
+    },
+    {
+      "path": "bench-models/experimental/bench-llama-qwen38-28243-unique.sh",
+      "area": "bench-models",
+      "status": "experimental",
+      "kind": "harness",
+      "summary": "Benchmark PR #28243 (rebuilt d1a92352c on master) on Qwen3.8-Flash-Next"
+    },
+    {
+      "path": "bench-models/experimental/bench-llama-qwen38-direct-reads.py",
+      "area": "bench-models",
+      "status": "experimental",
+      "kind": "harness",
+      "summary": "PR #29030 direct-reads benchmark matrix for Qwen3.8-Flash-Next."
+    },
+    {
+      "path": "bench-models/experimental/bench-llama-qwen38-flash-next-build-ab.sh",
+      "area": "bench-models",
+      "status": "experimental",
+      "kind": "harness",
+      "summary": "Qwen3.8-Flash-Next — binary A/B: production build vs PR-stack build"
+    },
+    {
+      "path": "bench-models/experimental/bench-llama-qwen38-flash-next-graphopt.sh",
+      "area": "bench-models",
+      "status": "experimental",
+      "kind": "harness",
+      "summary": "Qwen3.8-Flash-Next — 2x2 attribution: GGML_CUDA_GRAPH_OPT=1 x placement"
+    },
+    {
+      "path": "bench-models/experimental/bench-llama-qwen38-flash-next-ik-campaign.sh",
+      "area": "bench-models",
+      "status": "experimental",
+      "kind": "harness",
+      "summary": "Resumable ik_llama Qwen3.8-Flash-Next speculative-decoding campaign."
+    },
+    {
+      "path": "bench-models/experimental/bench-llama-qwen38-flash-next-ik-mtp.sh",
+      "area": "bench-models",
+      "status": "experimental",
+      "kind": "harness",
+      "summary": "Compare ik_llama.cpp baseline vs MTP on Qwen3.8-Flash-Next."
+    },
+    {
+      "path": "bench-models/experimental/bench-llama-qwen38-flash-next-ik-unique.sh",
+      "area": "bench-models",
+      "status": "experimental",
+      "kind": "harness",
+      "summary": "Fresh-prompt comparison: baseline, MTP-2, and ngram-mod chained before MTP-2."
+    },
+    {
+      "path": "bench-models/experimental/bench-llama-qwen38-flash-next-mtp.sh",
+      "area": "bench-models",
+      "status": "experimental",
+      "kind": "harness",
+      "summary": "Qwen3.8-Flash-Next — MTP (draft-mtp sidecar head) A/B on RTX 4070 12 GB"
+    },
+    {
+      "path": "bench-models/experimental/bench-llama-qwen38-flash-next-mtp144-sweep.sh",
+      "area": "bench-models",
+      "status": "experimental",
+      "kind": "harness",
+      "summary": "Qwen3.8-Flash-Next — MTP param sweep, warm-pool protocol"
+    },
+    {
+      "path": "bench-models/experimental/bench-llama-qwen38-flash-next-pp.sh",
+      "area": "bench-models",
+      "status": "experimental",
+      "kind": "harness",
+      "summary": "Qwen3.8-Flash-Next — prefill (pp) matrix: placement x ctx x THP"
+    },
+    {
+      "path": "bench-models/experimental/bench-llama-qwen38-flash-next-quant-ab.sh",
+      "area": "bench-models",
+      "status": "experimental",
+      "kind": "harness",
+      "summary": "Qwen3.8-Flash-Next — Quantization A/B Benchmark:"
+    },
+    {
+      "path": "bench-models/experimental/bench-llama-qwen38-mtp-qsa.py",
+      "area": "bench-models",
+      "status": "experimental",
+      "kind": "harness",
+      "summary": "MTP + QSA sparsity benchmark matrix for Qwen3.8-Flash-Next."
+    },
+    {
+      "path": "bench-models/experimental/bench-llama-qwen38-plain-compare.sh",
+      "area": "bench-models",
+      "status": "experimental",
+      "kind": "harness",
+      "summary": "Compare Plain llama.cpp builds on Qwen3.8-Flash-Next"
+    },
+    {
+      "path": "bench-models/experimental/bench-llama-qwen38-qsa-sparsity.py",
+      "area": "bench-models",
+      "status": "experimental",
+      "kind": "harness",
+      "summary": "QSA sparsity stack (#28770 + #28699 + #28213) matrix for Qwen3.8-Flash-Next."
+    },
+    {
+      "path": "bench-models/experimental/bench-polystrata-main-ab.sh",
+      "area": "bench-models",
+      "status": "experimental",
+      "kind": "harness",
+      "summary": "bench-polystrata-main-ab.sh - before/after: served polystrata-lean vs upstream PolyStrata main"
+    },
+    {
+      "path": "bench-models/experimental/bench-sanity-5200.sh",
+      "area": "bench-models",
+      "status": "experimental",
+      "kind": "harness",
+      "summary": "bench-sanity-5200.sh - 2026-12-09: served-config sanity at DDR5-5200 (documented tier speeds are"
+    },
+    {
+      "path": "bench-models/experimental/bench-strata-lookahead-ab.sh",
+      "area": "bench-models",
+      "status": "experimental",
+      "kind": "harness",
+      "summary": "Strata Qwen3.8-Flash-Next router-lookahead A/B."
+    },
+    {
+      "path": "bench-models/experimental/bench_pp_sweep.py",
+      "area": "bench-models",
+      "status": "experimental",
+      "kind": "harness",
+      "summary": "Old Gold vs Refreshed Master prompt-processing sweep on Qwen3.8-Flash-Next."
+    },
+    {
+      "path": "bench-models/experimental/challenge_3d_train.py",
+      "area": "bench-models",
+      "status": "experimental",
+      "kind": "harness",
+      "summary": "Challenge 3D Train Scene evaluation script for Qwen3.8-Flash-Next PLE comparisons."
+    },
+    {
+      "path": "bench-models/experimental/test-gold-layer-fitting.sh",
+      "area": "bench-models",
+      "status": "experimental",
+      "kind": "test",
+      "summary": "AD-4.27bpw --fit / -ncmoe layer-fitting probe."
+    },
+    {
+      "path": "bench-models/experimental/test_ub2048_feasibility.py",
+      "area": "bench-models",
+      "status": "experimental",
+      "kind": "test",
+      "summary": "Feasibility probe for -ub 2048 on Gold/MTP/Vision AD-4.27bpw."
+    },
+    {
+      "path": "bench-models/experimental/test_vision_model.py",
+      "area": "bench-models",
+      "status": "experimental",
+      "kind": "test",
+      "summary": "Multimodal Vision evaluation script for Qwen3.8-Flash-Next-Plat-Vision (Strata v0.1.45)."
+    },
+    {
+      "path": "bench-models/archive/bench-ik-llama-cpp-gpt-oss-120b.sh",
+      "area": "bench-models",
+      "status": "archive",
+      "kind": "harness",
+      "summary": "gpt-oss-120b (mxfp4) — ik_llama.cpp default bench"
+    },
+    {
+      "path": "bench-models/archive/bench-ik-llama-cpp-nemotron-super-120b-strategies.sh",
+      "area": "bench-models",
+      "status": "archive",
+      "kind": "harness",
+      "summary": "NVIDIA Nemotron 3 Super 120B A12B (UD-Q3_K_XL) — ik_llama.cpp strategy experiments"
+    },
+    {
+      "path": "bench-models/archive/bench-ik-llama-cpp-nemotron-super-120b.sh",
+      "area": "bench-models",
+      "status": "archive",
+      "kind": "harness",
+      "summary": "NVIDIA Nemotron 3 Super 120B A12B (UD-Q3_K_XL) — ik_llama.cpp default bench"
+    },
+    {
+      "path": "bench-models/archive/bench-ik-llama-cpp-qwen3-5-122b-a10b-strategies.sh",
+      "area": "bench-models",
+      "status": "archive",
+      "kind": "harness",
+      "summary": "Qwen3.5-122B-A10B (UD-IQ4_XS) — ik_llama.cpp MoE strategy experiments"
+    },
+    {
+      "path": "bench-models/archive/bench-ik-llama-cpp-qwen3-5-122b-a10b.sh",
+      "area": "bench-models",
+      "status": "archive",
+      "kind": "harness",
+      "summary": "Qwen3.5-122B-A10B (UD-IQ4_XS) — ik_llama.cpp default bench"
+    },
+    {
+      "path": "bench-models/archive/bench-ik-llama-cpp-qwen3-coder-next-strategies.sh",
+      "area": "bench-models",
+      "status": "archive",
+      "kind": "harness",
+      "summary": "Qwen3-Coder-Next (UD-Q4_K_XL) — ik_llama.cpp MoE strategy experiments"
+    },
+    {
+      "path": "bench-models/archive/bench-ik-llama-cpp-qwen3-coder-next.sh",
+      "area": "bench-models",
+      "status": "archive",
+      "kind": "harness",
+      "summary": "Qwen3-Coder-Next (UD-Q4_K_XL) — ik_llama.cpp default bench"
+    },
+    {
+      "path": "bench-models/archive/bench-ik-qwen3-6-reddit-test.sh",
+      "area": "bench-models",
+      "status": "archive",
+      "kind": "harness",
+      "summary": "Test script based on Reddit post: Qwen3.6-35B-A3B-UD-Q4_K_XL @ 110 tok/s"
+    },
+    {
+      "path": "bench-models/archive/bench-llama-cpp-gpt-oss-120b-fit.sh",
+      "area": "bench-models",
+      "status": "archive",
+      "kind": "harness",
+      "summary": "gpt-oss-120b (mxfp4) — automatic fit-based bench"
+    },
+    {
+      "path": "bench-models/archive/bench-llama-cpp-gpt-oss-120b-strategies.sh",
+      "area": "bench-models",
+      "status": "archive",
+      "kind": "harness",
+      "summary": "gpt-oss-120b (mxfp4) — manual MoE offload strategy experiments"
+    },
+    {
+      "path": "bench-models/archive/bench-llama-cpp-gpt-oss-120b.sh",
+      "area": "bench-models",
+      "status": "archive",
+      "kind": "harness",
+      "summary": "gpt-oss-120b (mxfp4) — default llama.cpp bench"
+    },
+    {
+      "path": "bench-models/archive/bench-llama-cpp-gpt-oss-20b.sh",
+      "area": "bench-models",
+      "status": "archive",
+      "kind": "harness",
+      "summary": "GPT-OSS-20B retired llama-bench harness."
+    },
+    {
+      "path": "bench-models/archive/bench-llama-cpp-gpt-oss-puzzle-88b-fit.sh",
+      "area": "bench-models",
+      "status": "archive",
+      "kind": "harness",
+      "summary": "gpt-oss-puzzle-88B (MXFP4_MOE) — automatic fit-based bench"
+    },
+    {
+      "path": "bench-models/archive/bench-llama-cpp-gpt-oss-puzzle-88b-strategies.sh",
+      "area": "bench-models",
+      "status": "archive",
+      "kind": "harness",
+      "summary": "gpt-oss-puzzle-88B (MXFP4_MOE) — manual MoE offload strategy experiments"
+    },
+    {
+      "path": "bench-models/archive/bench-llama-cpp-gpt-oss-puzzle-88b.sh",
+      "area": "bench-models",
+      "status": "archive",
+      "kind": "harness",
+      "summary": "gpt-oss-puzzle-88B (MXFP4_MOE) — default llama.cpp bench"
+    },
+    {
+      "path": "bench-models/archive/bench-llama-cpp-mistral-small-4-119b-strategies.sh",
+      "area": "bench-models",
+      "status": "archive",
+      "kind": "harness",
+      "summary": "Mistral-Small-4-119B (UD-IQ4_XS) — MoE strategy sweep for best tg (tokens/s)."
+    },
+    {
+      "path": "bench-models/archive/bench-llama-cpp-nemotron-super-120b-fit.sh",
+      "area": "bench-models",
+      "status": "archive",
+      "kind": "harness",
+      "summary": "NVIDIA Nemotron 3 Super 120B A12B (UD-Q3_K_XL) — automatic fit-based bench"
+    },
+    {
+      "path": "bench-models/archive/bench-llama-cpp-nemotron-super-120b-strategies.sh",
+      "area": "bench-models",
+      "status": "archive",
+      "kind": "harness",
+      "summary": "NVIDIA Nemotron 3 Super 120B A12B (UD-Q3_K_XL) — llama.cpp MoE strategy experiments"
+    },
+    {
+      "path": "bench-models/archive/bench-llama-cpp-nemotron-super-120b.sh",
+      "area": "bench-models",
+      "status": "archive",
+      "kind": "harness",
+      "summary": "NVIDIA Nemotron 3 Super 120B A12B (UD-Q3_K_XL) — default llama.cpp bench"
+    },
+    {
+      "path": "bench-models/archive/bench-llama-cpp-qwen3-30b-a3b.sh",
+      "area": "bench-models",
+      "status": "archive",
+      "kind": "harness",
+      "summary": "Qwen3-30B-A3B retired llama-bench harness."
+    },
+    {
+      "path": "bench-models/archive/bench-llama-cpp-qwen3-5-122b-a10b-fit.sh",
+      "area": "bench-models",
+      "status": "archive",
+      "kind": "harness",
+      "summary": "Qwen3.5-122B-A10B (UD-IQ4_XS) — automatic fit-based bench"
+    },
+    {
+      "path": "bench-models/archive/bench-llama-cpp-qwen3-5-122b-a10b-strategies.sh",
+      "area": "bench-models",
+      "status": "archive",
+      "kind": "harness",
+      "summary": "Qwen3.5-122B-A10B (UD-IQ4_XS) — manual MoE offload strategy experiments"
+    },
+    {
+      "path": "bench-models/archive/bench-llama-cpp-qwen3-5-122b-a10b.sh",
+      "area": "bench-models",
+      "status": "archive",
+      "kind": "harness",
+      "summary": "Qwen3.5-122B-A10B (UD-IQ4_XS) — default llama.cpp bench"
+    },
+    {
+      "path": "bench-models/archive/bench-llama-cpp-qwen3-coder-next-fit.sh",
+      "area": "bench-models",
+      "status": "archive",
+      "kind": "harness",
+      "summary": "Qwen3-Coder-Next (UD-Q4_K_XL) — automatic fit-based bench"
+    },
+    {
+      "path": "bench-models/archive/bench-llama-cpp-qwen3-coder-next-strategies.sh",
+      "area": "bench-models",
+      "status": "archive",
+      "kind": "harness",
+      "summary": "Qwen3-Coder-Next (UD-Q4_K_XL) — manual MoE offload strategy experiments"
+    },
+    {
+      "path": "bench-models/archive/bench-llama-cpp-qwen3-coder-next.sh",
+      "area": "bench-models",
+      "status": "archive",
+      "kind": "harness",
+      "summary": "Qwen3-Coder-Next (UD-Q4_K_XL) — default bench"
+    },
+    {
+      "path": "bench-models/archive/bench-llama-cpp-qwen3-cpu-only.sh",
+      "area": "bench-models",
+      "status": "archive",
+      "kind": "harness",
+      "summary": "CPU-only bench: no GPU offload, no flash attention"
+    },
+    {
+      "path": "bench-models/archive/bench-llama-cpp-sarvam-30b-fit.sh",
+      "area": "bench-models",
+      "status": "archive",
+      "kind": "harness",
+      "summary": "Sarvam-30B (Q6_K) — automatic fit-based bench"
+    },
+    {
+      "path": "bench-models/archive/bench-llama-cpp-sarvam-30b.sh",
+      "area": "bench-models",
+      "status": "archive",
+      "kind": "harness",
+      "summary": "Sarvam-30B retired llama-bench harness."
+    },
+    {
+      "path": "bench-models/archive/bench-llama-qwen3-6-reddit-baseline-Q6K-MTP.sh",
+      "area": "bench-models",
+      "status": "archive",
+      "kind": "harness",
+      "summary": "Baseline script (adapted to UD-Q6_K): llama.cpp spec draft-mtp"
+    },
+    {
+      "path": "bench-models/archive/bench-llama-qwen3-6-reddit-baseline.sh",
+      "area": "bench-models",
+      "status": "archive",
+      "kind": "harness",
+      "summary": "Baseline script: llama.cpp @ 89 tok/s"
+    },
+    {
+      "path": "bench-models/archive/fit-params-sarvam-30b.sh",
+      "area": "bench-models",
+      "status": "archive",
+      "kind": "harness",
+      "summary": "Sarvam-30B (Q6_K) — print fit-params output only"
+    },
+    {
+      "path": "maintenance/archive-media-models.sh",
+      "area": "maintenance",
+      "status": "supported",
+      "kind": "ops",
+      "summary": "Archive selected media models only after checksum verification on a mounted NAS."
+    },
+    {
+      "path": "maintenance/check-comfy-mcp.py",
+      "area": "maintenance",
+      "status": "supported",
+      "kind": "ops",
+      "summary": "Read-only MCP handshake and server-info check; never submits a workflow."
+    },
+    {
+      "path": "maintenance/check-serve-bench-drift.sh",
+      "area": "maintenance",
+      "status": "supported",
+      "kind": "ops",
+      "summary": "Compare the tracked serving flags with benchmark entry points."
+    },
+    {
+      "path": "maintenance/check-serving-configs.py",
+      "area": "maintenance",
+      "status": "supported",
+      "kind": "ops",
+      "summary": "Validate llama-swap.yaml and Strata/PolyStrata serving configs."
+    },
+    {
+      "path": "maintenance/comfy-cli.sh",
+      "area": "maintenance",
+      "status": "supported",
+      "kind": "ops",
+      "summary": "Give the MCP server an explicit workspace and the correct runtime Python."
+    },
+    {
+      "path": "maintenance/comfyui-service.sh",
+      "area": "maintenance",
+      "status": "supported",
+      "kind": "ops",
+      "summary": "Explicit user-session lifecycle; no boot-time autostart."
+    },
+    {
+      "path": "maintenance/cpu-power-state.sh",
+      "area": "maintenance",
+      "status": "supported",
+      "kind": "ops",
+      "summary": "cpu-power-state.sh - put this box in the CPU power state a bench run needs, from a script."
+    },
+    {
+      "path": "maintenance/download-abliterated.py",
+      "area": "maintenance",
+      "status": "supported",
+      "kind": "downloader",
+      "summary": "Resumable HTTP downloader & pack setup for SC117 abliterated IQ3_XXS."
+    },
+    {
+      "path": "maintenance/download-media-stack.sh",
+      "area": "maintenance",
+      "status": "supported",
+      "kind": "downloader",
+      "summary": "Sequential downloader and verifier for MiniMax-H3 Uncensored and LTX-2.5."
+    },
+    {
+      "path": "maintenance/download-nemotron-ranges.py",
+      "area": "maintenance",
+      "status": "supported",
+      "kind": "downloader",
+      "summary": "Range downloader for Nemotron 3.5 Transcribe model weights."
+    },
+    {
+      "path": "maintenance/download-ud-iq2_xs.py",
+      "area": "maintenance",
+      "status": "supported",
+      "kind": "downloader",
+      "summary": "Resumable HTTP downloader for Qwen3.8-Flash-Next UD-IQ2_XS shards 1 & 2."
+    },
+    {
+      "path": "maintenance/export-qwen-image-workflows.py",
+      "area": "maintenance",
+      "status": "supported",
+      "kind": "ops",
+      "summary": "Export the exact ComfyUI API workflows a Qwen Image probe pack will run."
+    },
+    {
+      "path": "maintenance/fetch-nagi-smol.py",
+      "area": "maintenance",
+      "status": "supported",
+      "kind": "downloader",
+      "summary": "Explicit, revision-pinned Nagi-Smol acquisition; never fetch checkpoints."
+    },
+    {
+      "path": "maintenance/gen-serve-schema.py",
+      "area": "maintenance",
+      "status": "supported",
+      "kind": "ops",
+      "summary": "Generate serve-config schemas from each engine build's own --help."
+    },
+    {
+      "path": "maintenance/gguf-decision-check.py",
+      "area": "maintenance",
+      "status": "supported",
+      "kind": "ops",
+      "summary": "Check whether a remote GGUF is a native llama.cpp decision model, without downloading it."
+    },
+    {
+      "path": "maintenance/gguf_tensor_types.py",
+      "area": "maintenance",
+      "status": "supported",
+      "kind": "ops",
+      "summary": "Minimal GGUF v3 header parser: print tensor types grouped by role."
+    },
+    {
+      "path": "maintenance/grade-images-with-vision-tier.py",
+      "area": "maintenance",
+      "status": "supported",
+      "kind": "ops",
+      "summary": "Grade media output through the L3MS llama-swap vision tier."
+    },
+    {
+      "path": "maintenance/host-tuning-check.sh",
+      "area": "maintenance",
+      "status": "supported",
+      "kind": "ops",
+      "summary": "host-tuning-check.sh — non-destructive read-only host audit for L3MS on yeti-cachy"
+    },
+    {
+      "path": "maintenance/install-llama-swap.sh",
+      "area": "maintenance",
+      "status": "supported",
+      "kind": "setup",
+      "summary": "Fetch pinned or latest llama-swap release binary."
+    },
+    {
+      "path": "maintenance/install-nemotron-transcribe.sh",
+      "area": "maintenance",
+      "status": "supported",
+      "kind": "setup",
+      "summary": "Install the pinned speech.cpp runtime and its Nemotron Transcribe models."
+    },
+    {
+      "path": "maintenance/l3ms-cpu-power-helper.sh",
+      "area": "maintenance",
+      "status": "supported",
+      "kind": "ops",
+      "summary": "l3ms-cpu-power - the root-owned half of maintenance/cpu-power-state.sh."
+    },
+    {
+      "path": "maintenance/l3ms-ctl.sh",
+      "area": "maintenance",
+      "status": "supported",
+      "kind": "ops",
+      "summary": "Operational helper for llama-swap.service on KPC."
+    },
+    {
+      "path": "maintenance/prepare-nagi-smol-env.sh",
+      "area": "maintenance",
+      "status": "supported",
+      "kind": "setup",
+      "summary": "Create isolated .venv-decisions environment for nagi-smol."
+    },
+    {
+      "path": "maintenance/probe-breeze-acceptance.py",
+      "area": "maintenance",
+      "status": "supported",
+      "kind": "test",
+      "summary": "Run a bounded native Breeze-TTS acceptance sequence."
+    },
+    {
+      "path": "maintenance/probe-breeze-cpu-modes.py",
+      "area": "maintenance",
+      "status": "supported",
+      "kind": "test",
+      "summary": "One explicit cached-weight CPU run; no services, downloads or retries."
+    },
+    {
+      "path": "maintenance/profile_resolver.py",
+      "area": "maintenance",
+      "status": "supported",
+      "kind": "ops",
+      "summary": "Canonical resolved profile contract derived from llama-swap.yaml"
+    },
+    {
+      "path": "maintenance/refresh-audio-cpp.sh",
+      "area": "maintenance",
+      "status": "supported",
+      "kind": "setup",
+      "summary": "Rebuild and refresh audio.cpp runtime."
+    },
+    {
+      "path": "maintenance/refresh-llama.sh",
+      "area": "maintenance",
+      "status": "supported",
+      "kind": "setup",
+      "summary": "Update and rebuild vendor/llama.cpp-master (Gold tier)."
+    },
+    {
+      "path": "maintenance/register-comfy-mcp.sh",
+      "area": "maintenance",
+      "status": "supported",
+      "kind": "setup",
+      "summary": "Register the official local MCP server with Codex, preserving config first."
+    },
+    {
+      "path": "maintenance/restore-media-model.sh",
+      "area": "maintenance",
+      "status": "supported",
+      "kind": "ops",
+      "summary": "Restore an archived model without replacing any existing local path."
+    },
+    {
+      "path": "maintenance/run-comfy-mcp.sh",
+      "area": "maintenance",
+      "status": "supported",
+      "kind": "ops",
+      "summary": "STDIO server; stdout is reserved for MCP messages."
+    },
+    {
+      "path": "maintenance/run-comfyui.sh",
+      "area": "maintenance",
+      "status": "supported",
+      "kind": "ops",
+      "summary": "Default CPU mode keeps the GPU available during setup/benchmarking."
+    },
+    {
+      "path": "maintenance/run-l3ms-kpc.sh",
+      "area": "maintenance",
+      "status": "supported",
+      "kind": "ops",
+      "summary": "Launch Rust L3MS binary on KPC with systemd-derived llama-swap env."
+    },
+    {
+      "path": "maintenance/set-cpufreq-performance.sh",
+      "area": "maintenance",
+      "status": "supported",
+      "kind": "ops",
+      "summary": "L3MS: force performance CPU policy at boot (survives desktop profile resets)."
+    },
+    {
+      "path": "maintenance/setup-comfyui.sh",
+      "area": "maintenance",
+      "status": "supported",
+      "kind": "setup",
+      "summary": "Install the local ComfyUI + official MCP toolchain, without model downloads."
+    },
+    {
+      "path": "maintenance/setup-flux-2-klein-9b-comfyui.sh",
+      "area": "maintenance",
+      "status": "supported",
+      "kind": "setup",
+      "summary": "Download pinned official FLUX.2 Klein 9B ComfyUI weights and setup workflows."
+    },
+    {
+      "path": "maintenance/setup-flux-3-klein-comfyui.sh",
+      "area": "maintenance",
+      "status": "supported",
+      "kind": "setup",
+      "summary": "Download pinned official FLUX.3 Image Klein ComfyUI weights and setup workflows."
+    },
+    {
+      "path": "maintenance/setup-krea-2-comfyui.sh",
+      "area": "maintenance",
+      "status": "supported",
+      "kind": "setup",
+      "summary": "Download pinned official Krea 2 ComfyUI weights, Turbo distill LoRA, and workflows."
+    },
+    {
+      "path": "maintenance/setup-ltx-2.5.sh",
+      "area": "maintenance",
+      "status": "supported",
+      "kind": "setup",
+      "summary": "Install official LTX-2.5 ComfyUI INT8 ConvRot components and VAEs."
+    },
+    {
+      "path": "maintenance/setup-media-runtimes.sh",
+      "area": "maintenance",
+      "status": "supported",
+      "kind": "setup",
+      "summary": "Install and inspect the media runtimes declared by media-runtimes.json."
+    },
+    {
+      "path": "maintenance/setup-minimax-h3-comfyui.sh",
+      "area": "maintenance",
+      "status": "supported",
+      "kind": "setup",
+      "summary": "Install the official MiniMax-H3 Ref2VA quality baseline for ComfyUI."
+    },
+    {
+      "path": "maintenance/setup-minimax-h3-uncensored.sh",
+      "area": "maintenance",
+      "status": "supported",
+      "kind": "setup",
+      "summary": "Install MiniMax-H3 Ref2VA baseline with uncensored NVFP4 text encoder for ComfyUI."
+    },
+    {
+      "path": "maintenance/setup-qwen-image-2.1-comfyui.sh",
+      "area": "maintenance",
+      "status": "supported",
+      "kind": "setup",
+      "summary": "Download pinned official Qwen Image 2.1 ComfyUI weights and workflows."
+    },
+    {
+      "path": "maintenance/setup-qwen-image-2.1-turbo-comfyui.sh",
+      "area": "maintenance",
+      "status": "supported",
+      "kind": "setup",
+      "summary": "Download pinned Qwen Image 2.1 Turbo ComfyUI INT8 ConvRot weights."
+    },
+    {
+      "path": "maintenance/setup-z-image-turbo-comfyui.sh",
+      "area": "maintenance",
+      "status": "supported",
+      "kind": "setup",
+      "summary": "Download pinned official Z-Image-Turbo ComfyUI weights and setup workflows."
+    },
+    {
+      "path": "maintenance/test-audiocpp-via-llama-swap.sh",
+      "area": "maintenance",
+      "status": "supported",
+      "kind": "test",
+      "summary": "Run the four Breeze-TTS-2 modes (standard, design, clone, streaming) through an"
+    },
+    {
+      "path": "maintenance/test-humanizer.py",
+      "area": "maintenance",
+      "status": "supported",
+      "kind": "test",
+      "summary": "Humanizer 12B verification and self-test runner against llama-swap."
+    },
+    {
+      "path": "maintenance/test_comfy_ltx_yue2_workflows.py",
+      "area": "maintenance",
+      "status": "supported",
+      "kind": "test",
+      "summary": "Validate API graphs against installed native node source, without importing it."
+    },
+    {
+      "path": "maintenance/test_fetch_nagi_smol.py",
+      "area": "maintenance",
+      "status": "supported",
+      "kind": "test",
+      "summary": "Offline safety tests for the explicitly pinned Nagi-Smol fetcher."
+    },
+    {
+      "path": "maintenance/test_media_maintenance.py",
+      "area": "maintenance",
+      "status": "supported",
+      "kind": "test",
+      "summary": "Offline maintenance regressions; all script destinations live in private temp dirs."
+    },
+    {
+      "path": "maintenance/test_nagi_env_relocation.py",
+      "area": "maintenance",
+      "status": "supported",
+      "kind": "test",
+      "summary": "Exercise the staged Nagi install move without network or package installs."
+    },
+    {
+      "path": "maintenance/test_serving_guardrails.py",
+      "area": "maintenance",
+      "status": "supported",
+      "kind": "test",
+      "summary": "Unit tests for L3MS serving config and model inventory guardrails."
+    },
+    {
+      "path": "maintenance/experimental/build-ik-llama-cpp.sh",
+      "area": "maintenance",
+      "status": "experimental",
+      "kind": "builder",
+      "summary": "Build ikawrakow/ik_llama.cpp with CUDA support."
+    },
+    {
+      "path": "maintenance/experimental/build-llama-cpp-cublas.sh",
+      "area": "maintenance",
+      "status": "experimental",
+      "kind": "builder",
+      "summary": "Build llama.cpp with GGML_CUDA_FORCE_CUBLAS=ON into build-cublas/."
+    },
+    {
+      "path": "maintenance/experimental/build-llama-cpp-vulkan.sh",
+      "area": "maintenance",
+      "status": "experimental",
+      "kind": "builder",
+      "summary": "Build llama.cpp with Vulkan support into build-vulkan/."
+    },
+    {
+      "path": "maintenance/experimental/build-llama-cpp.sh",
+      "area": "maintenance",
+      "status": "experimental",
+      "kind": "builder",
+      "summary": "Legacy llama.cpp CUDA build script into vendor/llama.cpp."
+    },
+    {
+      "path": "maintenance/experimental/build-qwen-mtp-llama-cpp.sh",
+      "area": "maintenance",
+      "status": "experimental",
+      "kind": "builder",
+      "summary": "PR #22673 Qwen MTP build wrapper delegating to llama-test-pr.sh."
+    },
+    {
+      "path": "maintenance/experimental/download-coder.sh",
+      "area": "maintenance",
+      "status": "experimental",
+      "kind": "downloader",
+      "summary": "maintenance/download-coder.sh"
+    },
+    {
+      "path": "maintenance/experimental/download-inkling-2-mini.sh",
+      "area": "maintenance",
+      "status": "experimental",
+      "kind": "downloader",
+      "summary": "maintenance/download-inkling-2-mini.sh"
+    },
+    {
+      "path": "maintenance/experimental/download-iq3_s.sh",
+      "area": "maintenance",
+      "status": "experimental",
+      "kind": "downloader",
+      "summary": "maintenance/download-iq3_s.sh"
+    },
+    {
+      "path": "maintenance/experimental/download-nemotron-3.5-bolt.sh",
+      "area": "maintenance",
+      "status": "experimental",
+      "kind": "downloader",
+      "summary": "maintenance/download-nemotron-3.5-bolt.sh"
+    },
+    {
+      "path": "maintenance/experimental/install-cuda.sh",
+      "area": "maintenance",
+      "status": "experimental",
+      "kind": "setup",
+      "summary": "Legacy Ubuntu/Arch CUDA toolkit installer."
+    },
+    {
+      "path": "maintenance/experimental/llama-test-pr.sh",
+      "area": "maintenance",
+      "status": "experimental",
+      "kind": "builder",
+      "summary": "Build a local llama.cpp PR-merge test worktree."
+    },
+    {
+      "path": "maintenance/experimental/mem-latency-probe.c",
+      "area": "maintenance",
+      "status": "experimental",
+      "kind": "ops",
+      "summary": "include <stdio.h>"
+    },
+    {
+      "path": "maintenance/experimental/run-h3-batman-isolated.sh",
+      "area": "maintenance",
+      "status": "experimental",
+      "kind": "ops",
+      "summary": "Invoke via systemd-run --user for survival across terminal disconnections."
+    },
+    {
+      "path": "maintenance/experimental/setup-env.sh",
+      "area": "maintenance",
+      "status": "experimental",
+      "kind": "setup",
+      "summary": "Legacy l3ds .venv-decisions setup script."
+    },
+    {
+      "path": "maintenance/experimental/setup-nanobot-gateway-service.sh",
+      "area": "maintenance",
+      "status": "experimental",
+      "kind": "setup",
+      "summary": "Installer/controller for nanobot-gateway user systemd service."
+    },
+    {
+      "path": "maintenance/experimental/test-h3-batman.sh",
+      "area": "maintenance",
+      "status": "experimental",
+      "kind": "test",
+      "summary": "One bounded, isolated text-to-video experiment; never evicts another workload."
+    },
+    {
+      "path": "maintenance/experimental/test-h3-comfyui.py",
+      "area": "maintenance",
+      "status": "experimental",
+      "kind": "test",
+      "summary": "Run MiniMax-H3 Ref2VA baseline experiment through local ComfyUI."
+    },
+    {
+      "path": "maintenance/experimental/update-llama-stack.sh",
+      "area": "maintenance",
+      "status": "experimental",
+      "kind": "ops",
+      "summary": "Legacy combined llama-swap + llama.cpp updater."
+    },
+    {
+      "path": "maintenance/archive/build-gpt-oss-puzzle-llama-cpp.sh",
+      "area": "maintenance",
+      "status": "archive",
+      "kind": "builder",
+      "summary": "Retired GPT-OSS-Puzzle PR #21032 build wrapper."
+    },
+    {
+      "path": "maintenance/archive/build-sarvam-llama-cpp.sh",
+      "area": "maintenance",
+      "status": "archive",
+      "kind": "builder",
+      "summary": "Retired Sarvam PR #20275 build wrapper."
+    },
+    {
+      "path": "maintenance/archive/llama-sweep.sh",
+      "area": "maintenance",
+      "status": "archive",
+      "kind": "ops",
+      "summary": "Hardcoded retired Qwen3-Coder-Next ik_llama sweep command."
+    },
+    {
+      "path": "maintenance/archive/setup-gemma-vision-service.sh",
+      "area": "maintenance",
+      "status": "archive",
+      "kind": "setup",
+      "summary": "Retired gemma-vision.service user unit installer."
+    }
+  ]
+}

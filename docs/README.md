@@ -59,7 +59,8 @@ Day-to-day operations, service supervision, and benchmarking guides:
 - **[Model Onboarding Playbook](model-onboarding-playbook.md)** - Step-by-step checklist for bringing a new model into `llama-swap.yaml`.
 - **[GPU Inference Switching](gpu-inference-switching.md)** & **[GPU Unlock Evaluation](gpu-unlock-evaluation.md)** - GPU handoff and exclusive access notes.
 - **[Agent Environment Retrospective (2026-11-25)](retro-2026-11-25.md)** - Session audit covering `AGENTS.md` trimming, serving guardrails, `l3ms-ctl.sh`, and wiki deduplication.
-- **[Benchmark Harnesses Index](../bench-models/README.md)** - Active benchmark scripts vs `bench-models/archive/`.
+- **[Benchmark Harnesses Index](../bench-models/README.md)** - Supported benchmark scripts vs `bench-models/experimental/` and `bench-models/archive/`.
+- **[Maintenance Scripts Index](../maintenance/README.md)** - Supported operational/CI scripts vs `maintenance/experimental/` and `maintenance/archive/` (checked via [`scripts-manifest.json`](../maintenance/scripts-manifest.json)).
 
 ---
 

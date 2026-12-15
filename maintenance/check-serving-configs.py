@@ -12,6 +12,8 @@ import importlib.util
 import json
 from pathlib import Path
 import re
+import shutil
+import subprocess
 import sys
 from typing import Any
 
@@ -451,6 +453,160 @@ def validate_resolved_profiles(
                         "docs/generated-models.js does not match in-memory regeneration "
                         "(run `python3 docs/generate_dashboard_data.py`)"
                     )
+    return errors
+
+
+SCRIPT_AREAS = ("bench-models", "maintenance")
+SCRIPT_TIERS = ("supported", "experimental", "archive")
+SCRIPT_SUFFIXES = (".sh", ".py", ".c")
+BENCH_ENV_PROVIDERS = (
+    "bench-env.sh",
+    "run-llama-bench.sh",
+    "run-llama-fit-bench.sh",
+    "run-ik-llama-bench.sh",
+    "bench-strata-tuning-ab.sh",
+    "inkling-quality.sh",
+)
+HEAVY_SLOT_PROVIDERS = (
+    "require_heavy_slot",
+    "run-llama-bench.sh",
+    "run-llama-fit-bench.sh",
+    "run-ik-llama-bench.sh",
+    "bench-strata-tuning-ab.sh",
+    "inkling-quality.sh",
+)
+
+
+def _expected_script_parent(area: str, status: str) -> Path:
+    return Path(area) if status == "supported" else Path(area) / status
+
+
+def _discover_area_scripts(root: Path) -> set[str]:
+    found: set[str] = set()
+    for area in SCRIPT_AREAS:
+        for status in SCRIPT_TIERS:
+            folder = root / _expected_script_parent(area, status)
+            if not folder.is_dir():
+                continue
+            for item in folder.iterdir():
+                if item.is_file() and item.suffix in SCRIPT_SUFFIXES:
+                    found.add(item.relative_to(root).as_posix())
+    return found
+
+
+def _check_supported_shell_invariants(
+    rel_path: str,
+    area: str,
+    text: str,
+    entry: dict[str, Any],
+    *,
+    bash_bin: str | None,
+    full_path: Path,
+) -> list[str]:
+    errors: list[str] = []
+    if bash_bin is not None:
+        proc = subprocess.run([bash_bin, "-n", str(full_path)], capture_output=True, text=True)
+        if proc.returncode != 0:
+            detail = (proc.stderr or proc.stdout).strip().splitlines()[0] if (proc.stderr or proc.stdout).strip() else "syntax error"
+            errors.append(f"{rel_path}: failed bash -n ({detail})")
+
+    non_comment = [line for line in text.splitlines() if not line.lstrip().startswith("#")]
+    code = "\n".join(non_comment)
+    name = Path(rel_path).name
+
+    if area == "bench-models":
+        if entry.get("bench_env") and not any(tok in text for tok in BENCH_ENV_PROVIDERS):
+            errors.append(f"{rel_path}: supported bench harness must source bench-env.sh or a shared runner")
+        if entry.get("heavy_slot") and not any(tok in text for tok in HEAVY_SLOT_PROVIDERS):
+            errors.append(f"{rel_path}: heavy_slot=true script must call require_heavy_slot or a guarded runner")
+        if name not in ("bench-env.sh", "test-heavy-slot.sh"):
+            if re.search(r"^\s*(systemctl --user (?:stop|start) llama-swap\.service|trap 'systemctl --user)", code, re.M):
+                errors.append(f"{rel_path}: supported bench harness must use require_router_down instead of stopping/starting llama-swap directly")
+            if "awk '/MemAvailable/" in code:
+                errors.append(f"{rel_path}: supported bench harness must use require_heavy_slot instead of an ad-hoc MemAvailable loop")
+            if re.search(r"\b(router_was_active|restore_router)\b", code):
+                errors.append(f"{rel_path}: supported bench harness must use bench-env.sh router helpers")
+            settled = False
+            for idx, line in enumerate(text.splitlines(), 1):
+                if line.lstrip().startswith("#"):
+                    continue
+                if "require_router_down" in line:
+                    settled = True
+                    continue
+                if settled and re.match(r"^\s*trap\s+.*\bEXIT\b", line):
+                    errors.append(f"{rel_path}:{idx}: EXIT trap after require_router_down drops router restore")
+    elif area == "maintenance" and name != "l3ms-ctl.sh":
+        if re.search(r"^\s*systemctl --user (?:stop|start) llama-swap\.service", code, re.M):
+            errors.append(f"{rel_path}: supported maintenance script must not stop/start llama-swap.service directly")
+
+    return errors
+
+
+def validate_script_manifest(root: Path = ROOT, *, check_syntax: bool = True) -> list[str]:
+    """Validate maintenance/scripts-manifest.json against bench-models/ and maintenance/."""
+    manifest_path = root / "maintenance" / "scripts-manifest.json"
+    if not manifest_path.is_file():
+        return [f"Missing script manifest {manifest_path}"]
+    try:
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except Exception as exc:
+        return [f"{manifest_path}: invalid JSON ({exc})"]
+
+    if manifest.get("schema_version") != 1 or not isinstance(manifest.get("scripts"), list):
+        return [f"{manifest_path}: expected schema_version=1 and scripts list"]
+
+    errors: list[str] = []
+    seen: set[str] = set()
+    bash_bin = shutil.which("bash") if check_syntax else None
+
+    for idx, entry in enumerate(manifest["scripts"]):
+        if not isinstance(entry, dict):
+            errors.append(f"{manifest_path}: scripts[{idx}] must be an object")
+            continue
+        rel_path = entry.get("path")
+        area = entry.get("area")
+        status = entry.get("status")
+        if not isinstance(rel_path, str) or not rel_path:
+            errors.append(f"{manifest_path}: scripts[{idx}] missing path")
+            continue
+        if rel_path in seen:
+            errors.append(f"{manifest_path}: duplicate entry {rel_path}")
+            continue
+        seen.add(rel_path)
+        if area not in SCRIPT_AREAS:
+            errors.append(f"{rel_path}: invalid area {area!r}")
+            continue
+        if status not in SCRIPT_TIERS:
+            errors.append(f"{rel_path}: invalid status {status!r}")
+            continue
+
+        expected_parent = _expected_script_parent(area, status)
+        if Path(rel_path).parent != expected_parent:
+            errors.append(
+                f"{rel_path}: status {status!r} requires directory {expected_parent.as_posix()}/"
+            )
+            continue
+
+        full_path = root / rel_path
+        if not full_path.is_file():
+            errors.append(f"{manifest_path}: missing file {rel_path}")
+            continue
+
+        if status == "supported" and rel_path.endswith(".sh"):
+            text = full_path.read_text(encoding="utf-8", errors="replace")
+            errors.extend(
+                _check_supported_shell_invariants(
+                    rel_path,
+                    area,
+                    text,
+                    entry,
+                    bash_bin=bash_bin,
+                    full_path=full_path,
+                )
+            )
+
+    for rel_path in sorted(_discover_area_scripts(root) - seen):
+        errors.append(f"{rel_path}: unclassified script missing from maintenance/scripts-manifest.json")
 
     return errors
 
@@ -469,14 +625,24 @@ def main() -> int:
     macros, models, _ = parse_llama_swap_full(args.root / "llama-swap.yaml")
     errors += validate_flags(args.root, macros, models)
     errors += validate_resolved_profiles(root=args.root, local_paths=args.local_paths)
+    errors += validate_script_manifest(root=args.root)
     if errors:
         for err in errors:
             print(f"ERROR: {err}", file=sys.stderr)
         print(f"Serving config check failed ({len(errors)} issue(s)).", file=sys.stderr)
         return 1
 
+    manifest = json.loads((args.root / "maintenance" / "scripts-manifest.json").read_text(encoding="utf-8"))
+    counts = {tier: 0 for tier in SCRIPT_TIERS}
+    for entry in manifest.get("scripts", []):
+        tier = entry.get("status")
+        if tier in counts:
+            counts[tier] += 1
     mode = "with local path verification" if args.local_paths else "syntax & invariants"
-    print(f"Serving config check passed ({mode}).")
+    print(
+        f"Serving config check passed ({mode}; scripts: "
+        f"{counts['supported']} supported, {counts['experimental']} experimental, {counts['archive']} archive)."
+    )
     return 0
 
 

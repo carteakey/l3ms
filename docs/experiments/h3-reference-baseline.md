@@ -31,7 +31,7 @@ until the 20-step baseline completes; compare one change at a time afterward.
 
 ## Completed Baseline Run — 2026-09-26 17:55
 
-- Runner: `maintenance/test-h3-comfyui.py --steps 20`
+- Runner: `maintenance/experimental/test-h3-comfyui.py --steps 20`
 - Output: `/home/kchauhan/media-output/h3-comfyui-20260926-175336/`
 - Configuration:
   - Resolution: 672×384 (0.25 MP, 16:9), 124 frames (5.17 s @ 24 fps)

@@ -598,8 +598,8 @@ Log view: `c` clears the activity log.
 
 - `model_downloader/`: Hugging Face downloader + model config
 - `llama-swap.yaml`: single source of truth for servable models (see `docs/llama-swap-runbook.md`)
-- `bench-models/`: editable `bench-*.sh` benchmark entry points and helpers
-- `maintenance/`: system/build scripts
+- `bench-models/`: supported `bench-*.sh` benchmark entry points and shared helpers (experimental one-offs in `bench-models/experimental/`, retired models in `bench-models/archive/`)
+- `maintenance/`: supported operational/CI scripts (`maintenance/scripts-manifest.json` classifies supported vs `experimental/` vs `archive/`)
 - `maintenance/systemd/`: user service units (including `llama-swap.service` and `nanobot-gateway.service`)
 - `src/`: Rust CLI, llama-swap client, stores, process supervisor, and Ratatui app
 - `Cargo.toml` / `Cargo.lock`: Rust package and locked dependency graph

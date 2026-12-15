@@ -298,6 +298,8 @@ bench-models/
   logs/                         # timestamped bench output (gitignored)
     YYYY-MM-DD_HH-MM-SS_<model>.log
     YYYY-MM-DD_HH-MM-SS_<model>_fit.log
+  experimental/                 # dated/PR-specific one-off probes (outside TUI & heavy-slot CI)
+  archive/                      # retired-model scripts (outside TUI & heavy-slot CI)
 ```
 
 ### Shared heavy-job slot and router lifecycle

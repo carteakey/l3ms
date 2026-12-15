@@ -9,7 +9,7 @@ Target Architecture: RTX 4070 12GB (Ada SM89) + i5-12600K (10c/16t AVX2) + 64GB 
 Companion Docs:
 - `docs/qwen38-flash-next-internal.md` (canonical llama.cpp serving baseline)
 - `AGENTS.md` (homelab operations and bench rules)
-- `bench-models/bench-llama-qwen38-flash-next-quant-ab.sh` (quant A/B harness)
+- `bench-models/experimental/bench-llama-qwen38-flash-next-quant-ab.sh` (quant A/B harness)
 
 ---
 
@@ -228,7 +228,7 @@ identical multi-token paths for all token counts).
             │
             ▼
   Phase 2: llama.cpp Baseline on IQ3_XXS
-  ├── Execute bench-models/bench-llama-qwen38-flash-next-quant-ab.sh
+  ├── Execute bench-models/experimental/bench-llama-qwen38-flash-next-quant-ab.sh
   └── Compare AD-4.27bpw vs IQ3_XXS layer offloading & tg/pp
             │
             ▼
@@ -410,7 +410,7 @@ To match upstream Gold tier multimodal capabilities without degrading Platinum g
 ### 14.3 Coder Variant (`IQ1_M`) & Shared PLE Hardlink Discovery
 - Target: `ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-Coder-GGUF` (`IQ1_M`).
 - **Binary Discovery**: Shard 2 (PLE table, exactly 28,800,138,432 bytes) of `Coder` is **100% byte-identical** to Shard 2 of `IQ3_S`.
-- **Zero-Redundancy Deployment**: `maintenance/download-coder.sh` downloads only Shard 1 (27.58 GB) and creates a hardlink to `IQ3_S` Shard 2, saving 27 GB of network transit and 27 GB of SSD storage.
+- **Zero-Redundancy Deployment**: `maintenance/experimental/download-coder.sh` downloads only Shard 1 (27.58 GB) and creates a hardlink to `IQ3_S` Shard 2, saving 27 GB of network transit and 27 GB of SSD storage.
 - **Topology Benefit**: Coder Shard 1 is only 29.6 GB, enabling full 262K context within 64 GB host RAM.
 
 ---
@@ -478,7 +478,7 @@ evaluation rather than an inference-runtime promotion.
 
 ### 16.3 Campaign 1 — router lookahead A/B
 
-Harness: `bench-models/bench-strata-lookahead-ab.sh`.
+Harness: `bench-models/experimental/bench-strata-lookahead-ab.sh`.
 
 The harness runs an interleaved `on/off/off/on` sequence by default. Each fresh
 process receives three discarded warmups, four 256-token code generations, two
