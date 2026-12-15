@@ -28,6 +28,8 @@ const MAX_RESULTS: usize = 10_000;
 pub struct BenchResult {
     pub ts: String,
     pub model_key: String,
+    pub profile: String,
+    pub profile_signature: String,
     pub model: String,
     pub backend: String,
     pub strategy: String,
@@ -525,5 +527,38 @@ mod tests {
         let comparison = compare_results(&left, &right);
         assert_eq!(comparison.metrics["pp_ts"].delta, None);
         assert_eq!(comparison.metrics["tg_ts"].left, None);
+    }
+
+    #[test]
+    fn preserves_profile_and_profile_signature_when_present_and_defaults_on_legacy() {
+        let temp = TempDir::new().unwrap();
+        let directory = temp.path().join("logs/results");
+        fs::create_dir_all(&directory).unwrap();
+        fs::write(
+            directory.join("fingerprinted.jsonl"),
+            concat!(
+                r#"{"label":"served","profile":"qwen4-35b-a3b","profile_signature":"sha256:deadbeef","engine_build":"0.1.77","ts":"2026-12-14 01:00:00","tg_steady_mean":218.2}"#,
+                "\n",
+                r#"{"label":"legacy","profile":"qwen4-35b-a3b-q4","ts":"2026-12-09 18:00:00","tg_steady_mean":122.1}"#,
+            ),
+        )
+        .unwrap();
+        let load = load_results_in(temp.path()).unwrap();
+        assert!(load.issues.is_empty(), "{:?}", load.issues);
+        let fp = load
+            .results
+            .iter()
+            .find(|r| r.notes == "served")
+            .expect("served row");
+        assert_eq!(fp.profile, "qwen4-35b-a3b");
+        assert_eq!(fp.profile_signature, "sha256:deadbeef");
+
+        let legacy = load
+            .results
+            .iter()
+            .find(|r| r.notes == "legacy")
+            .expect("legacy row");
+        assert_eq!(legacy.profile, "qwen4-35b-a3b-q4");
+        assert_eq!(legacy.profile_signature, "");
     }
 }

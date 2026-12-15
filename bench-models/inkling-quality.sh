@@ -12,6 +12,18 @@ set -uo pipefail
 ARM="${1:?arm}"; CHUNKS="${2:-0 1 2 3}"
 REPO="$(cd -- "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 source "$REPO/bench-models/bench-env.sh"
+TARGET_PROFILE="${PROFILE_ID:-inkling-2-mini}"
+eval "$(python3 "$REPO/maintenance/profile_resolver.py" --root "$REPO" --profile "$TARGET_PROFILE" --format shell)"
+ENGINE_BUILD="$(bench_engine_build "$RESOLVED_EXE_PATH")"
+if [ "${RESOLVE_ONLY:-0}" = "1" ]; then
+  printf 'arm=%s\n' "$ARM"
+  printf 'profile=%s\n' "$RESOLVED_PROFILE_ID"
+  printf 'signature=%s\n' "$RESOLVED_SIGNATURE"
+  printf 'engine_build=%s\n' "$ENGINE_BUILD"
+  printf 'config=%s\n' "$RESOLVED_CONFIG_CANON"
+  printf 'exe=%s\n' "$RESOLVED_EXE_PATH"
+  exit 0
+fi
 K=/mnt/dev/kld-tmp/inkling
 MODEL=/mnt/dev/models/ISTA-DASLab/Inkling-2-Mini-GSQ-RCO-GGUF/Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf
 LEAN="$REPO/vendor/polystrata-lean/build/poly_logits_dump"; MAIN="$REPO/vendor/polystrata-main/build-cuda/poly_logits_dump"
@@ -34,6 +46,8 @@ case "$ARM" in
 esac
 [ -x "$BIN" ] || { echo "missing $BIN"; exit 1; }
 require_router_down || exit 1
+FP_FILE="$K/$ARM/fingerprint.json"
+bench_profile_fingerprint "$RESOLVED_PROFILE_ID" "$FP_FILE" "$REPO"
 for c in $CHUNKS; do
   # One shared heavy-job slot per chunk: lock + MemAvailable + GPU owner (bench-env.sh, issue #42).
   # The first chunk takes the lock (held until this script exits); later chunks re-check RAM only.
@@ -46,3 +60,13 @@ for c in $CHUNKS; do
     > "$out/run.log" 2>&1 || { echo "   FAILED"; tail -5 "$out/run.log"; exit 1; }
   ls -la "$out/decode_logits.f32" | awk '{print "   " $5 " bytes"}'
 done
+if [ "${SCORE:-0}" = "1" ]; then
+  SCORE_PY="${PY:-$REPO/.venv-comfy/bin/python}"
+  [ -x "$SCORE_PY" ] || SCORE_PY=python3
+  "$SCORE_PY" "$REPO/bench-models/inkling-quality.py" --ref "${REF_ARM:-lean}" "$ARM" \
+    --profile "$RESOLVED_PROFILE_ID" --profile-arm "$ARM" \
+    --profile-signature "$RESOLVED_SIGNATURE" \
+    ${ENGINE_BUILD:+--engine-build "$ENGINE_BUILD"} \
+    --fingerprint-file "$FP_FILE" \
+    ${SCORE_OUT:+--out "$SCORE_OUT"}
+fi

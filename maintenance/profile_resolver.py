@@ -14,16 +14,19 @@ JSON fields, path normalization, and SHA-256 signature algorithm aligned with
 from __future__ import annotations
 
 import argparse
+import copy
 import hashlib
 import json
 from pathlib import Path
 import re
 import shlex
+import subprocess
 import sys
 from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
 CONTRACT_SCHEMA_VERSION = 1
+FINGERPRINT_SCHEMA_VERSION = 1
 
 _QUANT_RE = re.compile(
     r"(?:^|[-_/])((?:UD-)?(?:IQ\d+_[A-Z0-9]+|Q\d+_[A-Z0-9_]+|MXFP4|NVFP4|BF16|F16|FP8))(?=$|[-_./])",
@@ -761,6 +764,186 @@ def format_contract_summary(resolved: dict[str, Any]) -> str:
     )
 
 
+def _resolve_binary_path(profile: dict[str, Any], root: Path) -> Path | None:
+    """Locate the resolved engine binary on disk when available."""
+    runtime_exe = profile.get("runtime", {}).get("exe_path")
+    contract_bin = profile.get("contract", {}).get("engine", {}).get("binary")
+    candidates: list[Path] = []
+    if isinstance(runtime_exe, str) and runtime_exe.strip():
+        p = Path(runtime_exe.strip())
+        candidates.append(p if p.is_absolute() else root / p)
+    if isinstance(contract_bin, str) and contract_bin.strip():
+        p = Path(contract_bin.strip())
+        candidates.append(p if p.is_absolute() else root / p)
+    for cand in candidates:
+        if cand.is_file():
+            return cand
+    return None
+
+
+def _sha256_file(path: Path) -> str | None:
+    """Compute sha256:<hex> of a file on disk without loading it all into RAM."""
+    try:
+        h = hashlib.sha256()
+        with path.open("rb") as fh:
+            for chunk in iter(lambda: fh.read(1024 * 1024), b""):
+                h.update(chunk)
+        return f"sha256:{h.hexdigest()}"
+    except OSError:
+        return None
+
+
+def _find_vendor_checkout(
+    profile: dict[str, Any],
+    root: Path,
+    binary_path: Path | None,
+) -> Path | None:
+    """Locate `vendor/<checkout>` directory for BUILD.json / git describe lookup."""
+    candidates: list[Path] = []
+    if binary_path is not None:
+        parts = binary_path.parts
+        if "vendor" in parts:
+            idx = parts.index("vendor")
+            if idx + 1 < len(parts):
+                candidates.append(Path(*parts[: idx + 2]))
+    for raw in (
+        profile.get("contract", {}).get("engine", {}).get("binary"),
+        profile.get("runtime", {}).get("exe_path"),
+    ):
+        if isinstance(raw, str) and raw.strip():
+            if raw.startswith("vendor/"):
+                sub = raw.split("/", 2)[1]
+                if sub:
+                    candidates.append(root / "vendor" / sub)
+            elif "/vendor/" in raw:
+                tail = raw.split("/vendor/", 1)[1]
+                sub = tail.split("/", 1)[0]
+                if sub:
+                    candidates.append(root / "vendor" / sub)
+    for cand in candidates:
+        if cand.is_dir():
+            return cand
+    return None
+
+
+def _detect_engine_build(
+    profile: dict[str, Any],
+    root: Path,
+    binary_path: Path | None,
+) -> str | None:
+    """Read engine build from BUILD.json or checkout git describe (best-effort)."""
+    checkout = _find_vendor_checkout(profile, root, binary_path)
+    build_json_dirs: list[Path] = []
+    if binary_path is not None:
+        build_json_dirs.append(binary_path.parent)
+    if checkout is not None and checkout not in build_json_dirs:
+        build_json_dirs.append(checkout)
+    for folder in build_json_dirs:
+        bj = folder / "BUILD.json"
+        if bj.is_file():
+            try:
+                data = json.loads(bj.read_text(encoding="utf-8"))
+                ver = data.get("version")
+                if isinstance(ver, str) and ver.strip():
+                    return ver.strip()
+            except (OSError, json.JSONDecodeError):
+                pass
+    if checkout is not None and (checkout / ".git").exists():
+        try:
+            proc = subprocess.run(
+                ["git", "-C", str(checkout), "describe", "--tags", "--always"],
+                capture_output=True,
+                text=True,
+                timeout=5,
+            )
+            if proc.returncode == 0 and proc.stdout.strip():
+                return proc.stdout.strip()
+        except (OSError, subprocess.SubprocessError):
+            pass
+    return None
+
+
+def _collect_hardware_info() -> dict[str, Any]:
+    """Best-effort lightweight hardware snapshot; never fails offline or in CI."""
+    gpu: str | None = None
+    try:
+        proc = subprocess.run(
+            ["nvidia-smi", "--query-gpu=name", "--format=csv,noheader"],
+            capture_output=True,
+            text=True,
+            timeout=2,
+        )
+        if proc.returncode == 0:
+            for line in proc.stdout.splitlines():
+                if line.strip():
+                    gpu = line.strip()
+                    break
+    except (OSError, subprocess.SubprocessError):
+        pass
+
+    cpu_governor: str | None = None
+    gov_path = Path("/sys/devices/system/cpu/cpu0/cpufreq/scaling_governor")
+    try:
+        if gov_path.is_file():
+            val = gov_path.read_text(encoding="utf-8").strip()
+            if val:
+                cpu_governor = val
+    except OSError:
+        pass
+
+    mem_total_mib: int | None = None
+    meminfo_path = Path("/proc/meminfo")
+    try:
+        if meminfo_path.is_file():
+            for line in meminfo_path.read_text(encoding="utf-8").splitlines():
+                if line.startswith("MemTotal:"):
+                    parts = line.split()
+                    if len(parts) >= 2 and parts[1].isdigit():
+                        mem_total_mib = int(parts[1]) // 1024
+                    break
+    except OSError:
+        pass
+
+    return {
+        "gpu": gpu,
+        "cpu_governor": cpu_governor,
+        "mem_total_mib": mem_total_mib,
+    }
+
+
+def build_experiment_fingerprint(
+    profile: dict[str, Any],
+    root: Path = ROOT,
+    *,
+    engine_build: str | None = None,
+    hardware: dict[str, Any] | None = None,
+    method: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Build a canonical experiment fingerprint derived from a resolved profile."""
+    contract = profile["contract"]
+    binary_path = _resolve_binary_path(profile, root)
+    resolved_engine_build = (
+        engine_build.strip()
+        if isinstance(engine_build, str) and engine_build.strip()
+        else _detect_engine_build(profile, root, binary_path)
+    )
+    binary_sha256 = _sha256_file(binary_path) if binary_path is not None else None
+    hw = dict(hardware) if hardware is not None else _collect_hardware_info()
+    method_meta = dict(method) if method is not None else None
+    return {
+        "schema_version": FINGERPRINT_SCHEMA_VERSION,
+        "profile_signature": profile["signature"],
+        "engine_build": resolved_engine_build,
+        "engine_binary_sha256": binary_sha256,
+        "weights": copy.deepcopy(contract["weights"]),
+        "drafter": copy.deepcopy(contract["drafter"]),
+        "kv_context": copy.deepcopy(contract["kv_context"]),
+        "env": dict(contract["env"]),
+        "hardware": hw,
+        "method": method_meta,
+    }
+
+
 def _emit_shell(profile: dict[str, Any]) -> str:
     """Emit shell-safe variable assignments for bash consumers (e.g. bench-models/*.sh)."""
     c = profile["contract"]
@@ -804,7 +987,11 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Resolve L3MS profiles from llama-swap.yaml")
     parser.add_argument("--root", type=Path, default=ROOT, help="Repository root")
     parser.add_argument("--profile", help="Resolve a single profile ID (or alias)")
-    parser.add_argument("--format", choices=("json", "shell", "signature", "summary"), default="json")
+    parser.add_argument(
+        "--format",
+        choices=("json", "shell", "signature", "summary", "fingerprint"),
+        default="json",
+    )
     args = parser.parse_args()
 
     resolved_all = resolve_all_profiles(root=args.root)
@@ -828,6 +1015,8 @@ def main() -> int:
             print(format_contract_summary(profile))
         elif args.format == "shell":
             print(_emit_shell(profile))
+        elif args.format == "fingerprint":
+            print(json.dumps(build_experiment_fingerprint(profile, root=args.root), indent=2))
         else:
             out = {
                 "signature": profile["signature"],
@@ -848,6 +1037,13 @@ def main() -> int:
     if args.format == "shell":
         print("ERROR: --format shell requires --profile <id>", file=sys.stderr)
         return 2
+    if args.format == "fingerprint":
+        out = {
+            pid: build_experiment_fingerprint(p, root=args.root)
+            for pid, p in profiles.items()
+        }
+        print(json.dumps(out, indent=2))
+        return 0
 
     out = {
         pid: {

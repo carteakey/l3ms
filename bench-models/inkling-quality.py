@@ -34,14 +34,33 @@ def log_softmax(x):
     return x - np.log(np.exp(x).sum(axis=1, keepdims=True))
 
 
+def _load_fingerprint(fingerprint_json, fingerprint_file):
+    if fingerprint_file:
+        return json.loads(Path(fingerprint_file).read_text(encoding="utf-8"))
+    if fingerprint_json:
+        if fingerprint_json.startswith("@"):
+            return json.loads(Path(fingerprint_json[1:]).read_text(encoding="utf-8"))
+        return json.loads(fingerprint_json)
+    return None
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("arms", nargs="+")
     ap.add_argument("--ref", default="lean")
     ap.add_argument("--chunks", default="0,1,2,3")
+    ap.add_argument("--profile", default="", help="served llama-swap profile id")
+    ap.add_argument("--profile-arm", default="", help="only tag this arm with --profile (default: all when --profile is set)")
+    ap.add_argument("--profile-signature", default="", help="resolved profile sha256 signature")
+    ap.add_argument("--engine-build", default="", help="engine build string (BUILD.json or git describe)")
+    ap.add_argument("--fingerprint-json", default="", help="JSON object or @path to experiment fingerprint JSON")
+    ap.add_argument("--fingerprint-file", default="", help="path to experiment fingerprint JSON")
     ap.add_argument("--out", default="")
     a = ap.parse_args()
     chunks = [int(c) for c in a.chunks.split(",")]
+    fp_base = _load_fingerprint(a.fingerprint_json, a.fingerprint_file)
+    sig = a.profile_signature or (fp_base.get("profile_signature") if isinstance(fp_base, dict) else "") or ""
+    eb = a.engine_build or (fp_base.get("engine_build") if isinstance(fp_base, dict) else "") or ""
     floor = None
     results = []
     for arm in a.arms:
@@ -58,16 +77,32 @@ def main():
             nxt += sum(int(picks[i] == truth[i + 1]) for i in range(min(m, len(truth) - 1)))
             n += m
         kld = np.concatenate(klds)
-        res = {"label": f"inkling-{arm}", "profile": "", "date": datetime.date.today().isoformat(),
+        arm_profile = a.profile if (a.profile and (not a.profile_arm or arm == a.profile_arm)) else ""
+        res = {"label": f"inkling-{arm}", "profile": arm_profile, "date": datetime.date.today().isoformat(),
                "reference": f"polystrata-lean ({a.ref}), same GGUF", "metric": "poly_logits_dump teacher-forced decode",
                "positions": n, "chunks": len(chunks), "top1_agree": round(agree / n, 5),
                "kld_mean": round(float(kld.mean()), 6), "kld_p99": round(float(np.percentile(kld, 99)), 6),
                "next_acc": round(nxt / n, 5)}
+        if sig:
+            res["profile_signature"] = sig
+        if eb:
+            res["engine_build"] = eb
         if arm == "lean2":
             floor = res["top1_agree"]
         results.append(res)
     for res in results:
         res["floor"] = floor
+        if fp_base is not None:
+            fp_out = dict(fp_base) if isinstance(fp_base, dict) else fp_base
+            if isinstance(fp_out, dict) and fp_out.get("method") is None:
+                fp_out["method"] = {
+                    "metric": res["metric"],
+                    "reference": res["reference"],
+                    "floor": floor,
+                    "chunks": res["chunks"],
+                    "positions": res["positions"],
+                }
+            res["fingerprint"] = fp_out
         print(f"{res['label']:<22} top1 {res['top1_agree']:.2%}  KLD {res['kld_mean']:.6f}  p99 {res['kld_p99']:.5f}  "
               f"next {res['next_acc']:.2%}  ({res['positions']} positions)")
         if a.out:
