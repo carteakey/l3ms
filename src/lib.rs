@@ -19,6 +19,7 @@ pub mod job_history;
 pub mod llama_swap;
 pub mod param_builder;
 pub mod param_registry;
+pub mod profile_contract;
 pub mod prompt_store;
 pub mod quality_results;
 pub mod script_editor;

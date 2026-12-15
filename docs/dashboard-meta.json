@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-08",
+  "updated": "2026-12-14",
   "system": {
     "gpu": "RTX 4070 12GB (sm_89)",
     "cpu": "i5-12600K (6P+4E)",
@@ -9,39 +9,41 @@
   "methodology": "The ranked list contains only results measured on the RTX 4070 12 GB node above under performance CPU governor. Historical fields not captured in the same run are shown as not recorded instead of being inferred. Community hardware stays in a separate, unranked dataset. Media and decision manifests describe native L3MS toolkit profiles and link directly to their setup guides and experiments; a listed profile is not a claim that its model is installed, running, or benchmarked.",
   "models": {
     "qwen4-35b-a3b": {
+      "profileSignature": "sha256:0be26b84f6cbe449d03856e664231f5bba37f17d499c77fe7c618d5f1f7bf3c1",
       "displayName": "Qwen4 35B-A3B",
-      "summary": "Primary daily driver and startup preload on Strata v0.2.26 (0.1.74). Pairs UD-Q4_K_XL weights with NVMe Q8_0 PLE and updated MTP (--spec 4) at 256k K8V4 context, delivering 131.2 t/s decode and 3,007 t/s prefill.",
+      "summary": "Primary daily driver and startup preload on Strata 0.1.78 control + 0.1.77 q4_lite. Pairs ISTA-DASLab GSQ-RCO-IQ3_XXS weights with NVMe Q8_0 PLE and DFlash 2 (--spec 6 --draft-conf 0.35) at 256k K8V4 context, delivering 218.2 t/s sampled (240.0 t/s greedy) decode and 3,443/3,527 t/s pp8k/pp16k prefill.",
       "role": "Primary Daily Driver (Preload)",
       "tier": "burst",
-      "engine": "strata-q4",
+      "engine": "strata-q4-next",
       "modalities": [
         "Language"
       ],
       "preload": true,
-      "vramGb": 11.4,
-      "ramGb": 24.0,
-      "diskGb": 43.3,
+      "vramGb": 11.0,
+      "ramGb": 20.0,
+      "diskGb": 35.0,
       "nvmeStream": "20.3 GB Q8_0 PLE",
-      "tps": 131.2,
-      "pp": 3007,
-      "pp2k": 2490,
-      "pp8k": 3007,
+      "tps": 218.2,
+      "pp": 3443,
+      "pp8k": 3443,
+      "pp16k": 3527,
       "testedContext": "256k",
-      "cacheState": "k8v4 KV (--kv-grow); 2,525 GPU expert slots (~90% hit); --pcie-frac 0.55; STRATA_GR_NORM_FAST=1",
-      "draftAcceptance": "70-79% greedy / 49-62% sampled (MTP Q8_0, spec 4)",
-      "llamaCppCommit": "strata-q4 (Strata v0.2.26 / 0.1.74, Ada sm_89)",
-      "quant": "Unsloth UD-Q4_K_XL + Q8_0 PLE",
+      "cacheState": "k8v4 KV (--kv-grow); --pcie-frac 0.55; --prefill 4096; STRATA_GR_NORM_FAST=1; 16-prompt A/B sampled (240.0 t/s greedy; powersave governor caveat in report)",
+      "draftAcceptance": "DFlash 2 Q4_0 (--spec 6 --draft-conf 0.35 --draft-tap block-input)",
+      "llamaCppCommit": "strata-q4-next (Strata 0.1.78 control + 0.1.77 q4_lite, Ada sm_89)",
+      "quant": "ISTA-DASLab GSQ-RCO-IQ3_XXS + Q8_0 PLE",
       "tags": [
         "MoE",
         "Strata",
-        "MTP",
+        "DFlash2",
         "Primary",
         "256k",
         "Preload"
       ],
-      "benchmark": "docs/qwen4-35b-a3b-local-post.md"
+      "benchmark": "logs/results/qwen4-iq3xxs-kld-20261211/README.md"
     },
     "qwen4-35b-a3b-vision": {
+      "profileSignature": "sha256:7628b267fb893a70f011a1800f1f73bd07be51ea9f05d58e4425a146709cb6f4",
       "displayName": "Qwen4 35B-A3B Vision",
       "summary": "Multimodal Qwen4-35B-A3B UD-Q4_K_XL + Q8_0 PLE + BF16 mmproj on Strata 0.1.74 with CPU-offloaded vision encoder. Declared in llama-swap.yaml; not benchmarked yet.",
       "role": "Multimodal Primary (Vision)",
@@ -68,6 +70,7 @@
       "benchmark": null
     },
     "qwen38-flash-next-plat": {
+      "profileSignature": "sha256:f53a1da2aa0ed1824f856987e8eea9f50c0331da343649cf1f76a0f6d836c849",
       "displayName": "Qwen3.8-Flash-Next Plat",
       "summary": "Frontier 180B deep-reasoning MoE model on Strata Lean. Streams the Q8_0 PLE table from NVMe with 2,949 GPU expert slots at 128k context, delivering 73.0 t/s decode and up to 1,888 t/s prefill.",
       "role": "Frontier MoE (Deep Reasoning)",
@@ -100,6 +103,7 @@
       "benchmark": "docs/strata-tuning-matrix.md"
     },
     "inkling-2-mini": {
+      "profileSignature": "sha256:74f95a68156f24f98254394eedf87c870717b3d92eac5ab037694db6373cce66",
       "displayName": "Inkling 2 Mini",
       "summary": "Fast coding, prose, and vision MoE on PolyStrata Lean with GSQ-RCO IQ3_S + DFlash 2 block drafting, 256k elastic FP8 context, and zero-VRAM CPU vision. Delivers 109.6 t/s fresh coding, 112.5 t/s on code edits, and 2,457 t/s prefill.",
       "role": "Fast Coding + Vision",
@@ -133,6 +137,7 @@
       "benchmark": "docs/inkling-2-mini-optimization.md"
     },
     "gemma-4-26b-qat-mtp": {
+      "profileSignature": "sha256:eda76035e3eb9c49a05b0b200f7e317c85bd278a59d5e7543f869073e95c7f3f",
       "displayName": "Gemma 4 26B QAT + MTP",
       "summary": "Fastest speculative-decoding Gemma 4 profile on this GPU, pairing QAT weights with an MTP draft head for 100.6 t/s throughput at 128k context.",
       "role": "High-Speed QAT + MTP",
@@ -159,6 +164,7 @@
       "benchmark": "mtp_bench_gemma.py"
     },
     "gemma-4-26b-qat": {
+      "profileSignature": "sha256:428ee82801475997e954195c433e8bb3703f0c68604ada59a618b4e33500fa76",
       "displayName": "Gemma 4 26B QAT",
       "summary": "Standard Gemma 4 26B QAT without speculative drafting; kept as a baseline comparison profile at 69.0 t/s and 128k context.",
       "role": "QAT Baseline Control",
@@ -184,6 +190,7 @@
       "benchmark": "mtp_bench_gemma.py"
     },
     "qwen38-flash-next-plat-abliterated": {
+      "profileSignature": "sha256:b9b02cbf37e1afc05430b8c6b792b68df6d67b9e39cd2a69fafd4998cedf1be1",
       "displayName": "Qwen3.8-Flash-Next Plat Abliterated",
       "summary": "Uncensored SC117 variant of Qwen3.8-Flash-Next on Strata Lean at 128k context, delivering 62.2 t/s steady decode and 1,992 t/s prefill.",
       "role": "Frontier MoE (Abliterated)",
@@ -213,6 +220,7 @@
       "benchmark": "bench-models/bench-qwen38-refresh-ab.sh"
     },
     "qwen38-flash-next-plat-vision": {
+      "profileSignature": "sha256:fbf6f4f561b3ae8616cad181a869e28029087e548ee47a6d2bc15044a9284375",
       "displayName": "Qwen3.8-Flash-Next Plat Vision",
       "summary": "Multimodal Qwen3.8-Flash-Next on Strata Lean with pure-CPU image encoding so 100% of VRAM stays dedicated to experts at 128k context (58.0 t/s).",
       "role": "Frontier MoE + Vision",
@@ -242,6 +250,7 @@
       "benchmark": "bench-models/bench_strata_long_horizon.py"
     },
     "humanizer-12b": {
+      "profileSignature": "sha256:6259b15a4bb34d4a284e44c987fe0b310bd3ac366d75fff8566a871fae5e5945",
       "displayName": "Humanizer 12B",
       "summary": "Fine-tuned Gemma 4 12B rewriter that turns AI drafts into natural human prose while preserving facts, numbers, dates, and names. Fits 100% in VRAM at 29.4 t/s.",
       "role": "Text Rewrite (Full VRAM)",
@@ -268,6 +277,7 @@
       "benchmark": "bench-models/bench-llama-humanizer.sh"
     },
     "qwen38-flash-next-exp": {
+      "profileSignature": "sha256:fbd74117f6cb2f8a778949ac32b93ba7ca3371ff5b42747c1b3ec617c51974e8",
       "displayName": "Qwen3.8-Flash-Next (llama.cpp MoE Cache)",
       "summary": "Experimental llama.cpp fallback with dynamic GPU MoE expert caching at 65k context, delivering 24.5 t/s steady decode.",
       "role": "llama.cpp MoE Cache",
@@ -295,6 +305,7 @@
       "benchmark": "bench-models/bench-qwen38-refresh-ab.sh"
     },
     "qwen38-flash-next": {
+      "profileSignature": "sha256:89ee768633388b8f3141a9ee52fa454a6c0beee298f765a0771efdd2b1df2db3",
       "displayName": "Qwen3.8-Flash-Next (llama.cpp Fallback)",
       "summary": "Plain upstream llama.cpp fallback at 96k context with n-gram speculation, delivering 22.8 t/s steady decode and 596 t/s prefill.",
       "role": "llama.cpp Gold Fallback",
@@ -322,6 +333,7 @@
       "benchmark": "bench-models/bench-qwen38-refresh-ab.sh"
     },
     "qwen38-flash-next-vision": {
+      "profileSignature": "sha256:0d3338847a394cc1a5971cebe55af8378e0bd191c7678865aed740ded47d5952",
       "displayName": "Qwen3.8-Flash-Next Vision (llama.cpp Fallback)",
       "summary": "Multimodal upstream llama.cpp fallback with vision support at 32k context, delivering 18.4 t/s decode.",
       "role": "llama.cpp Vision Fallback",
@@ -351,6 +363,7 @@
       "benchmark": "bench-models/bench-llama-qwen38-flash-next-build-ab.sh"
     },
     "qwen38-flash-next-plat-abliterated-vision": {
+      "profileSignature": "sha256:9854ee51c3dd6bc4bfd9de8b766fc24d5c76005e386d0a63d2df839571c89abb",
       "displayName": "Qwen3.8-Flash-Next Plat Abliterated Vision",
       "summary": "Uncensored SC117 Qwen3.8-Flash-Next on Strata Lean with CPU-offloaded multimodal vision at 128k context. Declared in llama-swap.yaml; not benchmarked yet.",
       "role": "Abliterated Vision MoE",
@@ -422,14 +435,15 @@
       "slot": "Primary Daily Driver (Preload)",
       "title": "Qwen4 35B-A3B",
       "modelId": "qwen4-35b-a3b",
+      "profileSignature": "sha256:0be26b84f6cbe449d03856e664231f5bba37f17d499c77fe7c618d5f1f7bf3c1",
       "lane": "language",
-      "engine": "strata-q4",
-      "quant": "UD-Q4_K_XL + NVMe Q8_0 PLE",
+      "engine": "strata-q4-next",
+      "quant": "GSQ-RCO-IQ3_XXS + NVMe Q8_0 PLE + DFlash 2",
       "tier": "burst",
-      "headline": "131.2 t/s TG · 3,007 pp8k",
-      "subline": "Startup preload: Qwen4-35B-A3B on Strata 0.1.74 with 256k K8V4 elastic KV, updated MTP (--spec 4), and 2,525 GPU expert slots.",
-      "vramGb": 11.4,
-      "ramGb": 24.0
+      "headline": "218.2 t/s sampled · 240.0 greedy · 3,443 pp8k",
+      "subline": "Startup preload: Qwen4-35B-A3B GSQ-RCO-IQ3_XXS on Strata 0.1.78/0.1.77 with 256k K8V4 elastic KV and DFlash 2 (--spec 6 --draft-conf 0.35).",
+      "vramGb": 11.0,
+      "ramGb": 20.0
     },
     {
       "slot": "Fast Coding + Vision",
@@ -1397,6 +1411,15 @@
     }
   ],
   "archived": [
+    {
+      "name": "Qwen4 35B-A3B Q4 (Fallback, Strata 0.1.74 + MTP)",
+      "profiles": "qwen4-35b-a3b-q4",
+      "tps": 131.2,
+      "quant": "Unsloth UD-Q4_K_XL + Q8_0 PLE (MTP --spec 4)",
+      "reason": "Superseded as primary preload by GSQ-RCO-IQ3_XXS + DFlash 2 (218.2 t/s sampled / 240.0 t/s greedy vs 117.8 / 122.1 t/s in 16-prompt A/B; prior steady run 131.2 t/s and 3,007 pp8k). Retained as unlisted fallback qwen4-35b-a3b-q4 in llama-swap.yaml and explicit q4-fallback arm in bench-models/qwen4-strata-kld.sh; KLD record in logs/results/qwen4-kld-20261209/README.md.",
+      "retired": "December 2026 (Demoted to Fallback)",
+      "replacement": "qwen4-35b-a3b"
+    },
     {
       "name": "Qwen3.8-Flash-Next Plat (IQ3_S Full-Fidelity)",
       "profiles": "qwen38-flash-next-plat-iq3s",

@@ -200,8 +200,18 @@ models:
 
         payload = json.loads(js.split("window.L3MS_DASHBOARD = ", 1)[1].rsplit(";", 1)[0])
         by_id = {m["id"]: m for m in payload["models"]}
-        self.assertEqual(by_id["qwen4-35b-a3b"]["tps"], 131.2)
+        self.assertEqual(by_id["qwen4-35b-a3b"]["tps"], 218.2)
         self.assertTrue(by_id["qwen4-35b-a3b"]["preload"])
+        self.assertEqual(by_id["qwen4-35b-a3b"]["resolvedProfile"]["quant"], "IQ3_XXS")
+        self.assertEqual(by_id["qwen4-35b-a3b"]["resolvedProfile"]["drafter"], "dflash2")
+        self.assertTrue(
+            by_id["qwen4-35b-a3b"]["benchmarkUrl"].endswith(
+                "logs/results/qwen4-iq3xxs-kld-20261211/README.md"
+            )
+        )
+        archived_q4 = [a for a in payload["archived"] if a.get("profiles") == "qwen4-35b-a3b-q4"]
+        self.assertEqual(len(archived_q4), 1)
+        self.assertEqual(archived_q4[0]["tps"], 131.2)
         self.assertEqual(by_id["qwen38-flash-next-plat"]["tps"], 73.0)
         self.assertFalse(by_id["qwen38-flash-next-plat"]["preload"])
         self.assertEqual(by_id["inkling-2-mini"]["tps"], 109.6)
@@ -303,6 +313,107 @@ models:
         self.assertIn("not a claim that its model is installed", html)
         self.assertIn("No measured decision benchmark published.", html)
         self.assertIn("not measured here", html)
+
+    def test_in_memory_regeneration_matches_checked_in_generated_models_byte_for_byte(self):
+        rendered, _payload = dashboard.render_dashboard_js(root=ROOT)
+        checked_in = (ROOT / "docs" / "generated-models.js").read_text(encoding="utf-8")
+        self.assertEqual(rendered, checked_in)
+
+    def test_same_id_recipe_changes_are_caught_by_profile_signature(self):
+        yaml_text = (ROOT / "llama-swap.yaml").read_text(encoding="utf-8")
+        meta = json.loads((ROOT / "docs" / "dashboard-meta.json").read_text(encoding="utf-8"))
+
+        # 1. Changing quant under an existing llama.cpp profile ID must fail.
+        mutated_quant_yaml = yaml_text.replace(
+            "gemma-4-26B-A4B-it-qat-UD-Q4_K_XL.gguf",
+            "gemma-4-26B-A4B-it-qat-IQ3_XXS.gguf",
+            1,
+        )
+        with self.assertRaises(SystemExit) as ctx:
+            dashboard.build_dashboard_payload(root=ROOT, yaml_text=mutated_quant_yaml, meta=meta)
+        self.assertIn("Dashboard metadata drift", str(ctx.exception))
+
+        # 2. Changing drafter under an existing llama.cpp profile ID must fail.
+        mutated_drafter_yaml = yaml_text.replace(
+            "--spec-type draft-mtp --spec-draft-n-max 2",
+            "--spec-type ngram-mod",
+        )
+        with self.assertRaises(SystemExit) as ctx:
+            dashboard.build_dashboard_payload(root=ROOT, yaml_text=mutated_drafter_yaml, meta=meta)
+        self.assertIn("Dashboard metadata drift", str(ctx.exception))
+        self.assertIn("gemma-4-26b-qat-mtp", str(ctx.exception))
+
+        # 3. Changing startup preload target under the same IDs must fail.
+        mutated_preload_yaml = yaml_text.replace(
+            '      - "qwen4-35b-a3b"',
+            '      - "qwen38-flash-next-plat"',
+            1,
+        )
+        with self.assertRaises(SystemExit) as ctx:
+            dashboard.build_dashboard_payload(root=ROOT, yaml_text=mutated_preload_yaml, meta=meta)
+        self.assertIn("Dashboard metadata drift", str(ctx.exception))
+
+        # 3b. Adding symmetric offload/mmap toggles (e.g. --mmproj-offload) under an existing ID must fail.
+        mutated_offload_yaml = yaml_text.replace(
+            "--alias humanizer-12b",
+            "--alias humanizer-12b --mmproj-offload",
+            1,
+        )
+        with self.assertRaises(SystemExit) as ctx:
+            dashboard.build_dashboard_payload(root=ROOT, yaml_text=mutated_offload_yaml, meta=meta)
+        self.assertIn("Dashboard metadata drift", str(ctx.exception))
+        self.assertIn("humanizer-12b", str(ctx.exception))
+
+        # 4. Changing Strata JSON config (quant or drafter) under an existing ID must fail.
+        with tempfile.TemporaryDirectory() as tmpdir:
+            tmp = Path(tmpdir)
+            for rel in (
+                "llama-swap.yaml",
+                "media-runtimes.json",
+                "decision-runtimes.json",
+            ):
+                (tmp / rel).write_text((ROOT / rel).read_text(encoding="utf-8"), encoding="utf-8")
+            (tmp / "docs").mkdir()
+            for name in (
+                "dashboard-meta.json",
+                "engines-meta.json",
+                "community-runs.json",
+                "stack-meta.json",
+            ):
+                (tmp / "docs" / name).write_text(
+                    (ROOT / "docs" / name).read_text(encoding="utf-8"), encoding="utf-8"
+                )
+            # Symlink referenced doc/script trees so path existence checks match repo layout
+            # while keeping vendor/ absent (simulating CI) and using tracked strata mirrors.
+            for rel_dir in ("media-models", "decision-models", "bench-models", "logs"):
+                (tmp / rel_dir).symlink_to(ROOT / rel_dir)
+            for md in (ROOT / "docs").glob("*.md"):
+                (tmp / "docs" / md.name).symlink_to(md)
+            if (ROOT / "docs" / "experiments").is_dir():
+                (tmp / "docs" / "experiments").symlink_to(ROOT / "docs" / "experiments")
+            if (ROOT / "mtp_bench_gemma.py").is_file():
+                (tmp / "mtp_bench_gemma.py").symlink_to(ROOT / "mtp_bench_gemma.py")
+
+            strata_dir = tmp / "maintenance" / "configs" / "strata"
+            strata_dir.mkdir(parents=True)
+            for cfg in (ROOT / "maintenance" / "configs" / "strata").glob("*.json"):
+                (strata_dir / cfg.name).write_text(cfg.read_text(encoding="utf-8"), encoding="utf-8")
+
+            # Clean mirror-only regeneration (without vendor/) must match checked-in JS byte-for-byte.
+            rendered_no_vendor, _ = dashboard.render_dashboard_js(root=tmp)
+            checked_in = (ROOT / "docs" / "generated-models.js").read_text(encoding="utf-8")
+            self.assertEqual(rendered_no_vendor, checked_in)
+
+            # Mutating the Strata JSON drafter under qwen4-35b-a3b must fail loudly.
+            qwen4_cfg_path = strata_dir / "strata-qwen4-35b-a3b-iq3xxs-df2-k8v4.json"
+            qwen4_cfg = json.loads(qwen4_cfg_path.read_text(encoding="utf-8"))
+            qwen4_cfg["args"] = [
+                "mtp" if a == "dflash2" else a for a in qwen4_cfg["args"]
+            ]
+            qwen4_cfg_path.write_text(json.dumps(qwen4_cfg, indent=2), encoding="utf-8")
+            with self.assertRaises(SystemExit) as ctx:
+                dashboard.build_dashboard_payload(root=tmp)
+            self.assertIn("Dashboard metadata drift for 'qwen4-35b-a3b'", str(ctx.exception))
 
 
 if __name__ == "__main__":
