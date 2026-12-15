@@ -85,8 +85,64 @@ pub struct SaveOutcome {
     pub check: Vec<String>,
     /// The check failed and the backup was written back.
     pub restored: bool,
+    /// Set when the check failed and rolling back the target file failed; the
+    /// file on disk was not restored and `backup` holds the pre-edit snapshot.
+    pub rollback_error: Option<String>,
     /// `u` put the backup back after a successful save.
     pub reverted: bool,
+}
+
+/// Outcome of restoring a config file after a failed check or post-check step.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum RollbackStatus {
+    /// Original contents were atomically written back to disk.
+    Restored,
+    /// Rollback failed; disk may still hold the rejected edit while the
+    /// `.local/backups/...` snapshot retains the original file.
+    Failed { error: String },
+}
+
+/// Result of a `backup -> atomic_write -> check-serving-configs -> rollback`
+/// transaction on a serving config file.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ConfigTransactionOutcome {
+    pub backup: PathBuf,
+    pub passed: bool,
+    pub check: Vec<String>,
+    /// Error from the caller's post-check commit step, if one failed.
+    pub after_check_error: Option<String>,
+    /// `None` when committed; `Some(...)` when check or `after_check` failed
+    /// and rollback was attempted.
+    pub rollback: Option<RollbackStatus>,
+}
+
+impl ConfigTransactionOutcome {
+    pub fn committed(&self) -> bool {
+        self.passed && self.after_check_error.is_none()
+    }
+
+    pub fn restored(&self) -> bool {
+        matches!(self.rollback, Some(RollbackStatus::Restored))
+    }
+
+    pub fn rollback_error(&self) -> Option<&str> {
+        match &self.rollback {
+            Some(RollbackStatus::Failed { error }) => Some(error.as_str()),
+            _ => None,
+        }
+    }
+}
+
+/// Errors before a candidate config reached validation.
+#[derive(Debug)]
+pub enum ConfigTransactionError {
+    /// Creating the snapshot under `.local/backups/` failed.
+    Backup(anyhow::Error),
+    /// Atomically writing the candidate config failed after the backup was created.
+    Write {
+        backup: PathBuf,
+        error: anyhow::Error,
+    },
 }
 
 pub struct ServeEditor {
@@ -411,24 +467,40 @@ impl ServeEditor {
                 path.display()
             );
         }
-        let backup = backup(root, &path, &on_disk)?;
-        crate::swap_yaml::atomic_write(&path, &self.text)?;
-        let (passed, check) = run_check(root);
-        let restored = !passed;
-        if restored {
-            crate::swap_yaml::atomic_write(&path, &on_disk)?;
-            self.text = on_disk.clone();
-        } else {
+        let tx = match commit_config_transaction(root, &path, &on_disk, &self.text, || Ok(())) {
+            Ok(tx) => tx,
+            Err(ConfigTransactionError::Backup(error)) => return Err(error),
+            Err(ConfigTransactionError::Write { backup, error }) => {
+                return Err(error.context(format!("backup at {}", backup.display())));
+            }
+        };
+        let restored = tx.restored();
+        let rollback_error = tx.rollback_error().map(str::to_owned);
+        if tx.passed {
             self.original = self.text.clone();
+            self.reread();
+        } else if restored {
+            self.text = on_disk;
+            self.reread();
         }
-        self.reread();
+        let backup_path = tx.backup.clone();
         self.mode = Mode::Saved(SaveOutcome {
-            backup,
-            passed,
-            check,
+            backup: tx.backup,
+            passed: tx.passed,
+            check: tx.check,
             restored,
+            rollback_error: rollback_error.clone(),
             reverted: false,
         });
+        if let Some(error) = rollback_error {
+            let message = format!(
+                "Config check failed and rollback failed ({error}); {} was NOT restored — backup at {}",
+                path.display(),
+                backup_path.display()
+            );
+            self.message = Some(message.clone());
+            bail!("{message}");
+        }
         Ok(())
     }
 
@@ -447,14 +519,73 @@ impl ServeEditor {
         let (passed, check) = run_check(root);
         self.original = previous.clone();
         self.text = previous;
+        self.message = None;
         self.reread();
         if let Mode::Saved(outcome) = &mut self.mode {
             outcome.reverted = true;
             outcome.passed = passed;
             outcome.check = check;
+            outcome.rollback_error = None;
         }
         Ok(())
     }
+}
+
+/// Atomically restore `original` to `path`, surfacing any failure instead of
+/// discarding it.
+pub fn rollback_config_file(path: &Path, original: &str) -> RollbackStatus {
+    match crate::swap_yaml::atomic_write(path, original) {
+        Ok(()) => RollbackStatus::Restored,
+        Err(error) => RollbackStatus::Failed {
+            error: format!("{error:#}"),
+        },
+    }
+}
+
+/// Shared backup -> atomic write -> `check-serving-configs` -> rollback
+/// transaction used by serve-config edit, delete, and restore paths.
+pub fn commit_config_transaction<F>(
+    root: &Path,
+    path: &Path,
+    original: &str,
+    updated: &str,
+    after_check: F,
+) -> std::result::Result<ConfigTransactionOutcome, ConfigTransactionError>
+where
+    F: FnOnce() -> Result<()>,
+{
+    let backup = backup(root, path, original).map_err(ConfigTransactionError::Backup)?;
+    if let Err(error) = crate::swap_yaml::atomic_write(path, updated) {
+        return Err(ConfigTransactionError::Write { backup, error });
+    }
+    let (passed, check) = run_check(root);
+    if !passed {
+        let rollback = rollback_config_file(path, original);
+        return Ok(ConfigTransactionOutcome {
+            backup,
+            passed: false,
+            check,
+            after_check_error: None,
+            rollback: Some(rollback),
+        });
+    }
+    if let Err(error) = after_check() {
+        let rollback = rollback_config_file(path, original);
+        return Ok(ConfigTransactionOutcome {
+            backup,
+            passed: true,
+            check,
+            after_check_error: Some(format!("{error:#}")),
+            rollback: Some(rollback),
+        });
+    }
+    Ok(ConfigTransactionOutcome {
+        backup,
+        passed: true,
+        check,
+        after_check_error: None,
+        rollback: None,
+    })
 }
 
 /// `.local/backups/<file>.bak-YYYYmmdd-HHMMSS`, the repo's snapshot spot.
@@ -482,11 +613,15 @@ pub(crate) fn backup(root: &Path, path: &Path, text: &str) -> Result<PathBuf> {
 
 /// Run the config check; (passed, its last lines).
 pub(crate) fn run_check(root: &Path) -> (bool, Vec<String>) {
-    let output = std::process::Command::new("python3")
-        .arg(root.join("maintenance/check-serving-configs.py"))
-        .arg("--local-paths")
-        .current_dir(root)
-        .output();
+    let output = {
+        #[cfg(test)]
+        let _fixture_guard = crate::control::process::executable_fixture_guard();
+        std::process::Command::new("python3")
+            .arg(root.join("maintenance/check-serving-configs.py"))
+            .arg("--local-paths")
+            .current_dir(root)
+            .output()
+    };
     match output {
         Ok(output) => {
             let text = format!(
@@ -684,6 +819,77 @@ mod tests {
         std::fs::write(root.join("llama-swap.yaml"), format!("{YAML}# edited\n")).unwrap();
         let error = editor.save(&root).unwrap_err();
         assert!(format!("{error:#}").contains("changed on disk"));
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn save_surfaces_failed_rollback_with_backup_path_and_never_claims_restored() {
+        let root = scratch("rollback-fail");
+        // Replace llama-swap.yaml with a directory during check so rollback
+        // atomic_write fails deterministically with EISDIR (even under root).
+        std::fs::write(
+            root.join("maintenance/check-serving-configs.py"),
+            "import os, sys\nos.remove('llama-swap.yaml')\nos.mkdir('llama-swap.yaml')\nprint('bad flag')\nsys.exit(1)\n",
+        )
+        .unwrap();
+        let mut editor = open(&root);
+        select(&mut editor, "--ctx-size");
+        editor.apply(Some("32768"));
+        let error = editor.save(&root).unwrap_err();
+        let error_text = format!("{error:#}");
+        let Mode::Saved(outcome) = &editor.mode else {
+            panic!("expected Mode::Saved after rollback failure");
+        };
+        assert!(!outcome.passed);
+        assert!(!outcome.restored);
+        assert!(outcome.rollback_error.is_some());
+        assert_eq!(outcome.check, vec!["bad flag"]);
+        assert!(error_text.contains("rollback failed"), "{error_text}");
+        assert!(error_text.contains("NOT restored"), "{error_text}");
+        assert!(
+            error_text.contains(".local/backups/"),
+            "error must report backup path: {error_text}"
+        );
+        assert!(
+            error_text.contains(&outcome.backup.display().to_string()),
+            "{error_text}"
+        );
+        assert_eq!(std::fs::read_to_string(&outcome.backup).unwrap(), YAML);
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn commit_config_transaction_handles_after_check_failure_and_rollback_failure() {
+        let root = scratch("tx-after-check");
+        let yaml_path = root.join("llama-swap.yaml");
+        std::fs::write(
+            root.join("maintenance/check-serving-configs.py"),
+            "print('ok')\n",
+        )
+        .unwrap();
+
+        let updated = YAML.replace("-c 8192", "-c 16384");
+        let tx = commit_config_transaction(&root, &yaml_path, YAML, &updated, || {
+            anyhow::bail!("trash write failed")
+        })
+        .unwrap();
+        assert!(!tx.committed());
+        assert!(tx.passed);
+        assert!(tx.restored());
+        assert_eq!(tx.after_check_error.as_deref(), Some("trash write failed"));
+        assert_eq!(std::fs::read_to_string(&yaml_path).unwrap(), YAML);
+
+        let tx_failed = commit_config_transaction(&root, &yaml_path, YAML, &updated, || {
+            std::fs::remove_file(&yaml_path)?;
+            std::fs::create_dir(&yaml_path)?;
+            anyhow::bail!("trash write failed")
+        })
+        .unwrap();
+        assert!(!tx_failed.committed());
+        assert!(!tx_failed.restored());
+        assert!(tx_failed.rollback_error().is_some());
+        assert!(tx_failed.backup.starts_with(root.join(".local/backups")));
+        assert_eq!(std::fs::read_to_string(&tx_failed.backup).unwrap(), YAML);
         let _ = std::fs::remove_dir_all(&root);
     }
 }

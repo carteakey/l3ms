@@ -509,33 +509,184 @@ pub fn format_utc_timestamp(seconds: u64) -> String {
     format!("{year:04}{month:02}{day:02}-{hour:02}{minute:02}{second:02}")
 }
 
+/// Default systemd user unit managing the local `llama-swap` router.
+pub const DEFAULT_ROUTER_SERVICE_UNIT: &str = "llama-swap.service";
+
+/// Strategy for applying a `llama-swap.yaml` reload to the running router.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum RouterReloadStrategy {
+    /// Restart the managed systemd user service whenever a model is resident
+    /// (or loading) so the old backend releases fixed port `:8089` before
+    /// startup preload runs; send `SIGHUP` when nothing is resident.
+    #[default]
+    RestartWhenResident,
+    /// Always restart the managed systemd user service.
+    AlwaysRestartService,
+    /// Always send `SIGHUP` to the router process.
+    AlwaysSighup,
+}
+
+/// Process and polling configuration for router reload / restart operations.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RouterReloadConfig {
+    pub strategy: RouterReloadStrategy,
+    pub service_unit: String,
+    pub poll_interval: std::time::Duration,
+    pub systemctl_bin: PathBuf,
+    pub journalctl_bin: PathBuf,
+    pub pgrep_bin: PathBuf,
+    pub kill_bin: PathBuf,
+}
+
+impl Default for RouterReloadConfig {
+    fn default() -> Self {
+        Self {
+            strategy: RouterReloadStrategy::RestartWhenResident,
+            service_unit: DEFAULT_ROUTER_SERVICE_UNIT.to_owned(),
+            poll_interval: std::time::Duration::from_millis(500),
+            systemctl_bin: PathBuf::from("systemctl"),
+            journalctl_bin: PathBuf::from("journalctl"),
+            pgrep_bin: PathBuf::from("pgrep"),
+            kill_bin: PathBuf::from("kill"),
+        }
+    }
+}
+
+fn run_process(bin: &Path, args: &[&str]) -> std::io::Result<std::process::Output> {
+    #[cfg(test)]
+    let _fixture_guard = crate::control::process::executable_fixture_guard();
+    Command::new(bin).args(args).output()
+}
+
+fn output_detail(output: &std::process::Output) -> String {
+    let stderr = String::from_utf8_lossy(&output.stderr).trim().to_owned();
+    if !stderr.is_empty() {
+        return stderr;
+    }
+    let stdout = String::from_utf8_lossy(&output.stdout).trim().to_owned();
+    if !stdout.is_empty() {
+        return stdout;
+    }
+    "no output".into()
+}
+
+fn service_main_pid(config: &RouterReloadConfig) -> Option<i32> {
+    if config.service_unit.is_empty() {
+        return None;
+    }
+    let output = run_process(
+        &config.systemctl_bin,
+        &[
+            "--user",
+            "show",
+            "-p",
+            "MainPID",
+            "--value",
+            &config.service_unit,
+        ],
+    )
+    .ok()?;
+    if !output.status.success() {
+        return None;
+    }
+    String::from_utf8_lossy(&output.stdout)
+        .trim()
+        .parse::<i32>()
+        .ok()
+        .filter(|pid| *pid > 1)
+}
+
+fn verify_router_service_active(config: &RouterReloadConfig) -> Result<()> {
+    let output = run_process(
+        &config.systemctl_bin,
+        &["--user", "is-active", &config.service_unit],
+    )
+    .with_context(|| format!("failed to check {} via systemctl", config.service_unit))?;
+    let state = String::from_utf8_lossy(&output.stdout).trim().to_owned();
+    if !output.status.success() || state != "active" {
+        bail!(
+            "{} is not active ({}): {}",
+            config.service_unit,
+            output.status,
+            output_detail(&output)
+        );
+    }
+    Ok(())
+}
+
+/// Restart the managed `llama-swap.service` systemd user unit and confirm it
+/// enters the `active` state.
+pub fn restart_router_service(config: &RouterReloadConfig) -> Result<()> {
+    let output = run_process(
+        &config.systemctl_bin,
+        &["--user", "restart", &config.service_unit],
+    )
+    .with_context(|| {
+        format!(
+            "failed to run systemctl restart for {}",
+            config.service_unit
+        )
+    })?;
+    if !output.status.success() {
+        bail!(
+            "failed to restart {} ({}): {}",
+            config.service_unit,
+            output.status,
+            output_detail(&output)
+        );
+    }
+    verify_router_service_active(config)
+}
+
 /// SIGHUP the running llama-swap router so config edits hot-reload.
 pub fn reload_router() -> Result<usize> {
-    let output = {
-        #[cfg(test)]
-        let _fixture_guard = crate::control::process::executable_fixture_guard();
-        Command::new("pgrep").args(["-x", "llama-swap"]).output()
-    }
-    .context("failed to run pgrep")?;
-    let text = String::from_utf8_lossy(&output.stdout);
-    let mut signalled = 0;
-    for pid in text
-        .lines()
-        .filter_map(|line| line.trim().parse::<i32>().ok())
-        .filter(|pid| *pid > 1)
-    {
-        {
-            #[cfg(test)]
-            let _fixture_guard = crate::control::process::executable_fixture_guard();
-            Command::new("kill")
-                .args(["-HUP", &pid.to_string()])
-                .output()
+    reload_router_with_config(&RouterReloadConfig::default())
+}
+
+/// SIGHUP the managed `llama-swap.service` MainPID (falling back to
+/// `pgrep -x llama-swap` when no active systemd unit PID is available).
+/// Returns an error if `kill` exits unsuccessfully rather than counting it as
+/// signalled.
+pub fn reload_router_with_config(config: &RouterReloadConfig) -> Result<usize> {
+    let pids = if let Some(pid) = service_main_pid(config) {
+        vec![pid]
+    } else {
+        let output =
+            run_process(&config.pgrep_bin, &["-x", "llama-swap"]).context("failed to run pgrep")?;
+        let text = String::from_utf8_lossy(&output.stdout);
+        let parsed: Vec<i32> = text
+            .lines()
+            .filter_map(|line| line.trim().parse::<i32>().ok())
+            .filter(|pid| *pid > 1)
+            .collect();
+        if !output.status.success() {
+            if output.status.code() == Some(1) && parsed.is_empty() {
+                bail!("no running llama-swap process found");
+            }
+            bail!(
+                "pgrep failed ({}): {}",
+                output.status,
+                output_detail(&output)
+            );
         }
-        .context("failed to run kill")?;
-        signalled += 1;
-    }
-    if signalled == 0 {
+        parsed
+    };
+    if pids.is_empty() {
         bail!("no running llama-swap process found");
+    }
+    let mut signalled = 0;
+    for pid in pids {
+        let pid_str = pid.to_string();
+        let output =
+            run_process(&config.kill_bin, &["-HUP", &pid_str]).context("failed to run kill")?;
+        if !output.status.success() {
+            bail!(
+                "failed to signal llama-swap pid {pid} with SIGHUP ({}): {}",
+                output.status,
+                output_detail(&output)
+            );
+        }
+        signalled += 1;
     }
     Ok(signalled)
 }
@@ -571,65 +722,169 @@ pub fn startup_preload(text: &str) -> Vec<String> {
 /// Journal cursor before a reload, so only lines written after the signal are
 /// scanned. `None` when the journal is unreadable; the reload then relies on
 /// the router listing alone.
-fn journal_cursor() -> Option<String> {
-    let output = Command::new("journalctl")
-        .args([
+fn journal_cursor(config: &RouterReloadConfig) -> Option<String> {
+    let output = run_process(
+        &config.journalctl_bin,
+        &[
             "--user",
             "-u",
-            "llama-swap.service",
+            &config.service_unit,
             "-n",
             "0",
             "--show-cursor",
-        ])
-        .output()
-        .ok()?;
+        ],
+    )
+    .ok()?;
+    if !output.status.success() {
+        return None;
+    }
     String::from_utf8_lossy(&output.stdout)
         .lines()
         .find_map(|line| line.strip_prefix("-- cursor: "))
         .map(|cursor| cursor.trim().to_owned())
 }
 
-/// First router log line after `cursor` that reports a failed reload.
-fn journal_reload_failure(cursor: &str) -> Option<String> {
-    let output = Command::new("journalctl")
-        .args([
+/// First router log line after `cursor` that reports a failed config load/reload.
+fn journal_reload_failure(config: &RouterReloadConfig, cursor: &str) -> Option<String> {
+    let output = run_process(
+        &config.journalctl_bin,
+        &[
             "--user",
             "-u",
-            "llama-swap.service",
+            &config.service_unit,
             "-o",
             "cat",
             "--no-pager",
             "--after-cursor",
             cursor,
-        ])
-        .output()
-        .ok()?;
+        ],
+    )
+    .ok()?;
+    if !output.status.success() {
+        return None;
+    }
     String::from_utf8_lossy(&output.stdout)
         .lines()
-        .find(|line| line.contains("failed to reload config"))
+        .find(|line| {
+            let lower = line.to_ascii_lowercase();
+            lower.contains("failed to reload config") || lower.contains("failed to load config")
+        })
         .map(|line| line.trim().to_owned())
 }
 
-/// SIGHUP the router, then confirm it took effect. A failed reload only logs
-/// a warning while the old config keeps serving, so the journal is checked for
-/// `failed to reload config`; success is the previously resident model leaving
-/// the router listing (a reload evicts it) while `/v1/models` keeps answering.
-/// Returns a one-line summary naming the signal that confirmed it.
+/// Reload or restart the router, then confirm recovery.
+///
+/// With the default strategy (`RestartWhenResident`), a resident or loading
+/// model triggers a targeted `systemctl --user restart llama-swap.service` so
+/// the old backend releases fixed port `:8089` before startup preload runs;
+/// when nothing is resident, `SIGHUP` hot-reloads the router. Returns a
+/// one-line summary naming the confirmation signal.
 pub fn reload_router_confirmed(
     client: &crate::llama_swap::SwapClient,
     resident: Option<&str>,
     timeout: std::time::Duration,
 ) -> Result<String> {
-    let cursor = journal_cursor();
-    let signalled = reload_router()?;
+    reload_router_confirmed_with_config(client, resident, timeout, &RouterReloadConfig::default())
+}
+
+/// Configurable version of [`reload_router_confirmed`].
+pub fn reload_router_confirmed_with_config(
+    client: &crate::llama_swap::SwapClient,
+    resident: Option<&str>,
+    timeout: std::time::Duration,
+    config: &RouterReloadConfig,
+) -> Result<String> {
+    let effective_resident = match resident {
+        Some(id) => Some(id.to_owned()),
+        None if config.strategy == RouterReloadStrategy::RestartWhenResident => {
+            client.list_models().ok().and_then(|models| {
+                models
+                    .into_iter()
+                    .find(|model| {
+                        let state = model.model_state();
+                        state.is_loaded() || state.is_loading()
+                    })
+                    .map(|model| model.id)
+            })
+        }
+        None => None,
+    };
+
+    let use_service_restart = match config.strategy {
+        RouterReloadStrategy::RestartWhenResident => effective_resident.is_some(),
+        RouterReloadStrategy::AlwaysRestartService => true,
+        RouterReloadStrategy::AlwaysSighup => false,
+    };
+
+    let cursor = journal_cursor(config);
+    if use_service_restart {
+        restart_router_service(config)?;
+        let deadline = std::time::Instant::now() + timeout;
+        loop {
+            if let Some(line) = cursor
+                .as_deref()
+                .and_then(|cursor| journal_reload_failure(config, cursor))
+            {
+                bail!("router failed to load config after restart: {line}");
+            }
+            match client.list_models() {
+                Ok(models) => {
+                    verify_router_service_active(config)?;
+                    let detail = match effective_resident.as_deref() {
+                        Some(id) => format!(
+                            "evicted {id}, {} model(s) listed, router answering",
+                            models.len()
+                        ),
+                        None => format!("{} model(s) listed, router answering", models.len()),
+                    };
+                    return Ok(format!(
+                        "Router restarted ({}) · {detail}",
+                        config.service_unit
+                    ));
+                }
+                Err(error) => {
+                    if let Err(service_error) = verify_router_service_active(config) {
+                        if let Some(line) = cursor
+                            .as_deref()
+                            .and_then(|cursor| journal_reload_failure(config, cursor))
+                        {
+                            bail!("{service_error:#}: {line}");
+                        }
+                        return Err(service_error);
+                    }
+                    let now = std::time::Instant::now();
+                    if now >= deadline {
+                        bail!(
+                            "router service {} restarted but did not answer within {}s ({error:#}); check `journalctl --user -u {}`",
+                            config.service_unit,
+                            timeout.as_secs(),
+                            config.service_unit
+                        );
+                    }
+                    std::thread::sleep(config.poll_interval.min(deadline - now));
+                }
+            }
+        }
+    }
+
+    let signalled = reload_router_with_config(config)?;
     let deadline = std::time::Instant::now() + timeout;
     loop {
-        std::thread::sleep(std::time::Duration::from_millis(500));
-        if let Some(line) = cursor.as_deref().and_then(journal_reload_failure) {
+        let now = std::time::Instant::now();
+        let wait = config
+            .poll_interval
+            .min(deadline.saturating_duration_since(now));
+        if !wait.is_zero() {
+            std::thread::sleep(wait);
+        }
+        if let Some(line) = cursor
+            .as_deref()
+            .and_then(|cursor| journal_reload_failure(config, cursor))
+        {
             bail!("router rejected the new config and kept the old one: {line}");
         }
         if let Ok(models) = client.list_models() {
-            let evicted = resident.is_none_or(|id| {
+            let evicted = effective_resident.as_deref().is_none_or(|id| {
                 !models
                     .iter()
                     .any(|model| model.id == id && model.model_state().is_loaded())
@@ -637,7 +892,7 @@ pub fn reload_router_confirmed(
             if evicted {
                 return Ok(format!(
                     "Router reloaded ({signalled} process signalled) · {}",
-                    if resident.is_some() {
+                    if effective_resident.is_some() {
                         "resident model evicted, router answering"
                     } else {
                         "router answering; nothing was resident"
@@ -646,9 +901,15 @@ pub fn reload_router_confirmed(
             }
         }
         if std::time::Instant::now() >= deadline {
+            let reason = if effective_resident.is_some() {
+                "the resident model is still loaded"
+            } else {
+                "the router did not answer /v1/models"
+            };
             bail!(
-                "reload signalled but not confirmed within {}s: the resident model is still loaded; check `journalctl --user -u llama-swap`",
-                timeout.as_secs()
+                "reload signalled but not confirmed within {}s: {reason}; check `journalctl --user -u {}`",
+                timeout.as_secs(),
+                config.service_unit
             );
         }
     }
@@ -1391,5 +1652,326 @@ hooks:
         }];
         save_deleted_configs(temp.path(), &items).unwrap();
         assert_eq!(load_deleted_configs(temp.path()).unwrap(), items);
+    }
+
+    #[cfg(unix)]
+    mod router_reload_tests {
+        use super::*;
+        use std::io::{Read, Write};
+        use std::net::TcpListener;
+        use std::os::unix::fs::PermissionsExt;
+        use std::sync::atomic::{AtomicBool, Ordering};
+        use std::sync::Arc;
+        use std::time::Duration;
+
+        fn write_fake_bin(dir: &Path, name: &str, body: &str) -> PathBuf {
+            let _guard = crate::control::process::executable_fixture_guard();
+            let path = dir.join(name);
+            fs::write(&path, format!("#!/bin/sh\n{body}\n")).unwrap();
+            let mut perms = fs::metadata(&path).unwrap().permissions();
+            perms.set_mode(0o755);
+            fs::set_permissions(&path, perms).unwrap();
+            path
+        }
+
+        fn mock_models_server(
+            responses: Vec<(&'static str, &'static str)>,
+        ) -> (
+            crate::llama_swap::SwapClient,
+            Arc<AtomicBool>,
+            std::thread::JoinHandle<()>,
+        ) {
+            let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+            let addr = listener.local_addr().unwrap();
+            listener.set_nonblocking(true).unwrap();
+            let stop = Arc::new(AtomicBool::new(false));
+            let stop_flag = Arc::clone(&stop);
+            let handle = std::thread::spawn(move || {
+                let mut index = 0usize;
+                let deadline = std::time::Instant::now() + Duration::from_secs(5);
+                while !stop_flag.load(Ordering::Relaxed) && std::time::Instant::now() < deadline {
+                    match listener.accept() {
+                        Ok((mut stream, _)) => {
+                            let _ = stream.set_read_timeout(Some(Duration::from_secs(1)));
+                            let mut buf = [0u8; 2048];
+                            let _ = stream.read(&mut buf);
+                            let (status, body) = responses
+                                .get(index)
+                                .copied()
+                                .unwrap_or_else(|| *responses.last().unwrap());
+                            index = index.saturating_add(1);
+                            let reply = format!(
+                                "HTTP/1.1 {status}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                                body.len()
+                            );
+                            let _ = stream.write_all(reply.as_bytes());
+                        }
+                        Err(err)
+                            if err.kind() == std::io::ErrorKind::WouldBlock
+                                || err.kind() == std::io::ErrorKind::Interrupted =>
+                        {
+                            std::thread::sleep(Duration::from_millis(5));
+                        }
+                        Err(_) => break,
+                    }
+                }
+            });
+            let client =
+                crate::llama_swap::SwapClient::local_direct(&format!("http://{addr}"), None)
+                    .unwrap();
+            (client, stop, handle)
+        }
+
+        fn base_config(dir: &Path) -> RouterReloadConfig {
+            RouterReloadConfig {
+                strategy: RouterReloadStrategy::RestartWhenResident,
+                service_unit: DEFAULT_ROUTER_SERVICE_UNIT.to_owned(),
+                poll_interval: Duration::from_millis(10),
+                systemctl_bin: write_fake_bin(dir, "systemctl", "exit 1"),
+                journalctl_bin: write_fake_bin(dir, "journalctl", "exit 1"),
+                pgrep_bin: write_fake_bin(dir, "pgrep", "exit 1"),
+                kill_bin: write_fake_bin(dir, "kill", "exit 1"),
+            }
+        }
+
+        #[test]
+        fn reload_router_returns_error_when_kill_exits_unsuccessfully() {
+            let temp = tempfile::tempdir().unwrap();
+            let mut config = base_config(temp.path());
+            config.pgrep_bin = write_fake_bin(temp.path(), "pgrep", "echo 4242");
+            config.kill_bin = write_fake_bin(
+                temp.path(),
+                "kill",
+                "echo 'kill: (4242) - Operation not permitted' >&2\nexit 1",
+            );
+
+            let error = reload_router_with_config(&config).unwrap_err();
+            let text = format!("{error:#}");
+            assert!(text.contains("4242"), "{text}");
+            assert!(text.contains("Operation not permitted"), "{text}");
+        }
+
+        #[test]
+        fn reload_router_prefers_managed_service_main_pid_and_checks_kill_status() {
+            let temp = tempfile::tempdir().unwrap();
+            let kill_log = temp.path().join("kill.log");
+            let pgrep_marker = temp.path().join("pgrep.called");
+            let mut config = base_config(temp.path());
+            config.systemctl_bin = write_fake_bin(
+                temp.path(),
+                "systemctl",
+                "if [ \"$2\" = \"show\" ]; then echo 5150; exit 0; fi\nexit 1",
+            );
+            config.pgrep_bin = write_fake_bin(
+                temp.path(),
+                "pgrep",
+                &format!("touch '{}'\necho 9999", pgrep_marker.display()),
+            );
+            config.kill_bin = write_fake_bin(
+                temp.path(),
+                "kill",
+                &format!("echo \"$*\" >> '{}'\nexit 0", kill_log.display()),
+            );
+
+            assert_eq!(reload_router_with_config(&config).unwrap(), 1);
+            assert!(!pgrep_marker.exists(), "should not fall back to pgrep");
+            assert_eq!(fs::read_to_string(&kill_log).unwrap().trim(), "-HUP 5150");
+
+            // Failing kill on the managed MainPID must also error, never return Ok(1).
+            config.kill_bin =
+                write_fake_bin(temp.path(), "kill", "echo 'no such process' >&2\nexit 1");
+            let error = reload_router_with_config(&config).unwrap_err();
+            assert!(format!("{error:#}").contains("5150"), "{error:#}");
+        }
+
+        #[test]
+        fn reload_router_confirmed_restarts_service_when_resident_and_verifies_recovery() {
+            let temp = tempfile::tempdir().unwrap();
+            let systemctl_log = temp.path().join("systemctl.log");
+            let kill_marker = temp.path().join("kill.called");
+            let mut config = base_config(temp.path());
+            config.systemctl_bin = write_fake_bin(
+                temp.path(),
+                "systemctl",
+                &format!(
+                    "echo \"$*\" >> '{}'\ncase \"$2\" in\n  restart) exit 0 ;;\n  is-active) echo active; exit 0 ;;\n  *) exit 1 ;;\nesac",
+                    systemctl_log.display()
+                ),
+            );
+            config.kill_bin = write_fake_bin(
+                temp.path(),
+                "kill",
+                &format!("touch '{}'\nexit 0", kill_marker.display()),
+            );
+
+            // First poll returns 503 while restarting; second returns 200 after recovery.
+            let (client, stop, server) = mock_models_server(vec![
+                ("503 Service Unavailable", r#"{"error":"restarting"}"#),
+                (
+                    "200 OK",
+                    r#"{"data":[{"id":"qwen4-35b-a3b","state":"loading"}]}"#,
+                ),
+            ]);
+
+            let summary = reload_router_confirmed_with_config(
+                &client,
+                Some("qwen4-35b-a3b"),
+                Duration::from_secs(2),
+                &config,
+            )
+            .unwrap();
+            stop.store(true, Ordering::Relaxed);
+            server.join().unwrap();
+
+            assert!(
+                summary.contains("Router restarted (llama-swap.service)"),
+                "{summary}"
+            );
+            assert!(summary.contains("evicted qwen4-35b-a3b"), "{summary}");
+            assert!(
+                !kill_marker.exists(),
+                "resident reload must not send SIGHUP"
+            );
+            let calls = fs::read_to_string(&systemctl_log).unwrap();
+            assert!(
+                calls.contains("--user restart llama-swap.service"),
+                "{calls}"
+            );
+            assert!(
+                calls.contains("--user is-active llama-swap.service"),
+                "{calls}"
+            );
+        }
+
+        #[test]
+        fn reload_router_confirmed_detects_live_resident_model_and_restarts_service() {
+            let temp = tempfile::tempdir().unwrap();
+            let systemctl_log = temp.path().join("systemctl.log");
+            let kill_marker = temp.path().join("kill.called");
+            let mut config = base_config(temp.path());
+            config.systemctl_bin = write_fake_bin(
+                temp.path(),
+                "systemctl",
+                &format!(
+                    "echo \"$*\" >> '{}'\ncase \"$2\" in\n  restart) exit 0 ;;\n  is-active) echo active; exit 0 ;;\n  *) exit 1 ;;\nesac",
+                    systemctl_log.display()
+                ),
+            );
+            config.kill_bin = write_fake_bin(
+                temp.path(),
+                "kill",
+                &format!("touch '{}'\nexit 0", kill_marker.display()),
+            );
+
+            // Pre-flight query sees a loaded model even though caller passed None.
+            let (client, stop, server) = mock_models_server(vec![
+                (
+                    "200 OK",
+                    r#"{"data":[{"id":"qwen4-35b-a3b","state":"loaded"}]}"#,
+                ),
+                (
+                    "200 OK",
+                    r#"{"data":[{"id":"qwen4-35b-a3b","state":"unloaded"}]}"#,
+                ),
+            ]);
+
+            let summary =
+                reload_router_confirmed_with_config(&client, None, Duration::from_secs(2), &config)
+                    .unwrap();
+            stop.store(true, Ordering::Relaxed);
+            server.join().unwrap();
+
+            assert!(
+                summary.contains("Router restarted (llama-swap.service)"),
+                "{summary}"
+            );
+            assert!(!kill_marker.exists());
+            let calls = fs::read_to_string(&systemctl_log).unwrap();
+            assert!(
+                calls.contains("--user restart llama-swap.service"),
+                "{calls}"
+            );
+        }
+
+        #[test]
+        fn reload_router_confirmed_errors_when_service_restart_or_activation_fails() {
+            let temp = tempfile::tempdir().unwrap();
+            let mut config = base_config(temp.path());
+            config.systemctl_bin = write_fake_bin(
+                temp.path(),
+                "systemctl",
+                "echo 'Job for llama-swap.service failed.' >&2\nexit 1",
+            );
+            let client =
+                crate::llama_swap::SwapClient::local_direct("http://127.0.0.1:9", None).unwrap();
+
+            let err = reload_router_confirmed_with_config(
+                &client,
+                Some("qwen4-35b-a3b"),
+                Duration::from_millis(200),
+                &config,
+            )
+            .unwrap_err();
+            let text = format!("{err:#}");
+            assert!(
+                text.contains("failed to restart llama-swap.service"),
+                "{text}"
+            );
+            assert!(
+                text.contains("Job for llama-swap.service failed."),
+                "{text}"
+            );
+
+            // restart exits 0, but is-active reports failed.
+            config.systemctl_bin = write_fake_bin(
+                temp.path(),
+                "systemctl",
+                "case \"$2\" in\n  restart) exit 0 ;;\n  is-active) echo failed; exit 3 ;;\n  *) exit 1 ;;\nesac",
+            );
+            let err = reload_router_confirmed_with_config(
+                &client,
+                Some("qwen4-35b-a3b"),
+                Duration::from_millis(200),
+                &config,
+            )
+            .unwrap_err();
+            let text = format!("{err:#}");
+            assert!(text.contains("is not active"), "{text}");
+            assert!(text.contains("failed"), "{text}");
+        }
+
+        #[test]
+        fn reload_router_confirmed_uses_sighup_when_nothing_is_resident() {
+            let temp = tempfile::tempdir().unwrap();
+            let kill_log = temp.path().join("kill.log");
+            let mut config = base_config(temp.path());
+            config.systemctl_bin = write_fake_bin(
+                temp.path(),
+                "systemctl",
+                "if [ \"$2\" = \"show\" ]; then echo 6160; exit 0; fi\necho unexpected-restart >&2\nexit 1",
+            );
+            config.kill_bin = write_fake_bin(
+                temp.path(),
+                "kill",
+                &format!("echo \"$*\" >> '{}'\nexit 0", kill_log.display()),
+            );
+
+            let (client, stop, server) = mock_models_server(vec![(
+                "200 OK",
+                r#"{"data":[{"id":"qwen4-35b-a3b","state":"unloaded"}]}"#,
+            )]);
+
+            let summary =
+                reload_router_confirmed_with_config(&client, None, Duration::from_secs(2), &config)
+                    .unwrap();
+            stop.store(true, Ordering::Relaxed);
+            server.join().unwrap();
+
+            assert!(
+                summary.contains("Router reloaded (1 process signalled)"),
+                "{summary}"
+            );
+            assert_eq!(fs::read_to_string(&kill_log).unwrap().trim(), "-HUP 6160");
+        }
     }
 }

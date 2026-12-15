@@ -312,19 +312,30 @@ fn draw_saved(frame: &mut Frame, area: Rect, editor: &ServeEditor, applying: Opt
     let Mode::Saved(outcome) = &editor.mode else {
         return;
     };
-    let (title, style) = match (outcome.restored, outcome.reverted, outcome.passed) {
-        (true, _, _) => ("Check failed: the old file is back", theme::error()),
-        (_, true, _) => ("Reverted to the backup", theme::warning()),
-        (_, _, true) => ("Saved · check passed", theme::good()),
+    let (title, style) = match (
+        outcome.rollback_error.is_some(),
+        outcome.restored,
+        outcome.reverted,
+        outcome.passed,
+    ) {
+        (true, _, _, _) => (
+            "Check failed and rollback FAILED: file was NOT restored",
+            theme::error(),
+        ),
+        (false, true, _, _) => ("Check failed: the old file is back", theme::error()),
+        (false, _, true, _) => ("Reverted to the backup", theme::warning()),
+        (false, _, _, true) => ("Saved · check passed", theme::good()),
         _ => ("Saved, but the check failed", theme::error()),
     };
-    let mut lines = vec![
-        Line::styled(title, style),
-        Line::raw(""),
+    let mut lines = vec![Line::styled(title, style), Line::raw("")];
+    if let Some(error) = &outcome.rollback_error {
+        lines.push(fact("rollback error", error));
+    }
+    lines.extend([
         fact("backup", &outcome.backup.display().to_string()),
         Line::raw(""),
         Line::styled("check-serving-configs.py --local-paths", theme::dim()),
-    ];
+    ]);
     lines.extend(
         outcome
             .check
@@ -334,7 +345,11 @@ fn draw_saved(frame: &mut Frame, area: Rect, editor: &ServeEditor, applying: Opt
     lines.push(Line::raw(""));
     match applying {
         Some(progress) => lines.push(Line::styled(progress.to_owned(), theme::accent())),
-        None if !outcome.restored => lines.push(Line::styled(
+        None if outcome.rollback_error.is_some() => lines.push(Line::styled(
+            "Rollback failed; restore the original file from the backup path above before reloading llama-swap.",
+            theme::error(),
+        )),
+        None if outcome.passed && !outcome.restored && !outcome.reverted => lines.push(Line::styled(
             "The running server still has the old settings. a restarts llama-swap (evicting whatever is loaded) and smoke-tests this model with a 64-token request.",
             theme::dim(),
         )),
@@ -362,6 +377,11 @@ fn footer(editor: &ServeEditor) -> Vec<Line<'static>> {
         Mode::Pick { .. } => key_hints(&[("j/k", "move"), ("Enter", "pick"), ("Esc", "back")]),
         Mode::Type { .. } => key_hints(&[("Enter", "set"), ("Esc", "cancel")]),
         Mode::Review { .. } => key_hints(&[("Enter/y", "save"), ("Esc", "back to editing")]),
+        Mode::Saved(outcome) if outcome.rollback_error.is_some() => key_hints(&[
+            ("u", "retry restore"),
+            ("e", "edit again"),
+            ("Esc", "close"),
+        ]),
         Mode::Saved(outcome) if outcome.restored || outcome.reverted => {
             key_hints(&[("e", "edit again"), ("Esc", "close")])
         }

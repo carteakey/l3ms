@@ -3286,9 +3286,11 @@ impl App {
         self.begin_model_action(model_id, true);
     }
 
-    /// Reload the router (SIGHUP). The first press names what the reload
-    /// evicts and preloads; a second `R` sends the signal and a job tracks
-    /// the confirmation. `model_action_pending` also blocks Load/Unload.
+    /// Reload the router. When a model is resident or loading, restarts
+    /// `llama-swap.service` so fixed port `:8089` is released cleanly before
+    /// preload; otherwise sends `SIGHUP`. The first press names what the
+    /// reload evicts and preloads; a second `R` runs it and a job tracks
+    /// confirmation. `model_action_pending` also blocks Load/Unload.
     fn reload_router_command(&mut self) {
         if self.model_action_pending {
             self.status = "A llama-swap action is already in progress".into();
@@ -3301,12 +3303,12 @@ impl App {
             return;
         }
         let resident = self.loaded_model_id.clone();
+        let loading = self
+            .models
+            .iter()
+            .find(|model| model.model_state().is_loading())
+            .map(|model| model.id.clone());
         if !self.reload_armed {
-            let loading = self
-                .models
-                .iter()
-                .find(|model| model.model_state().is_loading())
-                .map(|model| model.id.clone());
             let preload = fs::read_to_string(self.root.join("llama-swap.yaml"))
                 .map(|yaml| crate::swap_yaml::startup_preload(&yaml))
                 .unwrap_or_default();
@@ -3324,9 +3326,14 @@ impl App {
             self.reload_armed = true;
             return;
         }
+        let active_resident = resident.or(loading);
         self.reload_armed = false;
         self.model_action_pending = true;
-        self.status = "Reloading router…".into();
+        self.status = if active_resident.is_some() {
+            "Restarting llama-swap.service…".into()
+        } else {
+            "Reloading router…".into()
+        };
         let job_id = self.job_history.begin(
             "llama-swap".into(),
             "router-reload".into(),
@@ -3342,7 +3349,7 @@ impl App {
                 .and_then(|client| {
                     crate::swap_yaml::reload_router_confirmed(
                         &client,
-                        resident.as_deref(),
+                        active_resident.as_deref(),
                         Duration::from_secs(30),
                     )
                 })
@@ -13813,5 +13820,125 @@ models:
         );
         assert_eq!(poly.label(), "polystrata-lean +246");
         assert!(poly.is_flagged());
+    }
+
+    #[test]
+    fn delete_restore_and_edit_surface_failed_rollback_with_backup_path() {
+        let fixture = AppFixture::new();
+        write_stack_fixture(&fixture);
+        let yaml = "macros:\n  \"local_server\": \"${env.L3MS_ROOT}/vendor/llama.cpp-master/build/bin/llama-server\"\nmodels:\n  \"local-chat\":\n    cmd: |\n      ${local_server}\n      -m /m/a.gguf\n      -c 8192\n  \"spare-chat\":\n    cmd: |\n      ${local_server}\n      -m /m/b.gguf\n";
+        let yaml_path = fixture.root.join("llama-swap.yaml");
+        fs::write(&yaml_path, yaml).unwrap();
+        let serve = fixture.root.join("schemas/serve");
+        fs::create_dir_all(&serve).unwrap();
+        let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("schemas/serve");
+        for file in ["overlay.json", "llama.cpp-master.json"] {
+            fs::copy(repo.join(file), serve.join(file)).unwrap();
+        }
+        // Replace llama-swap.yaml with a directory before failing so rollback
+        // atomic_write fails with EISDIR.
+        fs::write(
+            fixture.root.join("maintenance/check-serving-configs.py"),
+            "import os, sys\nos.remove('llama-swap.yaml')\nos.mkdir('llama-swap.yaml')\nprint('config check rejected change')\nsys.exit(1)\n",
+        )
+        .unwrap();
+
+        let mut app = fixture.app();
+        app.refresh_stack_catalog();
+        app.refresh_bench_rates();
+        let key = |app: &mut App, code: KeyCode| {
+            app.handle_key(KeyEvent::new(code, KeyModifiers::NONE))
+                .unwrap();
+        };
+
+        // 1. Delete fails validation AND rollback fails: never claim restored, report backup path.
+        focus_stack_profile_by_id(&mut app, "spare-chat");
+        app.sidebar_focused = false;
+        app.view = View::Model;
+        key(&mut app, KeyCode::Char('D'));
+        key(&mut app, KeyCode::Char('D'));
+        assert!(app.status.contains("rollback failed"), "{}", app.status);
+        assert!(app.status.contains("NOT restored"), "{}", app.status);
+        assert!(
+            !app.status.contains("restored llama-swap.yaml"),
+            "{}",
+            app.status
+        );
+        assert!(app.status.contains(".local/backups/"), "{}", app.status);
+        assert!(app
+            .log
+            .iter()
+            .any(|line| line.contains("config-check: config check rejected change")));
+        assert!(app
+            .log
+            .iter()
+            .any(|line| line.contains("rollback failed") && line.contains(".local/backups/")));
+
+        // 2. Restore (undelete) fails validation AND rollback fails: report backup path and keep trash intact.
+        fs::remove_dir(&yaml_path).unwrap();
+        let (yaml_without_spare, spare_block) =
+            crate::swap_yaml::remove_entry(yaml, "spare-chat").unwrap();
+        fs::write(&yaml_path, &yaml_without_spare).unwrap();
+        crate::swap_yaml::save_deleted_configs(
+            &fixture.root,
+            &[crate::swap_yaml::DeletedConfig {
+                id: "spare-chat".into(),
+                deleted_at: "20261214-120000".into(),
+                yaml_block: spare_block,
+            }],
+        )
+        .unwrap();
+        key(&mut app, KeyCode::Char('u'));
+        assert!(app.show_deleted_configs);
+        key(&mut app, KeyCode::Enter);
+        assert!(
+            app.status
+                .contains("Undelete rejected by config check and rollback failed"),
+            "{}",
+            app.status
+        );
+        assert!(app.status.contains("NOT restored"), "{}", app.status);
+        assert!(
+            !app.status.contains("restored llama-swap.yaml"),
+            "{}",
+            app.status
+        );
+        assert!(app.status.contains(".local/backups/"), "{}", app.status);
+        assert_eq!(
+            crate::swap_yaml::load_deleted_configs(&fixture.root)
+                .unwrap()
+                .len(),
+            1
+        );
+        key(&mut app, KeyCode::Esc);
+
+        // 3. Serve-editor save fails validation AND rollback fails: stays on Saved with error + backup path, blocks apply.
+        fs::remove_dir(&yaml_path).unwrap();
+        fs::write(&yaml_path, yaml).unwrap();
+        app.refresh_stack_catalog();
+        app.refresh_bench_rates();
+        focus_stack_profile_by_id(&mut app, "local-chat");
+        key(&mut app, KeyCode::Char('e'));
+        key(&mut app, KeyCode::Char('i'));
+        for c in "16384".chars() {
+            key(&mut app, KeyCode::Char(c));
+        }
+        key(&mut app, KeyCode::Enter);
+        key(&mut app, KeyCode::Char('s'));
+        key(&mut app, KeyCode::Enter);
+        assert!(app.status.contains("rollback failed"), "{}", app.status);
+        assert!(app.status.contains("NOT restored"), "{}", app.status);
+        assert!(app.status.contains(".local/backups/"), "{}", app.status);
+        let editor = app.serve_editor.as_ref().unwrap();
+        assert!(matches!(
+            &editor.mode,
+            crate::serve_editor::Mode::Saved(outcome)
+                if !outcome.passed && !outcome.restored && outcome.rollback_error.is_some()
+        ));
+        key(&mut app, KeyCode::Char('a'));
+        assert!(
+            app.serve_apply.is_none(),
+            "failed-rollback config must not trigger apply"
+        );
     }
 }

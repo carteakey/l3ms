@@ -53,10 +53,6 @@ impl App {
                 return;
             }
         };
-        if let Err(error) = crate::serve_editor::backup(&self.root, &yaml_path, &yaml) {
-            self.status = format!("Backup failed: {error:#}");
-            return;
-        }
         let (updated, yaml_block) = match crate::swap_yaml::remove_entry(&yaml, &id) {
             Ok(pair) => pair,
             Err(error) => {
@@ -64,19 +60,6 @@ impl App {
                 return;
             }
         };
-        if let Err(error) = crate::swap_yaml::atomic_write(&yaml_path, &updated) {
-            self.status = format!("Write failed: {error:#}");
-            return;
-        }
-        let (passed, check) = crate::serve_editor::run_check(&self.root);
-        if !passed {
-            let _ = crate::swap_yaml::atomic_write(&yaml_path, &yaml);
-            for line in check {
-                self.push_log(format!("config-check: {line}"));
-            }
-            self.status = "Delete rejected by config check; restored llama-swap.yaml".into();
-            return;
-        }
         let seconds = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .unwrap_or_default()
@@ -89,15 +72,74 @@ impl App {
                 yaml_block,
             },
         );
-        if let Err(error) = crate::swap_yaml::save_deleted_configs(&self.root, &trash) {
-            let _ = crate::swap_yaml::atomic_write(&yaml_path, &yaml);
-            self.status = format!("Could not save trash ({error:#}); restored llama-swap.yaml");
-            return;
+        let root = self.root.clone();
+        match crate::serve_editor::commit_config_transaction(
+            &root,
+            &yaml_path,
+            &yaml,
+            &updated,
+            || crate::swap_yaml::save_deleted_configs(&root, &trash),
+        ) {
+            Ok(tx) if tx.committed() => {}
+            Ok(tx) => {
+                self.report_config_transaction_failure("Delete", &tx);
+                return;
+            }
+            Err(crate::serve_editor::ConfigTransactionError::Backup(error)) => {
+                self.status = format!("Backup failed: {error:#}");
+                return;
+            }
+            Err(crate::serve_editor::ConfigTransactionError::Write { backup, error }) => {
+                let message = format!("Write failed: {error:#} (backup at {})", backup.display());
+                self.push_log(message.clone());
+                self.status = message;
+                return;
+            }
         }
         self.refresh_stack_catalog();
         self.refresh_bench_rates();
         self.ensure_visible_model_selection();
         self.status = format!("Deleted {id} to trash (u to undelete · R to reload router)");
+    }
+
+    fn report_config_transaction_failure(
+        &mut self,
+        action: &str,
+        tx: &crate::serve_editor::ConfigTransactionOutcome,
+    ) {
+        if !tx.passed {
+            for line in &tx.check {
+                self.push_log(format!("config-check: {line}"));
+            }
+        }
+        let reason = if !tx.passed {
+            format!("{action} rejected by config check")
+        } else if let Some(after_error) = &tx.after_check_error {
+            format!("{action} aborted ({after_error})")
+        } else {
+            format!("{action} did not commit")
+        };
+        match &tx.rollback {
+            Some(crate::serve_editor::RollbackStatus::Restored) => {
+                self.status = format!("{reason}; restored llama-swap.yaml");
+            }
+            Some(crate::serve_editor::RollbackStatus::Failed { error }) => {
+                let message = format!(
+                    "{reason} and rollback failed ({error}); llama-swap.yaml was NOT restored — backup at {}",
+                    tx.backup.display()
+                );
+                self.push_log(message.clone());
+                self.status = message;
+            }
+            None => {
+                let message = format!(
+                    "{reason}; llama-swap.yaml was NOT restored — backup at {}",
+                    tx.backup.display()
+                );
+                self.push_log(message.clone());
+                self.status = message;
+            }
+        }
     }
 
     pub(crate) fn open_deleted_configs_modal(&mut self) {
@@ -162,10 +204,6 @@ impl App {
                 return;
             }
         };
-        if let Err(error) = crate::serve_editor::backup(&self.root, &yaml_path, &yaml) {
-            self.status = format!("Backup failed: {error:#}");
-            return;
-        }
         let updated = match crate::swap_yaml::insert_entry(&yaml, &item.id, &item.yaml_block) {
             Ok(text) => text,
             Err(error) => {
@@ -173,28 +211,31 @@ impl App {
                 return;
             }
         };
-        // Drop the entry from the trash before writing the YAML, so a failed
-        // trash save can never leave a restored model listed (and unrestorable).
         let mut remaining = self.deleted_configs.clone();
         remaining.remove(index);
-        if let Err(error) = crate::swap_yaml::save_deleted_configs(&self.root, &remaining) {
-            self.status = format!("Undelete aborted: could not update trash ({error:#})");
-            return;
-        }
-        if let Err(error) = crate::swap_yaml::atomic_write(&yaml_path, &updated) {
-            let _ = crate::swap_yaml::save_deleted_configs(&self.root, &self.deleted_configs);
-            self.status = format!("Write failed: {error:#}");
-            return;
-        }
-        let (passed, check) = crate::serve_editor::run_check(&self.root);
-        if !passed {
-            let _ = crate::swap_yaml::atomic_write(&yaml_path, &yaml);
-            let _ = crate::swap_yaml::save_deleted_configs(&self.root, &self.deleted_configs);
-            for line in check {
-                self.push_log(format!("config-check: {line}"));
+        let root = self.root.clone();
+        match crate::serve_editor::commit_config_transaction(
+            &root,
+            &yaml_path,
+            &yaml,
+            &updated,
+            || crate::swap_yaml::save_deleted_configs(&root, &remaining),
+        ) {
+            Ok(tx) if tx.committed() => {}
+            Ok(tx) => {
+                self.report_config_transaction_failure("Undelete", &tx);
+                return;
             }
-            self.status = "Undelete rejected by config check; restored llama-swap.yaml".into();
-            return;
+            Err(crate::serve_editor::ConfigTransactionError::Backup(error)) => {
+                self.status = format!("Backup failed: {error:#}");
+                return;
+            }
+            Err(crate::serve_editor::ConfigTransactionError::Write { backup, error }) => {
+                let message = format!("Write failed: {error:#} (backup at {})", backup.display());
+                self.push_log(message.clone());
+                self.status = message;
+                return;
+            }
         }
         self.deleted_configs = remaining;
         clamp_table_selection(&mut self.deleted_configs_state, self.deleted_configs.len());
@@ -294,6 +335,8 @@ impl App {
         };
         let mut close = false;
         let mut apply = false;
+        let mut rollback_failure_status: Option<String> = None;
+        let mut rollback_failure_logs: Vec<String> = Vec::new();
         match editor.mode.clone() {
             Mode::Browse => match key.code {
                 KeyCode::Up | KeyCode::Char('k') => editor.move_selection(-1),
@@ -363,15 +406,28 @@ impl App {
             Mode::Review { .. } => match key.code {
                 KeyCode::Enter | KeyCode::Char('y') => {
                     if let Err(error) = editor.save(&root) {
-                        editor.mode = Mode::Browse;
-                        editor.message = Some(format!("Not saved: {error:#}"));
+                        if let Mode::Saved(outcome) = &editor.mode {
+                            if outcome.rollback_error.is_some() {
+                                for line in &outcome.check {
+                                    rollback_failure_logs.push(format!("config-check: {line}"));
+                                }
+                                let detail = format!("{error:#}");
+                                rollback_failure_logs.push(detail.clone());
+                                rollback_failure_status = Some(detail);
+                            }
+                        } else {
+                            editor.mode = Mode::Browse;
+                            editor.message = Some(format!("Not saved: {error:#}"));
+                        }
                     }
                 }
                 KeyCode::Esc | KeyCode::Char('n') => editor.mode = Mode::Browse,
                 _ => {}
             },
             Mode::Saved(outcome) => match key.code {
-                KeyCode::Char('a') if !outcome.restored && !outcome.reverted && !applying => {
+                KeyCode::Char('a')
+                    if outcome.passed && !outcome.restored && !outcome.reverted && !applying =>
+                {
                     apply = true;
                 }
                 KeyCode::Char('u') if !outcome.restored && !outcome.reverted && !applying => {
@@ -391,6 +447,12 @@ impl App {
             if !applying {
                 self.serve_apply = None;
             }
+        }
+        for line in rollback_failure_logs {
+            self.push_log(line);
+        }
+        if let Some(status) = rollback_failure_status {
+            self.status = status;
         }
         if saved || close {
             // The Models table reads sizes, context and configs from disk.
