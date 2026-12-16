@@ -2,9 +2,9 @@
 
 ## [Unreleased]
 
-### Moved (feed-filter docs out to the `bouncer-local` fork, 2026-12-16)
+### Moved (feed-filter docs out to the `brainrot-bouncer` fork, 2026-12-16)
 
-- Moved `docs/decision-cascade.md` and `docs/feed-filter-bases.md` out of this repo into the `bouncer-local` fork (`~/repos/bouncer-local`, forked from `imbue-ai/bouncer` at `ea8bd3e`), which owns the feed-filter client. This repo owns the models, not the client; the docs describe thresholds, prompt templates and browser-extension base options, so they belong beside the code they describe.
+- Moved `docs/decision-cascade.md` and `docs/feed-filter-bases.md` out of this repo into the `brainrot-bouncer` fork (`~/repos/brainrot-bouncer`, forked from `imbue-ai/bouncer` at `ea8bd3e`), which owns the feed-filter client. This repo owns the models, not the client; the docs describe thresholds, prompt templates and browser-extension base options, so they belong beside the code they describe.
 - What this repo still owns and should keep current: the four decision profiles (`liquid-d1-2b`, `vllm-d3-flash`, `cloudflare-clef-flash`, `vllm-d3-27b`), `/v1/systemone` behaviour, the Jev Decision Index numbers, and the same-scale comparison. The measurements that matter for serving are unchanged by the move: `cloudflare-clef-flash` separates entertainment bait from genuine posts at gap `+0.716` on text with `~420` input tokens and `146 ms`/post through the router, and `liquid-d1-2b` co-resides at `0 MiB` VRAM (`5.0 s/post` at 3 questions). Recorded here because the cascade thresholds (`0.70` hide / `0.25` keep) are calibrated against this box's models, so a serving-side change to any of those four profiles invalidates them.
 
 ### Changed (Qwen4-35B-A3B upgraded to Strata 0.1.81 / Control 0.1.82 + PR #9141 0-ULP Tier-1, 2026-12-15)
