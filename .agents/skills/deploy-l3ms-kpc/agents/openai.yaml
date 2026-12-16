@@ -1,0 +1,4 @@
+interface:
+  display_name: "Deploy L3MS to KPC"
+  short_description: "Git-based KPC deployment and smoke verification"
+  default_prompt: "Use $deploy-l3ms-kpc to deploy the current L3MS branch to KPC for testing."
