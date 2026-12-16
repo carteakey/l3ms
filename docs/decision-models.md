@@ -6,33 +6,38 @@ question types: `choice` (pick one option), `noul` (yes/no probability) and `sco
 (graded levels). llama.cpp serves them at `POST /v1/systemone` (TypeSafe System One
 API). Images go in `images` as data URLs.
 
-Snapshot date: 2026-10-12. Add new entries with `/add-decision-model`
+For the per-post feed-filtering workload (thresholds, cascade shape, prompt
+templates and what a bare category label scores), see
+[Decision cascade](decision-cascade.md).
+
+Snapshot date: 2026-12-14. Add new entries with `/add-decision-model`
 (`.claude/commands/add-decision-model.md`).
 
 ## What is served
 
-| llama-swap id | Model | Quant | VRAM | Inputs |
+| llama-swap id | Model | Quant / Placement | VRAM | Inputs |
 |---|---|---|---|---|
-| `vllm-d3-flash` | vLLM-SR d3-flash 9B (Qwen3.5-9B) | Q8_0 + mmproj BF16 | 11.5 GB | text, image |
-| `cloudflare-clef-flash` | Cloudflare Clef-Flash 9B (Qwen3.5-9B) | Q4_K_M + mmproj BF16 | 8.9 GB | text, image |
+| `liquid-d1-2b` | LiquidAI d1-2B (LFM3-VL-2B) | Q8_0 + mmproj Q8_0 (`-ngl 0`, co-resident CPU E-cores `12-15`) | 0 GB (never evicts GPU) | text, image |
+| `vllm-d3-flash` | vLLM-SR d3-flash 9B (Qwen3.5-9B) | Q8_0 + mmproj BF16 (`-ngl 99`) | 11.5 GB | text, image |
+| `cloudflare-clef-flash` | Cloudflare Clef-Flash 9B (Qwen3.5-9B) | Q4_K_M + mmproj BF16 (`-ngl 99`) | 8.9 GB | text, image |
+| `vllm-d3-27b` | vLLM-SR d3-27B Artemis (Qwen3.5-27B) | Q3_K_S (`--fit on --fit-ctx 8192 --fit-target 512 -ctk q8_0 -ctv q8_0`) | 11.1 GB (~50/64 layers) | text |
 
-Both run on `vendor/llama.cpp-d3` (macro `d3_server`). It's a worktree of
-`vendor/llama.cpp-master` detached at `efe3626b1` (#30383, vllm-d3 support, merged
-2026-10-12), built separately so the gold Qwen tier binary is untouched.
+All four now run on `vendor/llama.cpp-master` (macro `llama_master_server`, `b13300`). The old `vendor/llama.cpp-d3` worktree (`d3_server`, detached at `efe3626b1` / `b11572`, #30383) was retired on 2026-12-14.
 
-Common flags: `-ngl 99 -fa on -c 8192 -b 8192 -ub 8192 --parallel 1`.
+Common flags: `-fa on -c 8192 -b 8192 -ub 8192 --parallel 1` (plus `-ngl 99` on the 9B profiles).
 `ub = ctx` is required. vllm-d3, clef, laya and lfm2-d1-omni evaluate the whole
 prompt (images + state + questions) in one batch, so an 8192 ubatch is the hard
 prompt limit: about 4 full-size (1.6 MP) images for d3, more for Clef (see below).
 
 ### Calling it
 
-llama-swap v247 does not route `/v1/systemone` (it returns 404). Use the passthrough path:
+`llama-swap` v262+ routes `POST /v1/systemone` directly using the `"model"` field (`/upstream/<id>/v1/systemone` also remains available as passthrough):
 
 ```bash
 curl -s -H "Authorization: Bearer $LLAMA_SWAP_API_KEY" \
-  localhost:8080/upstream/vllm-d3-flash/v1/systemone \
+  localhost:8080/v1/systemone \
   -H 'Content-Type: application/json' -d '{
+  "model": "vllm-d3-flash",
   "state": "Customer: I was charged twice and nobody replied.",
   "images": ["data:image/png;base64,..."],
   "questions": {
@@ -82,6 +87,17 @@ Warm: first request discarded, 3 runs each, curl from localhost, standalone serv
   circle and red, and both say no cat. The "INVOICE" text didn't render (ImageMagick
   has no font here, so it drew empty boxes); both said no word, d3 at 0.12 and Clef at 0.006.
   Check that test images actually render before trusting a text-in-image question.
+
+### Verified live via `llama-swap` (`b13300`, 2026-12-14)
+
+Verified end-to-end via `POST http://127.0.0.1:8080/v1/systemone` after unifying both 9B profiles onto `llama_master_server` (`b13300`, `f5b4584c7`):
+
+- **`vllm-d3-flash`:**
+  - Text (warm **161.8 ms**, cold `34.2 s` load): `route="billing"` (`0.9984`), `angry=0.9384`, `urgency=1.5404` (`right now` `0.6071`).
+  - Image (64×64 solid red PNG, **253.8 ms**): `color="red"` (`0.9997`), `has_cat=0.0010`.
+- **`cloudflare-clef-flash`:**
+  - Text (warm **144.8 ms**, cold `5.0 s` load): `route="billing"` (`0.9916`), `angry=0.5797`, `urgency=1.6407` (`right now` `0.6645`).
+  - Image (64×64 solid red PNG, **167.9 ms**): `color="red"` (`0.9905`), `has_cat=0.0035`.
 
 ## Leaderboard: Jev Decision Index
 
@@ -159,6 +175,31 @@ The 26B-A4B / 35B-A3B mixture-of-experts entries would suit this box (experts in
 like the Qwen3.8 tiers), but none has a decision-type GGUF yet. Recheck as
 ggml-org conversions appear.
 
+### 2026-12-14 refresh (383 models, `llama.cpp` `b13300`)
+
+`b13300` adds `clef-2` (`#34533`), `Nemotron 3.5 Decision 8B` (`#33620`), and `#33985` (`liquid-d1-2b` reference media preprocessing fix). Current `index.json` scores (383 entries) for the served stack and new candidates:
+
+| Model | `balanced_skill` | ECE | Local status / size |
+|---|---|---|---|
+| **`vllm-d3-27b` (served)** | **67.15** | 0.0428 | On disk (`12.26 GB` `Q3_K_S`, ~50/64 layers in VRAM) |
+| **`clef-2`** | **61.73** | **0.0317** | Not downloaded (`ggml-org/Clef-2-GGUF` `Q4_K_M` is `30.75 GiB` + `0.84 GiB` mmproj) |
+| hosted `Jev 1.13` | 59.22 | 0.078 | API reference |
+| **`vllm-d3-flash` 9B (served)** | **54.27** | 0.0559 | On disk (`Q8_0` + `BF16` mmproj) |
+| **`cloudflare-clef-flash` 9B (served)** | **44.43** | **0.0249** | On disk (`Q4_K_M` + `BF16` mmproj) |
+| **`liquid-d1-2b` (served, CPU)** | **34.39** | **0.0116** | On disk (`Q8_0` + `Q8_0` mmproj) |
+| `Nemotron 3.5 Decision 8B` | Not listed | — | No public GGUF yet (only `ggml-org-dev/tiny-nemotron-decision-for-testing-GGUF`) |
+
+2026-12-14 header checks (`maintenance/gguf-decision-check.py`):
+
+| Repo | Result |
+|---|---|
+| `ggml-org/Clef-2-GGUF` | decision (`clef2.decision.type: clef`), `Q4_K_M` `30.75 GiB` / `Q8_0` `45.75 GiB` / `BF16` `103.67 GiB` + `mmproj-Clef-2-BF16.gguf` `0.84 GiB` |
+| `py-model/clef-2-GGUF` | decision (`clef2.decision.type: clef`), `IQ1_M` `20.53 GiB` / `Q4_K_M` `30.81 GiB` |
+| `netprojects/Clef-2-GGUF` | **no** — plain `qwen4exp` conversion (no decision head) |
+| `nvidia` / `ggml-org` Nemotron 3.5 Decision | no public GGUF found |
+
+**Takeaway:** Keep the current 4-model stack (`liquid-d1-2b` co-resident CPU, `vllm-d3-flash` / `cloudflare-clef-flash` 9B vision, `vllm-d3-27b` high-precision text). `clef-2` improves on both 9B flash models and `Jev 1.13`, and brings multimodal vision + joint scoring + lower ECE (`0.0317`), **but trails `vllm-d3-27b` on text skill (`61.73` vs `67.15`)** while requiring `~31.6 GiB` on `/mnt/media` (`/mnt/dev` has `15G` free) and heavy CPU/RAM offload on a 12 GB card. Revisit only if high-accuracy multimodal vision decisions become a priority.
+
 ## Untested candidates that fit
 
 - **Kev 27B (Q4_K_M, 15.8 GB):** the only higher-ranked native-decision GGUF within
@@ -172,10 +213,6 @@ ggml-org conversions appear.
 
 ## Open work
 
-- **L3DS engine:** `~/repos/l3ds/decision-models/runner.py` (later `toolkits/l3ds/`) has
-  no llama.cpp engine, and its local engines return simulated answers. Add a `llamacpp`
-  engine that POSTs to `/upstream/<id>/v1/systemone`, then run `suites/routing-gate.json`
-  against both served models for real accuracy and latency.
-- **llama-swap routing:** check whether a newer llama-swap routes `/v1/systemone` by
-  `model`, to drop the `/upstream/` path.
-- **Vision board:** find the source of the vision scores in the d3 announcement.
+- **Suite baseline:** Run `suites/routing-gate.json` via `decision-models/runner.py` against all four live `llama.cpp` `b13300` profiles (`liquid-d1-2b`, `vllm-d3-flash`, `cloudflare-clef-flash`, `vllm-d3-27b`) for comparable local accuracy and latency numbers.
+- **New candidates:** Revisit `ggml-org/Clef-2-GGUF` if high-accuracy multimodal vision decisions are needed, and check Hugging Face periodically for `Nemotron 3.5 Decision 8B` GGUFs.
+- **Vision board:** Find the source of the vision scores in the d3 announcement.

@@ -8,6 +8,7 @@ Central knowledge base and operational index for `L3MS` (Language, Media, Decisi
 
 System design, silicon bounds, remote burst compute, and stack audits:
 
+- **[Repository Review (2026-12-14)](../REPO-REVIEW.md)** - Priorities for serving reliability, reproducible benchmarks, and the Rust workbench.
 - **[Stack Audit, Website & Dashboard Redesign (2026-11-26)](stack-audit-and-redesign-2026-11-26.md)** - Empirical audit of the live `L3MS` stack on `yeti-cachy`, public site redesign, local dashboard plan, and monorepo cleanup.
 - **[RTX 4070 12 GB Inference Roofline](rtx4070-inference-ceilings.md)** - Measured VRAM/PCIe/DDR5/compute ceilings and theoretical decode/prefill bounds on `yeti-cachy`.
 - **[Colab Burst Lane Plan](colab-burst-lane.md)** - On-demand Google Colab compute (`pro`/`ultra`, L4/A100/G4/H100) for fine-tuning, oversized models, and non-evicting remote endpoints.
@@ -33,11 +34,13 @@ Deep-dive documentation for `carteakey/strata-lean` (Ada `sm_89` for Qwen3.8-Fla
 
 Architecture, quant formats, and per-lane setup guides:
 
+- **[Qwen4-35B-A3B Internal Guide (IQ vs Scalar K-Quants & Strata 0.1.81)](qwen4-35b-a3b-internal.md)** - Canonical Qwen4 reference: GSQ-RCO IQ vs scalar K-quant trade-offs, `Q8_0` vs `BF16` PLE analysis, Strata `0.1.82`/`0.1.81` + PR `#9141` `0-ULP` Tier-1 Before/After across all 4 profiles, and rejected switches.
 - **[Qwen3.8-Flash-Next Internal Guide](qwen38-flash-next-internal.md)** - Canonical reference for Gold, MTP, Exp, and Platinum serving configurations.
 - **[PLE Table Precision & I/O](qwen3-8-flash-next-ple-precision.md)** - Unquantized `Q8_0` PLE n-gram table offloading to NVMe, direct I/O vs mmap.
 - **[Variant Ranking & Quant Matrix](qwen38-flash-next-variant-ranking.md)** - Comparative analysis of Unsloth `UD-IQ2_XS` vs ISTA-DASLab `IQ3_XXS` vs `IQ3_S`.
 - **[Nemotron 3.5 Transcribe](nemotron-transcribe.md)** - Local speech transcription (`speech.cpp`) notes.
-- **[Decision Models Guide](decision-models.md)**, **[Decision Toolkit](decision-toolkit.md)** & **[Decision Models CLI](decision-models-cli.md)** - TypeSafe System One non-causal decision model runtimes (`vllm-d3-flash`, `cloudflare-clef-flash`).
+- **[Cohere Transcribe 2.0](cohere-transcribe.md)** - Local 2B bf16 ASR (`cohere-asr-server.py`) with `speech.cpp` Silero VAD and Nemotron-3 speaker diarization via `llama-swap`.
+- **[Decision Models Guide](decision-models.md)**, **[Decision Cascade](decision-cascade.md)**, **[Decision Toolkit](decision-toolkit.md)** & **[Decision Models CLI](decision-models-cli.md)** - TypeSafe System One non-causal decision model runtimes (`liquid-d1-2b`, `vllm-d3-flash`, `cloudflare-clef-flash`, `vllm-d3-27b` on `llama.cpp-master` `b13300`), plus the per-post feed-filtering cascade: hide/keep thresholds, prompt templates (a bare category label scores near zero), measured latency, and the cross-index warning for Gemini Decision 2.
 - **[Classifier Triage (Jev / pi codemode)](pi-jev-classifier-workflow.md)** - Automated benchmark and log triage via `/jev-bench` and `/jev-log`.
 - **[Media Models Overview](media-models.md)** & **[Media Generation Runbook](media-generation-runbook.md)** - ComfyUI (`comfyui_auto`) and `audio.cpp` (`audiocpp_auto`) routing through `llama-swap`.
 - **[ComfyUI Setup](comfyui-setup.md)**, **[LTX-2.5 / YuE2 ComfyUI Notes](comfyui-ltx-yue2.md)**, **[Qwen Image 2.1](qwen-image-2.1-setup.md)**, **[Qwen Image 2.1 Turbo](qwen-image-2.1-turbo-setup.md)**, **[Krea 2](krea-2-setup.md)**, **[FLUX.2 Klein 9B](flux-2-klein-9b-setup.md)**, **[Z-Image Turbo](z-image-turbo-setup.md)** - Image and video workflow runbooks.
