@@ -184,12 +184,20 @@ Select a model with `apiName:modelName` (`systemone:cloudflare-clef-flash`).
   is larger, so image support needs client-side downscaling. Until then a
   media-heavy post is scored on its text alone and memes and clips under-hide.
   This is the largest gap for this workload.
-- **Escalation rung.** `isAmbiguous()` exists and nothing calls it. Wiring it
-  needs a second `APIConfig` and a merge rule for the two verdicts.
+- **Escalation rung.** Implemented in the fork: when the local pass leaves a
+  phrase in the band, only those phrases are re-scored by a second
+  `/v1/systemone` arm (`SystemOneEscalation`), and an arm failure falls back to
+  the first pass rather than dropping the post. Merging takes the union of the
+  two `matches` arrays. What is missing is a *source* for the arm config: it is a
+  parameter today, with no settings field or popup control behind it, and the
+  hosted arm stays unwired until its request schema is verified rather than
+  guessed.
 - **Popup provider gate.** The model dropdown filters on
   `authenticatedApis[api]`, so a keyless loopback provider never appears. Setting
   `selectedModel` directly works; surfacing it in the UI does not.
 - **Threshold drift.** Re-run the probe whenever the phrase list changes (see
   joint-scoring above).
 - **Fork provenance.** The prototype lives in a local clone of `imbue-ai/bouncer`;
-  it is not pushed anywhere and has no tracker issue yet.
+  it is not pushed anywhere and has no tracker issue yet. Base alternatives,
+  licences and the Safari constraint are recorded in
+  [Choosing a base for a feed filter](feed-filter-bases.md).

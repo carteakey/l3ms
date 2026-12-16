@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Added (Feed-filter base comparison, 2026-12-16)
+
+- Added [docs/feed-filter-bases.md](docs/feed-filter-bases.md): verified comparison of browser-extension bases for the feed filter. `imbue-ai/bouncer` is AGPL-3.0 with `28,256` lines of TS; `tshmieldev/sharp` is MIT with `8,686` lines and already models the classifier as a first-class provider (`decisionMode: 'classifier'` with its own provider and concurrency); `insin/control-panel-for-twitter` declares **no licence**. Decision rule recorded: stay on Bouncer while the fork is personal and Safari/iOS matter, move to sharp when publishing (AGPL) or when a hackable UI outweighs the adapters.
+- Recorded the Safari constraint that decides the migration: Bouncer ships `build:safari`, `manifest.safari.json` and a full `Bouncer_xcode/` tree (macOS extension, iOS app, NotificationService), while **sharp has zero Safari references anywhere** and only `build`/`build:firefox` targets. Porting the classifier to sharp is scoped in the doc (accept `http:` for loopback in `providerOrigins()`, add an http host permission, point the classifier provider at `127.0.0.1:8080`).
+
 ### Added (Decision cascade for feed filtering, 2026-12-16)
 
 - Added [docs/decision-cascade.md](docs/decision-cascade.md): the per-post feed-filtering workload (Bouncer-style), measured on `cloudflare-clef-flash` — bait `0.75-0.95` vs genuine `0.018-0.034` (gap `+0.716`), `146 ms`/post through the router, `~420` input tokens, deterministic across runs, and `1 → 8` rubric questions costing `239 → 855` tokens in one joint pass. Documents the `p >= 0.70` hide / `p <= 0.25` keep cuts (a 0.50 cut hides a genuine post that *analyses* a meme format at `0.686`), and the escalation band between them.
