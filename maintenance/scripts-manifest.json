@@ -1297,6 +1297,33 @@
       "status": "archive",
       "kind": "setup",
       "summary": "Retired gemma-vision.service user unit installer."
+    },
+    {
+      "path": "bench-models/qwen4-quick-suite.py",
+      "area": "bench-models",
+      "status": "supported",
+      "kind": "harness",
+      "summary": "qwen4-quick-suite.py — 16-prompt stand-in for the absent vendor qwen4_fast bench_a2a_strata.py, same CLI and result JSON so bench-qwen4-speed-ab.sh can run it via SUITE=. Rows are comparable only inside one run, never against the published 16-prompt suite.",
+      "bench_env": true,
+      "heavy_slot": false
+    },
+    {
+      "path": "maintenance/cohere-asr-server.py",
+      "area": "maintenance",
+      "status": "supported",
+      "kind": "ops",
+      "summary": "cohere-asr-server.py — OpenAI-compatible ASR server for Cohere Transcribe 2.0 with speech.cpp VAD and diarization; serves the cohere-transcribe-2.0 tier.",
+      "bench_env": false,
+      "heavy_slot": false
+    },
+    {
+      "path": "maintenance/install-cohere-transcribe.sh",
+      "area": "maintenance",
+      "status": "supported",
+      "kind": "setup",
+      "summary": "install-cohere-transcribe.sh — installs the Cohere Transcribe 2.0 runtime venv and downloads its weights.",
+      "bench_env": false,
+      "heavy_slot": false
     }
   ]
 }

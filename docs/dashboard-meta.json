@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-14",
+  "updated": "2026-12-16",
   "system": {
     "gpu": "RTX 4070 12GB (sm_89)",
     "cpu": "i5-12600K (6P+4E)",
@@ -9,7 +9,7 @@
   "methodology": "The ranked list contains only results measured on the RTX 4070 12 GB node above under performance CPU governor. Historical fields not captured in the same run are shown as not recorded instead of being inferred. Community hardware stays in a separate, unranked dataset. Media and decision manifests describe native L3MS toolkit profiles and link directly to their setup guides and experiments; a listed profile is not a claim that its model is installed, running, or benchmarked.",
   "models": {
     "qwen4-35b-a3b": {
-      "profileSignature": "sha256:0be26b84f6cbe449d03856e664231f5bba37f17d499c77fe7c618d5f1f7bf3c1",
+      "profileSignature": "sha256:6eee33ce4dd91d9cf4f4063fcf6cdc1ff45b1fd84404e1721476581da38d486e",
       "displayName": "Qwen4 35B-A3B",
       "summary": "Primary daily driver and startup preload on Strata 0.1.78 control + 0.1.77 q4_lite. Pairs ISTA-DASLab GSQ-RCO-IQ3_XXS weights with NVMe Q8_0 PLE and DFlash 2 (--spec 6 --draft-conf 0.35) at 256k K8V4 context, delivering 218.2 t/s sampled (240.0 t/s greedy) decode and 3,443/3,527 t/s pp8k/pp16k prefill.",
       "role": "Primary Daily Driver (Preload)",
@@ -30,7 +30,7 @@
       "testedContext": "256k",
       "cacheState": "k8v4 KV (--kv-grow); --pcie-frac 0.55; --prefill 4096; STRATA_GR_NORM_FAST=1; 16-prompt A/B sampled (240.0 t/s greedy; powersave governor caveat in report)",
       "draftAcceptance": "DFlash 2 Q4_0 (--spec 6 --draft-conf 0.35 --draft-tap block-input)",
-      "llamaCppCommit": "strata-q4-next (Strata 0.1.78 control + 0.1.77 q4_lite, Ada sm_89)",
+      "llamaCppCommit": "strata-q4-next (Strata 0.1.82 control + 0.1.81 q4_lite engine, Ada sm_89, PR #9141 0-ULP Tier-1 env)",
       "quant": "ISTA-DASLab GSQ-RCO-IQ3_XXS + Q8_0 PLE",
       "tags": [
         "MoE",
@@ -43,7 +43,7 @@
       "benchmark": "logs/results/qwen4-iq3xxs-kld-20261211/README.md"
     },
     "qwen4-35b-a3b-vision": {
-      "profileSignature": "sha256:7628b267fb893a70f011a1800f1f73bd07be51ea9f05d58e4425a146709cb6f4",
+      "profileSignature": "sha256:86c8fd448dea8040e9b0850f4283460228339ca43a69bd192a5e04bf93339a9d",
       "displayName": "Qwen4 35B-A3B Vision",
       "summary": "Multimodal Qwen4-35B-A3B UD-Q4_K_XL + Q8_0 PLE + BF16 mmproj on Strata 0.1.74 with CPU-offloaded vision encoder. Declared in llama-swap.yaml; not benchmarked yet.",
       "role": "Multimodal Primary (Vision)",
@@ -164,7 +164,7 @@
       "benchmark": "mtp_bench_gemma.py"
     },
     "gemma-4-26b-qat": {
-      "profileSignature": "sha256:428ee82801475997e954195c433e8bb3703f0c68604ada59a618b4e33500fa76",
+      "profileSignature": "sha256:496d2b05856e2e4e8f6d7c1fb601555983c42680c139db17a14809197246ade5",
       "displayName": "Gemma 4 26B QAT",
       "summary": "Standard Gemma 4 26B QAT without speculative drafting; kept as a baseline comparison profile at 69.0 t/s and 128k context.",
       "role": "QAT Baseline Control",
@@ -277,7 +277,7 @@
       "benchmark": "bench-models/bench-llama-humanizer.sh"
     },
     "qwen38-flash-next-exp": {
-      "profileSignature": "sha256:fbd74117f6cb2f8a778949ac32b93ba7ca3371ff5b42747c1b3ec617c51974e8",
+      "profileSignature": "sha256:9cd1fc2f28448ff8a3a5908a55ee945a065c49f0e779e53a6aaceeecaea6f70c",
       "displayName": "Qwen3.8-Flash-Next (llama.cpp MoE Cache)",
       "summary": "Experimental llama.cpp fallback with dynamic GPU MoE expert caching at 65k context, delivering 24.5 t/s steady decode.",
       "role": "llama.cpp MoE Cache",
@@ -305,7 +305,7 @@
       "benchmark": "bench-models/bench-qwen38-refresh-ab.sh"
     },
     "qwen38-flash-next": {
-      "profileSignature": "sha256:89ee768633388b8f3141a9ee52fa454a6c0beee298f765a0771efdd2b1df2db3",
+      "profileSignature": "sha256:3b66030c7cfaab327a784db49ff009ef9169a1cc9331bce14a9b5db9abc41cc7",
       "displayName": "Qwen3.8-Flash-Next (llama.cpp Fallback)",
       "summary": "Plain upstream llama.cpp fallback at 96k context with n-gram speculation, delivering 22.8 t/s steady decode and 596 t/s prefill.",
       "role": "llama.cpp Gold Fallback",
@@ -333,7 +333,7 @@
       "benchmark": "bench-models/bench-qwen38-refresh-ab.sh"
     },
     "qwen38-flash-next-vision": {
-      "profileSignature": "sha256:0d3338847a394cc1a5971cebe55af8378e0bd191c7678865aed740ded47d5952",
+      "profileSignature": "sha256:a495e655db97b1b64cd934cec9ce75133dd558d55ec559f22d8d93a65efbabf9",
       "displayName": "Qwen3.8-Flash-Next Vision (llama.cpp Fallback)",
       "summary": "Multimodal upstream llama.cpp fallback with vision support at 32k context, delivering 18.4 t/s decode.",
       "role": "llama.cpp Vision Fallback",
@@ -435,7 +435,7 @@
       "slot": "Primary Daily Driver (Preload)",
       "title": "Qwen4 35B-A3B",
       "modelId": "qwen4-35b-a3b",
-      "profileSignature": "sha256:0be26b84f6cbe449d03856e664231f5bba37f17d499c77fe7c618d5f1f7bf3c1",
+      "profileSignature": "sha256:6eee33ce4dd91d9cf4f4063fcf6cdc1ff45b1fd84404e1721476581da38d486e",
       "lane": "language",
       "engine": "strata-q4-next",
       "quant": "GSQ-RCO-IQ3_XXS + NVMe Q8_0 PLE + DFlash 2",

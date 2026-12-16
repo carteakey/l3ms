@@ -1,5 +1,5 @@
 {
- "exe": "/home/kchauhan/repos/l3ms/vendor/strata-q4/strata",
+ "exe": "/home/kchauhan/repos/l3ms/vendor/strata-q4-next/components/shapes/q4_lite/engine/0.1.81-linux-x86_64-cuda-cuda13/strata",
  "arch": "qwen4exp_q4_lite",
  "args": [
   "--pack",
@@ -40,17 +40,17 @@
   "--kv-grow"
  ],
  "vision": {
-  "exe": "/home/kchauhan/repos/l3ms/vendor/strata-q4/strata-vision",
+  "exe": "/home/kchauhan/repos/l3ms/vendor/strata-q4-next/components/shapes/q4_lite/engine/0.1.81-linux-x86_64-cuda-cuda13/strata-vision",
   "mmproj": "/mnt/dev/models/unsloth/Qwen4-35B-A3B-GGUF/mmproj-BF16.gguf",
   "model": "/mnt/dev/models/unsloth/Qwen4-35B-A3B-GGUF/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf",
   "threads": 8
  },
- "cwd": "/home/kchauhan/repos/l3ms/vendor/strata-q4",
+ "cwd": "/home/kchauhan/repos/l3ms/vendor/strata-q4-next/components/control/0.1.82",
  "tokenizer": "/home/kchauhan/models/qwen4-35b-a3b-strata-pack/pack/tokenizer",
  "model_name": "qwen4-35b-a3b-vision",
  "log": "/home/kchauhan/repos/l3ms/vendor/strata-q4/strata-qwen4-35b-a3b-vision.log",
  "lib_dirs": [
-  "/home/kchauhan/repos/l3ms/vendor/strata-q4",
+  "/home/kchauhan/repos/l3ms/vendor/strata-q4-next/components/shapes/q4_lite/engine/0.1.81-linux-x86_64-cuda-cuda13",
   "/opt/cuda/bin",
   "/opt/cuda/lib64"
  ],
@@ -71,7 +71,14 @@
   "repetition_penalty": 1.0
  },
  "env": {
-  "STRATA_GR_NORM_FAST": "1"
+  "STRATA_GR_NORM_FAST": "1",
+  "STRATA_NATIVE_DENSE_ARENA": "1",
+  "STRATA_CUDA_STACK_BYTES": "256",
+  "STRATA_ROPE_TABLE_SKIP": "1",
+  "STRATA_EVICT_VRAM_PAGE_CACHE": "1",
+  "STRATA_HC_SOA128": "1",
+  "STRATA_GDN_PIPE_T8": "1",
+  "STRATA_SLOT_KV_ELASTIC": "1"
  },
  "allowed_hosts": [
   "yeti-cachy.llama-alnair.ts.net",
