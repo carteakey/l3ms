@@ -97,6 +97,11 @@ case "$ARM" in
   noadapt)        ENV+=(STRATA_ADAPT_FETCH=0) ;;              # the one default switch documented as not bit-exact
   sm89off)        ENV+=(STRATA_SM89_PERF=0) ;;                # all 17 default Ada speed switches off
   nocpushare)     ENV+=(STRATA_PREFILL_CPU_SHARE=0) ;;        # prompt experts all on the GPU (documented KL ~0.004-0.011)
+  # Route tail skip (off in this fork since 3733343d; upstream default 7): the 2026-12-16 bracket gives
+  # +31% decode on the Qwen3.8 plat tier, so the top-1 cost is what matters here.
+  tail0)          ENV+=(STRATA_ROUTE_TAIL_SKIP=0) ;;
+  tail6)          ENV+=(STRATA_ROUTE_TAIL_SKIP=6) ;;
+  tail7)          ENV+=(STRATA_ROUTE_TAIL_SKIP=7) ;;
   pleq4)          set_arg --ple-gguf "$PLE_Q4" ;;             # the PLE table llama.cpp reads (Q4_K_XL shard 2, not Q8_0)
   exact)          noenv STRATA_GR_NORM_FAST
                   ENV+=(STRATA_SM89_PERF=0 STRATA_ADAPT_FETCH=0 STRATA_PREFILL_CPU_SHARE=0)

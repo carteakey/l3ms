@@ -17,7 +17,7 @@ These switches are declared in `vendor/strata-lean/strata-ud-iq2_xs-ple_q8.json`
 | **`--kv-grow`** | Enabled (`args`) | 2026-10-28 | **Elastic K/V allocation**. Maps initial 16,384 cells at boot (0.21 GiB) instead of reserving 1.32 GiB upfront. Gives an extra ~270–500 expert slots to the cache at short/medium context. Decode increases from 70.7 $\to$ **73.5+ tok/s** with hit rates up to 68.6%. Neutral at deep context (64.95 tok/s at 98k context). |
 | **`--kv`** | `"k8v4"` | 2026-10-15 | **Hybrid FP8 Key / Int4 Value cache**. Compresses full 131,072-token context history into just **1.32 GiB** VRAM (versus 3.35 GiB at int8 or 5.3+ GiB at fp16), enabling full 128k context on 12 GB. |
 | **`--spec` / `--spec-min-p`** | `"4"`, `"0.5"` | 2026-10-15 | **Native MTP Speculative Decoding** with 106,299-token vocabulary draft head. Produces 2.76–2.93 tokens/step with 77%–90%+ acceptance. |
-| **`STRATA_ROUTE_TAIL_SKIP`** | `0` (off) | Built-in | **Strict mathematical routing**. Rejects upstream Strata's rank $\ge 7$ expert dropping to eliminate KL 0.003–0.006 drift. Default in `strata-lean`. |
+| **`STRATA_ROUTE_TAIL_SKIP`** | `0` (off) | Built-in | **Strict mathematical routing**. Rejects upstream Strata's rank $\ge 7$ expert dropping. Measured 2026-12-16 on the plat tier: $+32\%$ decode at rank 6 (51.97 to 68.53 t/s), but $-1.98$ pp top-1 against llama.cpp f16 (91.59 vs 93.57), 4.5 SE over the floor. Rank 7 is no cheaper ($-1.86$ pp). `logs/results/qwen38-tailskip-20261216/`. Default in `strata-lean`. |
 
 ---
 

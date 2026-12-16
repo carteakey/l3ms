@@ -205,6 +205,15 @@ arm_spec() { # label -> fills ARGS/ENV/MASK for one arm
     kg_upmix)      ARGS="$KG"; ENV="STRATA_HC_UPMIX=1" ;;
     kg_set)        ARGS="$KG"; ENV="STRATA_ATTN_DAILY=1 STRATA_QSA_ROWS=1 STRATA_B6_MMVQ_ROWS=1 STRATA_SIDE_MIXER=2 STRATA_DEQUANT_WIDE=1" ;;
     # Any switch without a named arm: env:STRATA_X=1,STRATA_Y=2 (2026-12-09, upstream opt-in triage)
+    # Route tail skip (upstream's default 7 until 0.1.62, off in this fork via 3733343d): KL 0.003-0.006 for
+    # +10-20% decode on 12-16 GB cards. --resident-budget-gib keeps a loaded box inside its RAM, and it is
+    # the same on every arm, so a row's delta is the skip alone (2026-12-16).
+    ts0)           ARGS="--resident-budget-gib 26" ; ENV="STRATA_ROUTE_TAIL_SKIP=0" ;;
+    ts7)           ARGS="--resident-budget-gib 26" ; ENV="STRATA_ROUTE_TAIL_SKIP=7" ;;
+    ts6)           ARGS="--resident-budget-gib 26" ; ENV="STRATA_ROUTE_TAIL_SKIP=6" ;;
+    # the same skip at the automatic (production) resident budget, for the pairing across regimes
+    auto0)         ENV="STRATA_ROUTE_TAIL_SKIP=0" ;;
+    auto6)         ENV="STRATA_ROUTE_TAIL_SKIP=6" ;;
     env:*)         ENV="$(echo "${1#env:}" | tr ',' ' ')" ;;
     *) return 1 ;;
   esac

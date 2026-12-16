@@ -140,3 +140,32 @@ Neither is promoted; no tier changes. Also established: `STRATA_FORCE_BLOCK_DRAF
 load-bearing once upstream's `inkling2.hpp own_blocks()` covered the `drafts()` gate, so commits
 `67048a33f` is a no-op on poly.12 and the remaining carry-forward patches are the PLE shard exemption
 and the ASPM warmup.
+
+## Closed: route tail skip on the Qwen3.8 plat tier (2026-12-16)
+
+`STRATA_ROUTE_TAIL_SKIP` was the last open speed question for the plat tier, and it is a routing change:
+it drops an expert outside VRAM that every token of a window ranks low. Measured on the served 0.1.66
+build with a paired bracket, then gated teacher-forced against llama.cpp f16 on the same GGUF
+(`logs/results/qwen38-tailskip-20261216/README.md`):
+
+| arm | decode tok/s | vs control | top-1 vs llama.cpp f16 | delta |
+| :--- | ---: | ---: | ---: | ---: |
+| served (`=0`) | 51.97 / 52.40 | - | 93.57% / 93.74% (floor 0.17 pp) | - |
+| `=7` | 57.37 (26 GiB budget) | +25% | 91.88% | -1.86 pp |
+| `=6` | **68.53** | **+32%** | 91.59% | -1.98 pp |
+
+The speed is real and large. The cost is about 1.9 points of top-1 at both rungs, 4.5 binomial standard
+errors over the floor, so it fails the accuracy gate. **Not promoted**; `3733343d` stands and the tier
+keeps `STRATA_ROUTE_TAIL_SKIP=0`. Rank 7 costs the same as rank 6 within its standard error, so upstream's
+"only 7 is measured" does not buy back the accuracy here.
+
+By-product, and the first quality number this tier ever had: the served build reads **93.6% top-1**
+against same-GGUF llama.cpp f16 over 4,088 positions, with 0.17% of picks outside the reference top-5.
+The reference is reproducible with `bench-models/qwen38-kld-ref.sh`; chunks and the 1.0 GB reference stay
+at `/mnt/dev/kld-tmp/qwen38/`.
+
+Second by-product: `--resident-budget-gib` is the knob behind the host-RAM question above. Pinning 26 GiB
+instead of the automatic ~29 to 32 GiB drops the baseline to ~45 t/s but frees several GB, and the tail
+skip then recovers past the auto-budget baseline. Skipping a cold expert costs less than holding it in
+RAM, so the pairing `--resident-budget-gib 26` plus a skip is faster than either alone. Both are gated on
+the same accuracy bill, so neither is promoted today.
