@@ -212,6 +212,9 @@ arm_spec() { # label -> fills ARGS/ENV/MASK for one arm
     ts7)           ARGS="--resident-budget-gib 26" ; ENV="STRATA_ROUTE_TAIL_SKIP=7" ;;
     ts6)           ARGS="--resident-budget-gib 26" ; ENV="STRATA_ROUTE_TAIL_SKIP=6" ;;
     # the same skip at the automatic (production) resident budget, for the pairing across regimes
+    # same resident budget on both builds: isolates engine cost from the automatic budget that
+    # 0.1.81 sizes larger than 0.1.66 (2026-12-16). BUDGET_GIB sets it, default 26.
+    bgib)          ARGS="--resident-budget-gib ${BUDGET_GIB:-26}" ;;
     auto0)         ENV="STRATA_ROUTE_TAIL_SKIP=0" ;;
     auto6)         ENV="STRATA_ROUTE_TAIL_SKIP=6" ;;
     env:*)         ENV="$(echo "${1#env:}" | tr ',' ' ')" ;;
