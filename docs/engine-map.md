@@ -123,3 +123,20 @@ no concurrent build: an `nvcc -j6` build during the first attempt pushed MemAvai
 produced a 46 t/s control row with a 31.9 t/s spread, which is a measurement of the disk, not the
 engine.
 
+## Closed: tail-skip and `--turbo` (2026-12-16)
+
+The two "free decode" candidates that were still open are routing changes, and both are now measured
+and rejected. Numbers and method are in `docs/inkling-2-mini-optimization.md` (last section).
+
+- `strata-inkling` (0.1.81) `--turbo` **+1.2%** and `--turbo-max` **+7.8%** decode on its own `--bench`
+  (85.6 -> 86.6 -> 92.3 t/s, medians of 3-4), against an engine already ~10% behind poly.12 on decode.
+  `--turbo-max` nets out ~95 t/s, below the 97.84 served, at KL 1.3e-2 to 2.6e-2.
+- `STRATA_ROUTE_TAIL_SKIP=7` and `=6` on the served poly.12: **no decode change** (98.53 / 98.84 / 98.65
+  against a 98.04 control) because 2,892 of 3,072 experts are resident and the rule needs the same
+  expert ranked >= 7 in every row of the window. It is already a known quality loser (`3733343d`,
+  KL 0.003-0.006, `docs/strata-lean.md`), so it loses on both counts here.
+
+Neither is promoted; no tier changes. Also established: `STRATA_FORCE_BLOCK_DRAFT=1` stopped being
+load-bearing once upstream's `inkling2.hpp own_blocks()` covered the `drafts()` gate, so commits
+`67048a33f` is a no-op on poly.12 and the remaining carry-forward patches are the PLE shard exemption
+and the ASPM warmup.

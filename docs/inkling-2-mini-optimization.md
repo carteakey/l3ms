@@ -329,3 +329,55 @@ which is where poly's Ada INT8 prompt path still wins.
 
 `--dmtp` in poly.16 is a **Qwen4** cascade drafter ("opt-in Qwen4 DMTP cascade drafter directory"), not an
 Inkling feature, so it changes nothing for this tier.
+
+### Tail skipping and `--turbo`: measured, rejected (2026-12-16)
+
+Both remaining "free decode" candidates for this tier are routing changes that drop the weakest expert
+picks, and neither survives measurement here.
+
+**`strata-inkling` (0.1.81) `--turbo` / `--turbo-max`**, the engine's built-in `--bench` (64-token prompt,
+32 generated, 3 to 4 reps, medians, medians of a stable 0.37 s decode window):
+
+| arm | decode tok/s | vs base | what it does (`docs/INKLING_TURBO.md`) |
+| :--- | ---: | ---: | :--- |
+| base | 85.6 | - | - |
+| `--turbo` | 86.6 | **+1.2%** | skips ~3% of expert reads (visits 30-41, thr 0.08, rank >= 7), KL ~1e-3, next-word same 99.0-99.2% |
+| `--turbo-max` | **92.3** | **+7.8%** | skips ~16% (rank >= 6, all visits, renorm), KL 1.3e-2 to 2.6e-2, next-word same 96.5-97.3% |
+
++7.8% is well short of the +20% upstream reports on 8/12 GB cards, and it lands on an engine that is
+itself ~10% behind on decode (88.17 vs 97.84), so `--turbo-max` nets out **below** what is served today
+(92.3/85.6 applied to 88.17 is ~95). Its KL band also sits at or above the 0.013 q8_0-KV yardstick.
+
+**`STRATA_ROUTE_TAIL_SKIP` on the served poly.12**, bracketed
+`base -> rr7 -> rr6 -> base_b` through `bench-inkling-refresh-ab.py`, served config, 262,144 context:
+
+| arm | tg_steady | edit | pp2k | pp8k | pp20k | post-20k | GPU experts | load |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `base` (first load, cold profile) | 98.53 | 94.35 | 1,885.5 | 2,177.4 | 2,110.7 | 121.73 | 2,333 | 2.0 s |
+| `rr7` (`=7`) | 98.84 | 105.03 | 1,397.3 | 2,006.2 | 1,841.4 | 114.65 | 2,892 | 16.0 s |
+| `rr6` (`=6`) | 98.65 | 100.47 | 2,148.2 | 2,431.6 | 2,259.4 | 108.71 | 2,892 | 8.4 s |
+| `base_b` (the control to compare against) | 98.04 | 111.03 | 2,084.8 | 2,447.5 | 2,302.8 | 109.27 | 2,892 | 7.9 s |
+
+The skip was engaged (`strata-poly: tail skip 6: an expert outside VRAM that every token of a window
+ranks at place 7 or later ... is left out`) and it changed nothing: decode sits inside a 0.8 t/s spread
+across all four arms, and prefill and post-20k move both ways by more than any arm differs. The reason
+is arithmetic, not noise: 2,892 of 3,072 experts are resident, so only ~7.5 experts per block are even
+eligible, and the rule needs the same one ranked 7th or worse in *every* row of a 4-token window.
+
+That matches the standing policy rather than contradicting it. `STRATA_ROUTE_TAIL_SKIP=7` was upstream's
+default from 0.1.56 and `strata-lean` turned it off deliberately (`3733343d`, KL 0.003 to 0.006 output
+drift for +10-20% decode on 12-16 GB cards; `docs/strata-lean.md`, `docs/strata-tuning-matrix.md`). It
+was a quality loser that paid for itself there. Here it is a quality loser that pays nothing.
+
+**Verdict: reject both.** The Inkling tier keeps poly.12 exactly as served, with no tail skip.
+
+Two by-products of this run:
+
+- **`STRATA_FORCE_BLOCK_DRAFT=1` is no longer load-bearing.** Those four arms ran *without* the switch
+  (`bench-inkling-ab.py`'s `DEFAULT_ENV` never set it) and DFlash 2 still drafted (`drafts accepted 71 of
+  115`, `53 of 109`, `9 of 23`). Upstream's `inkling2.hpp own_blocks() { return has_draft(); }`
+  (`d4f582844`, `982469cc8`, both ancestors of poly.12) now satisfies the `drafts()` gate on its own, so
+  commit `67048a33f` is a harmless no-op here and drops out of the carry-forward set.
+- **The first arm of a bracket underfills the expert cache** (2,333 against 2,892, 2.0 s load against
+  ~8 s). Always close with a control arm; comparing an `rr7`/`rr6` row against a cold first `base` row
+  would have invented a prefill and post-20k "gain".

@@ -38,6 +38,12 @@ case "$ARM" in
   mainall0)   BIN="$MAIN"; EXTRA=(--format raw --no-loop-bf16); export $ALL0 ;;
   mainasync0) BIN="$MAIN"; EXTRA=(--format raw --no-loop-bf16); export STRATA_POLY_ASYNC_RETURN=0 ;;
   v2async0)   BIN="$REPO/vendor/polystrata-lean-v2/build/poly_logits_dump"; EXTRA=(--format raw --no-loop-bf16); export STRATA_POLY_ASYNC_RETURN=0 ;;
+  # STRATA_ROUTE_TAIL_SKIP ladder on the served lean build (route tail skip = upstream --turbo's mechanism):
+  # lean0 = served, off (the reference); ts7 = skip a missed expert ranked >=7 every token of the call
+  # (upstream --turbo); ts6 = rank >=6, all visits (upstream --turbo-max, the bigger quality bill).
+  lean0)      BIN="$LEAN"; export STRATA_ROUTE_TAIL_SKIP=0 ;;
+  ts7)        BIN="$LEAN"; export STRATA_ROUTE_TAIL_SKIP=7 ;;
+  ts6)        BIN="$LEAN"; export STRATA_ROUTE_TAIL_SKIP=6 ;;
   # Which promoted arithmetic path moves the distribution? Each on top of the planned ASYNC_RETURN=0.
   async0iq8off) BIN="$MAIN"; EXTRA=(--format raw --no-loop-bf16); export STRATA_POLY_ASYNC_RETURN=0 STRATA_POLY_CPU_IQ8=0 ;;
   async0xoroff) BIN="$MAIN"; EXTRA=(--format raw --no-loop-bf16); export STRATA_POLY_ASYNC_RETURN=0 STRATA_POLY_FDEC_XOR=0 ;;
