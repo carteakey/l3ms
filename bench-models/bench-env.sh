@@ -344,7 +344,10 @@ bench_gpu_slot_free() {
   while IFS= read -r line; do
     [ -z "$line" ] && continue
     pid="$(echo "$line" | cut -d, -f1 | tr -d ' ')"
-    name="$(echo "$line" | cut -d, -f2 | tr -d ' ' | cut -d/ -f1)"
+    # basename, not `cut -d/ -f1`: nvidia-smi reports an absolute path (/usr/bin/kwin_wayland), and
+    # cutting on the first slash yields the empty string, so no name ever matched the desktop ignore
+    # list or L3MS_GPU_ALLOW and every bench on a desktop with a GPU compositor refused to run.
+    name="$(echo "$line" | cut -d, -f2 | tr -d ' ' | sed 's|.*/||')"
     [[ "$name" =~ $ignore_re ]] && continue   # desktop/display compositor
     [[ "$name" =~ $allow_re ]] && continue    # L3MS engine, allowlisted
     [ -d "/proc/$pid" ] || { foreign+=("$line  (pid gone, owner unverifiable)"); continue; }
