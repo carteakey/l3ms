@@ -9,6 +9,7 @@ End-to-end loop for tracking upstream Inkling 2 Mini engines, scouting new commu
 
 Reference context (read on demand, not repeated here):
 - Sweep ledger, 5-engine shootout, and rejected arms: [`docs/inkling-2-mini-optimization.md`](file:///home/kchauhan/repos/l3ms/docs/inkling-2-mini-optimization.md)
+- Which engine each Inkling tier runs, and the upstream it follows: [`docs/engine-map.md`](file:///home/kchauhan/repos/l3ms/docs/engine-map.md)
 - Measured RTX 4070 silicon ceilings (`455.8 GB/s` VRAM, `25.0 GB/s` PCIe H2D, `60.0 GB/s` DDR5, `60.5 TFLOPS` FP16, `3.92 GB/tok` Inkling traffic): [`docs/rtx4070-inference-ceilings.md`](file:///home/kchauhan/repos/l3ms/docs/rtx4070-inference-ceilings.md)
 - Served configs & binary: [`vendor/polystrata-lean/polystrata-inkling2-iq3s-256k.json`](file:///home/kchauhan/repos/l3ms/vendor/polystrata-lean/polystrata-inkling2-iq3s-256k.json) (`GSQ-RCO IQ3_S` + `DFlash 2` primary) and [`vendor/polystrata-lean/polystrata-inkling2-256k.json`](file:///home/kchauhan/repos/l3ms/vendor/polystrata-lean/polystrata-inkling2-256k.json) (`UD-Q4_K_XL` peer), both on `vendor/polystrata-lean` (`carteakey/polystrata-lean`, branch `polystrata-lean`, which builds both `build/strata-poly` and `build/strata`; `vendor/strata-lean` is kept only as archived `v0.1.45` fallback).
 
