@@ -6,10 +6,6 @@ question types: `choice` (pick one option), `noul` (yes/no probability) and `sco
 (graded levels). llama.cpp serves them at `POST /v1/systemone` (TypeSafe System One
 API). Images go in `images` as data URLs.
 
-For the per-post feed-filtering workload (thresholds, cascade shape, prompt
-templates and what a bare category label scores), see
-[Decision cascade](decision-cascade.md).
-
 Snapshot date: 2026-12-14. Add new entries with `/add-decision-model`
 (`.claude/commands/add-decision-model.md`).
 
