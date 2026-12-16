@@ -143,6 +143,25 @@ Before adding an arm to `bench-models/bench-strata-tuning-ab.sh`:
   draft head can propose (`STRATA_ROUTE_PRIOR`, a custom `--expert-profile`, a custom
   `--mtp-draft-vocab`): read a real Pi session's output before it goes into the served config.
   Cap `STRATA_ROUTE_PRIOR` at 1.5.
+- **A routing change is gated on top-1, not on speed, and the bill is not small.** `STRATA_ROUTE_TAIL_SKIP`
+  is the worked example (2026-12-16, `logs/results/qwen38-tailskip-20261216/`): `=6` bought **+32% decode**
+  (51.97 to 68.53 t/s) and cost **-1.98 pp** top-1 against llama.cpp f16 on the same GGUF (91.59 against
+  93.57 over 4,088 teacher-forced positions, floor 0.17 pp, 4.5 binomial SE). `=7` cost -1.86 pp, the same
+  within its SE, so it is a step and not a slope. The gate tool is `bench-models/qwen4-strata-kld.sh`
+  (arms `tail0`, `tail6`, `tail7`), and its reference for this tier is built once by
+  `bench-models/qwen38-kld-ref.sh` (llama.cpp f16 K/V, `-c 1024 --chunks 8`, PPL 4.1824). A KL claim near
+  1e-3 with a 2-point top-1 loss is inconsistent, so trust the top-1 number over an upstream note.
+- **`--resident-budget-gib` is the host-RAM knob, and it trades against decode twice.** It caps the
+  page-locked expert complement that the engine otherwise auto-sizes from MemAvailable (29.22 GiB for
+  `0.1.66`, 32.21 GiB for `0.1.81`, same config, different hours). Pinning 26 GiB instead of the automatic
+  budget dropped the baseline from 52 to 45 t/s because cold experts then come from the SSD, and the tail
+  skip recovered to 63 t/s: skipping a cold expert costs less than pinning it. Arm `bgib` (`BUDGET_GIB`)
+  sets it for a matched-budget engine comparison.
+- **Check the box for RAM, not only for GPU, before a ladder.** On 2026-12-16 an arm ran with 6.3 GiB
+  available, 0.4 GiB free and zram holding 28.6 GiB compressed. It read 9.13 t/s against 52 t/s for the
+  same build an hour earlier, because it was measuring the SSD. Mark such a row `"void": true` with a
+  `void_reason` in `logs/results/strata-tuning-ab.jsonl` rather than leaving it to look like a datapoint,
+  and keep `zramctl` in the pre-flight, since compressed swap sits in RAM.
 
 ## Promoting a winner into serving
 

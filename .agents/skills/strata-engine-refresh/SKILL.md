@@ -85,6 +85,15 @@ ladder that followed. **Criterion: engine healthy, VRAM free with everything loa
 the served build's figure, zero `#2065`, and MemAvailable stays above the ~12 GB heavy-arm floor
 while it serves.**
 
+Read the gap from the log before blaming the engine. `FileExpertSource: RAM budget N GiB: K of the M
+GiB of experts ... allocating N GiB page-locked cache complement` prints the host complement the
+engine pins, and it is auto-sized from MemAvailable at load, so two builds measured an hour apart
+can differ by 3 GiB for that reason alone (`0.1.66` 29.22 GiB against `0.1.81` 32.21 GiB on
+2026-12-16). `--resident-budget-gib N` / `--ram-experts-gb N` caps it on both builds, is parsed
+though hidden from `--help`, and is the knob to compare engines on a matched budget: arm `bgib`
+(`BUDGET_GIB`, default 26) exists for this. Pin less and decode drops, because cold experts are read
+from the SSD; the skip in step 6 then recovers past the auto-budget baseline.
+
 ### 5. Bracket
 
 ```bash
