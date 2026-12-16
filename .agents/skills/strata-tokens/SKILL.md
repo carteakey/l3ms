@@ -1,6 +1,7 @@
 ---
 name: strata-tokens
 description: Audit, monitor, and report token throughput and cumulative token accounting for Strata under L3MS across live sessions, current active deployments, and host history. Use when checking total tokens processed, inspecting prompt/generation ratios, or analyzing KV cache reuse.
+tags: [gpu]
 ---
 
 # Strata Token Accounting

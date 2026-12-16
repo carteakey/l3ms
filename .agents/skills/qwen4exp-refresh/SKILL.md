@@ -1,6 +1,7 @@
 ---
 name: qwen4exp-refresh
 description: Audit, refresh, build, and benchmark both Strata (Platinum tier) and llama.cpp (Gold & Experimental tiers) for Qwen3.8-Flash-Next (qwen4exp). Tracks merged and open PRs (native MTP, MoE LRU cache, fast FA, indexer optimizations), maintains worktrees, compiles server binaries, and executes standardized 7-way parity benchmarks against identical model quants.
+tags: [gpu]
 ---
 
 # Qwen3.8-Flash-Next (qwen4exp) Refresh & A/B Evaluation Workflow
@@ -214,7 +215,9 @@ Use this workflow to discover, audit, benchmark, and promote candidate flags or 
    - **CPU Pool Straggler Trap**: `--aux-cpus auto` with `taskset -c 0-15` recruits Alder Lake E-cores `12-15` into `pool_workers` (9 workers instead of 5 on P-cores `2,4,6,8,10`), dropping decode by -9.8 t/s.
    - **Residency Routing Drift**: `STRATA_ROUTE_RESIDENT=4` gains +10.5 t/s decode (81.4% hit rate) but changes expert picks, causing 7/7 intra-boot prompt diffs. Reject for agent tasks.
 
-5. **Promote Winner to Production Config:**
+5. **Promote Winner to Production Config** (after the quality gate):
+   **Quality gate (mandatory):** nothing below is promoted on speed alone. Before switching serving, run teacher-forced top-1/KLD on identical token ids (candidate vs reference, a noise-floor rerun, one-switch-off ablation arms for bundled changes) per the `Quality gate` rule in `l3ms/AGENTS.md`: `bench-models/qwen4-strata-kld.sh` against llama.cpp f16 on the same GGUF, or `bench-models/inkling-quality-run.sh` against the served build where no same-quant llama.cpp exists. Record `logs/results/<name>-<date>/{README.md,kld.jsonl}`. Pass: next-token accuracy within the binomial SE and KLD well under 0.013 (q8_0-KV yardstick).
+
    Snapshot `vendor/strata-lean/strata-ud-iq2_xs-ple_q8.json`, add the switch under `"env"` or `"args"`, copy to `maintenance/configs/strata/`, and restart `llama-swap.service`. Run a chat completion smoke test with `max_tokens >= 64`.
 
 ---

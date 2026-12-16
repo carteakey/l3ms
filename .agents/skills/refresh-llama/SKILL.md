@@ -1,6 +1,7 @@
 ---
 name: refresh-llama
 description: Inspect upstream llama.cpp changes, track open pull requests, update/fast-forward master (Gold tier), maintain the Unified QSA Sparsity + MTP branch, compile server/bench binaries, and verify model serving through llama-swap. Use this skill when the user asks to refresh llama, update llama.cpp, check upstream commits or PRs, rebuild llama-server/llama-bench, or verify gold/experimental serving parity.
+tags: [gpu]
 ---
 
 # LLaMA Upstream Refresh & Build Management
@@ -72,6 +73,9 @@ When updating, rebase or merge upstream master commits and recompile targets:
 ```bash
 cmake --build vendor/llama.cpp-exp-stack-v2/build --config Release --target llama-server llama-bench -j$(nproc)
 ```
+
+### 3b. Quality Gate Before Promoting a New Build
+**Quality gate (mandatory):** nothing below is promoted on speed alone. Before switching serving, run teacher-forced top-1/KLD on identical token ids (candidate vs reference, a noise-floor rerun, one-switch-off ablation arms for bundled changes) per the `Quality gate` rule in `l3ms/AGENTS.md`: `bench-models/qwen4-strata-kld.sh` against llama.cpp f16 on the same GGUF, or `bench-models/inkling-quality-run.sh` against the served build where no same-quant llama.cpp exists. Record `logs/results/<name>-<date>/{README.md,kld.jsonl}`. Pass: next-token accuracy within the binomial SE and KLD well under 0.013 (q8_0-KV yardstick). Stage new master in `vendor/llama.cpp-master-next` and A/B speed there too; promote only when both pass.
 
 ### 4. Hot-Reload & Smoke Test
 1. If `llama-swap.yaml` paths were changed, hot-reload the router:

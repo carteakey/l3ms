@@ -1,6 +1,7 @@
 ---
 name: gpu-handoff
 description: Safely free the RTX 4070 from the llama-swap model server so another GPU job can run (ComfyUI/Qwen-Image sketches, benchmarks), then hand it back and verify the model server is healthy. Use before any task that needs more than ~1 GB of VRAM, and to recover when llama-swap is failed or VRAM is stuck.
+tags: [gpu]
 ---
 
 # GPU handoff
