@@ -180,10 +180,12 @@ Select a model with `apiName:modelName` (`systemone:cloudflare-clef-flash`).
 - **Labeled feed sample.** Every number here comes from posts written to be
   unambiguous. Accuracy on a real timeline, and the false-positive rate that
   actually decides whether this is usable, are unmeasured.
-- **Vision.** `/v1/systemone` caps a whole input at 1 MiB and a typical post image
-  is larger, so image support needs client-side downscaling. Until then a
-  media-heavy post is scored on its text alone and memes and clips under-hide.
-  This is the largest gap for this workload.
+- **Vision.** Implemented in the fork: post images are fetched, downscaled to a
+  512 px JPEG at q0.7, sent as data URLs, capped at three per post, and dropped
+  from the tail if the total would breach the native 1 MiB input cap. A 512 px
+  image costs `93 -> 351` input tokens. What is still unmeasured is whether the
+  image actually changes the verdict on real meme and clip posts, which needs
+  labelled media. This remains the largest quality gap for this workload.
 - **Escalation rung.** Implemented in the fork: when the local pass leaves a
   phrase in the band, only those phrases are re-scored by a second
   `/v1/systemone` arm (`SystemOneEscalation`), and an arm failure falls back to
@@ -192,9 +194,11 @@ Select a model with `apiName:modelName` (`systemone:cloudflare-clef-flash`).
   parameter today, with no settings field or popup control behind it, and the
   hosted arm stays unwired until its request schema is verified rather than
   guessed.
-- **Popup provider gate.** The model dropdown filters on
-  `authenticatedApis[api]`, so a keyless loopback provider never appears. Setting
-  `selectedModel` directly works; surfacing it in the UI does not.
+- **Popup provider gate.** Fixed in the fork: the dropdown gated every provider on
+  `authenticatedApis[api]`, which only seeded cloud keys, and the reset guard then
+  reverted an unreachable selection to the default on every popup open. A loopback
+  router now counts as always available and appears in the model list. Not verified
+  by hand in a browser.
 - **Threshold drift.** Re-run the probe whenever the phrase list changes (see
   joint-scoring above).
 - **Fork provenance.** The prototype lives in a local clone of `imbue-ai/bouncer`;
