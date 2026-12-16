@@ -87,7 +87,39 @@ Metal/SYCL not built) with two local deltas:
 2. the 4x PCIe ASPM warmup in `probe_pcie_h2d_gbps()`.
 
 It boots and serves the production Qwen3.8 config: `/v1/models` healthy, **682 MiB** VRAM free with
-everything loaded against **599 MiB** on the served `0.1.66`. It is **not promoted**. Two open
-questions from the 2026-12-16 run: it held **42.3 GB host RSS** while serving (the box went to
-61 GB used with 32 GB swap), which invalidated that ladder, and it still needs the teacher-forced
-quality gate.
+everything loaded against **599 MiB** on the served `0.1.66`.
+
+### 2026-12-16 ladder: rejected on this box
+
+Bracketed `base (0.1.66) → b:base (0.1.81) → base (0.1.66)` through
+`bench-models/bench-strata-tuning-ab.sh`, production config, no build running.
+
+| arm | tg_steady | spread | pp2k | pp8k | pp32k | io MB/token | slots | VRAM free | needle |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | :--- |
+| `base` (0.1.66) | 59.07 | 14.3 | 950.9 | 1,567.0 | 1,492.8 | 3.03 | 2,667 | 684 MiB | pass |
+| `b:base` (0.1.81) | **41.30** | 7.7 | 892.8 | **1,200.5** | 1,452.2 | **5.03** | 2,660 | 682 MiB | pass |
+| `base` (0.1.66) | 57.50 | 7.0 | 947.7 | 1,570.6 | 1,658.8 | 2.43 | 2,667 | 684 MiB | pass |
+
+The two controls agree within 1.6 t/s, so the ladder is valid for its conditions. Every arm reads
+2.4 to 5.0 MB per token, far above this arch's ~5 KB/token design band, so the absolute numbers are
+host-memory-bound rather than production figures. Relatively, `0.1.81` is **30% slower on decode**
+and **23% slower on pp8k**, and it reads **67% more from disk per token**.
+
+The mechanism is the host-memory difference below, measured on both builds under the same config:
+
+| engine | VmRSS | RssAnon | RssFile | VmSwap |
+| :--- | ---: | ---: | ---: | ---: |
+| served `0.1.66` | 37.5 - 39.7 GB | 36.2 - 36.4 GB | 0.3 - 2.7 GB | 2.3 - 2.4 GB |
+| candidate `0.1.81` | 41.4 GB | 41.3 GB | 0.07 GB | 2.8 GB |
+
+`0.1.81` keeps ~5 GB more in anonymous host memory, and on a 64 GB box already at ~60 GB used that
+comes out of the page cache holding the pack's streamed expert blobs. No flag exists to give it
+back: `--help` is identical across the `--ram*`, `--resident*`, `--expert*`, `--mmap*` and `--ple-io`
+options in both builds.
+
+**Verdict: not promoted.** `0.1.81` needs a smaller resident host footprint, or a config change that
+frees several GB, before it can be judged on speed here. Any ladder on this box must also run with
+no concurrent build: an `nvcc -j6` build during the first attempt pushed MemAvailable to 1.3 GB and
+produced a 46 t/s control row with a 31.9 t/s spread, which is a measurement of the disk, not the
+engine.
+
