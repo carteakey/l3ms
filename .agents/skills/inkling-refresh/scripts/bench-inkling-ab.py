@@ -130,7 +130,9 @@ def load_or_build_tokens(tokenizer_dir: Path) -> dict[str, list[list[int]]]:
         ],
     }
 
-    tools_dir = ROOT / "vendor" / "polystrata" / "terminal" / "tools"
+    # vendor/polystrata was consolidated into vendor/polystrata-lean on 2026-12-10;
+    # the old path made every arm fail in the tokenizer helper.
+    tools_dir = ROOT / "vendor" / "polystrata-lean" / "terminal" / "tools"
     helper = (
         "import json, pathlib, sys\n"
         "sys.path.insert(0, sys.argv[1])\n"

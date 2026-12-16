@@ -293,3 +293,39 @@ Upstream main (`v0.2.20-poly.12+73`) decoded Inkling about 9% faster than the po
 - **One default rolled back:** `STRATA_POLY_ASYNC_RETURN=0`. On the 4070 async return costs about 4% pp2k with no decode gain; turning it off also gave the best decode in the confirm run (114.0 t/s).
 - **Paired A/B, old cut vs re-slice** (`logs/results/lean-v2-ab-20261210-1049.log`): Inkling decode **105.7 -> 113.0 t/s** (+7%), pp2k/pp8k **2,353/2,439 -> 2,379/2,477**; Qwen3.8 plat even (67.5 vs 68.5 t/s, prefill within 1%). Needle passes on every arm.
 - **Quality** (teacher-forced, full 200k-vocab logits, 1,024 positions, old cut as reference, `logs/results/inkling-quality-20261210/`): 97.5% top-1, KLD 0.0048 (floor 99.1% / 0.0014), next-token accuracy 70.2% vs 70.8% (inside the ~1.4-point standard error). A quarter of what q8_0 KV costs Qwen4 under llama.cpp.
+
+## Engine-refresh check (2026-12-16): poly.16 cannot boot this tier, upstream closed most of the gap
+
+Both questions answered on the served `GSQ-RCO IQ3_S` quant and the production flag set
+(`--max-context 262144 --kv fp8 --vram-pool --loop-bf16 --prompt-batch 2048 --lock-experts --threads 12
+--window 4 --lookup 3`, `STRATA_PREFILL_NVFP4=w4a8`, `STRATA_PREFILL_IQ1S=int8`, `STRATA_INK_FAST_CTRL=1`,
+`STRATA_INK_PRESTAGE=0`, `STRATA_FORCE_BLOCK_DRAFT=1`).
+
+**PolyStrata `v0.2.20-poly.16-rc.2` does not load on 12 GB.** Built lean at `sm_89` with the
+`STRATA_FORCE_BLOCK_DRAFT` patch re-applied (poly.16 still gates `drafts()` on `all_cached()`, so that
+opt-in is still ours), it stops before READY:
+
+```
+strata-poly: no VRAM for the dense weights (851 MiB): out of memory
+```
+
+It fails at 262k and at 128k context, with `STRATA_POLY_WIDE_MMA=0`, and with `--vram-reserve-mib 1024`,
+so it is the `--vram-pool` sizing across poly.13 to poly.16 rather than one switch. The served poly.12
+build loads the same config with 684 MiB free. Poly.16 is out on capability, not on speed, and the
+Inkling tier stays on poly.12.
+
+| arm | decode (tg256 steady) | edit | pp2k | pp8k | post-20k | GPU experts |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| served `polystrata-lean` (poly.12, DFlash 2) | **97.84** | 94.93 | 2,243.4 | 2,469.7 | 114.44 | 2,892 |
+| upstream Strata `v0.2.32` (`strata-inkling`, no draft, 131k) | 88.17 | 86.98 | not reached | not reached | not reached | - |
+| PolyStrata poly.16 | does not boot | - | - | - | - | - |
+
+**Upstream `strata-inkling` is now about 10% behind on decode, not 1.54x.** `v0.2.32` (engine `0.1.81`)
+reads 88.17 t/s steady and 86.98 on the edit prompt against the served build's 97.84 and 94.93 on the
+same `IQ3_S`. The 46.8 t/s figure in §6 was on `UD-Q4_K_XL`, a quant that spills half its experts here,
+so that 1.54x was partly a quant artifact. Its prefill probes did not complete (the arm restarted its
+engine mid-run), so the prefill comparison stays open; on Q4 upstream was 1.6x to 2.9x slower on prefill,
+which is where poly's Ada INT8 prompt path still wins.
+
+`--dmtp` in poly.16 is a **Qwen4** cascade drafter ("opt-in Qwen4 DMTP cascade drafter directory"), not an
+Inkling feature, so it changes nothing for this tier.
