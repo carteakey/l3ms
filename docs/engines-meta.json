@@ -1,23 +1,24 @@
 {
-  "updated": "2026-12-04",
+  "updated": "2026-12-16",
   "engines": [
     {
       "id": "strata-q4",
-      "name": "Strata v0.2.26 (strata-q4)",
-      "role": "Primary Qwen4-35B-A3B Engine",
+      "name": "Strata 0.1.81 (strata-q4-next q4_lite engine)",
+      "role": "Primary Qwen4-35B-A3B Engine (all four Qwen4 tiers)",
       "targets": [
         "qwen4-35b-a3b",
-        "qwen4-35b-a3b-vision"
+        "qwen4-35b-a3b-q4",
+        "qwen4-35b-a3b-vision",
+        "qwen4-35b-a3b-loop"
       ],
-      "arch": "Ada Lovelace sm_89 · CUDA 13.0 · vendor/strata-q4/strata (0.1.74)",
+      "arch": "Ada Lovelace sm_89 · CUDA 13 · vendor/strata-q4-next/components/shapes/q4_lite/engine/0.1.81-linux-x86_64-cuda-cuda13/strata (0.1.81), control 0.1.82",
       "commitStack": [
-        "Niko1221/Strata v0.2.26 (strata-q4-lite 0.1.74 CUDA 13)",
-        "17 default Ada sm_89 speed switches + STRATA_GR_NORM_FAST=1",
-        "Native Q8_0 MTP drafter (--spec 3 --spec-min-p 0.5) + strata-vision (BF16 mmproj) + optional Loop add-on tier",
-        "128k elastic K8V4 KV (--kv k8v4 --kv-grow) + Q8_0 PLE direct NVMe I/O"
+        "Niko1221/Strata engine 0.1.81 (the build upstream v0.2.32 ships), control 0.1.82",
+        "Verified 2026-12-16: all four Qwen4 JSON configs (main, q4, vision, loop) name the same 0.1.81 exe",
+        "128k elastic K8V4 KV (--kv k8v4 --kv-grow) + Q8_0 PLE + DFlash 2"
       ],
       "highlights": "Serves Qwen4-35B-A3B UD-Q4_K_XL + Q8_0 PLE at ~119 t/s greedy / ~110 t/s sampled steady decode (--spec 3) and 2,477 / 3,024 t/s pp2k / pp8k inside 11,340 MiB VRAM; Loop + MTP peer tier at ~81 / ~75 t/s.",
-      "policy": "Isolated in vendor/strata-q4/ so vendor/polystrata-lean stays pinned for QFN and Inkling 2 Mini."
+      "policy": "Isolated in vendor/strata-q4-next/ so vendor/polystrata-lean stays pinned for Qwen3.8-Flash-Next and Inkling 2 Mini. vendor/strata-q4 still holds the JSON configs but its 0.1.74 binary is unreferenced."
     },
     {
       "id": "llama-cpp-qwen4",
@@ -36,15 +37,15 @@
     },
     {
       "id": "strata-lean",
-      "name": "strata-lean (carteakey/strata-lean)",
-      "role": "Primary Frontier MoE Engine",
+      "name": "strata-lean (carteakey/strata-lean) — archived fallback",
+      "role": "Archived Qwen3.8-Flash-Next fallback and bench reference (not served)",
       "targets": [
         "qwen38-flash-next-plat",
         "qwen38-flash-next-plat-vision",
         "qwen38-flash-next-plat-abliterated",
         "qwen38-flash-next-plat-abliterated-vision"
       ],
-      "arch": "Ada Lovelace sm_89 · CUDA 13.5 · 73.0 MB lean binary",
+      "arch": "Ada sm_89 · CUDA 13.5 · strata 0.1.45 lean binary (73 MB)",
       "commitStack": [
         "172,853 LOC pruned (Metal/SYCL/ROCm/Qwen3.5/tests removed)",
         "PR #3453 Ada sm_89 MMVQ interleave tables (+4.52 t/s)",
@@ -54,27 +55,28 @@
         "9aafcbf0 Reasoning loop recovery + pure-CPU strata-vision"
       ],
       "highlights": "Holds 2,949 Qwen3.8 expert slots in VRAM (72.4% hit rate) while streaming 54.4 GB Q8_0 PLE from NVMe via direct I/O. Reaches 73.0 t/s steady decode and 1,136 / 1,888 t/s pp2k / pp8k at 128k elastic K8V4 context.",
-      "policy": "Anti-bloat policy: never blindly re-slice or rebase; only runtime switches and isolated Ada CUDA kernel cherry-picks."
+      "policy": "Archived. 18 local commits preserved on branch strata-lean and tag strata-lean-v0145-archive (both pushed). 9,335 commits behind upstream Strata v0.2.32; do not serve from it."
     },
     {
       "id": "polystrata-4070",
-      "name": "polystrata-4070 (strata-poly)",
-      "role": "Primary Inkling 2 Mini Engine",
+      "name": "polystrata-lean (carteakey/polystrata-lean, branch polystrata-lean)",
+      "role": "Qwen3.8-Flash-Next + Inkling 2 Mini Lean Engine (Ada sm_89)",
       "targets": [
-        "inkling-2-mini",
-        "inkling-2-mini-128k"
+        "qwen38-flash-next-plat",
+        "qwen38-flash-next-plat-vision",
+        "qwen38-flash-next-plat-abliterated",
+        "qwen38-flash-next-plat-abliterated-vision",
+        "inkling-2-mini"
       ],
-      "arch": "Ada sm_89 + AVX-VNNI + cuBLASLt MXFP8 + CPU strata-vision",
+      "arch": "Ada sm_89 · CUDA 13.5 · PolyStrata v0.2.20-poly.12 pruned (Metal/SYCL removed) · builds strata 0.1.66 and strata-poly",
       "commitStack": [
-        "v0.2.20-poly.5 base (d62dfacb) + #343 system-prompt prefix cache fix",
-        "PR #313 streaming tool-call header emission",
-        "PR #284 warp-per-row MMVQ + #288 doorbell launch reduction + #291 eager prompt load",
-        "CUDA VMM elastic --vram-pool (8.2 GiB shared experts + FP8 KV)",
-        "Ada INT8 Tensor Core NVFP4 prefill (STRATA_PREFILL_NVFP4=w4a8)",
-        "Zero-VRAM lossless prompt lookup (--window 6 --lookup 3)"
+        "PolyStrata v0.2.20-poly.12, core Strata 0.2.20, Metal/SYCL pruned (627 files, -270,182 lines)",
+        "141a54a2 external Q8_0 PLE shard + 4x PCIe ASPM warmup (both still required: upstream 0.2.21+ is not consulted in validate_split)",
+        "67048a33 STRATA_FORCE_BLOCK_DRAFT=1 for DFlash 2 on partial-expert cards",
+        "Fork README in-tree; upstream documentation in UPSTREAM_README.md"
       ],
       "highlights": "7.8 s cold boot, 1,678 resident GPU experts (~95% hit rate), 77.5 t/s fresh coding / 99.7 t/s code edits, and 1,833 / 2,296 / 2,270 t/s pp2k / pp8k / pp20k at 256k elastic FP8 KV.",
-      "policy": "Isolated in vendor/polystrata so strata-lean stays dedicated to Qwen3.8-Flash-Next."
+      "policy": "Only place that serves Inkling 2 Mini: upstream strata-inkling measured 46.8 t/s against strata-poly 71.9 (UD-Q4_K_XL) and ~113 (GSQ-RCO IQ3_S). PolyStrata core is still Strata 0.2.20, so Qwen3.8 kernels from 0.2.21+ are not available here."
     },
     {
       "id": "llama.cpp-inkling2-lean",
