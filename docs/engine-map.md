@@ -47,7 +47,7 @@ vendor/polystrata-lean/build/strata --version
 
 | our engine | upstream | our version | upstream newest (2026-12-16) | gap |
 | :--- | :--- | :--- | :--- | :--- |
-| Qwen4 tiers (all four) | `Niko1221/Strata` | **0.1.81** (`v0.2.26` package) | `v0.2.32`, engine `0.1.81` | **current** |
+| Qwen4 tiers (all four) | `Niko1221/Strata` | **0.1.81** (`v0.2.26` package) | `v0.2.33`, engine `0.1.83` (no `sm_89` kernel delta vs `0.1.81`; calibrated `STRP` profile promoted from `0.1.82` data) | **current on Ada `sm_89`** |
 | `qwen38-flash-next-plat` family | `simplexai-labs/PolyStrata` (our lean cut) | **0.1.66** = poly.12, core Strata `0.2.20` | Strata `v0.2.32` engine `0.1.81`; PolyStrata `poly.16-rc.2` (core still `0.2.20`) | **11 engine releases behind** |
 | `inkling-2-mini` | `simplexai-labs/PolyStrata` (our lean cut) | `strata-poly` poly.12 | PolyStrata `poly.16-rc.2` (DMTP, BasinKV) | 4 poly releases behind |
 
@@ -169,3 +169,16 @@ instead of the automatic ~29 to 32 GiB drops the baseline to ~45 t/s but frees s
 skip then recovers past the auto-budget baseline. Skipping a cold expert costs less than holding it in
 RAM, so the pairing `--resident-budget-gib 26` plus a skip is faster than either alone. Both are gated on
 the same accuracy bill, so neither is promoted today.
+
+**Still open on this thread:** the matched-budget bracket, `0.1.66` against `0.1.81` with the same
+`--resident-budget-gib`, to prove whether the candidate's 30% decode loss is the engine or its larger
+automatic budget. It needs about 40 GiB of free RAM and was deferred on 2026-12-16 (the box had 6.3 GiB
+available, 0.4 GiB free, zram holding 28.6 GiB; the arm read 9.13 t/s and is marked `void` in
+`logs/results/strata-tuning-ab.jsonl`). Command:
+
+```bash
+FORCE=1 L3MS_GPU_ALLOW='hex' BUDGET_GIB=26 ARMS='bgib b:bgib bgib' \
+  ENGINE=$PWD/vendor/polystrata-lean/build/strata \
+  ENGINE_B=$PWD/vendor/strata-v0232-cand/build/strata \
+  bash bench-models/bench-strata-tuning-ab.sh
+```
