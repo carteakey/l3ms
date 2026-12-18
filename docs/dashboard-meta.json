@@ -1,17 +1,17 @@
 {
-  "updated": "2026-12-16",
+  "updated": "2026-12-18",
   "system": {
     "gpu": "RTX 4070 12GB (sm_89)",
     "cpu": "i5-12600K (6P+4E)",
-    "ram": "64GB DDR5 (4x16 @ 5600 MT/s)",
-    "os": "CachyOS / CUDA 13.5 / Driver 620.73.04"
+    "ram": "64GB DDR5 (4x16 @ 5200 MT/s)",
+    "os": "CachyOS / CUDA 13.5 / Driver 620.85.02"
   },
-  "methodology": "The ranked list contains only results measured on the RTX 4070 12 GB node above under performance CPU governor. Historical fields not captured in the same run are shown as not recorded instead of being inferred. Community hardware stays in a separate, unranked dataset. Media and decision manifests describe native L3MS toolkit profiles and link directly to their setup guides and experiments; a listed profile is not a claim that its model is installed, running, or benchmarked.",
+  "methodology": "The ranked list contains only results measured on the RTX 4070 12 GB node above under performance CPU governor, with active tiers gated on teacher-forced quality checks against same-GGUF llama.cpp FP16 KV (strict routing, routing shortcuts off). Historical fields not captured in the same run are shown as not recorded instead of being inferred. Community hardware stays in a separate, unranked dataset. Media and decision manifests describe native L3MS toolkit profiles and link directly to their setup guides and experiments; a listed profile is not a claim that its model is installed, running, or benchmarked.",
   "models": {
     "qwen4-35b-a3b": {
       "profileSignature": "sha256:6eee33ce4dd91d9cf4f4063fcf6cdc1ff45b1fd84404e1721476581da38d486e",
       "displayName": "Qwen4 35B-A3B",
-      "summary": "Primary daily driver and startup preload on Strata 0.1.78 control + 0.1.77 q4_lite. Pairs ISTA-DASLab GSQ-RCO-IQ3_XXS weights with NVMe Q8_0 PLE and DFlash 2 (--spec 6 --draft-conf 0.35) at 256k K8V4 context, delivering 218.2 t/s sampled (240.0 t/s greedy) decode and 3,443/3,527 t/s pp8k/pp16k prefill.",
+      "summary": "Primary daily driver and startup preload on Strata 0.1.82 control + 0.1.81 unified engine with PR #9141 0-ULP VRAM switches and calibrated STRP expert profile. Pairs ISTA-DASLab GSQ-RCO-IQ3_XXS with NVMe Q8_0 PLE and DFlash 2 at 256k K8V4 context, delivering 229.8 t/s sampled (240.5 t/s greedy) decode, 3,444/3,488 t/s pp8k/pp16k prefill, and 95.33% top-1 / 67.76% next-token accuracy vs llama.cpp FP16.",
       "role": "Primary Daily Driver (Preload)",
       "tier": "burst",
       "engine": "strata-q4-next",
@@ -23,14 +23,14 @@
       "ramGb": 20.0,
       "diskGb": 35.0,
       "nvmeStream": "20.3 GB Q8_0 PLE",
-      "tps": 218.2,
-      "pp": 3443,
-      "pp8k": 3443,
-      "pp16k": 3527,
+      "tps": 229.8,
+      "pp": 3444,
+      "pp8k": 3444,
+      "pp16k": 3488,
       "testedContext": "256k",
-      "cacheState": "k8v4 KV (--kv-grow); --pcie-frac 0.55; --prefill 4096; STRATA_GR_NORM_FAST=1; 16-prompt A/B sampled (240.0 t/s greedy; powersave governor caveat in report)",
+      "cacheState": "k8v4 KV (--kv-grow); 6,793 GPU experts (97.2% cold / 99.0% warm hit); calibrated STRP; --pcie-frac 0.55; PR #9141 0-ULP Tier-1 env; strict routing (95.33% top-1 / 67.76% next-token acc vs 68.05% llama.cpp f16); 240.5 t/s greedy",
       "draftAcceptance": "DFlash 2 Q4_0 (--spec 6 --draft-conf 0.35 --draft-tap block-input)",
-      "llamaCppCommit": "strata-q4-next (Strata 0.1.82 control + 0.1.81 q4_lite engine, Ada sm_89, PR #9141 0-ULP Tier-1 env)",
+      "llamaCppCommit": "strata-q4-next (Strata 0.1.82 control + 0.1.81 unified strata engine, Ada sm_89, PR #9141 0-ULP Tier-1 + calibrated STRP)",
       "quant": "ISTA-DASLab GSQ-RCO-IQ3_XXS + Q8_0 PLE",
       "tags": [
         "MoE",
@@ -40,7 +40,7 @@
         "256k",
         "Preload"
       ],
-      "benchmark": "logs/results/qwen4-iq3xxs-kld-20261211/README.md"
+      "benchmark": "logs/results/qwen4-strp-20261216/README.md"
     },
     "qwen4-35b-a3b-vision": {
       "profileSignature": "sha256:86c8fd448dea8040e9b0850f4283460228339ca43a69bd192a5e04bf93339a9d",
@@ -72,10 +72,10 @@
     "qwen38-flash-next-plat": {
       "profileSignature": "sha256:f53a1da2aa0ed1824f856987e8eea9f50c0331da343649cf1f76a0f6d836c849",
       "displayName": "Qwen3.8-Flash-Next Plat",
-      "summary": "Frontier 180B deep-reasoning MoE model on Strata Lean. Streams the Q8_0 PLE table from NVMe with 2,949 GPU expert slots at 128k context, delivering 73.0 t/s decode and up to 1,888 t/s prefill.",
+      "summary": "Deep-reasoning 180B MoE model on adastrata (build/strata 0.1.66) with strict routing (STRATA_ROUTE_TAIL_SKIP=0). Streams the Q8_0 PLE table from NVMe at 128k elastic K8V4 context, delivering 76.7 t/s steady decode, 1,784/1,849 t/s pp8k/pp32k prefill, and 93.6% top-1 vs same-GGUF llama.cpp FP16.",
       "role": "Frontier MoE (Deep Reasoning)",
       "tier": "burst",
-      "engine": "strata-lean",
+      "engine": "polystrata-4070",
       "modalities": [
         "Language"
       ],
@@ -84,14 +84,14 @@
       "ramGb": 39.4,
       "diskGb": 95.0,
       "nvmeStream": "54.4 GB Q8_0 PLE",
-      "tps": 73.0,
-      "pp": 1888,
-      "pp2k": 1136,
-      "pp8k": 1888,
+      "tps": 76.7,
+      "pp": 1784,
+      "pp2k": 1231,
+      "pp8k": 1784,
       "testedContext": "128k",
-      "cacheState": "k8v4 KV (--kv-grow); 2,949 GPU expert slots (72.4% hit); STRATA_HC_Q8=1, STRATA_ADAPT_FETCH=1, STRATA_PREFILL_LEND_PCT=40, STRATA_PREFILL_CPU_SHARE_MAX=3072",
+      "cacheState": "k8v4 KV (--kv-grow); --pcie-frac 0.30 + 4x ASPM warmup; STRATA_HC_Q8=1, STRATA_ADAPT_FETCH=1, STRATA_PREFILL_LEND_PCT=40, STRATA_PREFILL_CPU_SHARE_MAX=3072; strict routing (STRATA_ROUTE_TAIL_SKIP=0; 93.6% top-1 vs llama.cpp f16)",
       "draftAcceptance": "77-90% (native Q2_0 MTP, spec 4)",
-      "llamaCppCommit": "strata-lean (Ada sm_89, 73.0 MB, PR #3453 + HC_Q8 + ADAPT_FETCH)",
+      "llamaCppCommit": "adastrata (build/strata 0.1.66, Ada sm_89, 15 default exact switches + fused-IQ prefill + strict routing)",
       "quant": "Unsloth UD-IQ2_XS + Q8_0 PLE",
       "tags": [
         "MoE",
@@ -105,7 +105,7 @@
     "inkling-2-mini": {
       "profileSignature": "sha256:74f95a68156f24f98254394eedf87c870717b3d92eac5ab037694db6373cce66",
       "displayName": "Inkling 2 Mini",
-      "summary": "Fast coding, prose, and vision MoE on adastrata with GSQ-RCO IQ3_S + DFlash 2 block drafting, 256k elastic FP8 context, and zero-VRAM CPU vision. Delivers 109.6 t/s fresh coding, 112.5 t/s on code edits, and 2,457 t/s prefill.",
+      "summary": "Fast coding, prose, and vision MoE on adastrata (v0.2.20-poly.12+73 re-slice) with GSQ-RCO IQ3_S + DFlash 2 block drafting, 256k elastic FP8 context, and zero-VRAM CPU vision. Delivers 113.0 t/s steady decode, 2,379/2,477 t/s pp2k/pp8k prefill, and 97.5% top-1 / 0.0048 KLD.",
       "role": "Fast Coding + Vision",
       "tier": "burst",
       "engine": "polystrata-4070",
@@ -116,16 +116,16 @@
       "vramGb": 11.7,
       "ramGb": 6.9,
       "diskGb": 17.0,
-      "tps": 109.6,
+      "tps": 113.0,
       "editTps": 112.5,
-      "pp": 2457,
-      "pp2k": 2227,
-      "pp8k": 2457,
+      "pp": 2477,
+      "pp2k": 2379,
+      "pp8k": 2477,
       "pp20k": 2370,
       "testedContext": "256k",
-      "cacheState": "Elastic FP8 KV (--vram-pool --loop-bf16); 2,553-2,567 GPU experts (~95% hit); --window 4 --lookup 3; STRATA_FORCE_BLOCK_DRAFT=1; CPU strata-vision",
+      "cacheState": "Elastic FP8 KV (--vram-pool --loop-bf16); 2,567/3,072 GPU experts (~95%+ hit); --window 4 --lookup 3; STRATA_POLY_ASYNC_RETURN=0; 97.5% top-1 / 0.0048 KLD; CPU strata-vision",
       "draftAcceptance": "DFlash 2 Q8_0 block drafting + prompt lookup (--window 4 --lookup 3)",
-      "llamaCppCommit": "adastrata (v0.2.20-poly.6 + PR #358 DFlash 2 + PR #373, Ada sm_89)",
+      "llamaCppCommit": "adastrata (v0.2.20-poly.12+73 re-slice, Ada sm_89, STRATA_POLY_ASYNC_RETURN=0, 0.0048 KLD)",
       "quant": "GSQ-RCO IQ3_S + DFlash 2 Q8_0 + mmproj-F16",
       "tags": [
         "MoE",
@@ -134,7 +134,7 @@
         "PolyStrata",
         "256k"
       ],
-      "benchmark": "docs/inkling-2-mini-optimization.md"
+      "benchmark": "logs/results/inkling-quality-20261210/README.md"
     },
     "gemma-4-26b-qat-mtp": {
       "profileSignature": "sha256:eda76035e3eb9c49a05b0b200f7e317c85bd278a59d5e7543f869073e95c7f3f",
@@ -1416,7 +1416,7 @@
       "profiles": "qwen4-35b-a3b-q4",
       "tps": 131.2,
       "quant": "Unsloth UD-Q4_K_XL + Q8_0 PLE (MTP --spec 4)",
-      "reason": "Superseded as primary preload by GSQ-RCO-IQ3_XXS + DFlash 2 (218.2 t/s sampled / 240.0 t/s greedy vs 117.8 / 122.1 t/s in 16-prompt A/B; prior steady run 131.2 t/s and 3,007 pp8k). Retained as unlisted fallback qwen4-35b-a3b-q4 in llama-swap.yaml and explicit q4-fallback arm in bench-models/qwen4-strata-kld.sh; KLD record in logs/results/qwen4-kld-20261209/README.md.",
+      "reason": "Superseded as primary preload by GSQ-RCO-IQ3_XXS + DFlash 2 on Strata 0.1.81 + PR #9141 0-ULP + calibrated STRP (229.8 t/s sampled / 240.5 t/s greedy vs 117.8 / 122.1 t/s; 95.33% top-1 / 67.76% next-token acc). Retained as unlisted fallback qwen4-35b-a3b-q4 in llama-swap.yaml; KLD records in logs/results/qwen4-kld-20261209/README.md and logs/results/qwen4-strp-20261216/README.md.",
       "retired": "December 2026 (Demoted to Fallback)",
       "replacement": "qwen4-35b-a3b"
     },
