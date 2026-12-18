@@ -1,11 +1,20 @@
 [team]
-name = "l3ms"
-template = "small"
+name = "night-shift-2026-12-14"
+template = "review-crew"
 bootstrap_symlinks = [
   ".venv",
   "vendor",
   ".local",
 ]
+
+[agents.antigravity]
+argv = ["/home/kchauhan/.local/bin/agy", "--mode", "auto", "--add-dir", "/home/kchauhan/repos/l3ms/.git"]
+
+[agents.vibe]
+argv = ["/home/kchauhan/.local/bin/vibe", "--trust", "--approval-policy", "auto-approve", "--add-dir", "/home/kchauhan/repos/l3ms/.git"]
+
+[agents.pi]
+argv = ["/home/kchauhan/.nvm/versions/node/v24.19.0/bin/pi"]
 
 [agents.muse]
 argv = ["/home/kchauhan/.local/bin/muse"]

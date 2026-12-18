@@ -119,6 +119,19 @@ From the 2026-12-04 eval (`logs/results/eval-20261204.log`), tracked in GitHub I
   tags: crate, changelog and tags now agree (`v0.8.0`, `v1.0.0` tagged retroactively; `v1.2.0`
   cut 2026-12-10); remaining: de-duplicate repeated `Added`/`Changed`/`Fixed` headings.
 
+## Reproducibility & reliability cycle (2026-12-14 review)
+
+Curated from [REPO-REVIEW.md](REPO-REVIEW.md) into milestone
+`Reproducibility & reliability cycle`:
+
+- [#50](https://github.com/carteakey/l3ms/issues/50) Fix router reload preload race and surface config rollback failures (p0)
+- [#51](https://github.com/carteakey/l3ms/issues/51) Resolve served profiles once to eliminate YAML, benchmark, and dashboard drift (p0)
+- [#52](https://github.com/carteakey/l3ms/issues/52) Consolidate all heavy GPU harnesses onto `require_heavy_slot` and add self-test to CI (p1)
+- [#53](https://github.com/carteakey/l3ms/issues/53) Fingerprint quality and speed results to detect stale or regressed profiles (p1)
+- [#54](https://github.com/carteakey/l3ms/issues/54) Extract Chat state ownership out of `src/app.rs` (p1)
+- [#55](https://github.com/carteakey/l3ms/issues/55) Refresh `README.md` with current stack metrics, VRAM table, and 5-minute onboarding (p2)
+- [#56](https://github.com/carteakey/l3ms/issues/56) Separate supported harnesses from experimental one-off scripts (p2)
+
 ## Retired prototype scope
 
 The branch-added managed session, daemon/worker, private-engine transport,
@@ -132,6 +145,14 @@ reduction. None is a pending task. Older status entries and
 - A native Rust/GPUI frontend remains optional and separate from the CLI. Only
   consider a bounded read-only prototype after full-port acceptance; preserve
   keyboard parity before replacing any existing UI.
+- Investigate `l3ms doctor` diagnostic subcommand (missing weights, broken symlinks, invalid configs, build drift, hardware prerequisites). Evidence: [REPO-REVIEW.md](REPO-REVIEW.md). Decide: scope boundary vs existing `maintenance/check-serving-configs.py` and `l3ms-ctl.sh`.
+- Investigate pre-launch VRAM planner (model + context + KV fit estimator). Evidence: [REPO-REVIEW.md](REPO-REVIEW.md). Decide: estimator accuracy requirements across Strata dynamic expert caching vs `llama.cpp --fit`.
+- Investigate `l3ms experiment run/compare/reproduce` + `l3ms promote --dry-run` CLI workflow and side-by-side TUI experiment comparison view. Evidence: [REPO-REVIEW.md](REPO-REVIEW.md). Decide: exact CLI/UI contract once [#53](https://github.com/carteakey/l3ms/issues/53) stabilizes the result fingerprint schema.
+- Investigate automatic regression detection after engine refreshes (throughput, TTFT, quality, RAM, VRAM). Evidence: [REPO-REVIEW.md](REPO-REVIEW.md). Decide: baseline selection and noise-floor thresholds after [#53](https://github.com/carteakey/l3ms/issues/53) and [#43](https://github.com/carteakey/l3ms/issues/43).
+- Investigate portable runtime manifests for reconstructing an installation on another host. Evidence: [REPO-REVIEW.md](REPO-REVIEW.md). Decide: which host-specific paths vs engine build steps should be declarative.
+- Investigate workload-based model selector (coding, reasoning, vision, long-context recommendations from measured rows). Evidence: [REPO-REVIEW.md](REPO-REVIEW.md). Decide: ranking criteria and handling of unmeasured profiles.
+- Investigate subsequent `src/app.rs` state-ownership extractions (`serving`, `catalog`, `experiments`, `resources`). Evidence: [REPO-REVIEW.md](REPO-REVIEW.md). Decide: module boundary conventions after the [#54](https://github.com/carteakey/l3ms/issues/54) Chat slice lands.
+- **Basalt-Ada as a 1M-context tier on `sm_89` (surveyed 2026-12-17, parked).** `KurrynDev13/Basalt-Ada` is the Ada fork of upstream `jesdga95/basalt`, rebased on upstream v0.8.0, with a prebuilt `v0.8.0-ada.1-linux-x64` archive (no compile needed; needs driver R580+, CUDA 13, glibc 2.38+; this box is driver 620.85 / CUDA 13.5 / glibc 2.44) and a 12 GB-targeted `Qwen4-35B-A3B-STQ-2.750bpw-12GB.basalt` pack (25.62 GiB, 10.46 GiB experts in VRAM, ~4.5 GiB fixed overhead with DFlash 2). Rejected as a *primary* candidate: at equal context it loses roughly 2x to the served `qwen4-35b-a3b` (240.5 t/s greedy / 229.8 sampled on `qwen4-quick-suite.py`), and the Reddit 79 t/s / 72 t/s @ 215K figures come from a 4070 SUPER + 32 GB spilling 4.9 GiB to NVMe, so they are not a like-for-like reference. Also already covered here: no-SHA-gate pack freedom (solved via `qwen38-flash-next-plat-abliterated`), dynamic vision (`qwen4-35b-a3b-vision`, Gemma 4 at 101 t/s), DFlash 2 / MTP drafting. **The only capability not obtainable elsewhere is native 1M context on a 12 GB card with elastic KV plus hybrid `k8v4` / `--kv-resident`**, which is speculative until a workload needs past 256K. Precondition before any download or serving change: measure steady decode on the existing tier at 128K / 200K / 215K, since `bench-models/bench_strata_long_horizon.py` stops at 60K and is hardcoded to the `strata` model on `:8080`, so it has never been measured and the castle loop peaked at 215K (inside the current 256K K8V4 ceiling). Pack must land on `/mnt/media` (124 G free; `/mnt/dev` 13 G, `/home` 25 G). Pin the tag rather than tracking `main` (0.7.2 -> 0.7.3 -> 0.8.0 rebases inside one week). Side fix when this is picked up: `docs/inkling-2-mini-optimization.md:95` still states Basalt hard-aborts on anything older than Blackwell, which upstream did but this fork deliberately lifts.
 
 ## Agent environment & guardrails (2026-11-25 retro)
 
