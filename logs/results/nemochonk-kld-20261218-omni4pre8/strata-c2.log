@@ -11,3 +11,5 @@
 [nc]   Total VRAM experts: 2072/14336 (14.5%, peer=0) | Host RAM experts: 0.00 GiB
 [nc] NC_EVICT_DENSE_CACHE=1: advised 11.51 GiB of dead shard page cache (992 non-routed tensors + the VRAM-resident expert slices, 56 routed tensors skipped)
 [nc] NC_GPU_RAW_CONVERT=1: 8 x 3264 KiB raw staging ring, MXFP4 conversion runs on copy_stream
+[nc] score: 511 positions (512..1022) in 34.60s (14.77 pos/s) -> /home/kchauhan/repos/l3ms/logs/results/nemochonk-kld-20261218-omni4pre8/strata-c2.hashes
+[nc] eprof: flushed 28 x 512 hit counts to /mnt/dev/kld-tmp/nemochonk/eprof-arm8.eprof

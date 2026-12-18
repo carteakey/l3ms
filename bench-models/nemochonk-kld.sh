@@ -404,6 +404,16 @@ else
   # creating it, so a first run at a new shape (or any rebuild) used to die here with FileNotFoundError.
   mkdir -p "$TOKDIR"
   "$PY" "$REPO/bench-models/qwen4-strata-kld.py" tokens "$BASE" "$TOKDIR" | tee "$D/tokens.txt"
+  # Per-chunk token-id digests, so a later run at another shape can prove that chunks 0..k are the
+  # same ids (and therefore that two rows are pairable) without keeping the id files around. The
+  # row-level tokens_sha256_16 covers the whole set, so it always differs across shapes.
+  for t in "$TOKDIR"/chunk*.tok; do
+    [ -f "$t" ] || continue
+    printf 'chunk %s sha256_16 %s count %s\n' \
+      "$(basename "$t" .tok | sed 's/^chunk//')" \
+      "$(sha256sum "$t" | cut -c1-16)" \
+      "$(tr -cd ',' < "$t" | wc -c)" >>"$D/tokens.txt"
+  done
 fi
 
 # ---- 3. noise floor ----------------------------------------------------------------------------
