@@ -146,3 +146,26 @@ locality (block-major loop: for each weight block, iterate the 8-token sub-group
 are still in L1) or by keeping the group at 8 and lifting the token count per *visit* another way.
 The surviving measured win is still the switch: `--cpu-threads 16` at chunk 512 (287.93 vs 267.51,
 +7.6%), which needs a prefill-only override because decode wants 10.
+
+## Measurement 6: prefill-only CPU thread budget is a WIN (+19% / +8.6%)
+
+`--cpu-threads` is one global knob and it is tuned for decode (10 P-cores). Prefill wants the 6
+E-cores too. The candidate adds `NC_CPU_THREADS_PREFILL`, sizes the pool for the larger budget, and
+lets each dispatch pick: batches of >= 32 tokens use the prefill budget, everything else keeps the
+decode budget. Out-of-budget workers park on the condition variable.
+
+Bracketed (control, candidate, control, candidate; `--repeats 3`, warm passes only; control tree diff
+sha `a5e871a52b860bb8`, candidate `8ad0e7578ba1f7e9` -> now superseded by the same tree plus this):
+
+| chunk | control pp warm mean | prefill-16 | delta | control decode | candidate decode |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 512 | 182.8 t/s | **217.9 t/s** | **+19.2%** | 40.2 | 41.3 |
+| 2048 | 157.6 t/s | **171.1 t/s** | **+8.6%** | 39.3 | 42.5 |
+
+Inertness control (same candidate binary, `NC_CPU_THREADS_PREFILL` unset): 178.2 vs 182.8 control,
+-2.5% inside noise, so the patch does nothing until the knob is set.
+
+The first attempt was a loss and worth recording: idle-but-woken workers only yielded instead of
+sleeping, so six surplus threads spun during every decode dispatch and took decode from 43 to 22 t/s.
+Parking them on the condition variable (re-checking the epoch predicate under the lock) restored decode
+and kept the prefill gain. Candidate is pushed as `nemochonk-engine` in `carteakey/adastrata`.

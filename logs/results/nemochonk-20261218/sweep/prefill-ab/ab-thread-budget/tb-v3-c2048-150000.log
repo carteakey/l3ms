@@ -1,0 +1,8 @@
+[nc] Tekken v15 tokenizer loaded (262144 vocab) in 0.08s
+[nc] --cuda-graph: GDP decode / verify segments run as CUDA graphs
+[nc]   NC_VRAM_TRIM: CUDA stack 1024 -> 256 B on every SM, +50.0 MiB free VRAM
+[nc] NC_RAW_MMAP_EXPERTS=1: 2 GGUF shard(s) mapped read-only
+[nc] NC_DEVICE_ROUTE=1: resident experts are routed on the device for 1 <= T <= 6 decode token(s)
+[nc] Loading Mistral 5 NemoChonk [native GGUF] (40 blocks: 32 GDP, 8 DSA, 28 MoE, 4 Dense, H=3072) on 1 GPU(s)...
+[nc] raw mmap experts: 512 CPU-resident experts x 3342336 B read from the mapped GGUF (no converted repack, no spill)
+ERROR loading engine: cudaMalloc(204 MiB) failed on GPU 0: out of memory
