@@ -40,7 +40,7 @@ for arm in "$@"; do
     require_heavy_slot
     maintenance/cpu-power-state.sh check
     if [[ "$arm" == strata* ]]; then
-        vendor/strata-nemochonk-cand/build/nc_unit_test >"$out/unit-$i.log" 2>&1
+        "${NC_UNIT_TEST:-vendor/strata-nemochonk-cand/build/nc_unit_test}" >"$out/unit-$i.log" 2>&1
     fi
     mkdir "$out/$i"
     python3 -u "$here/probe.py" "$arm" "$out/$i"

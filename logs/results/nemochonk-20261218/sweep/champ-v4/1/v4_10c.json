@@ -1,0 +1,29 @@
+{
+  "min_available_mib": 45885,
+  "peak_card_mib": 11794,
+  "peak_util_pct": 100,
+  "startup_s": 11.02,
+  "load_read_bytes": 13961605120,
+  "steady": {
+    "tg_warmup": 2,
+    "tg_probes": 4,
+    "tg_tokens": 384,
+    "tg": [
+      42.229,
+      48.673,
+      27.792,
+      50.706
+    ],
+    "tg_steady_mean": 42.35,
+    "tg_steady_spread": 22.914,
+    "tg_steady_spread_pct": 54.11,
+    "hit_pct": 75.85,
+    "hit_tail": 80.4,
+    "short_probes": [
+      2,
+      3,
+      4,
+      5
+    ]
+  }
+}

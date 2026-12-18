@@ -63,7 +63,7 @@ def run(name, out):
         spill = Path(os.environ["NC_SPILL_DIR"])
         if available_mib() < 24576 or shutil.disk_usage(spill).free < 40 * 2**30:
             raise RuntimeError("Strata needs 24 GiB available and 40 GiB free on local scratch")
-        cmd = ["vendor/strata-nemochonk-cand/build/strata-nemochonk", "--model", str(model),
+        cmd = [cfg.get("bin", "vendor/strata-nemochonk-cand/build/strata-nemochonk"), "--model", str(model),
                "--ctx", "2048", "--chunk", "128", "--vram-reserve-gb", "0.75",
                "--cpu-threads", "6", "--reasoning", "low"]
     else:
@@ -83,7 +83,8 @@ def run(name, out):
     stop = threading.Event()
     print(name, cmd, flush=True)
     with (out / f"{name}.log").open("x") as log:
-        proc = subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT)
+        env = dict(os.environ, **cfg.get("env", {}))
+        proc = subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT, env=env)
         guard = threading.Thread(target=watch, args=(proc, stop, stats), daemon=True)
         guard.start()
         try:
