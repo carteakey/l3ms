@@ -57,7 +57,25 @@ Breakthrough takeaways from `run3`:
 - **`--moe-cache-cpu-share 0.25` confirmed slower than `0.00`:** `27.71` vs `28.08` (`ub512`), `27.04` vs `29.50` (`ub4096`), neutral on `pp4096`. Keep `0.00`.
 - **Shortcut-MoE prefetch (`LLAMA_NEMOCHONK_MOE_PREFETCH=1`):** `+31%` on cold/short prompts (`25.05` vs `19.12 t/s` median) with identical outputs.
 
-### Next immediate `chonk.cpp` arms (expected to set NEW all-time 12 GB decode record!)
+### run4 (2026-12-18 17:04): pinned sweep + FIRST TRUE KLD PASS
+
+`logs/results/nemochonk-20261218/chonk-ab/run4/` (all 6/6 exact):
+
+| Arm (`-lm none`) | Cache MiB | Steady | pp512 | pp2048 | pp4096 | Min RAM |
+|---|---:|---:|---:|---:|---:|---:|
+| `chonk_pinned_ub512` | 5,888 | 47.89 | - | 316.7 | - | 1.97 GiB |
+| `chonk_pinned_ub2048` | 5,376 | **49.50** | 325.8 | 595.8 | 662.2 | 1.40 GiB |
+| `chonk_pinned_ub4096` (run3) | 4,608 | 49.33 | 319.3 | **775.1** | **854.8** | 1.55 GiB |
+| `chonk_pinned_mtp2_q2k` | 4,096 | 47.90 (peak 56.0) | - | 279.3 | - | **1.01 GiB** |
+
+- Bigger cache did NOT help decode once pinned (5,888 MiB = 47.89 vs 4,608 MiB = 49.33). Pinned PCIe makes misses cheap, so `-ub 4096` is the best all-round config.
+- MTP-2 is still neutral on 12 GB even pinned (47.9 mean). Shelve MTP for this card.
+- **KLD gate (8 chunks, 8,192 tok, `chonk_kld-8chunk.log`, `-lm auto`, q8_0 KV): mean KLD 0.003345 +/- 0.00048, same-top-p 97.994 +/- 0.219%, PPL 4.7116 vs 4.7030 (+0.18%).** Well under the 0.013 q8_0-KV yardstick. This is the first real KLD pass for NemoChonk on this box. Strata is at 91.61% top-1 with no KLD path yet, so chonk.cpp is ~6.4 pp better on agreement.
+- RAM risk: pinned arms leave 1.0-2.0 GiB available. Serving needs a RAM guard (close browsers, or pin less via `-lm auto` and accept 29.5 t/s decode).
+
+**Serving verdict candidate:** `chonk.cpp -lm none -ub 4096 --moe-cache-mib 4608 --moe-cache-cpu-share 0.00`, `LLAMA_NEMOCHONK_GDP3=compact LLAMA_NEMOCHONK_MOE_PREFETCH=1`. Decode ties Strata (49.3 vs 50.2), prefill 3.85x, quality passes. Still to do before llama-swap: rerun the KLD under `-lm none` (numerics should be identical, prove it), a noise-floor arm, and a llama-swap profile with a `free -m` preflight.
+
+### Next immediate `chonk.cpp` arms (superseded by run4 above)
 1. **`chonk_pinned_ub512` (`-lm none`, `-ub 512`, `--moe-cache-mib 5888`, `cpu-share 0.00`):** Gives back `+1.25 GiB` of MoE cache vs `ub4096` -> likely **55-60+ t/s steady decode** with NO MTP!
 2. **`chonk_pinned_mtp2_q2k` (`-lm none`, `-ub 512`, `--moe-cache-mib 4096`, V3sr `1.80 GiB` Q3Kout-Q2Kexp draft):** Now that PCIe cache fills run at full pinned DMA speed, test whether MTP-2 breaks **60-75+ t/s** on 12 GB!
 3. **`chonk_pinned_kld` (`vendor/llama.cpp-chonk/build/bin/llama-perplexity --kl-divergence`):** `llama.cpp-chonk` ALREADY has native `--kl-divergence`! Run it against `/mnt/dev/kld-tmp/nemochonk/` reference f16 KV base so `chonk.cpp` can pass the **mandatory KLD quality gate** immediately (independent of Strata's missing logits path!).

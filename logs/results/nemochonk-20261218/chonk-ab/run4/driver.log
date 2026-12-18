@@ -1,0 +1,63 @@
+
+=== ARM chonk_pinned_ub512 (avail=49635 MiB) ===
+CMD: /home/kchauhan/repos/l3ms/vendor/llama.cpp-chonk/build/bin/llama-server -m /mnt/media/models/NemoChonk-Nano-95B-A7B-Preview-MXFP4_MOE-00001-of-00002.gguf --host 127.0.0.1 --port 41471 -ngl 99 --fit off -fa on -ctk q8_0 -ctv q8_0 -np 1 --no-warmup --cpu-moe -ot token_embd\.weight=CPU -t 10 -tb 16 --jinja --chat-template-file /home/kchauhan/repos/l3ms/vendor/llama.cpp-chonk/models/templates/mistralai-NemoChonk.jinja --reasoning-effort low -c 4096 -b 512 -ub 512 --load-mode none --moe-cache-mib 5888 --moe-cache-cpu-share 0.00
+ENV: {'LLAMA_NEMOCHONK_GDP3': 'compact', 'LLAMA_NEMOCHONK_MOE_PREFETCH': '1', 'LLAMA_MOE_CACHE_STATS': '1'}
+  ready in 55.6s, vram=11680 MiB, avail=2958 MiB
+  q0: exact=True pp=29 (50.9 t/s) tg=18 (45.42 t/s) ans='Paris'
+  q1: exact=True pp=28 (60.5 t/s) tg=18 (46.71 t/s) ans='45'
+  q2: exact=True pp=29 (64.0 t/s) tg=22 (48.85 t/s) ans='Rome'
+  q3: exact=True pp=29 (65.4 t/s) tg=28 (49.41 t/s) ans='Buenos días'
+  q4: exact=True pp=31 (65.8 t/s) tg=14 (48.86 t/s) ans='Mars'
+  q5: exact=True pp=28 (62.7 t/s) tg=16 (47.22 t/s) ans='48'
+  q6: exact=True pp=29 (63.1 t/s) tg=15 (47.80 t/s) ans='3'
+  steady#0: pp=38 (70.5 t/s) tg=384 (50.45 t/s) fin=length
+  steady#1: pp=40 (65.0 t/s) tg=384 (48.70 t/s) fin=length
+  steady#2: pp=32 (58.4 t/s) tg=384 (44.17 t/s) fin=length
+  steady#3: pp=41 (63.8 t/s) tg=384 (48.85 t/s) fin=length
+  steady#4: pp=38 (65.8 t/s) tg=384 (49.88 t/s) fin=length
+  steady#5: pp=40 (65.8 t/s) tg=384 (48.67 t/s) fin=length
+  pp2048 (3 passes): [{'prompt_n': 2191, 'pp_tps': 312.03, 'tg_tps': 38.01}, {'prompt_n': 2191, 'pp_tps': 315.74, 'tg_tps': 44.11}, {'prompt_n': 2191, 'pp_tps': 316.69, 'tg_tps': 47.55}]
+  SUMMARY chonk_pinned_ub512: steady_mean=47.89 t/s, exact=6/6, peak_vram=11758 MiB, min_ram=1974 MiB, pp={'pp2048': [{'prompt_n': 2191, 'pp_tps': 312.03, 'tg_tps': 38.01}, {'prompt_n': 2191, 'pp_tps': 315.74, 'tg_tps': 44.11}, {'prompt_n': 2191, 'pp_tps': 316.69, 'tg_tps': 47.55}]}
+
+=== ARM chonk_pinned_ub2048 (avail=50611 MiB) ===
+CMD: /home/kchauhan/repos/l3ms/vendor/llama.cpp-chonk/build/bin/llama-server -m /mnt/media/models/NemoChonk-Nano-95B-A7B-Preview-MXFP4_MOE-00001-of-00002.gguf --host 127.0.0.1 --port 41567 -ngl 99 --fit off -fa on -ctk q8_0 -ctv q8_0 -np 1 --no-warmup --cpu-moe -ot token_embd\.weight=CPU -t 10 -tb 16 --jinja --chat-template-file /home/kchauhan/repos/l3ms/vendor/llama.cpp-chonk/models/templates/mistralai-NemoChonk.jinja --reasoning-effort low -c 6144 -b 2048 -ub 2048 --load-mode none --moe-cache-mib 5376 --moe-cache-cpu-share 0.00
+ENV: {'LLAMA_NEMOCHONK_GDP3': 'compact', 'LLAMA_NEMOCHONK_MOE_PREFETCH': '1', 'LLAMA_MOE_CACHE_STATS': '1'}
+  ready in 59.34s, vram=11636 MiB, avail=3447 MiB
+  q0: exact=True pp=29 (51.0 t/s) tg=18 (46.66 t/s) ans='Paris'
+  q1: exact=True pp=28 (61.9 t/s) tg=18 (47.20 t/s) ans='45'
+  q2: exact=True pp=29 (65.8 t/s) tg=22 (49.26 t/s) ans='Rome'
+  q3: exact=True pp=29 (67.6 t/s) tg=28 (50.75 t/s) ans='Buenos días'
+  q4: exact=True pp=31 (45.4 t/s) tg=14 (48.87 t/s) ans='Mars'
+  q5: exact=True pp=28 (64.0 t/s) tg=16 (48.41 t/s) ans='48'
+  q6: exact=True pp=29 (52.8 t/s) tg=15 (49.30 t/s) ans='3'
+  steady#0: pp=38 (67.9 t/s) tg=384 (50.96 t/s) fin=length
+  steady#1: pp=40 (63.3 t/s) tg=384 (51.60 t/s) fin=length
+  steady#2: pp=32 (60.7 t/s) tg=384 (45.53 t/s) fin=length
+  steady#3: pp=41 (62.9 t/s) tg=384 (49.98 t/s) fin=length
+  steady#4: pp=38 (63.4 t/s) tg=384 (50.86 t/s) fin=length
+  steady#5: pp=40 (58.5 t/s) tg=384 (51.63 t/s) fin=length
+  pp512 (3 passes): [{'prompt_n': 509, 'pp_tps': 308.29, 'tg_tps': 39.14}, {'prompt_n': 509, 'pp_tps': 323.5, 'tg_tps': 43.02}, {'prompt_n': 509, 'pp_tps': 325.82, 'tg_tps': 44.48}]
+  pp2048 (3 passes): [{'prompt_n': 2191, 'pp_tps': 590.53, 'tg_tps': 42.21}, {'prompt_n': 2191, 'pp_tps': 594.85, 'tg_tps': 46.45}, {'prompt_n': 2191, 'pp_tps': 595.8, 'tg_tps': 46.74}]
+  pp4096 (3 passes): [{'prompt_n': 4325, 'pp_tps': 660.04, 'tg_tps': 47.06}, {'prompt_n': 4325, 'pp_tps': 662.16, 'tg_tps': 46.22}, {'prompt_n': 4325, 'pp_tps': 658.95, 'tg_tps': 47.59}]
+  SUMMARY chonk_pinned_ub2048: steady_mean=49.5 t/s, exact=6/6, peak_vram=11814 MiB, min_ram=1403 MiB, pp={'pp512': [{'prompt_n': 509, 'pp_tps': 308.29, 'tg_tps': 39.14}, {'prompt_n': 509, 'pp_tps': 323.5, 'tg_tps': 43.02}, {'prompt_n': 509, 'pp_tps': 325.82, 'tg_tps': 44.48}], 'pp2048': [{'prompt_n': 2191, 'pp_tps': 590.53, 'tg_tps': 42.21}, {'prompt_n': 2191, 'pp_tps': 594.85, 'tg_tps': 46.45}, {'prompt_n': 2191, 'pp_tps': 595.8, 'tg_tps': 46.74}], 'pp4096': [{'prompt_n': 4325, 'pp_tps': 660.04, 'tg_tps': 47.06}, {'prompt_n': 4325, 'pp_tps': 662.16, 'tg_tps': 46.22}, {'prompt_n': 4325, 'pp_tps': 658.95, 'tg_tps': 47.59}]}
+
+=== ARM chonk_pinned_mtp2_q2k (avail=48473 MiB) ===
+CMD: /home/kchauhan/repos/l3ms/vendor/llama.cpp-chonk/build/bin/llama-server -m /mnt/media/models/NemoChonk-Nano-95B-A7B-Preview-MXFP4_MOE-00001-of-00002.gguf --host 127.0.0.1 --port 48445 -ngl 99 --fit off -fa on -ctk q8_0 -ctv q8_0 -np 1 --no-warmup --cpu-moe -ot token_embd\.weight=CPU -t 10 -tb 16 --jinja --chat-template-file /home/kchauhan/repos/l3ms/vendor/llama.cpp-chonk/models/templates/mistralai-NemoChonk.jinja --reasoning-effort low -c 4096 -b 512 -ub 512 --load-mode none --moe-cache-mib 4096 --moe-cache-cpu-share 0.00 --spec-type draft-mtp --spec-draft-model /home/kchauhan/models/V3sr/mtp-NemoChonk-Nano-Q3Kout-Q2Kexp.gguf --spec-draft-n-max 2 --spec-draft-sampling greedy --spec-draft-ngl 99 --spec-draft-n-ubatch 64
+ENV: {'LLAMA_NEMOCHONK_GDP3': 'compact', 'LLAMA_NEMOCHONK_MOE_PREFETCH': '1', 'LLAMA_MOE_CACHE_STATS': '1'}
+  ready in 76.36s, vram=11338 MiB, avail=1717 MiB
+  q0: exact=True pp=29 (24.9 t/s) tg=22 (40.22 t/s) ans='Paris'
+  q1: exact=True pp=28 (59.4 t/s) tg=18 (46.03 t/s) ans='45'
+  q2: exact=True pp=29 (61.5 t/s) tg=22 (52.52 t/s) ans='Rome'
+  q3: exact=True pp=29 (63.6 t/s) tg=26 (41.62 t/s) ans='Buenos días'
+  q4: exact=True pp=31 (63.4 t/s) tg=14 (48.83 t/s) ans='Mars'
+  q5: exact=True pp=28 (60.1 t/s) tg=16 (50.00 t/s) ans='48'
+  q6: exact=True pp=29 (59.5 t/s) tg=15 (40.97 t/s) ans='3'
+  steady#0: pp=38 (65.9 t/s) tg=384 (51.47 t/s) fin=length
+  steady#1: pp=40 (62.7 t/s) tg=384 (50.92 t/s) fin=length
+  steady#2: pp=32 (55.9 t/s) tg=384 (36.07 t/s) fin=length
+  steady#3: pp=41 (59.4 t/s) tg=384 (56.03 t/s) fin=length
+  steady#4: pp=38 (61.8 t/s) tg=384 (50.56 t/s) fin=length
+  steady#5: pp=40 (62.9 t/s) tg=384 (48.93 t/s) fin=length
+  pp2048 (3 passes): [{'prompt_n': 2191, 'pp_tps': 279.26, 'tg_tps': 32.31}, {'prompt_n': 2191, 'pp_tps': 268.73, 'tg_tps': 35.6}, {'prompt_n': 2191, 'pp_tps': 243.01, 'tg_tps': 38.21}]
+  SUMMARY chonk_pinned_mtp2_q2k: steady_mean=47.9 t/s, exact=6/6, peak_vram=11452 MiB, min_ram=1008 MiB, pp={'pp2048': [{'prompt_n': 2191, 'pp_tps': 279.26, 'tg_tps': 32.31}, {'prompt_n': 2191, 'pp_tps': 268.73, 'tg_tps': 35.6}, {'prompt_n': 2191, 'pp_tps': 243.01, 'tg_tps': 38.21}]}
+=== NATIVE KLD GATE: chonk.cpp (q8_0 KV, compact GDP3, prefetch=1, cache 5632) vs ref-nemo-f16.kld ===

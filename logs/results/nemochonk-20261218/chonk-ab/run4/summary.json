@@ -1,0 +1,138 @@
+[
+  {
+    "arm": "chonk_pinned_ub512",
+    "startup_s": 55.6,
+    "peak_vram_mib": 11758,
+    "min_ram_mib": 1974,
+    "exact": "6/6",
+    "short_tg_med": 48.32,
+    "steady_tg": [
+      44.17,
+      48.85,
+      49.88,
+      48.67
+    ],
+    "steady_mean": 47.89,
+    "pp": {
+      "pp2048": [
+        {
+          "prompt_n": 2191,
+          "pp_tps": 312.03,
+          "tg_tps": 38.01
+        },
+        {
+          "prompt_n": 2191,
+          "pp_tps": 315.74,
+          "tg_tps": 44.11
+        },
+        {
+          "prompt_n": 2191,
+          "pp_tps": 316.69,
+          "tg_tps": 47.55
+        }
+      ]
+    }
+  },
+  {
+    "arm": "chonk_pinned_ub2048",
+    "startup_s": 59.34,
+    "peak_vram_mib": 11814,
+    "min_ram_mib": 1403,
+    "exact": "6/6",
+    "short_tg_med": 49.06,
+    "steady_tg": [
+      45.53,
+      49.98,
+      50.86,
+      51.63
+    ],
+    "steady_mean": 49.5,
+    "pp": {
+      "pp512": [
+        {
+          "prompt_n": 509,
+          "pp_tps": 308.29,
+          "tg_tps": 39.14
+        },
+        {
+          "prompt_n": 509,
+          "pp_tps": 323.5,
+          "tg_tps": 43.02
+        },
+        {
+          "prompt_n": 509,
+          "pp_tps": 325.82,
+          "tg_tps": 44.48
+        }
+      ],
+      "pp2048": [
+        {
+          "prompt_n": 2191,
+          "pp_tps": 590.53,
+          "tg_tps": 42.21
+        },
+        {
+          "prompt_n": 2191,
+          "pp_tps": 594.85,
+          "tg_tps": 46.45
+        },
+        {
+          "prompt_n": 2191,
+          "pp_tps": 595.8,
+          "tg_tps": 46.74
+        }
+      ],
+      "pp4096": [
+        {
+          "prompt_n": 4325,
+          "pp_tps": 660.04,
+          "tg_tps": 47.06
+        },
+        {
+          "prompt_n": 4325,
+          "pp_tps": 662.16,
+          "tg_tps": 46.22
+        },
+        {
+          "prompt_n": 4325,
+          "pp_tps": 658.95,
+          "tg_tps": 47.59
+        }
+      ]
+    }
+  },
+  {
+    "arm": "chonk_pinned_mtp2_q2k",
+    "startup_s": 76.36,
+    "peak_vram_mib": 11452,
+    "min_ram_mib": 1008,
+    "exact": "6/6",
+    "short_tg_med": 47.43,
+    "steady_tg": [
+      36.07,
+      56.03,
+      50.56,
+      48.93
+    ],
+    "steady_mean": 47.9,
+    "pp": {
+      "pp2048": [
+        {
+          "prompt_n": 2191,
+          "pp_tps": 279.26,
+          "tg_tps": 32.31
+        },
+        {
+          "prompt_n": 2191,
+          "pp_tps": 268.73,
+          "tg_tps": 35.6
+        },
+        {
+          "prompt_n": 2191,
+          "pp_tps": 243.01,
+          "tg_tps": 38.21
+        }
+      ]
+    }
+  }
+]
