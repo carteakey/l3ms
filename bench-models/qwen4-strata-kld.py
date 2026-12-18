@@ -27,7 +27,9 @@ def read_base(path):
     nv = 2 * ((n_vocab + 1) // 2) + 4
     first = n_ctx // 2
     n_scored = n_ctx - 1 - first
-    return f, n_ctx, n_vocab, n_chunk, tokens, nv, first, n_scored
+    import hashlib
+    digest = hashlib.sha256(np.ascontiguousarray(tokens).tobytes()).hexdigest()[:16]
+    return f, n_ctx, n_vocab, n_chunk, tokens, nv, first, n_scored, digest
 
 
 def base_chunk(f, nv, n_vocab, n_scored):
@@ -80,11 +82,67 @@ def _attach_fingerprint(res, args, method):
         res["fingerprint"] = fp_out
 
 
+def _pair_positions(row_a, row_b):
+    """Return (b, c, n) discordant counts for two rows over the same positions.
+
+    b = a correct and b wrong, c = a wrong and b correct.  Requires both rows to carry
+    `positions_top1` (per-position top-1 agreement against the same reference) and to describe the
+    same scored positions: same length, and the same base-file token digest when both record one.
+    """
+    va, vb = row_a.get("positions_top1"), row_b.get("positions_top1")
+    if va is None or vb is None:
+        raise SystemExit("pairing needs rows written by a compare run that emitted positions_top1")
+    if len(va) != len(vb):
+        raise SystemExit(f"position counts differ: {len(va)} vs {len(vb)}")
+    sa, sb = row_a.get("tokens_sha256_16"), row_b.get("tokens_sha256_16")
+    if sa and sb and sa != sb:
+        raise SystemExit(f"rows scored different token streams ({sa} vs {sb}); not a paired comparison")
+    b = sum(1 for x, y in zip(va, vb) if x == 1 and y == 0)
+    c = sum(1 for x, y in zip(va, vb) if x == 0 and y == 1)
+    return b, c, len(va)
+
+
+def _mcnemar(b, c):
+    """Two-sided McNemar: exact binomial when discordant pairs are few, else chi-square with
+    continuity correction (what the usual reporting expects).  Returns dict with both."""
+    n = b + c
+    out = {"discordant_b": b, "discordant_c": c, "discordant_total": n}
+    if n == 0:
+        out.update({"mcnemar_chi2": 0.0, "mcnemar_p": 1.0, "mcnemar_method": "no discordant pairs"})
+        return out
+    chi2 = (abs(b - c) - 1) ** 2 / n if n > 0 else 0.0
+    # chi-square 1 dof survival = erfc(sqrt(chi2/2))
+    p_chi = math.erfc(math.sqrt(max(chi2, 0.0) / 2.0))
+    k = min(b, c)
+    # exact two-sided binomial(n, 1/2)
+    p_exact = min(1.0, 2.0 * sum(math.comb(n, i) for i in range(k + 1)) / (2.0 ** n))
+    if n <= 25:
+        out.update({"mcnemar_chi2": chi2, "mcnemar_p": p_exact, "mcnemar_method": "exact binomial"})
+    else:
+        out.update({"mcnemar_chi2": chi2, "mcnemar_p": p_chi, "mcnemar_method": "chi-square cc"})
+    out["mcnemar_p_exact"] = p_exact
+    out["mcnemar_p_chi2_cc"] = p_chi
+    return out
+
+
+def _attach_pairing(res, pair_path):
+    base = json.loads(Path(pair_path).read_text(encoding="utf-8"))
+    b, c, n = _pair_positions(base, res)
+    m = _mcnemar(b, c)
+    res.update(m)
+    res["paired_label"] = base.get("label", "")
+    res["paired_positions"] = n
+    res["top1_agree_paired_delta_pp"] = 100.0 * (c - b) / n if n else 0.0
+    return res
+
+
 def main():
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
     t = sub.add_parser("tokens"); t.add_argument("base"); t.add_argument("outdir")
     c = sub.add_parser("compare"); c.add_argument("base"); c.add_argument("dumps", nargs="+")
+    mc = sub.add_parser("mcnemar", help="paired McNemar over two saved compare rows")
+    mc.add_argument("row_a"); mc.add_argument("row_b"); mc.add_argument("--out", default="")
     c.add_argument("--stride", type=int, default=1, help="the --logits-stride the dumps were written with")
     c.add_argument("--hashes", action="store_true", help="the dumps are --window-hashes files (top-1 only)")
     c.add_argument("--follow", action="store_true",
@@ -98,9 +156,29 @@ def main():
     c.add_argument("--fingerprint-json", default="", help="JSON object or @path to experiment fingerprint JSON")
     c.add_argument("--fingerprint-file", default="", help="path to experiment fingerprint JSON")
     c.add_argument("--out", default="")
+    c.add_argument("--paired-with", default="",
+                   help="a previous compare row JSON to run the paired McNemar against "
+                        "(emits discordant_b/discordant_c and mcnemar_p in this row)")
     a = ap.parse_args()
 
-    f, n_ctx, n_vocab, n_chunk, tokens, nv, first, n_scored = read_base(a.base)
+    if a.cmd == "mcnemar":
+        ra = json.loads(Path(a.row_a).read_text(encoding="utf-8"))
+        rb = json.loads(Path(a.row_b).read_text(encoding="utf-8"))
+        b, c, n = _pair_positions(ra, rb)
+        res = {"metric": "paired McNemar over positions_top1", "positions": n,
+               "row_a": ra.get("label", ""), "row_b": rb.get("label", ""),
+               "top1_agree_a": float(np.mean(ra["positions_top1"])),
+               "top1_agree_b": float(np.mean(rb["positions_top1"])),
+               "tokens_sha256_16": ra.get("tokens_sha256_16") or rb.get("tokens_sha256_16") or ""}
+        res.update(_mcnemar(b, c))
+        res["top1_agree_paired_delta_pp"] = 100.0 * (c - b) / n if n else 0.0
+        print(json.dumps(res))
+        if a.out:
+            with open(a.out, "a") as o:
+                o.write(json.dumps(res) + "\n")
+        return
+
+    f, n_ctx, n_vocab, n_chunk, tokens, nv, first, n_scored, tokens_sha = read_base(a.base)
     if a.cmd == "tokens":
         for i in range(n_chunk):
             with open(f"{a.outdir}/chunk{i}.tok", "w") as o:
@@ -137,7 +215,9 @@ def main():
         res = {"label": a.label, "profile": a.profile, "date": __import__("datetime").date.today().isoformat(),
                "reference": a.reference, "floor": a.floor, "env": a.env, "metric": "top1-only (window hashes)", "positions": n,
                "chunks": len(a.dumps), "n_ctx": n_ctx, "top1_agree": float(np.mean(top1)),
-               "p_ref_of_pick_mean": float(np.mean(p_pick)), "pick_outside_ref_top5": float(np.mean(off5))}
+               "p_ref_of_pick_mean": float(np.mean(p_pick)), "pick_outside_ref_top5": float(np.mean(off5)),
+               "tokens_sha256_16": tokens_sha,
+               "positions_top1": [1 if x else 0 for x in top1]}
         _attach_fingerprint(
             res,
             a,
@@ -149,6 +229,8 @@ def main():
                 "positions": n,
             },
         )
+        if a.paired_with:
+            _attach_pairing(res, a.paired_with)
         print(json.dumps(res))
         if a.out:
             with open(a.out, "a") as o:
@@ -183,7 +265,8 @@ def main():
            "kld_mean": float(k.mean()), "kld_median": float(np.median(k)),
            "kld_p99": float(np.percentile(k, 99)), "kld_max": float(k.max()),
            "top1_agree": float(np.mean(top1)), "p_ref_top_mean": float(np.mean(p_top)),
-           "ppl": float(math.exp(np.mean(nll)))}
+           "ppl": float(math.exp(np.mean(nll))), "tokens_sha256_16": tokens_sha,
+           "positions_top1": [1 if x else 0 for x in top1]}
     _attach_fingerprint(
         res,
         a,
@@ -195,6 +278,8 @@ def main():
             "positions": int(k.size),
         },
     )
+    if a.paired_with:
+        _attach_pairing(res, a.paired_with)
     print(json.dumps(res))
     if a.out:
         with open(a.out, "a") as o:
