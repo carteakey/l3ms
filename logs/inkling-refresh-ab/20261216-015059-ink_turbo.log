@@ -1,0 +1,6 @@
+[InkCUDA] STRATA_INK_TAIL_SKIP is ON (answers differ slightly): thr=0.0800 first rank=7 cap=0.000 renorm=0 visits mask=0x3ffc0000000
+[kv] cuda: K/V cache fp8 (--kv given)
+[InkCUDA] Loaded /mnt/dev/models/ISTA-DASLab/Inkling-2-Mini-GSQ-RCO-GGUF/Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf (GGUF-IQ1_S, fmt=gguf): trunk=1.26 GB (1.07s), experts=3072 GPU0 + 0 GPU-1 / 0 host (12.07s, ep2=0, p2p=0, hyb=0), sm120_tc=0
+[InkCUDA] Auto Host KV Offload (kv_fmt=1, 1.12 GiB free VRAM): global KV = 6656 VRAM + 124416 mapped host tokens (2004.8 MiB host RAM, max_ctx=131072)
+[InkCUDA] memory: 1365 MiB free after load, runner+KV took 1026 MiB (max_batch=256), DSpark took 0 MiB, 339 MiB free now
+[inkling] tail skip on (turbo): answers differ slightly from exact

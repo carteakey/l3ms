@@ -1,0 +1,4 @@
+[kv] cuda: K/V cache fp8 (--kv given)
+[InkCUDA] Loaded /mnt/dev/models/ISTA-DASLab/Inkling-2-Mini-GSQ-RCO-GGUF/Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf (GGUF-IQ1_S, fmt=gguf): trunk=1.26 GB (1.10s), experts=3072 GPU0 + 0 GPU-1 / 0 host (4.81s, ep2=0, p2p=0, hyb=0), sm120_tc=0
+[InkCUDA] Auto Host KV Offload (kv_fmt=1, 1.12 GiB free VRAM): global KV = 6656 VRAM + 124416 mapped host tokens (2004.8 MiB host RAM, max_ctx=131072)
+[InkCUDA] memory: 1365 MiB free after load, runner+KV took 1026 MiB (max_batch=256), DSpark took 0 MiB, 339 MiB free now

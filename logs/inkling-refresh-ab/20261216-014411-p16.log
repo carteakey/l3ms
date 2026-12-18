@@ -1,0 +1,4 @@
+strata-poly: STRATA_POLY_WIDE_MMA=1: wide masked-MMA MMVQ active (8-blk cp.async Q8_0 + ncols>8 Q8_0/Q6_K/Q5_K/Q4_K)
+strata-poly: post-cache VRAM audit: +48 MiB (graphs=48 MiB) -> effective reserve 420 MiB
+strata-poly: VRAM pool: 9704 MiB claimed for the run (the card had 10124 MiB free; margin left outside it 372 MiB, of the card's free VRAM; the most the model can use: 15072 MiB)
+strata-poly: std::bad_array_new_length
