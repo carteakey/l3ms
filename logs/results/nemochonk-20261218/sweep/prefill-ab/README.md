@@ -169,3 +169,49 @@ The first attempt was a loss and worth recording: idle-but-woken workers only yi
 sleeping, so six surplus threads spun during every decode dispatch and took decode from 43 to 22 t/s.
 Parking them on the condition variable (re-checking the epoch predicate under the lock) restored decode
 and kept the prefill gain. Candidate is pushed as `nemochonk-engine` in `carteakey/adastrata`.
+
+## Measurement 7: the register warp scan is WORSE than chunked WY on Ada (rejected)
+
+Upstream commit `2800c85` env-ifies the threshold at which the GDP recurrence switches from the
+register-resident warp scan (`k_gdp_recurrence_warp128x8`, the kernel decode already uses) to the
+chunked WY-materialisation prefill kernel (`nc_gdp_wy_prefill`, which spends `gdp_wy_bytes` of
+scratch per layer to walk the recurrence blockwise). Upstream defaults it per arch: `sm >= 90` gets
+512, everything else 2048. Our tree hardcoded `T >= 32`, so the register path had never been
+measured at prefill lengths, and a per-arch default of 2048 would have moved our sm_89 box two
+chunks' worth of tokens onto it. Ported as `STRATA_NC_GDP_WY_MIN_T` (clamped 0..99999, default 32 =
+today's behaviour, so an unset env is inert) and bracketed in
+`ab-wy/` (`control`, `99999`, `control`, `99999`, `512`, `control`; `--repeats 3`, warm passes only,
+`NC_CPU_THREADS_PREFILL=16` on every arm so the thread budget is fixed):
+
+| chunk | pp | control (WY at T>=32) | no WY (99999) | delta |
+| ---: | ---: | ---: | ---: | ---: |
+| 512 | 512 | **192.72 t/s** (sd 7.53, n=6) | 177.44 t/s (sd 18.57, n=4) | **-7.9%** |
+| 512 | 2048 | **210.99 t/s** (sd 4.76, n=6) | 198.53 t/s (sd 11.18, n=4) | **-5.9%** |
+| 1024 | 2048 | **193.69 t/s** (sd 8.65, n=4) | 191.07 t/s (n=2) | -1.4% |
+
+Plumbing control (`STRATA_NC_GDP_WY_MIN_T=512` at chunk 512, where every step is exactly 512 tokens
+so it must reproduce the control): 195.35 (pp512) and 212.61 (pp2048), inside the control spread,
+so the knob routes as intended rather than being ignored.
+
+Verdict: reject the port as a default flip, keep it as a documented experiment hook (default 32).
+Two things make this a real result rather than a shrug:
+
+1. The register path is not just slower, it is noisier (sd 18.57 vs 7.53 at pp512). Its per-step
+   spread is 153.52-227.92 against the control's 184.12-203.32, which is what an on-chip recurrence
+   that scales with the longest serial dependency looks like next to a blockwise one, not a win
+   hiding in the variance.
+2. The regression also shows up in the decode columns of the same passes (41.88 -> 35.69 t/s after
+   pp512, 44.01 -> 41.79 after pp2048) even though `use_wy` never applies below 32 tokens. Decode is
+   not on that code path, so read those columns as machine state, not as a decode effect: the arms
+   are not interchangeable evidence for anything but the prefill number.
+
+What it rules out: upstream's `sm_89 -> 2048` default would cost this box roughly 6-8% of prefill,
+and the "run the recurrence in registers, it is the same kernel decode uses" intuition does not
+survive at 512-token chunks. WY from 32 tokens stays.
+
+**Gotcha found while running this**: any bench run given `--expert-profile` rewrites that file on
+exit (`eprof: flushed 28 x 512 hit counts`), so a sweep silently re-calibrates the profile its own
+later arms are scored with. Freeze a copy per championship (`cp nemochonk-calibrated.eprof
+nemochonk-calibrated-<date>.eprof`) before an A/B, which this run did not do: the current
+`nemochonk-calibrated.eprof` is the last arm's counts (same prompt shape and same 28x512 layout, so
+the coverage it produces is comparable, but it is no longer the 6,221-token calibration run).

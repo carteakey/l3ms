@@ -1,0 +1,23 @@
+[nc] Tekken v15 tokenizer loaded (262144 vocab) in 0.08s
+[nc] --cuda-graph: GDP decode / verify segments run as CUDA graphs
+[nc]   NC_VRAM_TRIM: CUDA stack 1024 -> 256 B on every SM, +50.0 MiB free VRAM
+[nc] NC_RAW_MMAP_EXPERTS=1: 2 GGUF shard(s) mapped read-only
+[nc] NC_DEVICE_ROUTE=1: resident experts are routed on the device for 1 <= T <= 6 decode token(s)
+[nc] Loading Mistral 5 NemoChonk [native GGUF] (40 blocks: 32 GDP, 8 DSA, 28 MoE, 4 Dense, H=3072) on 1 GPU(s)...
+[nc] raw mmap experts: 512 CPU-resident experts x 3342336 B read from the mapped GGUF (no converted repack, no spill)
+[nc] NC_CPU_THREADS_PREFILL=16: batches >= 32 tokens use 16 cold-expert threads, decode keeps 10
+[nc] Loaded in 6.95s | CPU=16 thr (mxfp4=avx2-fma, sk=avx2) | FP8=0 KQ_lin=401 KQ_exp=0 SK=0 | P2P=0 | overlap=1 | promote=3 | MTP=0 | eprof=1 | kv=bf16 | chunk=512
+[nc]   GPU 0 (NVIDIA GeForce RTX 4070, sm_89 BF16-TC, blocks 0..39): dense=4.63 GiB, kv+scratch=0.24 GiB, experts=6.28 GiB (72/512 slots/MoE = 14.1%)
+[nc]   Total VRAM experts: 2016/14336 (14.1%, peer=0) | Host RAM experts: 0.00 GiB
+[nc] NC_EVICT_DENSE_CACHE=1: advised 11.34 GiB of dead shard page cache (992 non-routed tensors + the VRAM-resident expert slices, 56 routed tensors skipped)
+[nc] NC_GPU_RAW_CONVERT=1: 8 x 3264 KiB raw staging ring, MXFP4 conversion runs on copy_stream
+
+| Mode | GPUs | Prompt (tok) | Gen (tok) | pp (tok/s) | tg (tok/s) | VRAM Hit% | Promotes |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Base | 1 | 512 | 64 | 92.65 | 39.22 | 64.9% | 1439 |
+| Base | 1 | 512 | 64 | 197.61 | 43.31 | 69.3% | 1419 |
+| Base | 1 | 512 | 64 | 203.32 | 42.30 | 71.6% | 1325 |
+| Base | 1 | 2048 | 64 | 211.91 | 42.85 | 70.3% | 1416 |
+| Base | 1 | 2048 | 64 | 214.29 | 45.60 | 72.1% | 1325 |
+| Base | 1 | 2048 | 64 | 207.46 | 43.52 | 71.8% | 1399 |
+[nc] eprof: flushed 28 x 512 hit counts to /home/kchauhan/repos/l3ms/logs/results/nemochonk-20261218/nemochonk-calibrated.eprof
