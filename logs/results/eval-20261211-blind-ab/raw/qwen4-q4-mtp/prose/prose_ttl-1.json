@@ -1,0 +1,26 @@
+{
+ "case": "prose_ttl",
+ "text": "I pinned my main model with `ttl 0` back in February and I haven't reconsidered it since. The reason is dull: cold loads. My router fronts a llama.cpp server on a 24 GB card, and my default is a 14B at Q4_K_M, which occupies 9.6 GB of VRAM once the context is allocated. Loading that off disk takes 34 seconds when the NVMe is idle and closer to 55 when the SSD is busy with something else. With the TTL set to zero, the weights never leave. First token after a 45 minute gap is 410 ms instead of 34 seconds, and when you're the one typing, that difference is the entire product.\n\nThe cost was flexibility, concentrated in the places I visit least. That 9.6 GB never frees up, so my second slot is permanently 14 GB and no larger. I wanted to run a 32B at Q4 for hard reasoning tasks, which needs about 19 GB, and that can't coexist with anything, so every one of those runs means an explicit unload command I have to remember to type. My reranker and embedding model fight over the leftovers and I've stopped noticing which one lost. The router's automatic routing quietly stopped meaning anything too, because with only one model resident, \"route to the cheapest model that can handle this\" collapses into \"route to the model that's already here.\"\n\nTwo other things I gave up. My dashboard reports 4 loaded models, which is a lie, it counts entries in a registry rather than weights in memory, and I let that number flatter me for months. And my cache hit rate went to 100 percent, which made the metric useless as a signal, so I now track time-to-first-token directly instead.\n\nThere's a power bill too. Pinned weights keep the card awake at roughly 16 W instead of 3 W, which works out to about 113 kWh a year, call it $18 where I live. That's the cheapest 410 ms I've ever bought.",
+ "error": null,
+ "stats": {
+  "elapsed_s": 10.76,
+  "finish_reason": "stop",
+  "prompt_tokens": 154,
+  "completion_tokens": 1187,
+  "reasoning_tokens": 740,
+  "reasoning_chars": 2622,
+  "tg": 113.5,
+  "pp": 529.6,
+  "draft_acc": 0.7199453551912568
+ },
+ "metrics": {
+  "words": 340,
+  "em_dashes": 0,
+  "contractions_per_1k": 26.5,
+  "first_person_per_1k": 47.1,
+  "banned_hits": [],
+  "headings": 0,
+  "bullets": 0,
+  "gates_pass": true
+ }
+}

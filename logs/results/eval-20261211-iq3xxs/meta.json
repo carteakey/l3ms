@@ -1,0 +1,19 @@
+{
+ "started": "2026-12-11 14:14:53",
+ "runs": [
+  {
+   "ts": "2026-12-11 14:14:53",
+   "models": "qwen4-35b-a3b",
+   "tasks": "ha,prose,needle",
+   "n": 3,
+   "git": "e67d93d"
+  },
+  {
+   "ts": "2026-12-11 15:04:50",
+   "models": "qwen4-35b-a3b",
+   "tasks": "game_spec,game_open",
+   "n": 3,
+   "git": "3ce0fe4"
+  }
+ ]
+}

@@ -1,0 +1,26 @@
+{
+ "case": "prose_specdec",
+ "text": "For six weeks I did the obvious thing, which was hunting quants. Qwen3-30B-A3B's Q4_K_M build is 18.6 GB, so on a 12 GB card it does not fit no matter how clever you are. I put 22 of its 48 layers in VRAM and left the rest in system RAM, and got 9.4 tokens per second. Then I walked down the ladder: Q3_K_M at 14.1 GB still didn't fit, Q2_K at 11.4 GB did, and suddenly I had 12.6 tokens per second, a 34 percent gain. My 60 prompt harness of JSON extraction and two step arithmetic problems went from 54 of 60 correct to 38 of 60. That is a bad trade, and I kept making it anyway because the number in the status bar went up.\n\nThe thing that changed my mind was noticing what the MoE structure actually buys you. Only about 3B parameters fire per token, so verifying six drafted tokens costs nowhere near six times the work of one. The expert fan-out goes up sublinearly, maybe 1.6x for six tokens, and you're reading most of the touched expert weights once per verification pass instead of once per token. MoE models are unusually good speculative targets, and I had been ignoring that the whole time.\n\nSo I dropped back to Q4, cut to 18 layers on the GPU to make room, and accepted a slower single stream at 7.8 tokens per second. Then I bolted on Qwen3-1.7B at Q5_K_M as a drafter, 1.2 GB, gamma of 5, measured acceptance of 0.68 per token, which works out to about 2.8 accepted tokens including the bonus token per verification round. Measured throughput landed at 15.5 tokens per second, roughly double the 7.8 baseline, with output byte identical to greedy decoding. Same weights, same quality, twice the speed.\n\nThe quant hunt bought me 34 percent and cost 16 harness points. Speculative decoding bought me 99 percent and cost nothing. That comparison should have been obvious once I wrote both columns down, and it took me most of an autumn to see it.",
+ "error": null,
+ "stats": {
+  "elapsed_s": 12.15,
+  "finish_reason": "stop",
+  "prompt_tokens": 160,
+  "completion_tokens": 1868,
+  "reasoning_tokens": 1367,
+  "reasoning_chars": 4410,
+  "tg": 157.4,
+  "pp": 14.5,
+  "draft_acc": 0.58603066439523
+ },
+ "metrics": {
+  "words": 367,
+  "em_dashes": 0,
+  "contractions_per_1k": 8.2,
+  "first_person_per_1k": 35.4,
+  "banned_hits": [],
+  "headings": 0,
+  "bullets": 0,
+  "gates_pass": false
+ }
+}

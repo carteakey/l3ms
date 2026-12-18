@@ -1,0 +1,28 @@
+{
+ "case": "prose_backup",
+ "text": "The first sign was small: a 14-minute restore test failed because the newest verified snapshot was from March 3, while today was March 24. I'd been seeing green checkmarks in the dashboard, so I assumed backups were fine. Three weeks later I found the real cause: a cron line pointed at /srv/backup/drive/manifest.json after I moved the array to a new mount, and NFS quietly logged permission errors into a file nobody opened. The job didn't abort loudly. It skipped the most recent 42 GB of photos, the 8 GB docker volume with my ledger and notes, and the 2 GB config tree.\n\nWhat changed: I stopped trusting dashboards as proof. Every backup now needs a restore check, not just a job exit code. On Mondays I restore one random file from each dataset, then one directory, then one small service, and I write the result into a text file with the timestamp. If the restore fails, the log is sent to me before the next morning. I also stopped storing backups on the same box that uses them. The primary array holds raw snapshots, but the daily archived copy goes to a USB enclosure and an off-site folder I still have to prune by hand. A three-week gap would have meant losing 19,000 photos, 140 documents, and a database with 6 weeks of history.\n\nI made the failure visible instead of tidy. Cron now runs with output piped to a file that gets checked every 6 hours, and the dashboard has a red marker when a snapshot is older than 48 hours. I set up a second calendar entry that forces a 10-minute restore review every Friday, and it doesn't count if the review is blocked. The unpleasant part was that nothing crashed. The system looked healthy, the disk was full enough to hurt, and the backups were just absent. Now I treat \"we have backups\" as a claim I have to test, not a setting I can trust forever.",
+ "error": null,
+ "stats": {
+  "elapsed_s": 23.89,
+  "finish_reason": "stop",
+  "prompt_tokens": 153,
+  "completion_tokens": 2764,
+  "reasoning_tokens": null,
+  "reasoning_chars": 8784,
+  "tg": 116.7,
+  "pp": 154.5,
+  "draft_acc": 0.779613025011798
+ },
+ "metrics": {
+  "words": 339,
+  "em_dashes": 0,
+  "contractions_per_1k": 8.8,
+  "first_person_per_1k": 47.2,
+  "banned_hits": [
+   "not just"
+  ],
+  "headings": 0,
+  "bullets": 0,
+  "gates_pass": false
+ }
+}

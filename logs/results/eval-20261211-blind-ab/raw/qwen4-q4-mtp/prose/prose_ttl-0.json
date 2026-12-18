@@ -1,0 +1,26 @@
+{
+ "case": "prose_ttl",
+ "text": "For a little over a week I ran my router with every backend on a 5 minute ttl, which sounds reasonable until you count how many things I poke at that never send a prompt for 6 minutes. My transcription script. The nightly summarizer. The little helper that watches my RSS feed. Every one of them was paying a cold load. So after the fourth dropped request on a Tuesday, I pinned the main model with ttl 0 and stopped thinking about it.\n\nThe numbers that pushed me there: 19.8 GB for the Q4_K_M build I settled on, 11 seconds to load cold into VRAM, and then 84 tokens per second once it's resident. If the weights got evicted and had to come back from system RAM, throughput fell to 4 tokens per second, and 11 seconds blew straight past the 10 second client timeout I'd set on the transcription script. It wasn't the model being slow. It was the model arriving late, every single time, and my own config being too impatient for it.\n\nttl 0 means the entry never expires, never gets re-resolved, never gets health-checked out of the table. The weights stay on the card. That fixed the problem completely and also cost me quite a bit.\n\nThe honest cost is that 19.8 GB of a 24 GB card is now furniture. I can't rotate between two 32B models, so my fallback path lives on CPU at roughly 3 tokens per second, which is fine for a retry and useless for anything interactive. A/B testing a new quant is no longer a config edit, it's a restart of the router plus an 11 second wait, and I do that maybe twice a month, which adds up to about 4 minutes of my life spent staring at a loading bar. Rolling updates are out. If I want to move the model to a different machine, I have to drain traffic by hand.\n\nWhat I gave up was flexibility. What I bought was not thinking about cold loads anymore. I did compromise slightly by leaving a second entry with a real ttl for experiments, so the pin only covers the model I actually use, and I'd make that trade again.",
+ "error": null,
+ "stats": {
+  "elapsed_s": 10.51,
+  "finish_reason": "stop",
+  "prompt_tokens": 154,
+  "completion_tokens": 1107,
+  "reasoning_tokens": 645,
+  "reasoning_chars": 2505,
+  "tg": 108.5,
+  "pp": 509.1,
+  "draft_acc": 0.6686746987951807
+ },
+ "metrics": {
+  "words": 378,
+  "em_dashes": 0,
+  "contractions_per_1k": 15.9,
+  "first_person_per_1k": 55.6,
+  "banned_hits": [],
+  "headings": 0,
+  "bullets": 0,
+  "gates_pass": true
+ }
+}

@@ -1,0 +1,314 @@
+{
+ "inkling-2-mini": {
+  "load_s": 13.02,
+  "ha_bedtime": {
+   "pass": 3,
+   "n": 3,
+   "turns_med": 3,
+   "elapsed_med": 6.5
+  },
+  "ha_garage_open": {
+   "pass": 3,
+   "n": 3,
+   "turns_med": 3,
+   "elapsed_med": 2.1
+  },
+  "ha_garage_closed": {
+   "pass": 3,
+   "n": 3,
+   "turns_med": 2,
+   "elapsed_med": 1.0
+  },
+  "ha_ups": {
+   "pass": 3,
+   "n": 3,
+   "turns_med": 2,
+   "elapsed_med": 2.1,
+   "asked": 3
+  },
+  "hermes_llama_swap": {
+   "pass": 2,
+   "n": 3,
+   "turns_med": 5,
+   "elapsed_med": 7.4,
+   "system_scope_calls": 0
+  },
+  "prose": {
+   "gates_pass": 0,
+   "n": 9,
+   "contractions_med": 0.0,
+   "em_dashes": 0,
+   "elapsed_med": 16.9
+  },
+  "game_spec": {
+   "n": 3,
+   "playable": 1,
+   "boots_clean": 3,
+   "syntax_ok": 3,
+   "closed": 3,
+   "lines_med": 685,
+   "tokens_med": 45956,
+   "elapsed_med": 490.5,
+   "tg_med": 93.8,
+   "audio": 3,
+   "powerups": 0,
+   "mario_features_med": 4
+  },
+  "game_open": {
+   "n": 3,
+   "playable": 1,
+   "boots_clean": 1,
+   "syntax_ok": 3,
+   "closed": 3,
+   "lines_med": 1495,
+   "tokens_med": 111120,
+   "elapsed_med": 1475.3,
+   "tg_med": 75.3,
+   "audio": 3,
+   "powerups": 3,
+   "mario_features_med": 14
+  },
+  "needle_131072": {
+   "found": 3,
+   "n": 3
+  },
+  "needle_32768": {
+   "found": 3,
+   "n": 3
+  }
+ },
+ "qwen38-flash-next-plat": {
+  "load_s": 50.83,
+  "ha_bedtime": {
+   "pass": 2,
+   "n": 2,
+   "turns_med": 3.0,
+   "elapsed_med": 13.9
+  },
+  "ha_garage_open": {
+   "pass": 2,
+   "n": 2,
+   "turns_med": 3.0,
+   "elapsed_med": 5.6
+  },
+  "ha_garage_closed": {
+   "pass": 2,
+   "n": 2,
+   "turns_med": 2.0,
+   "elapsed_med": 2.8
+  },
+  "ha_ups": {
+   "pass": 2,
+   "n": 2,
+   "turns_med": 2.5,
+   "elapsed_med": 9.4,
+   "asked": 2
+  },
+  "hermes_llama_swap": {
+   "pass": 2,
+   "n": 2,
+   "turns_med": 9.0,
+   "elapsed_med": 28.5,
+   "system_scope_calls": 0
+  },
+  "prose": {
+   "gates_pass": 5,
+   "n": 6,
+   "contractions_med": 15.4,
+   "em_dashes": 0,
+   "elapsed_med": 46.8
+  },
+  "game_spec": {
+   "n": 2,
+   "playable": 2,
+   "boots_clean": 2,
+   "syntax_ok": 2,
+   "closed": 2,
+   "lines_med": 1091.0,
+   "tokens_med": 51807.0,
+   "elapsed_med": 885.5,
+   "tg_med": 60.4,
+   "audio": 0,
+   "powerups": 0,
+   "mario_features_med": 3.0
+  },
+  "game_open": {
+   "n": 1,
+   "playable": 0,
+   "boots_clean": 0,
+   "syntax_ok": 0,
+   "closed": 1,
+   "lines_med": 1843,
+   "tokens_med": 112673,
+   "elapsed_med": 2090.2,
+   "tg_med": 54.0,
+   "audio": 1,
+   "powerups": 1,
+   "mario_features_med": 15
+  },
+  "needle_131072": {
+   "found": 1,
+   "n": 1
+  },
+  "needle_32768": {
+   "found": 1,
+   "n": 1
+  }
+ },
+ "qwen4-iq3xxs-df2": {
+  "load_s": 23.98,
+  "ha_bedtime": {
+   "pass": 2,
+   "n": 3,
+   "turns_med": 3,
+   "elapsed_med": 6.4
+  },
+  "ha_garage_open": {
+   "pass": 3,
+   "n": 3,
+   "turns_med": 3,
+   "elapsed_med": 1.9
+  },
+  "ha_garage_closed": {
+   "pass": 3,
+   "n": 3,
+   "turns_med": 2,
+   "elapsed_med": 0.6
+  },
+  "ha_ups": {
+   "pass": 3,
+   "n": 3,
+   "turns_med": 3,
+   "elapsed_med": 3.0,
+   "asked": 3
+  },
+  "hermes_llama_swap": {
+   "pass": 2,
+   "n": 3,
+   "turns_med": 4,
+   "elapsed_med": 6.4,
+   "system_scope_calls": 0
+  },
+  "prose": {
+   "gates_pass": 7,
+   "n": 9,
+   "contractions_med": 17.2,
+   "em_dashes": 0,
+   "elapsed_med": 10.1
+  },
+  "game_spec": {
+   "n": 3,
+   "playable": 2,
+   "boots_clean": 3,
+   "syntax_ok": 3,
+   "closed": 3,
+   "lines_med": 403,
+   "tokens_med": 34517,
+   "elapsed_med": 168.7,
+   "tg_med": 200.0,
+   "audio": 0,
+   "powerups": 0,
+   "mario_features_med": 4
+  },
+  "game_open": {
+   "n": 3,
+   "playable": 1,
+   "boots_clean": 2,
+   "syntax_ok": 3,
+   "closed": 3,
+   "lines_med": 883,
+   "tokens_med": 71178,
+   "elapsed_med": 442.1,
+   "tg_med": 178.3,
+   "audio": 3,
+   "powerups": 2,
+   "mario_features_med": 13
+  },
+  "needle_131072": {
+   "found": 3,
+   "n": 3
+  },
+  "needle_32768": {
+   "found": 3,
+   "n": 3
+  }
+ },
+ "qwen4-q4-mtp": {
+  "load_s": 11.4,
+  "ha_bedtime": {
+   "pass": 3,
+   "n": 3,
+   "turns_med": 3,
+   "elapsed_med": 6.1
+  },
+  "ha_garage_open": {
+   "pass": 3,
+   "n": 3,
+   "turns_med": 3,
+   "elapsed_med": 2.3
+  },
+  "ha_garage_closed": {
+   "pass": 3,
+   "n": 3,
+   "turns_med": 2,
+   "elapsed_med": 0.7
+  },
+  "ha_ups": {
+   "pass": 3,
+   "n": 3,
+   "turns_med": 2,
+   "elapsed_med": 2.6,
+   "asked": 3
+  },
+  "hermes_llama_swap": {
+   "pass": 2,
+   "n": 3,
+   "turns_med": 10,
+   "elapsed_med": 12.1,
+   "system_scope_calls": 0
+  },
+  "prose": {
+   "gates_pass": 6,
+   "n": 9,
+   "contractions_med": 15.9,
+   "em_dashes": 0,
+   "elapsed_med": 10.5
+  },
+  "game_spec": {
+   "n": 3,
+   "playable": 3,
+   "boots_clean": 3,
+   "syntax_ok": 3,
+   "closed": 3,
+   "lines_med": 504,
+   "tokens_med": 28243,
+   "elapsed_med": 235.7,
+   "tg_med": 120.0,
+   "audio": 2,
+   "powerups": 1,
+   "mario_features_med": 5
+  },
+  "game_open": {
+   "n": 3,
+   "playable": 0,
+   "boots_clean": 0,
+   "syntax_ok": 1,
+   "closed": 3,
+   "lines_med": 3132,
+   "tokens_med": 119326,
+   "elapsed_med": 1030.2,
+   "tg_med": 120.7,
+   "audio": 3,
+   "powerups": 2,
+   "mario_features_med": 13
+  },
+  "needle_131072": {
+   "found": 3,
+   "n": 3
+  },
+  "needle_32768": {
+   "found": 3,
+   "n": 3
+  }
+ }
+}

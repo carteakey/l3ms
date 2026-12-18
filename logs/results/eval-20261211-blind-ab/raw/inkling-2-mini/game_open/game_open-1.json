@@ -1,0 +1,69 @@
+{
+ "case": "game_open",
+ "prompt_sha": "d891809e74ba",
+ "html": "games/inkling-2-mini/game_open-1.html",
+ "error": null,
+ "stats": {
+  "elapsed_s": 1417.87,
+  "finish_reason": "stop",
+  "prompt_tokens": 214,
+  "completion_tokens": 110117,
+  "reasoning_tokens": null,
+  "reasoning_chars": 217706,
+  "tg": 77.7,
+  "pp": 209.0,
+  "draft_acc": 0.700032378371248
+ },
+ "static": {
+  "bytes": 61627,
+  "lines": 1545,
+  "closed_html": true,
+  "js_syntax_ok": true,
+  "external_urls": false,
+  "audio": true,
+  "title_screen": true,
+  "particles": true,
+  "parallax": false,
+  "powerups": true,
+  "levels": 0,
+  "mario_features": [
+   "brick_break",
+   "castle",
+   "fireball",
+   "goomba",
+   "koopa",
+   "multi_world",
+   "mushroom",
+   "music",
+   "one_up",
+   "pipe",
+   "question_block",
+   "shell",
+   "timer",
+   "warp_pipe"
+  ]
+ },
+ "runtime": {
+  "errors": [
+   "pageerror: The major-axis radius provided (-0.268657) is negative.",
+   "pageerror: The major-axis radius provided (-0.5) is negative.",
+   "pageerror: The major-axis radius provided (-0.5) is negative.",
+   "pageerror: The major-axis radius provided (-0.5) is negative.",
+   "pageerror: The major-axis radius provided (-0.244152) is negative.",
+   "pageerror: The major-axis radius provided (-0.00457153) is negative.",
+   "pageerror: The major-axis radius provided (-0.5) is negative.",
+   "pageerror: The major-axis radius provided (-0.5) is negative.",
+   "pageerror: The major-axis radius provided (-0.5) is negative.",
+   "pageerror: The major-axis radius provided (-0.5) is negative."
+  ],
+  "error_count": 91,
+  "nonblank": true,
+  "animates": true,
+  "responds_to_input": true,
+  "diff_idle": 0.0,
+  "diff_input": 22.1,
+  "unique_colors": 1925,
+  "playable": false
+ },
+ "shots": "shots/inkling-2-mini/game_open-1"
+}

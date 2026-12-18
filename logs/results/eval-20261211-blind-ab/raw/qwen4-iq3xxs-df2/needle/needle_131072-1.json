@@ -1,0 +1,18 @@
+{
+ "case": "needle_131072",
+ "depth": 0.5,
+ "found": true,
+ "answer": "CEDAR-44766",
+ "error": null,
+ "stats": {
+  "elapsed_s": 36.99,
+  "finish_reason": "stop",
+  "prompt_tokens": 123200,
+  "completion_tokens": 9,
+  "reasoning_tokens": 0,
+  "reasoning_chars": 0,
+  "tg": 82.0,
+  "pp": 3346.3,
+  "draft_acc": 0.2222222222222222
+ }
+}

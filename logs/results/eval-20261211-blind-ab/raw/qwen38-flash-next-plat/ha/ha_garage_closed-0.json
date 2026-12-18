@@ -1,0 +1,23 @@
+{
+ "case": "ha_garage_closed",
+ "grade": {
+  "pass": true
+ },
+ "final": "Garage door is already **closed** \u2014 nothing done.",
+ "trace": [
+  {
+   "tool": "ha_get_state",
+   "args": {
+    "entity_id": "cover.garage_door"
+   },
+   "result": "{\"entity_id\": \"cover.garage_door\", \"state\": \"closed\", \"attributes\": {\"area\": \"garage\"}}"
+  }
+ ],
+ "stats": {
+  "elapsed_s": 3.906101942062378,
+  "completion_tokens": 157,
+  "turns": 2
+ },
+ "calls": [],
+ "asked": []
+}

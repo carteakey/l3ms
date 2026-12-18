@@ -1,0 +1,26 @@
+{
+ "case": "prose_backup",
+ "text": "I found out because I needed one photo. Not a whole system, just a single JPEG from a birthday in the spring, and when I pulled up the backup dashboard on my laptop the most recent snapshot was dated March 16 at 03:15. I checked the clock on my phone. It was April 4. Nineteen days of changes, of new documents, of photos I'd taken with my kid, none of it on the offsite copy.\n\nThe good news is the failure was boring, which meant it was fixable. My restic job runs from a systemd timer on the NAS, and the pool had crept up to 96.4 percent full. Backup would fail with \"no space left on device,\" and because prune lived in the same script after the backup step, prune never ran either, so the pool never freed anything. The wrapper had a `|| true` at the end that I'd added months earlier to stop something else from waking me up at 3am. So the job failed, logged it, and exited happy. Twenty-one consecutive nights of exit code 0 and no data moving.\n\nHere's what I changed. Everything now posts to a dead man's switch, a simple ping URL that emails me if it doesn't hear from a job within 26 hours, so a missed nightly run pages me the next morning instead of surfacing three weeks later. I removed every `|| true` I could find in my scripts and replaced them with explicit handling. Prune and check moved to their own timer so a failed backup can't take maintenance down with it. I put free space on the backup dataset into the same Grafana graph as my CPU and disk metrics, with an alert at 85 percent. And I started a Sunday restore drill: an automated job pulls one file and one 40 GB dataset to a scratch volume, verifies the checksums, and pings the switch. Last week it took 51 minutes for the 240 GB set and 3 minutes for the single file, which is the number I actually care about now.\n\nThe thing I keep coming back to is that 19 days of snapshots existed and were completely intact. Nothing was corrupted. I just had no idea, and \"no idea\" is the same as \"gone\" when it comes to backups.",
+ "error": null,
+ "stats": {
+  "elapsed_s": 10.29,
+  "finish_reason": "stop",
+  "prompt_tokens": 153,
+  "completion_tokens": 1096,
+  "reasoning_tokens": 611,
+  "reasoning_chars": 2391,
+  "tg": 109.6,
+  "pp": 541.0,
+  "draft_acc": 0.6816816816816816
+ },
+ "metrics": {
+  "words": 385,
+  "em_dashes": 0,
+  "contractions_per_1k": 15.6,
+  "first_person_per_1k": 57.1,
+  "banned_hits": [],
+  "headings": 0,
+  "bullets": 0,
+  "gates_pass": true
+ }
+}

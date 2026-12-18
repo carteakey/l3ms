@@ -1,0 +1,18 @@
+{
+ "case": "needle_131072",
+ "depth": 0.25,
+ "found": true,
+ "answer": "CEDAR-67580",
+ "error": null,
+ "stats": {
+  "elapsed_s": 42.5,
+  "finish_reason": "stop",
+  "prompt_tokens": 123254,
+  "completion_tokens": 9,
+  "reasoning_tokens": 0,
+  "reasoning_chars": 0,
+  "tg": 75.0,
+  "pp": 2912.3,
+  "draft_acc": 0.5714285714285714
+ }
+}

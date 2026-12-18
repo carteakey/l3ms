@@ -1,0 +1,69 @@
+{
+ "case": "game_open",
+ "prompt_sha": "d891809e74ba",
+ "html": "games/inkling-2-mini/game_open-2.html",
+ "error": null,
+ "stats": {
+  "elapsed_s": 1475.32,
+  "finish_reason": "stop",
+  "prompt_tokens": 214,
+  "completion_tokens": 111120,
+  "reasoning_tokens": null,
+  "reasoning_chars": 243618,
+  "tg": 75.3,
+  "pp": 447.0,
+  "draft_acc": 0.6761076392695733
+ },
+ "static": {
+  "bytes": 51844,
+  "lines": 1471,
+  "closed_html": true,
+  "js_syntax_ok": true,
+  "external_urls": false,
+  "audio": true,
+  "title_screen": true,
+  "particles": true,
+  "parallax": false,
+  "powerups": true,
+  "levels": 0,
+  "mario_features": [
+   "brick_break",
+   "fireball",
+   "flagpole",
+   "goomba",
+   "koopa",
+   "multi_world",
+   "mushroom",
+   "music",
+   "one_up",
+   "pipe",
+   "question_block",
+   "shell",
+   "timer",
+   "warp_pipe"
+  ]
+ },
+ "runtime": {
+  "errors": [
+   "pageerror: Failed to execute 'ellipse' on 'CanvasRenderingContext2D': The major-axis radius provided (-0.5) is negative.",
+   "pageerror: Failed to execute 'ellipse' on 'CanvasRenderingContext2D': The major-axis radius provided (-0.5) is negative.",
+   "pageerror: Failed to execute 'ellipse' on 'CanvasRenderingContext2D': The major-axis radius provided (-1) is negative.",
+   "pageerror: Failed to execute 'ellipse' on 'CanvasRenderingContext2D': The major-axis radius provided (-1) is negative.",
+   "pageerror: Failed to execute 'ellipse' on 'CanvasRenderingContext2D': The major-axis radius provided (-1) is negative.",
+   "pageerror: Failed to execute 'ellipse' on 'CanvasRenderingContext2D': The major-axis radius provided (-1) is negative.",
+   "pageerror: Failed to execute 'ellipse' on 'CanvasRenderingContext2D': The major-axis radius provided (-1) is negative.",
+   "pageerror: Failed to execute 'ellipse' on 'CanvasRenderingContext2D': The major-axis radius provided (-1) is negative.",
+   "pageerror: Failed to execute 'ellipse' on 'CanvasRenderingContext2D': The major-axis radius provided (-0.5) is negative.",
+   "pageerror: Failed to execute 'ellipse' on 'CanvasRenderingContext2D': The major-axis radius provided (-0.5) is negative."
+  ],
+  "error_count": 125,
+  "nonblank": true,
+  "animates": true,
+  "responds_to_input": true,
+  "diff_idle": 0.2,
+  "diff_input": 1.53,
+  "unique_colors": 522,
+  "playable": false
+ },
+ "shots": "shots/inkling-2-mini/game_open-2"
+}

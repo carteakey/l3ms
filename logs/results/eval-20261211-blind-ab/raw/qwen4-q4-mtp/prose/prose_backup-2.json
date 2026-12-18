@@ -1,0 +1,26 @@
+{
+ "case": "prose_backup",
+ "text": "The first I knew about it was a Tuesday night, when I tried to pull a photo off the backup drive to show my sister and got a checksum mismatch instead. Pulled the log. The last successful restic run was twenty one days earlier, and everything after that had exited with code 1 because the destination had hit 100 percent full on a Saturday afternoon three weeks earlier. My systemd timer kept cheerfully reporting \"inactive (dead)\" every night, which is what systemd says when a job finishes, and I had trained my eyes to read that as \"fine.\"\n\nTwenty one days is 504 hours of changes with no copy anywhere. Photos I'd taken during a trip, edits on the family tree spreadsheet, and about 4,000 emails in the Maildir that my email client had already garbage collected locally. I got most of it back through Google Takeout and a lot of swearing. The spreadsheet I lost outright.\n\nHere's what changed, and the short version is that I stopped trusting the presence of an error message and started trusting the absence of a heartbeat. The backup job now pings healthchecks.io when it finishes successfully, and the check is configured to fire if it hears nothing for 26 hours. Silence is the alarm. An exit code nobody reads is not an alarm, it's paperwork.\n\nThe pings go to a push notification service on my phone rather than email, because the email went to a folder I have never opened and I'm not going to pretend I'd have noticed.\n\nI also started a monthly restore drill. First Sunday, cron copies one random snapshot to a scratch directory on the laptop, verifies the checksums against the source repo, and only then pings. Last month it took nine minutes and I found two files whose paths had gotten mangled by a Unicode character in the filename, which is exactly the kind of thing that stays invisible until you need it.\n\nThird change is smaller. The backup drive is now 2 TB with 700 GB free, and the job aborts and alerts if free space drops under 10 percent. That Saturday afternoon full drive was a foreseeable event. I just hadn't made it anyone's problem.",
+ "error": null,
+ "stats": {
+  "elapsed_s": 7.45,
+  "finish_reason": "stop",
+  "prompt_tokens": 153,
+  "completion_tokens": 777,
+  "reasoning_tokens": 323,
+  "reasoning_chars": 1253,
+  "tg": 108.2,
+  "pp": 590.1,
+  "draft_acc": 0.6858407079646017
+ },
+ "metrics": {
+  "words": 371,
+  "em_dashes": 0,
+  "contractions_per_1k": 18.9,
+  "first_person_per_1k": 45.8,
+  "banned_hits": [],
+  "headings": 0,
+  "bullets": 0,
+  "gates_pass": true
+ }
+}

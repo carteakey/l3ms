@@ -1,0 +1,26 @@
+{
+ "case": "prose_specdec",
+ "text": "For a long time, I thought the main way to make a MoE model live on my 12 GB GPU was to keep squeezing quants. I tried moving from 4-bit weights to 3-bit weights, and yes, it helped. My 18B MoE, with 2B active parameters, needed about 9.8 GB for weights at 4-bit, including overhead. It answered about 8.5 tokens per second on a short prompt, but I could only keep a 1,024 token context without running too close to the limit. At 3-bit, the weights dropped to 7.4 GB, and I had room for a 2,048 token context. Speed only went from 8.5 tokens per second to 9.7, because my GPU was already waiting on memory access and kernel overhead. That was worth it, but it wasn't dramatic.\n\nThen I set up speculative decoding with a tiny draft model. I used a 0.5B draft alongside the larger MoE, with the MoE verifying batches of 4 tokens. The draft accepted about 2.7 tokens per verification step on code and chat prompts, which was enough to push my throughput to 18.6 tokens per second while keeping the 3-bit weights. The memory cost was small, roughly 1.0 GB for the draft plus buffers, still leaving me under my 10.8 GB comfortable limit. The real win was that speculative decoding made the GPU spend more time on useful verification and less time on tiny, serialized generation steps.\n\nI don't want to say quants don't matter. Without them, I couldn't load the MoE at all, and I probably would have been swapping like crazy. But once the model fit, chasing another 0.5 to 0.7 bits gave me a modest gain. Speculative decoding gave me more than double the speed on the prompts I actually use. On a 12 GB card, I've stopped treating quantization as the main performance dial. It's the entry fee. Speculative decoding is the thing that decides whether the model feels snappy or sluggish.",
+ "error": null,
+ "stats": {
+  "elapsed_s": 74.43,
+  "finish_reason": "stop",
+  "prompt_tokens": 186,
+  "completion_tokens": 5761,
+  "reasoning_tokens": null,
+  "reasoning_chars": 14028,
+  "tg": 78.2,
+  "pp": 233.2,
+  "draft_acc": 0.8449043168669337
+ },
+ "metrics": {
+  "words": 342,
+  "em_dashes": 0,
+  "contractions_per_1k": 17.5,
+  "first_person_per_1k": 52.6,
+  "banned_hits": [],
+  "headings": 0,
+  "bullets": 0,
+  "gates_pass": true
+ }
+}

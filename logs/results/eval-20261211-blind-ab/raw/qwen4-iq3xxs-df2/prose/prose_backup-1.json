@@ -1,0 +1,28 @@
+{
+ "case": "prose_backup",
+ "text": "I found out because I needed something. A folder of scanned documents I'd trimmed down too enthusiastically, so I went to pull the previous version, and the newest snapshot was dated 18:30 on a Tuesday, three weeks and two days earlier. Same timestamp every night for 21 nights before that. After it, nothing at all. The job hadn't been disabled. It had been failing quietly for 21 days, and I'd been checking nothing.\n\nThe cause was boring. The NAS share holding my restic repo was 4.2 TB full out of 5 TB, and at 100 percent restic exited nonzero with \"no space left on device.\" Cron mailed that output to root's mailbox, and the box has no mail relay, so all 21 failures sat unread in /var/spool/mail/root, about 380 KB of text I never opened.\n\nHere's what I changed, and I'll spare you the philosophy.\n\nFirst, every successful run now pings an external dead man's switch (healthchecks.io, free tier). If it doesn't hear from me in 26 hours, it alerts, which means two missed nightly runs. Silence is now the alarm, not a crash. Failures also push to ntfy on my phone, so a nonzero exit lands somewhere I actually look instead of a mailbox nobody reads.\n\nSecond, I monitor the target, not just the job. The NAS volume now warns me at 85 percent, which on a 5 TB share gives me roughly 750 GB of runway and a few days to react rather than a silent cliff.\n\nThird, I watch the age of the newest good snapshot, in hours, and nothing else. Exit codes can lie about whether anything landed. A timestamp can't. The dashboard shows \"last successful backup: 6 hours ago\" in green, and if it goes to 30 hours it goes red whether or not the service thinks it's fine.\n\nFourth, a monthly restore drill. I take the newest snapshot, restore one real folder to /tmp, and diff it against the source. Takes about 15 minutes, and it's the only thing that has ever told me the truth. The drill that found this gap wasn't scheduled; it was panic. Now it's scheduled.\n\nFifth, a second copy: 240 GB of the irreplaceable stuff to a B2 bucket, $1.44 a month, synced weekly.\n\nThe drill that found the gap was panic. I'd rather it be a cron job.",
+ "error": null,
+ "stats": {
+  "elapsed_s": 9.09,
+  "finish_reason": "stop",
+  "prompt_tokens": 153,
+  "completion_tokens": 1282,
+  "reasoning_tokens": 745,
+  "reasoning_chars": 2881,
+  "tg": 143.4,
+  "pp": 27.5,
+  "draft_acc": 0.5308747855917667
+ },
+ "metrics": {
+  "words": 397,
+  "em_dashes": 0,
+  "contractions_per_1k": 35.3,
+  "first_person_per_1k": 47.9,
+  "banned_hits": [
+   "not just"
+  ],
+  "headings": 0,
+  "bullets": 0,
+  "gates_pass": false
+ }
+}

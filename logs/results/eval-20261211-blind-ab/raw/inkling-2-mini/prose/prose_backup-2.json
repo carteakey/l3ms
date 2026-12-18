@@ -1,0 +1,28 @@
+{
+ "case": "prose_backup",
+ "text": "Three weeks sounds small until you are holding a restore that should take an afternoon and cannot find a clean copy anywhere. I found it on a Tuesday while trying to rebuild a scratch VM, not because a monitor paged me. I looked at the newest snapshot for the NAS-backed homelab and saw a timestamp from 21 days back, which meant the backup job had stopped succeeding sometime before a weekend I had forgotten. The actual failure was boring: the 8 TB target drive filled to 91 percent, restic refused to write, and the error was logged into a file I had never checked. The email I had wired up went to an address that bounced silently, so the silence was not a mystery, just my setup being too calm.\n\nI changed things in a way that made the alarm loud enough to be annoying. First, I split the backup target from the thing being backed up and gave restic its own volume with enough headroom to absorb one full night of growth, which for my box is about 190 GB per cycle. Second, I made success a first-class signal. The job now reports the size of the added snapshot, the finish time, and the free space afterwards, and unless all three are sane it sends me a message. I stopped trusting exit codes that could hide a partial failure and checked the snapshot log directly. Third, I added a watchdog instead of trusting a cron timer. A separate script runs every morning and compares the latest successful snapshot to the current time, so if it is older than 26 hours it opens a ticket and pings me, even if every individual job looks green.\n\nThen I forced a restore drill. I pulled one 14.6 GB service database back into a scratch VM and watched it come up in 9 minutes at about 27 MB/s, which told me the backup was readable and not just large. That took one evening and felt unsatisfying in a way that was useful. I still backup at 4:12 AM to reduce interference with the lab, and I watch capacity with a 80 percent trigger rather than waiting for the disk to look full. The 3-week gap is gone, and the lesson is blunt: a backup that does not shout is usually a backup you have not tested. I now treat every quiet night as something that still needs to prove itself, even on the most boring Tuesday.",
+ "error": null,
+ "stats": {
+  "elapsed_s": 14.49,
+  "finish_reason": "stop",
+  "prompt_tokens": 153,
+  "completion_tokens": 1223,
+  "reasoning_tokens": null,
+  "reasoning_chars": 2802,
+  "tg": 85.7,
+  "pp": 154.9,
+  "draft_acc": 0.4789189189189189
+ },
+ "metrics": {
+  "words": 419,
+  "em_dashes": 0,
+  "contractions_per_1k": 0.0,
+  "first_person_per_1k": 50.1,
+  "banned_hits": [
+   "not just"
+  ],
+  "headings": 0,
+  "bullets": 0,
+  "gates_pass": false
+ }
+}

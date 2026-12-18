@@ -1,0 +1,26 @@
+{
+ "case": "prose_specdec",
+ "text": "I keep saying quants are the lever, and for MoE on a 12 GB card that is mostly wrong. My representative target was a 14B total / 2.2B active MoE, 16 experts, int4 weights, about 8.3 GB resident before KV cache. A 3-bit squeeze saved maybe 1.6 GB and cleared headroom, but I did not see a straight speedup. Decode was not limited by total weight bytes alone, it was limited by pulling selected experts token by token. Lower block precision also added dequant overhead, and in my code prompts it cost fluency and long-range consistency, maybe 5 to 8 percent on a small judge pass, which is not a rounding error at this quality bar.\n\nSpeculative decoding helped more because it changed the shape of decode. I paired the target with a 0.7B int4 draft at about 0.9 GB, drafted k = 4 tokens, and used a fairly greedy draft at temperature 0.2. When expected acceptance landed around 2.6, each cycle returned about 3.6 tokens. Costs felt roughly 0.22 target-pass time for four draft passes plus 1.35 target-pass time to verify candidates, so net gain was 3.6 / 1.57, close to 2.3x before Python overhead. Even at k = 3 and acceptance 1.8, I still got about 2.8 tokens for 0.17 plus 1.25, near 2.0x. On a 38 tok/s baseline that lands around 72 to 78 tok/s, while squeezing 4-bit to 3-bit mostly moved me toward 42 to 46 tok/s without fixing the weak tail.\n\nMoE makes this nuanced. Verification is not free, because tokens that diverge can hit different experts, and the draft has to stay close to the target rather than improvise. Short spans, same context, conservative drafts, and little sampling headroom all helped. Quants still mattered for fitting. If the 4-bit target leaves less than 1.5 GB for KV at 8k context, 3-bit is the least bad way to stay alive. But once the target and draft fit, I got more per GB from prediction and verification than from shaved bits. Speed came from fewer target round trips, not smaller weights.",
+ "error": null,
+ "stats": {
+  "elapsed_s": 27.4,
+  "finish_reason": "stop",
+  "prompt_tokens": 163,
+  "completion_tokens": 2421,
+  "reasoning_tokens": null,
+  "reasoning_chars": 6934,
+  "tg": 89.8,
+  "pp": 362.3,
+  "draft_acc": 0.5356576862123613
+ },
+ "metrics": {
+  "words": 371,
+  "em_dashes": 0,
+  "contractions_per_1k": 0.0,
+  "first_person_per_1k": 18.9,
+  "banned_hits": [],
+  "headings": 0,
+  "bullets": 0,
+  "gates_pass": false
+ }
+}

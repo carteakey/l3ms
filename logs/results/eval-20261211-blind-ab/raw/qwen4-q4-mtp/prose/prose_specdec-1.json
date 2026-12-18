@@ -1,0 +1,26 @@
+{
+ "case": "prose_specdec",
+ "text": "I spent three weekends convinced the order of operations was wrong, and I was wrong. My instinct was that the only thing standing between me and a usable 30B MoE on a 12 GB card was quant choice, so I ground the quants downward first. Q4_K_M wants about 18.6 GB, which meant spilling 14 expert layers to system RAM and waiting roughly 9 tokens a second. Qwen3-30B-A3B at IQ3_XXS came in near 11.7 GB and jumped to 24 tokens a second. That is a real 2.7x, and I felt smug about it for a week.\n\nThen the returns collapsed. Dropping to Q2_K bought me 29 tokens a second, about 20 percent more, and it cost me the thing I actually cared about. My structured output started breaking in ways IQ3_XXS never did: a trailing comma here, a dropped closing brace there. Malformed tool calls went from roughly 1 in 40 to 1 in 6. That is a worse model, faster.\n\nSpeculative decoding was the move I should have made first. I bolted a 0.6B dense draft from the same family onto it at Q8_0, about 0.7 GB, draft length 5, verify all five in one pass. Measured acceptance per draft token landed between 58 and 64 percent depending on the prompt, mean accepted run around 2.7. Same IQ3_XXS weights, same GPU, and throughput went from 24 to 51 tokens a second. A 600 token answer that used to take 25 seconds took 12. The price was 0.7 GB of VRAM, which pushed my context window from 12k down to 8k, and on a homelab box that is a trade I will make every time.\n\nThe reason MoE changes the math is that only about 3.3B of the 30B params are active per token. Quantizing shrinks the footprint of experts I am barely reading, so it mostly buys capacity back rather than bandwidth. Speculative decoding attacks the actual bottleneck, which is that each token costs a full weight read.",
+ "error": null,
+ "stats": {
+  "elapsed_s": 19.55,
+  "finish_reason": "stop",
+  "prompt_tokens": 160,
+  "completion_tokens": 2138,
+  "reasoning_tokens": 1651,
+  "reasoning_chars": 5207,
+  "tg": 111.8,
+  "pp": 385.0,
+  "draft_acc": 0.7066473988439307
+ },
+ "metrics": {
+  "words": 345,
+  "em_dashes": 0,
+  "contractions_per_1k": 0.0,
+  "first_person_per_1k": 37.7,
+  "banned_hits": [],
+  "headings": 0,
+  "bullets": 0,
+  "gates_pass": false
+ }
+}

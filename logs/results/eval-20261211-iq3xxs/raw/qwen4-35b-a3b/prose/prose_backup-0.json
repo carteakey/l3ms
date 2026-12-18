@@ -1,0 +1,26 @@
+{
+ "case": "prose_backup",
+ "text": "Three weeks. Twenty-one nightly runs, every one of them logged as successful, and not one byte landed where I thought it was.\n\nI found it because something else broke. Prometheus was eating my 500 GB NVMe alive, and on a Tuesday night the disk hit 100 percent and my media server started throwing 500s. When I went looking for the offenders I found /srv/backup sitting at 208 GB and growing about 9 GB a night, on the same drive as everything it was supposed to be protecting.\n\nThe explanation was boring and entirely my fault. A year earlier I'd added an external USB drive as the restic target, and the fstab entry used a UUID that stopped matching after a kernel update. The mount failed silently at boot, Linux created an empty /srv/backup directory on the root filesystem, and restic dutifully wrote there and exited 0. Each run logged \"added 9.1 GB,\" which I read as confirmation without ever checking where those bytes went. I had even glanced at the backup directory size once and assumed I was looking at the USB drive.\n\nWhat changed afterwards, in rough order of usefulness. The dead man switch mattered most: every backup job now checks in with healthchecks.io, so if a run doesn't report by 06:00 I get a push notification on my phone. Silence counts as failure, not as success. Next I stopped trusting exit code 0 and started asserting the environment. A wrapper does `mountpoint -q /srv/backup` first and hard-fails if the target isn't actually mounted. Then I made restore a scheduled task instead of a vague intention: the first Saturday of each month I restore one random directory to /tmp and diff it against the live copy, and I log how long it took. Last Saturday that was 3.2 GB in 41 seconds, which told me something I didn't already know.\n\nFinally, I stopped keeping the only copy under one roof. The 180 GB I actually care about, photos, documents, 4 GB of config files, goes to Backblaze B2 for about $6 a month. The bulk stays on a used ThinkCentre in the hallway, with its own SMART monitoring and a 2 TB replacement drive already in a drawer.\n\nThe lesson I keep repeating to myself is that a backup I've never restored from isn't a backup. It's a hope with a cron entry.",
+ "error": null,
+ "stats": {
+  "elapsed_s": 13.76,
+  "finish_reason": "stop",
+  "prompt_tokens": 153,
+  "completion_tokens": 2040,
+  "reasoning_tokens": 1525,
+  "reasoning_chars": 6009,
+  "tg": 151.4,
+  "pp": 563.5,
+  "draft_acc": 0.5900486749594376
+ },
+ "metrics": {
+  "words": 403,
+  "em_dashes": 0,
+  "contractions_per_1k": 17.4,
+  "first_person_per_1k": 57.1,
+  "banned_hits": [],
+  "headings": 0,
+  "bullets": 0,
+  "gates_pass": true
+ }
+}

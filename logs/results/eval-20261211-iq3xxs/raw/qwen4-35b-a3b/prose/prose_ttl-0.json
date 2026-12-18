@@ -1,0 +1,26 @@
+{
+ "case": "prose_ttl",
+ "text": "I pinned my main local model with `ttl 0` in the router config last October, and the reason is embarrassingly boring: I got tired of waiting.\n\nBefore the change, the router had a 300 second idle timeout. If I went off to make coffee and came back, the next request would sit there for 47 seconds while a 32B Q4_K_M got loaded from NVMe into VRAM. That's fine occasionally, but I run an agent loop that makes 200 to 400 calls per session, and any hiccup in the middle meant a retry storm. Twice I lost a half-finished refactor to a model unloading mid-chain, because the fallback logic decided a cold model was cheaper than an error.\n\nSo I pinned it. `ttl: 0` means never evict, and the pinned 14B at Q5_K_M eats 11.4 GB of my 24 GB card, permanently. Cold start went from 47 seconds to 1.9 seconds. Nothing has unloaded on me since.\n\nWhat it cost me: flexibility, most of it.\n\nThe 12.6 GB I don't have back went straight out of the KV cache budget. Before pinning I could run 32k context on the big model; now the same card gives the pinned model about 6 GB of cache and a hard ceiling around 12k tokens. Anything that tries to shove a 40 page document at it gets truncated, and the router doesn't warn me, it just silently drops the tail. I found that out by debugging a summarization prompt that \"ignored half the input\" for a week.\n\nSecond, my routing rules are effectively dead. The router was supposed to pick between the 14B for chat and a 32B for code and reasoning, based on a heuristic over the incoming prompt. With the 14B always resident and the 32B unaffordable alongside it, the 32B never loads anymore. It's configured, warm-verified, and unused. Roughly 60 percent of my traffic that used to go to the big model now goes to the pinned one, and I've been papering over the quality gap with prompt rewrites rather than actual routing.\n\nThird, it made me defensive. Because the slot is committed, I now have to think about what else fits: a 3B embedding model, a Whisper endpoint, and a spare 7B that only loads on demand. Any new experiment has to earn its place in the remaining 12 GB instead of just bumping something out.\n\nI'd do it again, but I'd pin at a smaller quant and buy RAM first.",
+ "error": null,
+ "stats": {
+  "elapsed_s": 10.08,
+  "finish_reason": "stop",
+  "prompt_tokens": 154,
+  "completion_tokens": 1068,
+  "reasoning_tokens": 496,
+  "reasoning_chars": 1812,
+  "tg": 132.4,
+  "pp": 455.8,
+  "draft_acc": 0.4978902953586498
+ },
+ "metrics": {
+  "words": 420,
+  "em_dashes": 0,
+  "contractions_per_1k": 16.7,
+  "first_person_per_1k": 50.0,
+  "banned_hits": [],
+  "headings": 0,
+  "bullets": 0,
+  "gates_pass": true
+ }
+}

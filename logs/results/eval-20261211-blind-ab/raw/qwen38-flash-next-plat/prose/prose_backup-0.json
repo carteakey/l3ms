@@ -1,0 +1,26 @@
+{
+ "case": "prose_backup",
+ "text": "The first thing I noticed was that my phone hadn't buzzed in three weeks. I usually get a nightly message from restic at 01:15, 87 words, 'backup complete, 11 volumes, 312 GB', but I'd gone from 21 nightly messages to zero. At first I figured it was noise, then I checked the NAS log and saw the last successful run ended on May 14, not the last few days. That meant my primary homelab, 9 VMs, 2 LXD containers, and a 1.6 TB pool, had been living without fresh snapshots for 21 days. The scary part wasn't that I had lost anything yet. The scary part was that nothing had told me. The backup job had failed at 01:03 because a Docker overlay filesystem had filled the mount point with 4.8 GB of old container logs. The script checked the source, not the result, and the cron mail went to a mailbox I hadn't opened since 2023. After that, I changed three things. First, I moved the backup schedule to a systemd timer and added an OnFailure target so failures page me in about 2 minutes. Second, I stopped trusting exit codes alone. My verification now pulls the latest snapshot from Wasabi, checks for 11 expected tags, and downloads a 12 MB test file from each of the 4 most important datasets. If any check misses, the backup is marked failed. Third, I put a dead man's switch on Grafana: if the backup metric doesn't arrive within 30 hours, a notification goes to Signal and to my old phone. It's now 47 days since that incident, and I've had 5 failed runs caught the next morning. The worst one took 11 minutes to fix because it was just a stale NFS mount, but it still got paged. What I used to think was a boring reliability problem turned out to be a very human one. I'd built a system that could work when everything went right, but I hadn't built one that shouted when everything went quietly wrong.",
+ "error": null,
+ "stats": {
+  "elapsed_s": 34.54,
+  "finish_reason": "stop",
+  "prompt_tokens": 179,
+  "completion_tokens": 2635,
+  "reasoning_tokens": null,
+  "reasoning_chars": 6016,
+  "tg": 78.1,
+  "pp": 230.4,
+  "draft_acc": 0.8521570528356762
+ },
+ "metrics": {
+  "words": 342,
+  "em_dashes": 0,
+  "contractions_per_1k": 29.2,
+  "first_person_per_1k": 58.5,
+  "banned_hits": [],
+  "headings": 0,
+  "bullets": 0,
+  "gates_pass": true
+ }
+}

@@ -1,0 +1,26 @@
+{
+ "case": "prose_backup",
+ "text": "The first clue wasn't the backup, it was the disk. I got a notification that my root volume on the NUC had crossed 90 percent, which was odd, because the root volume holds maybe 40 GB of OS and containers and has done so for two years. I logged in, ran `df -h`, and found a directory at `/mnt/backups/photos` with 1.1 TB of restic packets in it, newest file dated nineteen days ago. The NAS share was not mounted. After a kernel upgrade the week before, the fstab entry hadn't come back, so restic dutifully ran three times a day, wrote to the mount point as an ordinary directory on the root disk, filled it, and started failing. It kept failing quietly for three weeks, 63 consecutive runs, until the disk pressure got loud enough to bother me.\n\nWhat annoyed me most wasn't the outage, it was that I had no way to have found out earlier. I had a cron job, I had a script that printed \"backup complete,\" and I had convinced myself that meant something. The script's exit code was going into a log file nobody reads, and the mail it sent on failure landed in a spam folder I don't check.\n\nSo I changed a few things. Every backup job now pings healthchecks.io on completion, with a timeout of 20 minutes, which turns \"it didn't run\" into a push notification on my phone rather than a log line. I added a separate check that specifically verifies the target filesystem is mounted by comparing the device behind the mount point, so a silent fallback to local disk gets caught on the first run instead of the sixtieth. And once a week a cron job on a different machine spins up a throwaway container, restores 50 random files from the photo repo into a tmpfs, and checks their checksums, so I have a number for \"restorable\" rather than a number for \"backed up.\" The restore test takes about 90 seconds and costs me almost nothing.\n\nThe repo passed `restic check` after I moved the stray packets, and I deleted the junk from the root volume that evening. Twenty-one days of gap, and nothing in those three weeks was unrecoverable, only unreverified. Those aren't the same thing, and I'd been treating them as such.",
+ "error": null,
+ "stats": {
+  "elapsed_s": 5.83,
+  "finish_reason": "stop",
+  "prompt_tokens": 153,
+  "completion_tokens": 827,
+  "reasoning_tokens": 335,
+  "reasoning_chars": 1377,
+  "tg": 145.4,
+  "pp": 29.6,
+  "draft_acc": 0.5576102418207681
+ },
+ "metrics": {
+  "words": 390,
+  "em_dashes": 0,
+  "contractions_per_1k": 20.5,
+  "first_person_per_1k": 46.2,
+  "banned_hits": [],
+  "headings": 0,
+  "bullets": 0,
+  "gates_pass": true
+ }
+}

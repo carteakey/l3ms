@@ -1,0 +1,26 @@
+{
+ "case": "prose_ttl",
+ "text": "The first change I made after putting a router in front of both boxes was setting `ttl: 0` on my main model, and it took about a week of frustration to figure out that was the right call. The router's default eviction timer was 600 seconds, which sounds generous until you notice how often I stop to read something for ten minutes and then come back to a cold model. Reloading a 19.3 GB GGUF from NVMe took 74 seconds on a good day, and the first token after that always felt like I'd personally broken something. With `ttl: 0` the weights just sit in VRAM and stay there. Time to first token went from a lottery between 0.3 and 75 seconds down to a flat 0.28, and that alone changed how much I actually used the thing.\n\nThe flexibility I gave up is more annoying than I expected. My 24 GB card holds the big model plus about 4 GB of headroom for KV cache, and once that model is pinned there's nowhere to put anything else. The 7B I use for autocomplete and the vision model I use for screenshot parsing both now live on the iGPU with shared memory, which runs at 6.2 tokens per second instead of 41. That's fine for autocomplete where I'm typing slower than it thinks anyway, and useless the moment I ask it anything longer than a paragraph.\n\nWorse is the nightly stuff. Any time I want to try a new quant, test a speculative decoding pair, or run two models at once to compare outputs, I have to remember to unpin, wait for the eviction, load the experiment, and repin afterward. I forgot three times in my first month and got a confusing CUDA out of memory error that took longer to diagnose than a cold start ever would. There's also the boring tax: the card idles around 28 watts instead of 9, and the room where the box lives is now measurably warmer in July.\n\nStill, I'd pin it again. A predictable 0.28 seconds beat a clever scheduler every time.",
+ "error": null,
+ "stats": {
+  "elapsed_s": 9.1,
+  "finish_reason": "stop",
+  "prompt_tokens": 154,
+  "completion_tokens": 974,
+  "reasoning_tokens": 526,
+  "reasoning_chars": 1907,
+  "tg": 110.6,
+  "pp": 551.2,
+  "draft_acc": 0.7137870855148342
+ },
+ "metrics": {
+  "words": 355,
+  "em_dashes": 0,
+  "contractions_per_1k": 19.7,
+  "first_person_per_1k": 45.1,
+  "banned_hits": [],
+  "headings": 0,
+  "bullets": 0,
+  "gates_pass": true
+ }
+}

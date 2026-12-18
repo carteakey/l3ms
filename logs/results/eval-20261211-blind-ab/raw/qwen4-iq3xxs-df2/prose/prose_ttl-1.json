@@ -1,0 +1,26 @@
+{
+ "case": "prose_ttl",
+ "text": "I pinned my main local model with `ttl: 0` for one boring reason: cold starts. Before that change, the router unloaded the model after 90 seconds of no traffic, and the next request paid 11 to 14 seconds just to get the first token, because 7.4 GB of weights had to come back off an NVMe drive into VRAM. I was running about 40 requests a day across my notes tooling, a code assistant, and a couple of cron jobs that summarise feeds, so that's roughly 8 minutes of pure loading per day, plus a lot of moments where I sat staring at a spinner and blamed the prompt. `ttl: 0` meant it never got evicted, ever, and the spinner went away.\n\nWhat it cost me is 12.8 GB of VRAM on a 24 GB card, permanently. That leaves about 10 GB for everything else, which turned out to be a tighter squeeze than I expected. My context window had to come down from 32k to 16k, and concurrent requests dropped from 6 to 3 before the KV cache started thrashing. Any job that needed longer context now bounced to a cloud endpoint, which is the part I grumble about, because the whole point of the router is that it stays local by default.\n\nThe bigger loss was flexibility around experiments. I had six models in the router config, and four of them were effectively unreachable while the pinned one held the card. I wanted to run a 32B quant for hard reasoning tasks, or a small draft model for speculative decoding, or a vision model so I could stop pasting screenshots into a separate app. None of that fit. Every time I wanted to test a new GGUF build, I had to remember to evict the pinned model by hand, and I forgot maybe once a week, which produced the confusing bug where a \"new\" model silently returned identical outputs because I was still hitting the old one.\n\nI also got something I didn't plan for: consistent benchmarks. Because the weights never changed and never reloaded from a different path, my before-and-after numbers became comparable across weeks instead of drifting by a few percent. That's a real gain, and it's why I kept the pin through two config rewrites. But it's a trade I only understand now, after the fact. Next time I'd pin with a scheduled unload at 3am instead, keep the 12.8 GB back during the day, and accept the eviction penalty overnight where nobody's waiting.",
+ "error": null,
+ "stats": {
+  "elapsed_s": 8.11,
+  "finish_reason": "stop",
+  "prompt_tokens": 154,
+  "completion_tokens": 1142,
+  "reasoning_tokens": 605,
+  "reasoning_chars": 2298,
+  "tg": 143.4,
+  "pp": 28.4,
+  "draft_acc": 0.5566700100300903
+ },
+ "metrics": {
+  "words": 424,
+  "em_dashes": 0,
+  "contractions_per_1k": 16.5,
+  "first_person_per_1k": 49.5,
+  "banned_hits": [],
+  "headings": 0,
+  "bullets": 0,
+  "gates_pass": true
+ }
+}

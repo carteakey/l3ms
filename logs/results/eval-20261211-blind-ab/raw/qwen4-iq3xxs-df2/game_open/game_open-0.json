@@ -1,0 +1,70 @@
+{
+  "case": "game_open",
+  "prompt_sha": "d891809e74ba",
+  "html": "games/qwen4-iq3xxs-df2/game_open-0.html",
+  "error": null,
+  "stats": {
+    "elapsed_s": 331.7,
+    "finish_reason": "stop",
+    "prompt_tokens": 203,
+    "completion_tokens": 64171,
+    "reasoning_tokens": 37495,
+    "reasoning_chars": 113560,
+    "tg": 200.8,
+    "pp": 848.7,
+    "draft_acc": 0.6210960232783705
+  },
+  "static": {
+    "bytes": 56554,
+    "lines": 1627,
+    "closed_html": true,
+    "js_syntax_ok": true,
+    "external_urls": false,
+    "audio": true,
+    "title_screen": true,
+    "particles": false,
+    "parallax": false,
+    "powerups": true,
+    "levels": 1,
+    "mario_features": [
+      "brick_break",
+      "castle",
+      "fireball",
+      "flagpole",
+      "goomba",
+      "koopa",
+      "multi_world",
+      "mushroom",
+      "music",
+      "one_up",
+      "pipe",
+      "shell",
+      "star",
+      "timer",
+      "warp_pipe"
+    ]
+  },
+  "runtime": {
+    "errors": [
+      "pageerror: Cannot read properties of null (reading 'theme')",
+      "pageerror: Cannot read properties of null (reading 'grid')",
+      "pageerror: Cannot read properties of null (reading 'grid')",
+      "pageerror: Cannot read properties of null (reading 'grid')",
+      "pageerror: Cannot read properties of null (reading 'grid')",
+      "pageerror: Cannot read properties of null (reading 'grid')",
+      "pageerror: Cannot read properties of null (reading 'grid')",
+      "pageerror: Cannot read properties of null (reading 'grid')",
+      "pageerror: Cannot read properties of null (reading 'grid')",
+      "pageerror: Cannot read properties of null (reading 'grid')"
+    ],
+    "error_count": 259,
+    "nonblank": true,
+    "animates": true,
+    "responds_to_input": false,
+    "diff_idle": 0.0,
+    "diff_input": 0.0,
+    "unique_colors": 104,
+    "playable": false
+  },
+  "shots": "shots/qwen4-iq3xxs-df2/game_open-0"
+}

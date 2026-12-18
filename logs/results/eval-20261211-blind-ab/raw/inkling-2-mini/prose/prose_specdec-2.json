@@ -1,0 +1,28 @@
+{
+ "case": "prose_specdec",
+ "text": "I landed on the wrong conclusion for a week, then fixed it by measuring latency instead of watching the VRAM bar. On a 12 GB RTX 3060, the 24B total, 3.2B active MoE that I use for tool work did not fit at Q4_K_M. At about 4.5 bits per weight, the target model was roughly 14.1 GB before overhead, so context and Python plus runtime killed it. Q3_K_M got it to about 10.6 GB, which left room for a 4k context, but the first thing I did was try to squeeze harder. Q2_K was around 7.9 GB and looked attractive, yet on a 300 token generation it only improved throughput from 8.1 tok/s to 9.6 tok/s, a 19 percent jump, and I watched it break JSON-ish responses more often: about 9 percent rough structure failures versus 2 percent at Q3_K_M. That is not a clean win. It bought the fit, not the experience.\n\nThe useful move was speculative decoding. I added a roughly 1.2B active draft at Q4_K_M, around 0.8 GB of weights, and dropped the KV cache target from 8k to 4k so the pair stayed inside 12 GB with overhead. The draft proposed 5 tokens per pass, and the target verified them in one batched pass. Over several runs with a 5k token prompt and 300 generated tokens, acceptance averaged near 0.62, and measured throughput went to 14.5 tok/s, about 1.79x the Q3_K_M baseline. The same generation finished around 21 seconds instead of 37. That extra draft VRAM only forced a smaller context window, not a worse checkpoint, and it did not touch tools or formatting.\n\nThe sharper point is that for MoE on a tight card, the bottleneck is bytes moved and verification passes, not just how many bits survive. Lower quants answer a hard capacity question. Speculative decoding answers the speed question after the model fits. I still had to squeeze to Q3_K_M to breathe, but that was the floor. Once the floor moved, paying one extra token pass to validate several draft tokens beat any further 1 to 2 GB cut for token quality. I would not trust a Q2_K gamble for boring plumbing output where a wrong bracket is worse than an extra second. I would trust a small draft every time, as long as acceptance lands above 0.5 and the measured gain beats the VRAM tax. On this 12 GB rig, that trade was worth roughly 6 to 7 tokens per second, while the extra quant squeeze was worth only 1.5.",
+ "error": null,
+ "stats": {
+  "elapsed_s": 23.71,
+  "finish_reason": "stop",
+  "prompt_tokens": 163,
+  "completion_tokens": 2123,
+  "reasoning_tokens": null,
+  "reasoning_chars": 4725,
+  "tg": 91.3,
+  "pp": 363.1,
+  "draft_acc": 0.5413363533408834
+ },
+ "metrics": {
+  "words": 450,
+  "em_dashes": 0,
+  "contractions_per_1k": 0.0,
+  "first_person_per_1k": 17.8,
+  "banned_hits": [
+   "not just"
+  ],
+  "headings": 0,
+  "bullets": 0,
+  "gates_pass": false
+ }
+}

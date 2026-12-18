@@ -1,0 +1,28 @@
+{
+ "case": "prose_backup",
+ "text": "The first thing I noticed wasn't the backups. It was that I needed a file. A photo from July, one of the ones my dad sent before we moved house, and I reached for the restore routine the way you'd reach for a light switch. I ran the command, waited, and got a repository error I'd seen before but never bothered to read properly. Then I looked at the snapshot list, and the newest one was dated 21 days earlier.\n\nThree weeks. 47 nightly runs, every one of them failing.\n\nThe cause was almost embarrassing. The offsite sync wrote to a B2 bucket, and the access key had an expiry date I'd set to 30 days out as a temporary measure in March and then forgot about. So restic exited nonzero, every night, like clockwork. The emails telling me so went to root@localhost, because I'd never configured a relay on that box. They sat in a mbox file that hadn't been opened since I set the machine up in 2021. The failures were not silent so much as they were talking to nobody.\n\nHere's what changed. Restic now writes a timestamp file to a separate small bucket on every success, and a cron job reads that file and yells if it's older than 26 hours. That's the whole design: instead of monitoring for errors, which I'm clearly bad at noticing, I monitor for the absence of good news. Uptime Kuma does the same thing with a push heartbeat, so if the box stops checking in, my phone buzzes.\n\nSecond, the restore path is no longer theoretical. Once a month a script pulls a random snapshot, extracts one file to /tmp, and compares its SHA256 against what's recorded. It does this for three datasets, not just the one I remember to care about. Last month it caught a corrupted pack file that would have taken me another quarter to find.\n\nThird, I deleted the expiry dates and switched to a key with no expiry plus a calendar reminder to rotate it. Unglamorous, but the reminder actually fires.\n\nThe photo was fine, by the way. Everything was fine. That's what made me uncomfortable, realizing how close it had come.",
+ "error": null,
+ "stats": {
+  "elapsed_s": 9.74,
+  "finish_reason": "stop",
+  "prompt_tokens": 153,
+  "completion_tokens": 1046,
+  "reasoning_tokens": 581,
+  "reasoning_chars": 2376,
+  "tg": 110.8,
+  "pp": 524.2,
+  "draft_acc": 0.7184801381692574
+ },
+ "metrics": {
+  "words": 368,
+  "em_dashes": 0,
+  "contractions_per_1k": 32.6,
+  "first_person_per_1k": 48.9,
+  "banned_hits": [
+   "not just"
+  ],
+  "headings": 0,
+  "bullets": 0,
+  "gates_pass": false
+ }
+}

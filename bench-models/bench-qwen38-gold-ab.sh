@@ -34,7 +34,7 @@ for arm in ${ORDER:-old new old new}; do
   avail="$(bench_mem_available_mib)"
   build=$("$BIN" --version 2>&1 | sed -n 's/.*build \([0-9]*\).*/\1/p' | head -1)
   echo "== $arm b$build (avail $avail MiB)"
-  GGML_CUDA_GRAPH_OPT=1 taskset -c 0-11 "$BIN" "${ARGS[@]}" > "$TMP/$arm-b$build.log" 2>&1 &
+  taskset -c 0-11 "$BIN" "${ARGS[@]}" > "$TMP/$arm-b$build.log" 2>&1 &
   pid=$!; ok=""
   for _ in $(seq 1 300); do
     curl -sf -m 2 "http://127.0.0.1:$PORT/health" >/dev/null 2>&1 && { ok=1; break; }

@@ -1,0 +1,26 @@
+{
+ "case": "prose_specdec",
+ "text": "I spent three weeks squeezing quants before I spent three hours wiring up a draft model, and the second one bought me far more than the first.\n\nMy setup was an RTX 3060 12 GB running Qwen3-30B-A3B. Q4_K_M wants 18.4 GB, so I pinned 12 expert blocks in system RAM and left the attention and router on the GPU. That ran at 8.9 tokens per second, batch 1, 2048-token prompt, single user. Usable, but I'd sit there scrolling while it finished a paragraph.\n\nThe obvious move was dropping to IQ3_XXS, which landed at 12.1 GB with one block still spilling. It did hit 10.4 tok/s, a 17 percent gain for a model that got visibly dumber. On the 40-prompt regression set I keep on hand (three code refactors, two SQL joins, a pile of JSON extraction), Q4_K_M passed 34 and IQ3_XXS passed 27. And the loss wasn't grammar, it was routing. When you push experts to 3 bits and the router logits go with them, the model picks the wrong specialist, so the answer reads fluently and is simply wrong. That failure mode is worse than slurred prose, because nothing in the output tells you to check it.\n\nSo I reversed course. Back to Q4_K_M with the 12 blocks in RAM, and Qwen3-0.6B at Q8_0 (about 700 MB) as the drafter. Four draft tokens per step, one verification pass, and the acceptance rate averaged 2.6 tokens per pass across those 40 prompts. Same model, same hardware, 20.7 tok/s. That's 2.3x for 700 MB of VRAM.\n\nThe reason it works so well here is that at batch 1 the GPU is bandwidth bound, not compute bound. Verifying five tokens costs roughly the same weight traffic as generating one, and the drafter's four extra forwards ride along nearly free. It helps even more on a MoE than on a dense model of the same size, because only 3B parameters are active, so the verify pass stays cheap.\n\nThe part I actually felt was latency on a long answer. 1500 tokens went from just under three minutes to about 70 seconds. A 17 percent quant bump is invisible next to a 2.3x drafter that costs less than a browser tab.",
+ "error": null,
+ "stats": {
+  "elapsed_s": 13.33,
+  "finish_reason": "stop",
+  "prompt_tokens": 160,
+  "completion_tokens": 2095,
+  "reasoning_tokens": 1542,
+  "reasoning_chars": 5121,
+  "tg": 160.4,
+  "pp": 628.2,
+  "draft_acc": 0.6006944444444444
+ },
+ "metrics": {
+  "words": 392,
+  "em_dashes": 0,
+  "contractions_per_1k": 10.2,
+  "first_person_per_1k": 20.4,
+  "banned_hits": [],
+  "headings": 0,
+  "bullets": 0,
+  "gates_pass": true
+ }
+}

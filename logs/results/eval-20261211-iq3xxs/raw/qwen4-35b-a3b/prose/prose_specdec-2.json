@@ -1,0 +1,26 @@
+{
+ "case": "prose_specdec",
+ "text": "I kept telling myself the fix was a smaller quant. Qwen3-30B-A3B at Q4_K_M is 18.6 GB, so on the 12 GB card I split it: attention, embeddings, the shared expert and the output head pinned in VRAM (about 4.2 GB), the 128 experts spilled to system RAM, 8k context KV in an 1.1 GB reserve. That got me 10.7 tok/s single stream, which is usable for chat and painful for anything longer than a paragraph.\n\nSo I went hunting for a smaller quant. IQ3_XXS lands at 12.4 GB, which still doesn't fit, so I offloaded 6 more layers and ended up at 12.5 tok/s. That's a 17 percent gain for a real quality tax. On a 40 question hand eval I keep for local models, it dropped from 31 correct to 26, and worse, the JSON in tool calls started leaking stray commas about one time in five. I'd rather debug my prompts than the model's arithmetic.\n\nThen I spent two evenings on speculative decoding instead, and it was the single biggest lever I have on that card. Qwen2.5-1.5B-Instruct at Q6_K is 1.4 GB, same tokenizer family, so acceptance stayed high. With draft length 6 and greedy decoding, I measured a mean accepted run of 2.9 tokens and a per token acceptance rate around 72 percent. The part I didn't expect: because the experts already live in system RAM and the bandwidth cost is dominated by attention plus the dense path, verifying 6 tokens at once cost 118 ms versus 93 ms for one token. Twenty seven percent more work per pass, 2.9 times the output. 24.8 tok/s, byte for byte the same output as the Q4 baseline at temperature 0.\n\nThe trade was memory, not quality. Draft model plus target plus KV didn't fit at 8k context, so I trimmed context to 6k and dropped 0.3 GB. That's the whole cost: fewer tokens of history instead of a worse model. On a dense 12 GB setup the same trick buys much less, since verifying a batch scales attention cost linearly, but with 8 of 128 experts active the target barely notices the extra tokens. Squeezing quants traded accuracy for speed at roughly a 1 to 4 ratio. Speculative decoding traded context length for a 2.3x speedup at zero accuracy loss.",
+ "error": null,
+ "stats": {
+  "elapsed_s": 12.63,
+  "finish_reason": "stop",
+  "prompt_tokens": 160,
+  "completion_tokens": 1927,
+  "reasoning_tokens": 1367,
+  "reasoning_chars": 4713,
+  "tg": 155.0,
+  "pp": 21.2,
+  "draft_acc": 0.5487404162102957
+ },
+ "metrics": {
+  "words": 406,
+  "em_dashes": 0,
+  "contractions_per_1k": 17.2,
+  "first_person_per_1k": 32.0,
+  "banned_hits": [],
+  "headings": 0,
+  "bullets": 0,
+  "gates_pass": true
+ }
+}

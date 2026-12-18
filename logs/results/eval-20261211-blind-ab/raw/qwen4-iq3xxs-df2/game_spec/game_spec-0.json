@@ -1,0 +1,45 @@
+{
+  "case": "game_spec",
+  "prompt_sha": "29fb5ae4510d",
+  "html": "games/qwen4-iq3xxs-df2/game_spec-0.html",
+  "error": null,
+  "stats": {
+    "elapsed_s": 100.33,
+    "finish_reason": "stop",
+    "prompt_tokens": 246,
+    "completion_tokens": 18156,
+    "reasoning_tokens": 12891,
+    "reasoning_chars": 35358,
+    "tg": 200.0,
+    "pp": 702.1,
+    "draft_acc": 0.6080308093107549
+  },
+  "static": {
+    "bytes": 12594,
+    "lines": 334,
+    "closed_html": true,
+    "js_syntax_ok": true,
+    "external_urls": false,
+    "audio": false,
+    "title_screen": true,
+    "particles": false,
+    "parallax": true,
+    "powerups": false,
+    "levels": 0,
+    "mario_features": [
+      "pipe"
+    ]
+  },
+  "runtime": {
+    "errors": [],
+    "error_count": 0,
+    "nonblank": true,
+    "animates": true,
+    "responds_to_input": false,
+    "diff_idle": 0.27,
+    "diff_input": 0.47,
+    "unique_colors": 1541,
+    "playable": false
+  },
+  "shots": "shots/qwen4-iq3xxs-df2/game_spec-0"
+}

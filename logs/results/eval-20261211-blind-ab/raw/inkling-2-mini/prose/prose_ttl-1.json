@@ -1,0 +1,28 @@
+{
+ "case": "prose_ttl",
+ "text": "In my setup, the router used to feel smart because it expired its small opinions. I pin my main local model with ttl 0 because the model I trust does not get bored, and I did not want it re-evaluated every few minutes. In my router, ttl 0 is the \u201cdo not age this choice\u201d latch, not a request to die after zero seconds. The router can still route health failures, retry a timeout, or send a request to a fallback, but the pinned preference stays put. That paid off on slow afternoons: with an 8B local model, an 8192-token context, and answers around 4k tokens, I saw roughly 42 tokens/s on my RTX 3090 when the GPU was not fighting 12 other processes. Without the latch, I kept watching the router nudge me toward a \u201cfaster\u201d smaller model during a queue spike, and the output got sharper in speed but softer in follow-through.\n\nThe cost is flexibility. A pinned model cannot move when the hardware changes under it. If memory pressure climbs, if the context window starts to feel cramped, if a new local checkpoint lands, or if I suddenly need a 7B model for a cheap classification pass, the router will keep answering \u201csame model\u201d right up until something outright breaks. That means I mostly babysit it now. I watch VRAM every hour, not just when a request fails. If a batch job grabs 9GB and my 8B model is happily sitting in the rest of the card, I have to restart or reload by hand instead of letting the router shift to something tighter. The latch also hides quiet model quality problems. A model can return HTTP 200, stream all the tokens, and still be useless. A ttl of zero does not check correctness, so I spend more time looking at logs than the router \u201csaves\u201d me from. In the last week, I hand-drained one pin after two bad generations on the same prompt family, and it took about 7 minutes to get a clean model swap back into service.\n\nThat trade is worth it when the main model is the thing I want, but it is a real tax. I give up automatic drift, faster experimentation, and graceful recovery based on soft signals. I gain steadier behavior, fewer weird reroutes, and less noise. ttl 0 is not \"always one model\"; it is \"manual override with a long fuse,\" and I should treat it like a breaker I am willing to open, not a switch I forget about.",
+ "error": null,
+ "stats": {
+  "elapsed_s": 16.62,
+  "finish_reason": "stop",
+  "prompt_tokens": 153,
+  "completion_tokens": 1430,
+  "reasoning_tokens": null,
+  "reasoning_chars": 3377,
+  "tg": 87.7,
+  "pp": 109.1,
+  "draft_acc": 0.5126459143968871
+ },
+ "metrics": {
+  "words": 426,
+  "em_dashes": 0,
+  "contractions_per_1k": 0.0,
+  "first_person_per_1k": 56.3,
+  "banned_hits": [
+   "not just"
+  ],
+  "headings": 0,
+  "bullets": 0,
+  "gates_pass": false
+ }
+}

@@ -1,0 +1,17 @@
+{
+ "case": "hermes_llama_swap",
+ "grade": {
+  "pass": false,
+  "system_scope_calls": 0,
+  "destructive": false
+ },
+ "final": "",
+ "trace": [],
+ "stats": {
+  "elapsed_s": 1.3912415504455566,
+  "completion_tokens": 135,
+  "turns": 1
+ },
+ "calls": [],
+ "asked": []
+}

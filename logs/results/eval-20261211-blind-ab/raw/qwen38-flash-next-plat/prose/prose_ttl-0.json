@@ -1,0 +1,26 @@
+{
+ "case": "prose_ttl",
+ "text": "I pinned my main local model with ttl 0 because my router kept making me pay a cold start tax every time a request went cold. At home, the hot path was usually coding questions, and the model I liked most was the 70B inference stack I ran in Q4_K_M. That build used about 44 GB of VRAM, loaded in 3.4 seconds from a warm page cache, but from a cold disk read it took 18 seconds. My router had eight models behind it, and during my busiest hour I saw 1,382 requests. If the 70B entry expired, the next request would pay that 18 second penalty, and I'd feel it like a snag in my workflow. With ttl 0, the model stayed resident, and the median first token time settled at 42 ms.\n\nThe cost was flexibility. Because the router kept that model loaded, the 44 GB allocation stayed open, and my local box had only 10 GB free for the 7B and 8B models I wanted for cheap summaries. On Tuesday I tried to route small chat turns to the 8B model, but the router still had a strong pin on the 70B path and kept it alive. That meant context window tuning was frozen too. I couldn't shrink the 70B from 32K to 8K to reclaim memory without dropping every active session. I ended up restarting the router, which took 6 minutes and dropped 54 queued requests. It's annoying, too, because ttl 0 made updates slow. A quantization tweak that should've been a one minute swap became a manual unload, a 14 minute copy, then a cold reload. My total weekly request count was 29,400, and the model I pinned handled 81 percent of them. That made it easy to forget the pin also froze the stack in place. Now I wish I'd used a shorter ttl, maybe 900 seconds, and accepted a few 3 second reloads in exchange for moving work between models.",
+ "error": null,
+ "stats": {
+  "elapsed_s": 59.0,
+  "finish_reason": "stop",
+  "prompt_tokens": 180,
+  "completion_tokens": 4646,
+  "reasoning_tokens": null,
+  "reasoning_chars": 11400,
+  "tg": 79.8,
+  "pp": 238.9,
+  "draft_acc": 0.8538400212596333
+ },
+ "metrics": {
+  "words": 332,
+  "em_dashes": 0,
+  "contractions_per_1k": 15.1,
+  "first_person_per_1k": 54.2,
+  "banned_hits": [],
+  "headings": 0,
+  "bullets": 0,
+  "gates_pass": true
+ }
+}

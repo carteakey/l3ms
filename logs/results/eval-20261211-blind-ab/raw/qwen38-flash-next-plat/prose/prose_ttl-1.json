@@ -1,0 +1,26 @@
+{
+ "case": "prose_ttl",
+ "text": "I pinned my main local model with ttl 0 because I liked boring mornings. Before that, my router would unload llama-3.1-8b-instruct-q5 after 300 seconds of idle, which sounded tidy until I realized my work pattern was anything but steady. I'd ask it to summarize a 4,200 word article, then think for 6 minutes, then ask again, and the second request would spend 47 seconds loading 5.1 GB into VRAM. My first token latency jumped from 0.9 seconds when the model stayed resident to 22 seconds on average, with a p95 of 54 seconds when the system had also paged some context. That felt less like automation and more like waiting on a kettle.\n\nWith ttl 0, the model stays loaded indefinitely, so my p50 first token time went back to 0.8 seconds, and my median full response time dropped from 3.8 seconds to 1.4 seconds for 200 token answers. I gained predictability, and that mattered more than cleverness. The tradeoff was real: I lost 14.2 GB of VRAM to a model I don't always use. I can't hot swap to a 32B model for a weekend project unless I manually release the pinned model, and I have to choose between a fast default and a flexible stack. Last week, I tried running an embedding model alongside it and hit a 92% VRAM ceiling, forcing me to move embeddings to CPU and lose 37% throughput. I also stopped relying on the router's automatic fallback, because if the pinned model is always there, the fallback path stays cold and rarely gets tested. In practice, my local AI setup got quieter, faster, and a bit more fragile. It's the right kind of boring for daily work, but every time I want to experiment with a new model, I have to think like an operator instead of a user.",
+ "error": null,
+ "stats": {
+  "elapsed_s": 33.15,
+  "finish_reason": "stop",
+  "prompt_tokens": 180,
+  "completion_tokens": 2550,
+  "reasoning_tokens": null,
+  "reasoning_chars": 6029,
+  "tg": 77.9,
+  "pp": 12.3,
+  "draft_acc": 0.8254599701640974
+ },
+ "metrics": {
+  "words": 317,
+  "em_dashes": 0,
+  "contractions_per_1k": 15.8,
+  "first_person_per_1k": 66.2,
+  "banned_hits": [],
+  "headings": 0,
+  "bullets": 0,
+  "gates_pass": true
+ }
+}
