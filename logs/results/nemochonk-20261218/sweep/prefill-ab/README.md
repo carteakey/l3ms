@@ -121,3 +121,28 @@ Three implementation reasons it is not there yet:
 Ranked next moves: prefill-only thread override (`--cpu-threads` is global, decode wants 10), lift
 the 8-token group cap behind a switch, keep chunk at 512 until scratch stops stealing slots, then a
 batched double-buffered PCIe lane as a second stream.
+
+## Measurement 5: the 32-token cold-expert group is a REGRESSION (rejected)
+
+Hypothesis: `CpuExpertGroup::MAX_TOKENS = 8` forces a re-read of an expert's 3.19 MiB once per
+8 cold tokens, so widening it to 32 should make chunk >512 amortise. Built and bracketed
+(control, candidate, control, candidate; `--repeats 3`, warm passes only; control tree diff sha
+`a5e871a52b860bb8` = the pinned one, candidate `8ad0e7578ba1f7e9`):
+
+| chunk | control (v3) warm mean | 32-token group | delta |
+| ---: | ---: | ---: | ---: |
+| 512 | **194.56** t/s | 151.21 t/s | **-22%** |
+| 2048 | **140.12** t/s | 105.00 t/s | **-25%** |
+
+Verdict: reject. Cause is register pressure, not amortisation: the AVX2 multi-token kernel keeps
+one `__m256` accumulator per token, so `acc[32]` needs 32 of the 16 available YMM registers and
+spills to the stack on every block. 8 accumulators is the register optimum, so the group cap was
+never an arbitrary limit. `nc_unit_test` passed in both arms, and the naive crash on the first
+attempt (`*** stack smashing detected ***`) was the pool's own `x_ptrs[8]`/`om[8]`/`act_ptrs[8]`
+stack arrays still sized for 8.
+
+What this rules out: buying prefill by widening the group. The re-read has to be fixed with cache
+locality (block-major loop: for each weight block, iterate the 8-token sub-groups while the weights
+are still in L1) or by keeping the group at 8 and lifting the token count per *visit* another way.
+The surviving measured win is still the switch: `--cpu-threads 16` at chunk 512 (287.93 vs 267.51,
++7.6%), which needs a prefill-only override because decode wants 10.
