@@ -43,8 +43,8 @@
       "device": "cuda",
       "fallback_device": "cuda",
       "vram_gb": 11.5,
-      "expected_latency_ms": 110,
-      "description": "Native /v1/systemone through llama-swap v262+; real CPU text/image sanity checks passed. GPU acceptance pending; historical warm text estimate (~110 ms), no latency guarantee",
+      "expected_latency_ms": 162,
+      "description": "Native /v1/systemone through llama-swap on llama.cpp b13300; verified live for text (~162 ms warm) and image (~254 ms) decisions.",
       "entrypoint": "decision-models/runner.py"
     },
     {
@@ -58,8 +58,8 @@
       "device": "cuda",
       "fallback_device": "cuda",
       "vram_gb": 8.9,
-      "expected_latency_ms": 65,
-      "description": "Native /v1/systemone through llama-swap v262+; real CPU text sanity check passed. Image/GPU acceptance pending; historical warm text estimate (~65 ms), no latency guarantee",
+      "expected_latency_ms": 145,
+      "description": "Native /v1/systemone through llama-swap on llama.cpp b13300; verified live for text (~145 ms warm) and image (~168 ms) decisions.",
       "entrypoint": "decision-models/runner.py"
     }
   ]

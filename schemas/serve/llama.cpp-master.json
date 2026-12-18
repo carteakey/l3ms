@@ -2,7 +2,7 @@
  "engine": "llama.cpp",
  "build": "llama.cpp-master",
  "binary": "vendor/llama.cpp-master/build/bin/llama-server",
- "rev": "3a4d30417d",
+ "rev": "f5b4584c7f",
  "flags": [
   {
    "flags": [
@@ -289,6 +289,22 @@
    "documented": true,
    "default": "enabled",
    "help": "whether to enable continuous batching (a.k.a dynamic batching)"
+  },
+  {
+   "flags": [
+    "--chat-input-special"
+   ],
+   "negations": [
+    "--no-chat-input-special"
+   ],
+   "arg": null,
+   "choices": [],
+   "section": "example-specific",
+   "kind": "toggle",
+   "env": "LLAMA_ARG_CHAT_INPUT_SPECIAL",
+   "documented": true,
+   "default": "enabled",
+   "help": "experimental: whether to parse special tokens from user input messages in chat completions, does not affect the raw /completions endpoint note: this is not a security feature, do not rely on it to prevent prompt injection"
   },
   {
    "flags": [
@@ -2604,6 +2620,20 @@
    "documented": true,
    "default": "penalties;dry;top_n_sigma;top_k;typ_p;top_p;min_p;xtc;temperature",
    "help": "samplers that will be used for generation in the order, separated by ';'"
+  },
+  {
+   "flags": [
+    "--service-sock"
+   ],
+   "negations": [],
+   "arg": "PATH",
+   "choices": [],
+   "section": "example-specific",
+   "kind": "path",
+   "env": "LLAMA_ARG_SERVICE_SOCK",
+   "documented": true,
+   "default": "disabled",
+   "help": "for router server, UNIX socket (ending in .sock) of the service API used by 'llama service'"
   },
   {
    "flags": [

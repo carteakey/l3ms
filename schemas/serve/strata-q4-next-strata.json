@@ -1,7 +1,7 @@
 {
  "engine": "strata",
  "build": "strata-q4-next-strata",
- "binary": "vendor/strata-q4-next/components/shapes/q4_lite/engine/0.1.77-linux-x86_64-cuda-cuda13/strata",
+ "binary": "vendor/strata-q4-next/components/shapes/q4_lite/engine/0.1.81-linux-x86_64-cuda-cuda13/strata",
  "rev": null,
  "flags": [
   {
@@ -384,6 +384,20 @@
   },
   {
    "flags": [
+    "--cp"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
+  },
+  {
+   "flags": [
     "--cpu-oracle-q8-0"
    ],
    "negations": [],
@@ -399,20 +413,6 @@
   {
    "flags": [
     "--cpu-threads"
-   ],
-   "negations": [],
-   "arg": null,
-   "choices": [],
-   "section": "",
-   "kind": "unknown",
-   "env": null,
-   "default": null,
-   "help": "",
-   "documented": false
-  },
-  {
-   "flags": [
-    "--ct"
    ],
    "negations": [],
    "arg": null,
@@ -479,7 +479,7 @@
    "section": "",
    "env": null,
    "default": null,
-   "help": "(or STRATA_DETERMINISTIC=1; off by default) the same prompt and settings give the same answer on every run: every missed expert is computed on the GPU (--pcie-frac 1 when you give none) and the prompt does not use CPU experts",
+   "help": "(or STRATA_DETERMINISTIC=1; off by default) the same prompt and settings give the same answer on every run: every missed expert is computed on the GPU (--pcie-frac 1 when you give",
    "kind": "toggle",
    "documented": true
   },
@@ -556,6 +556,20 @@
   {
    "flags": [
     "--dfly-synthetic"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
+  },
+  {
+   "flags": [
+    "--do"
    ],
    "negations": [],
    "arg": null,
@@ -740,8 +754,8 @@
    ],
    "section": "",
    "env": null,
-   "default": "output",
-   "help": "which tensor of each target layer PACK reads (default output: the layer's completed output, the mean of the hc streams, every pinned pack; block-input: the next layer's input after its hyper-connection mix and per-stream norm, before attention - the RadixArk/Qwen4-DFlash2 tap) (CUDA / HIP)",
+   "default": null,
+   "help": "which tensor of each target layer PACK reads (default auto: block-input for Qwen4 / cfg tap block-input packs, output for Flash-Next and other packs; passing --draft-tap output or block-input always overrides) (CUDA / HIP)",
    "kind": "enum",
    "documented": true
   },
@@ -1181,20 +1195,6 @@
   },
   {
    "flags": [
-    "--g8"
-   ],
-   "negations": [],
-   "arg": null,
-   "choices": [],
-   "section": "",
-   "kind": "unknown",
-   "env": null,
-   "default": null,
-   "help": "",
-   "documented": false
-  },
-  {
-   "flags": [
     "--geometry"
    ],
    "negations": [],
@@ -1378,6 +1378,20 @@
   {
    "flags": [
     "--ignore-eos"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
+  },
+  {
+   "flags": [
+    "--k6"
    ],
    "negations": [],
    "arg": null,
@@ -2247,20 +2261,6 @@
   },
   {
    "flags": [
-    "--oj"
-   ],
-   "negations": [],
-   "arg": null,
-   "choices": [],
-   "section": "",
-   "kind": "unknown",
-   "env": null,
-   "default": null,
-   "help": "",
-   "documented": false
-  },
-  {
-   "flags": [
     "--pack"
    ],
    "negations": [],
@@ -2545,20 +2545,6 @@
   },
   {
    "flags": [
-    "--pr7"
-   ],
-   "negations": [],
-   "arg": null,
-   "choices": [],
-   "section": "",
-   "kind": "unknown",
-   "env": null,
-   "default": null,
-   "help": "",
-   "documented": false
-  },
-  {
-   "flags": [
     "--prefill"
    ],
    "negations": [],
@@ -2626,6 +2612,20 @@
    "default": null,
    "help": "",
    "documented": false
+  },
+  {
+   "flags": [
+    "--prefill-yield-tokens"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "",
+   "env": null,
+   "default": null,
+   "help": "--serve --batch: a prompt read beside decoding slots goes in pieces of N tokens (on the prompt chunk grid) with ONE decode step for every slot between two (default: STRATA_PREFILL_YIELD_TOKENS, unset = off; 0 = off)",
+   "kind": "int",
+   "documented": true
   },
   {
    "flags": [
@@ -2713,7 +2713,7 @@
   },
   {
    "flags": [
-    "--qg"
+    "--ql"
    ],
    "negations": [],
    "arg": null,
@@ -2825,20 +2825,6 @@
   },
   {
    "flags": [
-    "--rh"
-   ],
-   "negations": [],
-   "arg": null,
-   "choices": [],
-   "section": "",
-   "kind": "unknown",
-   "env": null,
-   "default": null,
-   "help": "",
-   "documented": false
-  },
-  {
-   "flags": [
     "--rope-freq-base"
    ],
    "negations": [],
@@ -2892,6 +2878,20 @@
    "help": "extend the context past the trained one: none, linear (position interpolation) or yarn - llama.cpp's types and names. Default: the model file's rope keys, else none. Fixed at startup: K in the cache is post-RoPE, so one run one scaling",
    "kind": "text",
    "documented": true
+  },
+  {
+   "flags": [
+    "--s0"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
   },
   {
    "flags": [
@@ -3031,6 +3031,20 @@
    "default": null,
    "help": "benchmarks: emit this continuation (token ids) instead of the argmax and accept the drafts that match it, so speculation settings compare on the same text (with --spec; not --serve)",
    "kind": "path",
+   "documented": true
+  },
+  {
+   "flags": [
+    "--spec-long-ctx"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "",
+   "env": null,
+   "default": null,
+   "help": "a request whose prompt has N tokens or more drafts one token per check whatever --spec says (a deeper window pays at a short context, costs at a long one); 0 = off",
+   "kind": "int",
    "documented": true
   },
   {
