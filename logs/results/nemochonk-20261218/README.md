@@ -81,11 +81,12 @@ engine work that followed is recorded in `sweep/`:
   after expert placement) settles at **50.17 tok/s** steady with a 7.0 s / 0.68 GiB cold load;
   `v4_mtp2` (`--mtp-depth 2`, `NC_MTP_VRAM_SLOTS=16`) peaks at **67.25 tok/s** at 67.5% mean
   draft acceptance. Raw per-arm ledgers and configs are under `sweep/champ-v4/<arm>/`.
-- `sweep/prefill-ab/README.md` - the prefill A/B that closed the last open question:
-  `--chunk 512` with `STRATA_PCIE_COLD_PREFILL=0` is **pp512 190.70 tok/s (8.5x over
-  `--chunk 128`)** and pp2048 189.65, while the auto-selected PCIe->WMMA-TC cold-expert lane
-  costs -83% pp512 and -40% decode. Serving recipe for this model on this box:
-  `--chunk 512`, `STRATA_PCIE_COLD_PREFILL=0`, 10 CPU threads.
+- `sweep/prefill-ab/README.md` - why prefill is slow. Steady prefill is **~237-247 tok/s** at
+  `--chunk 512` with `STRATA_PCIE_COLD_PREFILL=0`; the first prefill of a process is 2-3.4x
+  slower (55% -> 72% VRAM hit ramp, cold page cache); chunks above 512 are worse; and the
+  auto-selected PCIe->WMMA-TC cold lane is a regression (up to -66%). Prefill is bound by
+  streaming 38.3 GiB of non-resident experts out of DDR5 at 17-18 GiB/s, not by the GPU.
+  Serving recipe for this box: `--chunk 512`, `STRATA_PCIE_COLD_PREFILL=0`, 10 CPU threads.
 
 Still outstanding before any promotion into `llama-swap.yaml`: the same-GGUF `llama.cpp` MTP
 parity row, and the teacher-forced top-1 / KLD quality gate against `llama.cpp` f16 KV.

@@ -1,43 +1,84 @@
-# Prefill A/B: chunk size and the cold-expert GPU-TC lane (2026-12-18)
+# Prefill: why it is slow, and what the measurements actually say (2026-12-18)
 
-Engine: `vendor/strata-nemochonk-ab/build-v3/strata-nemochonk` (OMNI-V4, 0.1.84 lineage).
-Box idle: Zen closed, `free -m` available 47 GiB, `performance` governor, no router model
-resident. `--ctx 4096`, `--tg 64`, `--repeats 1`, one run per arm.
-Base env for every arm: `NC_RAW_MMAP_EXPERTS=1 NC_GPU_RAW_CONVERT=1 NC_VRAM_TRIM=1
-NC_DEVICE_ROUTE=1 NC_EVICT_DENSE_CACHE=1`, `--cpu-threads 10 --cuda-graph 1
---vram-reserve-gb 0.375 --expert-profile .../nemochonk-calibrated.eprof`.
+Engine: `vendor/strata-nemochonk-ab/build-v3/strata-nemochonk` (OMNI-V4). Box idle: Zen closed,
+`performance` governor, router stopped, `--ctx 8192`, `--cpu-threads 10 --cuda-graph 1
+--vram-reserve-gb 0.375 --expert-profile .../nemochonk-calibrated.eprof`,
+`NC_RAW_MMAP_EXPERTS=1 NC_GPU_RAW_CONVERT=1 NC_VRAM_TRIM=1 NC_DEVICE_ROUTE=1
+NC_EVICT_DENSE_CACHE=1`.
 
-| Arm | `--chunk` | `STRATA_PCIE_COLD_PREFILL` | Cold lane | pp512 t/s | pp2048 t/s | tg after pp512 | tg after pp2048 |
-| :--- | ---: | ---: | :--- | ---: | ---: | ---: | ---: |
-| `chunk128_cpu` | 128 | `0` | CPU AVX2 | 22.45 | 142.77 | 22.24 | 39.72 |
-| `chunk512_auto` | 512 | unset | **GPU-TC (auto chose it)** | 33.11 | 149.74 | 28.70 | 36.33 |
-| **`chunk512_cpu`** | 512 | `0` | CPU AVX2 | **190.70** | **189.65** | **40.43** | **44.59** |
-| `chunk512_gputc` | 512 | `1` | GPU-TC (forced) | 31.94 | 122.14 | 27.00 | 26.83 |
+## CORRECTION (supersedes the first version of this file)
 
-Receipts: `chunk512_auto.log` prints `GPU 0 PCIe H2D probe: 24.7 GB/s (CPU=10 thr) ->
-cold-expert GPU prefill ON`, i.e. the engine enables the GPU lane *by itself* at 10 threads
-and >= 22 GB/s. The forced-CPU and forced-GPU arms print no probe line (the probe only runs
-in auto mode), so the arms are separated by their env value, not by a banner.
+The first pass at this A/B compared `--chunk 128` against `--chunk 512` across separate
+processes and reported "chunk size is the whole prefill story, 8.5x (22.45 -> 190.70 t/s)".
+That was wrong: each arm was the *first* prompt of its own process, so the comparison mixed
+chunk size with how warm the OS page cache happened to be from the previous arm. The second
+arm inherited a mostly-warm 49.7 GiB shard set and its "first" prompt ran at 190 t/s, while a
+genuinely cold first prompt runs at 22-25 t/s at any chunk size.
 
-## Verdict
+The fixed-shape result is the `--repeats` protocol below: same process, same prompt, three
+passes. Steady prefill is ~237-247 t/s and chunk 512 is the best chunk, not the lever.
 
-1. **Chunk size is the whole prefill story.** `--chunk 128` -> `--chunk 512` with the cold lane
-   off is **pp512 22.45 -> 190.70 t/s (8.5x)** and **pp2048 142.77 -> 189.65 t/s (+33%)**, and it
-   also helps decode after prefill (39.72 -> 44.59 t/s).
-2. **The cold-expert PCIe->WMMA-TC prefill lane is a regression on this box.** Forcing it on at
-   the same chunk size costs **-83% on pp512** (33.11 -> 31.94 is the forced form of the same
-   path; the fair CPU-vs-GPU pair is 190.70 vs 31.94) and **-36% on pp2048** (189.65 -> 122.14),
-   plus **-40% decode** (44.59 -> 26.83). Reason: one dispatch thread copies each cold expert
-   over PCIe (3.34 MB twice per staging round) while the CPU pool reads it once across 10
-   threads; the staging ring serializes against the mixer.
-3. **So the default is currently self-harming.** Auto mode turns the GPU lane ON at 10 threads
-   and 24.7 GB/s, which is exactly what the morning's 81-113 t/s short-prompt numbers and the
-   `v4_10c_cg` sweep arm were paying for at `--chunk 128`... except that at `--chunk 128` the
-   lane stays off and the CPU path ran with a 128-token chunk instead. Fix for serving:
-   `--chunk 512` **plus** `STRATA_PCIE_COLD_PREFILL=0`.
-4. Untested and still open: hybrid CPU+GPU split (`NC_PREFILL_PCIE_FRAC`, wave-7 `nemoport`
-   patch, never compiled), and whether a larger chunk (1024/2048) or a 2-buffer staging ring
-   changes verdict 2.
+## Measurement 1: repeats inside one process (chunk 512, cold lane off)
 
-Caveat: one run per arm, so treat these as large-effect verdicts (3-8x) rather than fine-grained
-comparisons; every number is the engine's own `--bench` greedily-decoded measurement.
+| pp | pass 1 | pass 2 | pass 3 | VRAM hit % (1/2/3) |
+| ---: | ---: | ---: | ---: | :--- |
+| 512 | 54.34 | **236.81** | **227.61** | 55.4 / 68.6 / 72.6 |
+| 2048 | 82.11 | **247.43** | **245.94** | 56.0 / 63.1 / 66.3 |
+
+The first prefill of a process is 3.4x (pp512) to 2.0x (pp2048) slower than the second. That is
+the "prefill is bad" you see in practice: it is the first request after a model load.
+
+## Measurement 2: chunk size, one process per chunk (`--pp 512,2048,4096`)
+
+| `--chunk` | pp512 | pp2048 | pp4096 | VRAM slots |
+| ---: | ---: | ---: | ---: | :--- |
+| **512** | 25.30 | **161.90** | **221.91** | 72/512 |
+| 1024 | 25.50 | 116.40 | 179.84 | 72/512 |
+| 2048 | 37.11 | 148.93 | 152.27 | 72/512 |
+| 4096 | 27.70 | 127.28 | 135.50 | 65/512 |
+
+Larger chunks are worse, not better: at pp4096, 512 beats 4096 by +64%. The first-prompt
+column is noise-dominated by the cold-start effect in measurement 1 (all four are 25-37 t/s).
+
+## Measurement 3: the cold-expert PCIe->WMMA-TC lane, repeats protocol
+
+| Arm | pass 1 | pass 2 | pass 3 |
+| :--- | ---: | ---: | ---: |
+| CPU AVX2 only (`STRATA_PCIE_COLD_PREFILL=0`) | 54.34 | 236.81 | 227.61 |
+| GPU-TC cold lane (`STRATA_PCIE_COLD_PREFILL=1`) | 26.81 | 35.94 | 84.24 |
+
+The lane still loses badly under the fixed protocol (up to 6.6x), so that verdict holds and is
+stronger than before. Auto mode picks it by itself at 10 threads and 24.7 GB/s
+(`cold-expert GPU prefill ON` in `chunk512_auto.log`), which is why serving must set
+`STRATA_PCIE_COLD_PREFILL=0`.
+
+## Why prefill is slow
+
+1. **Every chunk re-streams the whole non-resident expert set.** Only 73 of 512 experts per
+   layer fit in 12 GB, so a 512-token chunk touches essentially all 512 per layer: 44.625 GiB
+   of routed weights, of which **38.3 GiB is not in VRAM** and must come from DDR5. Measured
+   host stream at steady state: **17.7 GiB/s (pp512), 18.5 GiB/s (pp2048), 16.6 GiB/s
+   (pp4096)**. Prefill t/s is that bandwidth divided by 75 MiB/token.
+2. **The CPU gather reaches only ~18 of the ~55-60 GB/s DDR5 can deliver.** Three causes:
+   10 threads on a 6P+4E part (the 6 E-cores contribute nothing today), an AVX2 nibble-unpack
+   gather rather than a linear read, and the down-projection tiles (`K=4096`) running 2.6-2.9x
+   slower per byte than the up-projection tiles (`K=768`) in nemoquant's cold-DDR5 microbench.
+3. **The first pass is worse than steady state.** VRAM hit rate ramps 55% -> 72% as the LRU
+   fills, page cache is cold, and promotions churn: 54 t/s on the first pp512, 237 on the second.
+4. **Nothing about this is GPU-bound.** The dense core plus attention is ~10 ms per token; the
+   GPU sits mostly idle during prefill because the weights it would need are on the host. That is
+   also why adding the GPU as a second cold-expert lane failed: one dispatch thread copies each
+   3.34 MB expert over PCIe twice per staging round while ten AVX2 threads read it once.
+
+## Where the headroom is
+
+- Bandwidth ceiling at DDR5's practical 55 GB/s is **~685 t/s**, 3x today's 237. Getting there
+  means fixing the CPU gather, not the GPU path.
+- Ranked levers: (1) use all 16 threads / all 10 cores for the cold pool and retest, (2) fix the
+  `K=4096` tile efficiency (tiling, prefetch, or a pre-swizzled on-disk expert layout so the
+  CPU never unpacks nibbles), (3) only then a *batched, double-buffered* PCIe lane as a second
+  stream instead of a replacement (the current per-expert lane is a -60% regression).
+- Do not raise `--chunk` past 512 and do not turn on the auto GPU-TC lane. Both cost.
+
+Caveat: three passes per arm, one process per configuration, engine-reported greedy timings, no
+KLD gate. Treat the ratios as solid and the third decimal as noise.
