@@ -1,0 +1,27 @@
+# nemochonk-kld harness
+date: 2026-12-18T15:45:59-05:00
+git_head: f4307b02e5c7106f215d631e9089ef3604616f65
+git_dirty: yes
+sha256_16 d0a3559338c389da nemochonk-kld.sh
+sha256_16 49e1fd38d5eea79e qwen4-strata-kld.py
+sha256_16 e09e89f3d40623d8 llama-perplexity
+sha256_16 035dbdf0aa47933b strata-nemochonk
+chunks: 2 n_ctx: 1024 spill_required: 0
+floor: reused from /home/kchauhan/repos/l3ms/logs/results/nemochonk-kld-20261218-omni4pre
+model: /mnt/media/models/NemoChonk-Nano-95B-A7B-Preview-MXFP4_MOE-00001-of-00002.gguf bytes 31282506496
+corpus: /home/kchauhan/repos/l3ms/logs/results/qwen4-kld-20261209/corpus.txt sha256_16 d37db21bfd3a0f56
+reference_bin: /home/kchauhan/repos/l3ms/vendor/llama.cpp-master-next/build/bin/llama-perplexity sha256_16 e09e89f3d40623d8
+cand_args: --ctx 2048 --vram-reserve-gb 0.375 --cpu-threads 10 --cuda-graph 1 --expert-profile /mnt/dev/kld-tmp/nemochonk/eprof-arm.eprof --promote 3
+cand_env: NC_RAW_MMAP_EXPERTS=1 NC_GPU_RAW_CONVERT=1 NC_VRAM_TRIM=1 NC_DEVICE_ROUTE=1 NC_EVICT_DENSE_CACHE=1
+candidate_src: /home/kchauhan/repos/l3ms/vendor/strata-nemochonk-ab/src-pre
+src_sha256_16 db07627b331fcabc nc_engine.cu
+src_sha256_16 dfab04eec0f80a25 nc_main.cpp
+src_sha256_16 34aa3272a02ae612 nc_cpu_mxfp4_avx2.cpp
+patch_sha256_16 c9bce2afef743d10 logs/results/nemochonk-20261218/strata-spill.patch
+score_flags_in_binary: 9
+label: omni4pre-A
+candidate_git_head: 545158e5bb1efe057a134a6117883744731b8b47
+candidate_git_dirty: yes
+candidate_git_dirty_files: 10
+candidate_diff_sha256_16: 5ffaa30a5116e465
+expert_profile eprof-arm.eprof sha256_16 d9bde5dd77213ca7

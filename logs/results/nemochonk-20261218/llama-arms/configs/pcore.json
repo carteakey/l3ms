@@ -1,0 +1,1 @@
+{"engine": "llama", "args": ["--cpu-moe", "--moe-cache-mib", "5632", "-Cr", "0-11", "-Crb", "0-11", "--poll", "50"]}

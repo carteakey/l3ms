@@ -1,0 +1,8 @@
+# Turbo Sweep Phase A (omni build, base env NC_RAW_MMAP_EXPERTS=1).
+# Order: --no-bracket -> base, devroute, graphs, devgraphs, budget, mtp3, mtp5, base
+devroute | | NC_DEVICE_ROUTE=1
+graphs | | NC_DECODE_GRAPHS=1
+devgraphs | | NC_DEVICE_ROUTE=1 NC_DECODE_GRAPHS=1
+budget | --vram-reserve-gb 0.375 | NC_DEVICE_ROUTE=1 NC_DECODE_GRAPHS=1
+mtp3 | --vram-reserve-gb 0.375 --mtp 1 --mtp-gguf /mnt/media/models/mtp-NemoChonk-Nano-95B-A7B-Preview-Q8_0.gguf --mtp-depth 3 | NC_DEVICE_ROUTE=1 NC_DECODE_GRAPHS=1
+mtp5 | --vram-reserve-gb 0.375 --mtp 1 --mtp-gguf /mnt/media/models/mtp-NemoChonk-Nano-95B-A7B-Preview-Q8_0.gguf --mtp-depth 5 | NC_DEVICE_ROUTE=1 NC_DECODE_GRAPHS=1

@@ -1,0 +1,10 @@
+# INFINITY SWEEP (OMNI-V2 build, base env NC_RAW_MMAP_EXPERTS=1 NC_GPU_RAW_CONVERT=1)
+# Order (--no-bracket): base, vram, devroute, graphs, thr10, pbatch3, pcie50, mtp3, mtp5, base
+vram | --vram-reserve-gb 0.375 | NC_VRAM_TRIM=1
+devroute | --vram-reserve-gb 0.375 | NC_VRAM_TRIM=1 NC_DEVICE_ROUTE=1
+graphs | --vram-reserve-gb 0.375 | NC_VRAM_TRIM=1 NC_DEVICE_ROUTE=1 NC_DECODE_GRAPHS=1
+thr10 | --vram-reserve-gb 0.375 --cpu-threads 10 | NC_VRAM_TRIM=1 NC_DEVICE_ROUTE=1 NC_DECODE_GRAPHS=1
+pbatch3 | --vram-reserve-gb 0.375 --cpu-threads 10 --promote 2 | NC_VRAM_TRIM=1 NC_DEVICE_ROUTE=1 NC_DECODE_GRAPHS=1 NC_PROMOTE_BATCH=3
+pcie50 | --vram-reserve-gb 0.375 --cpu-threads 10 --promote 2 | NC_VRAM_TRIM=1 NC_DEVICE_ROUTE=1 NC_DECODE_GRAPHS=1 NC_PROMOTE_BATCH=3 NC_DECODE_PCIE_FRAC=0.5
+mtp3 | --vram-reserve-gb 0.375 --cpu-threads 10 --mtp 1 --mtp-gguf /mnt/media/models/mtp-NemoChonk-Nano-95B-A7B-Preview-Q8_0.gguf --mtp-depth 3 | NC_VRAM_TRIM=1 NC_DEVICE_ROUTE=1 NC_DECODE_GRAPHS=1
+mtp5 | --vram-reserve-gb 0.375 --cpu-threads 10 --mtp 1 --mtp-gguf /mnt/media/models/mtp-NemoChonk-Nano-95B-A7B-Preview-Q8_0.gguf --mtp-depth 5 --lookup 3 | NC_VRAM_TRIM=1 NC_DEVICE_ROUTE=1 NC_DECODE_GRAPHS=1

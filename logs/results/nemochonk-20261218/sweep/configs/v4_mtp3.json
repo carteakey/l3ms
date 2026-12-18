@@ -1,0 +1,1 @@
+{"engine": "strata", "args": ["--vram-reserve-gb", "0.375", "--cpu-threads", "10", "--cuda-graph", "1", "--expert-profile", "logs/results/nemochonk-20261218/nemochonk-calibrated.eprof", "--mtp", "1", "--mtp-gguf", "/mnt/media/models/mtp-NemoChonk-Nano-95B-A7B-Preview-Q8_0.gguf", "--mtp-depth", "3"]}

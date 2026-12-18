@@ -1,0 +1,1 @@
+{"engine": "strata", "args": ["--vram-reserve-gb", "0.375", "--cpu-threads", "12", "--cuda-graph", "1", "--expert-profile", "logs/results/nemochonk-20261218/nemochonk-calibrated.eprof"]}

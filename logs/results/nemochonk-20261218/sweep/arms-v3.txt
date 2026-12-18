@@ -1,0 +1,13 @@
+# OMNI-V3 BOSS SWEEP (build-v3, base env = NC_RAW_MMAP_EXPERTS=1 NC_GPU_RAW_CONVERT=1 NC_VRAM_TRIM=1 NC_DEVICE_ROUTE=1 NC_EVICT_DENSE_CACHE=1)
+# Note: sweep/steady.py passes --vram-reserve-gb 0.75 --cpu-threads 6 by default; each arm overrides explicitly.
+# Base arm runs --vram-reserve-gb 0.375 --cpu-threads 10 --cuda-graph 1? No, base in sweep.sh has empty args!
+# So we compare against sweep base (0.75/6c) AND compare v3_10c (our 50 t/s baseline) directly against eprof/mtp/pcie arms:
+v3_10c | --vram-reserve-gb 0.375 --cpu-threads 10 --cuda-graph 1 |
+eprof | --vram-reserve-gb 0.375 --cpu-threads 10 --cuda-graph 1 --expert-profile logs/results/nemochonk-20261218/nemochonk-calibrated.eprof |
+thr12 | --vram-reserve-gb 0.375 --cpu-threads 12 --cuda-graph 1 --expert-profile logs/results/nemochonk-20261218/nemochonk-calibrated.eprof |
+pcie_t1 | --vram-reserve-gb 0.375 --cpu-threads 10 --cuda-graph 1 --expert-profile logs/results/nemochonk-20261218/nemochonk-calibrated.eprof | NC_DECODE_PCIE_FRAC=0.4
+mtp1_cg | --vram-reserve-gb 0.375 --cpu-threads 10 --cuda-graph 1 --expert-profile logs/results/nemochonk-20261218/nemochonk-calibrated.eprof --mtp 1 --mtp-gguf /mnt/media/models/mtp-NemoChonk-Nano-95B-A7B-Preview-Q8_0.gguf --mtp-depth 1 |
+mtp2_cg | --vram-reserve-gb 0.375 --cpu-threads 10 --cuda-graph 1 --expert-profile logs/results/nemochonk-20261218/nemochonk-calibrated.eprof --mtp 1 --mtp-gguf /mnt/media/models/mtp-NemoChonk-Nano-95B-A7B-Preview-Q8_0.gguf --mtp-depth 2 |
+mtp3_cg | --vram-reserve-gb 0.375 --cpu-threads 10 --cuda-graph 1 --expert-profile logs/results/nemochonk-20261218/nemochonk-calibrated.eprof --mtp 1 --mtp-gguf /mnt/media/models/mtp-NemoChonk-Nano-95B-A7B-Preview-Q8_0.gguf --mtp-depth 3 |
+mtp3_pcie | --vram-reserve-gb 0.375 --cpu-threads 10 --cuda-graph 1 --expert-profile logs/results/nemochonk-20261218/nemochonk-calibrated.eprof --mtp 1 --mtp-gguf /mnt/media/models/mtp-NemoChonk-Nano-95B-A7B-Preview-Q8_0.gguf --mtp-depth 3 | NC_DECODE_PCIE_FRAC=0.45
+mtp5_lk | --vram-reserve-gb 0.375 --cpu-threads 10 --cuda-graph 1 --expert-profile logs/results/nemochonk-20261218/nemochonk-calibrated.eprof --mtp 1 --mtp-gguf /mnt/media/models/mtp-NemoChonk-Nano-95B-A7B-Preview-Q8_0.gguf --mtp-depth 5 --lookup 3 | NC_DECODE_PCIE_FRAC=0.45

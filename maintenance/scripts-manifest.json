@@ -641,6 +641,15 @@
       "heavy_slot": false
     },
     {
+      "path": "bench-models/nemochonk-kld.sh",
+      "area": "bench-models",
+      "status": "supported",
+      "kind": "quality",
+      "summary": "nemochonk-kld.sh [--dry-run] [CHUNKS] \u2014 quality gate for NemoChonk Nano MXFP4_MOE: teacher-forced top-1 of the Strata native engine against a llama.cpp f16 K/V reference and the reference's own noise floor.",
+      "bench_env": true,
+      "heavy_slot": true
+    },
+    {
       "path": "bench-models/qwen38-kld-ref.sh",
       "area": "bench-models",
       "status": "supported",

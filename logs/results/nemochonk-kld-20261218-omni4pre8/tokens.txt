@@ -1,0 +1,1 @@
+n_ctx=1024 n_vocab=262144 n_chunk=8 scored/chunk=511

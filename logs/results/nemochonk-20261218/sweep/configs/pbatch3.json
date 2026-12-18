@@ -1,0 +1,1 @@
+{"engine": "strata", "args": ["--vram-reserve-gb", "0.375", "--cpu-threads", "10", "--promote", "2"]}

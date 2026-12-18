@@ -1,0 +1,12 @@
+0.00.865.753 W llama_model_loader: tensor overrides to CPU are used with mmap enabled - consider using --load-mode none for better performance
+0.15.215.048 I cmn          init: llama threadpool init, n_threads = 10
+0.16.260.241 I 
+0.16.260.304 I system_info: n_threads = 10 (n_threads_batch = 10) / 16 | CUDA : ARCHS = 890 | USE_GRAPHS = 1 | FA_QUANTS = q4_0-q4_0,q8_0-q8_0,f16-f16,bf16-bf16,f8_e4m3-f8_e4m3 | NATIVE_FP8 = 1 | CPU : SSE3 = 1 | SSSE3 = 1 | AVX = 1 | AVX_VNNI = 1 | AVX2 = 1 | F16C = 1 | FMA = 1 | BMI2 = 1 | LLAMAFILE = 1 | OPENMP = 1 | REPACK = 1 | 
+0.16.261.174 I perplexity: saving all logits to /mnt/dev/kld-tmp/nemochonk/ref-nemo-f16.kld
+0.16.261.179 I perplexity: tokenizing the input ..
+0.16.318.978 I perplexity: tokenization took 57.792 ms
+0.16.318.995 I perplexity: calculating perplexity over 8 chunks, n_ctx=1024, batch_size=1024, n_seq=1
+0.50.794.486 I perplexity: 34.40 seconds per pass - ETA 4.58 minutes
+[1]1.7909,[2]3.8409,[3]5.2743,[4]4.3279,[5]4.7649,[6]5.2086,[7]4.4168,[8]4.7032,
+1.39.226.752 I Final estimate: PPL = 4.7032 +/- 0.18798
+

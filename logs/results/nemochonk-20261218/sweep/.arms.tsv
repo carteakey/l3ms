@@ -1,0 +1,6 @@
+v4_10c	--vram-reserve-gb 0.375 --cpu-threads 10 --expert-profile logs/results/nemochonk-20261218/nemochonk-calibrated.eprof	
+v4_10c_cg	--vram-reserve-gb 0.375 --cpu-threads 10 --cuda-graph 1 --expert-profile logs/results/nemochonk-20261218/nemochonk-calibrated.eprof	
+v4_12c	--vram-reserve-gb 0.375 --cpu-threads 12 --expert-profile logs/results/nemochonk-20261218/nemochonk-calibrated.eprof	
+v4_mtp2	--vram-reserve-gb 0.375 --cpu-threads 10 --cuda-graph 1 --expert-profile logs/results/nemochonk-20261218/nemochonk-calibrated.eprof --mtp 1 --mtp-gguf /mnt/media/models/mtp-NemoChonk-Nano-95B-A7B-Preview-Q8_0.gguf --mtp-depth 2	NC_MTP_VRAM_SLOTS=16
+v4_mtp3	--vram-reserve-gb 0.375 --cpu-threads 10 --cuda-graph 1 --expert-profile logs/results/nemochonk-20261218/nemochonk-calibrated.eprof --mtp 1 --mtp-gguf /mnt/media/models/mtp-NemoChonk-Nano-95B-A7B-Preview-Q8_0.gguf --mtp-depth 3	NC_MTP_VRAM_SLOTS=16
+v4_mtp5_lk	--vram-reserve-gb 0.375 --cpu-threads 10 --cuda-graph 1 --expert-profile logs/results/nemochonk-20261218/nemochonk-calibrated.eprof --mtp 1 --mtp-gguf /mnt/media/models/mtp-NemoChonk-Nano-95B-A7B-Preview-Q8_0.gguf --mtp-depth 5 --lookup 3	NC_MTP_VRAM_SLOTS=16

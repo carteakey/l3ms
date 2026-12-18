@@ -1,0 +1,38 @@
+[nc] Tekken v15 tokenizer loaded (262144 vocab) in 0.11s
+[nc] Loading Mistral 5 NemoChonk [native GGUF] (40 blocks: 32 GDP, 8 DSA, 28 MoE, 4 Dense, H=3072) on 1 GPU(s)...
+[nc]   GPU 0 PCIe H2D probe: 25.1 GB/s (CPU=6 thr) -> cold-expert GPU prefill OFF (CPU AVX2)
+[nc] file-backed GGUF experts: 1632 MiB
+[nc] file-backed GGUF experts: 1632 MiB
+[nc] file-backed GGUF experts: 1632 MiB
+[nc] file-backed GGUF experts: 1632 MiB
+[nc] file-backed GGUF experts: 1632 MiB
+[nc] file-backed GGUF experts: 1632 MiB
+[nc] file-backed GGUF experts: 1632 MiB
+[nc] file-backed GGUF experts: 1632 MiB
+[nc] file-backed GGUF experts: 1632 MiB
+[nc] file-backed GGUF experts: 1632 MiB
+[nc] file-backed GGUF experts: 1632 MiB
+[nc] file-backed GGUF experts: 1632 MiB
+[nc] file-backed GGUF experts: 1632 MiB
+[nc] file-backed GGUF experts: 1632 MiB
+[nc] file-backed GGUF experts: 1632 MiB
+[nc] file-backed GGUF experts: 1632 MiB
+[nc] file-backed GGUF experts: 1632 MiB
+[nc] file-backed GGUF experts: 1632 MiB
+[nc] file-backed GGUF experts: 1632 MiB
+[nc] file-backed GGUF experts: 1632 MiB
+[nc] file-backed GGUF experts: 1632 MiB
+[nc] file-backed GGUF experts: 1632 MiB
+[nc] Loaded in 84.20s | CPU=6 thr (mxfp4=avx2-fma, sk=avx2) | FP8=0 KQ_lin=401 KQ_exp=0 SK=0 | P2P=0 | overlap=1 | promote=3 | MTP=0 | eprof=0 | kv=bf16 | chunk=128
+[nc]   GPU 0 (NVIDIA GeForce RTX 4070, sm_89 BF16-TC, blocks 0..39): dense=4.56 GiB, kv+scratch=0.06 GiB, experts=5.84 GiB (67/512 slots/MoE = 13.1%)
+[nc]   Total VRAM experts: 1876/14336 (13.1%, peer=0) | Host RAM experts: 44.62 GiB
+[nc-http] OpenAI-compatible HTTP+SSE server listening on http://127.0.0.1:59783/v1
+[nc-http] model=NemoChonk-Nano-95B-A7B-Preview-MXFP4_MOE-00001-of-00002.gguf gpus=1 peer=-1 mtp=0 (depth=3) max_ctx=2048 vram_experts=1876/14336
+[nc-http] Strata Web UI: add OpenAI-compatible connection with base URL http://127.0.0.1:59783/v1
+[nc-http] #1 JSON pp=25 (4.1 tok/s) tg=45 (8.12 tok/s) hit=44.2% mtp=0.0% finish=stop
+[nc-http] #2 JSON pp=28 (26.3 tok/s) tg=23 (12.61 tok/s) hit=67.2% mtp=0.0% finish=stop
+[nc-http] #3 JSON pp=24 (19.8 tok/s) tg=21 (9.02 tok/s) hit=75.2% mtp=0.0% finish=stop
+[nc-http] #4 JSON pp=27 (36.8 tok/s) tg=21 (21.57 tok/s) hit=74.7% mtp=0.0% finish=stop
+[nc-http] #5 JSON pp=26 (33.0 tok/s) tg=11 (26.70 tok/s) hit=80.6% mtp=0.0% finish=stop
+[nc-http] #6 JSON pp=35 (34.7 tok/s) tg=28 (21.87 tok/s) hit=61.5% mtp=0.0% finish=stop
+[nc-http] #7 JSON pp=29 (34.7 tok/s) tg=24 (27.39 tok/s) hit=72.5% mtp=0.0% finish=stop

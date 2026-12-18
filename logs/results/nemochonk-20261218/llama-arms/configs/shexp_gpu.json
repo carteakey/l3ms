@@ -1,0 +1,1 @@
+{"engine": "llama", "args": ["--cpu-moe", "--moe-cache-mib", "5632", "-ot", "\\.ffn_(gate|up|down)_shexp\\.weight=CUDA0", "-ot", "token_embd\\.weight=CUDA0"]}

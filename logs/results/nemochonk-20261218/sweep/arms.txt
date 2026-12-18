@@ -1,0 +1,46 @@
+# NemoChonk / Strata-nemochonk runtime-switch sweep arms (AGENTS.md rule 1: runtime switches
+# before kernels). One switch per arm, everything else identical to the baseline arm
+# `configs/strata.json` = --promote 3 plus probe.py's common flags.
+#
+# Format:  name | extra args | extra env        ('#' at line start = comment)
+#          $EPROF is replaced by --eprof-out's file; an arm whose file is missing is skipped
+#          unless sweep.sh is given --allow-missing-profile.
+# Order = expected value, highest first.  Values and defaults are from nc_main.cpp print_usage
+# (--help text) and the getenv() sites listed in sweep/knobs.md.
+#
+# Baseline for reference: 19.1 t/s decode, 1,736/14,336 experts in VRAM, 60-78% hit, 159 s startup.
+# Predicted effect comes from the knobs that matter at 12 GB: expert slot count, cold-expert
+# traffic, and whether speculative draft tokens land. Ranked by that, not by novelty.
+
+# 1. Suffix/n-gram lookup speculative decode. --lookup 0 (off) -> 3 (recommended) is the only
+#    arm that adds tokens per step instead of moving bytes; nc_engine.cu:4081-4083, 4663, 4700.
+lookup | --lookup 3 --lookup-max-t 5 |
+
+# 2. More expert slots: shrink the reserve from probe.py's 0.75 GiB to the engine default 0.375.
+#    At 3.19 MiB per (layer,expert) every 0.375 GiB is ~+120 resident experts; nc_main.cpp:584.
+budget | --vram-reserve-gb 0.375 |
+
+# 3. Cheaper KV so the reserve buys experts instead of context rows: bf16 -> q8_0.
+#    KV is 10 KiB/token (8 KiB MLA + 2 KiB indexer) so the win is indirect: nc_main.cpp:590.
+kvq8 | --kv q8_0 |
+
+# 4. Eager promotion. 1 promotes on first sight instead of the third; nc_main.cpp:601, and the
+#    promote ring allocs at nc_engine.cu:3755. Downside is PCIe churn on cold experts.
+promote1 | --promote 1 |
+
+# 5. Force the cold-expert GPU prefill staging path. The auto probe measured 6.6 GB/s and turned
+#    it off; forcing it is the "is the 6.6 GB/s really the right call" test. nc_engine.cu:3762-3780.
+coldprefill | | STRATA_PCIE_COLD_PREFILL=1
+
+# 6. Hot-expert preload profile from a calibration run (Part C). Placeholder until
+#    make-profile.py has produced one; auto = <model>.eprof, which does not exist yet.
+profile | --expert-profile $EPROF |
+
+# 7. More AVX2 threads for cold experts. probe.py pins 6; the 12600K has 6 P-cores + 4 E-cores,
+#    so 8 trades SMT-free E-cores for P-core contention. nc_main.cpp:604.
+cpu8 | --cpu-threads 8 |
+
+# 8. Decay the promote-threshold counters faster is not exposed; instead raise the prefill chunk
+#    so KV/scratch pressure per request changes. Expected near-zero on decode, kept as the
+#    control that proves the harness can detect a null. nc_main.cpp:582.
+chunk256 | --chunk 256 |

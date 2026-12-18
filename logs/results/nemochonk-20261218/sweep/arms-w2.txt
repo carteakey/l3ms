@@ -1,0 +1,5 @@
+# GPU window 2 (supervisor). Base = raw-mmap build with NC_RAW_MMAP_EXPERTS=1 via NC_SWEEP_BASE_ENV.
+conv | | NC_RAW_MMAP_EXPERTS=0
+mtp | --mtp 1 --mtp-gguf /mnt/media/models/mtp-NemoChonk-Nano-95B-A7B-Preview-Q8_0.gguf |
+lookup | --lookup 3 |
+budget | --vram-reserve-gb 0.375 |
