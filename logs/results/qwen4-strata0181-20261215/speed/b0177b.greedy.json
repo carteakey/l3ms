@@ -1,0 +1,220 @@
+{
+ "schema": "l3ms.qwen4_quick.v1",
+ "label": "b0177b",
+ "model_id": "qwen4-35b-a3b-gsq-rco-iq3_xxs",
+ "params": {
+  "temperature": 0.0,
+  "top_p": 0.95,
+  "top_k": 20,
+  "seed": 42
+ },
+ "summary": {
+  "overall": {
+   "decode_tps_micro": 230.38
+  },
+  "categories": {
+   "code": {
+    "decode_tps_micro": 245.76,
+    "n": 4
+   },
+   "edit": {
+    "decode_tps_micro": 354.52,
+    "n": 2
+   },
+   "json": {
+    "decode_tps_micro": 279.47,
+    "n": 2
+   },
+   "long_16k": {
+    "decode_tps_micro": 185.7,
+    "n": 2
+   },
+   "long_8k": {
+    "decode_tps_micro": 194.71,
+    "n": 2
+   },
+   "prose": {
+    "decode_tps_micro": 179.19,
+    "n": 4
+   }
+  }
+ },
+ "results": [
+  {
+   "prompt_tokens": 69,
+   "completion_tokens": 512,
+   "ttft_s": 0.203,
+   "gen_s": 3.028,
+   "decode_tps": 168.76,
+   "prefill_tps": 339.3,
+   "id": "prose_0",
+   "category": "prose",
+   "max_tokens": 512
+  },
+  {
+   "prompt_tokens": 69,
+   "completion_tokens": 512,
+   "ttft_s": 0.189,
+   "gen_s": 2.79,
+   "decode_tps": 183.18,
+   "prefill_tps": 365.0,
+   "id": "prose_1",
+   "category": "prose",
+   "max_tokens": 512
+  },
+  {
+   "prompt_tokens": 75,
+   "completion_tokens": 512,
+   "ttft_s": 0.197,
+   "gen_s": 2.773,
+   "decode_tps": 184.29,
+   "prefill_tps": 379.9,
+   "id": "prose_2",
+   "category": "prose",
+   "max_tokens": 512
+  },
+  {
+   "prompt_tokens": 72,
+   "completion_tokens": 512,
+   "ttft_s": 0.203,
+   "gen_s": 2.816,
+   "decode_tps": 181.49,
+   "prefill_tps": 355.0,
+   "id": "prose_3",
+   "category": "prose",
+   "max_tokens": 512
+  },
+  {
+   "prompt_tokens": 76,
+   "completion_tokens": 512,
+   "ttft_s": 0.21,
+   "gen_s": 2.026,
+   "decode_tps": 252.26,
+   "prefill_tps": 362.0,
+   "id": "code_0",
+   "category": "code",
+   "max_tokens": 512
+  },
+  {
+   "prompt_tokens": 73,
+   "completion_tokens": 512,
+   "ttft_s": 0.202,
+   "gen_s": 1.933,
+   "decode_tps": 264.35,
+   "prefill_tps": 361.7,
+   "id": "code_1",
+   "category": "code",
+   "max_tokens": 512
+  },
+  {
+   "prompt_tokens": 68,
+   "completion_tokens": 512,
+   "ttft_s": 0.209,
+   "gen_s": 2.212,
+   "decode_tps": 231.01,
+   "prefill_tps": 326.1,
+   "id": "code_2",
+   "category": "code",
+   "max_tokens": 512
+  },
+  {
+   "prompt_tokens": 63,
+   "completion_tokens": 512,
+   "ttft_s": 0.194,
+   "gen_s": 2.146,
+   "decode_tps": 238.13,
+   "prefill_tps": 324.0,
+   "id": "code_3",
+   "category": "code",
+   "max_tokens": 512
+  },
+  {
+   "prompt_tokens": 84,
+   "completion_tokens": 768,
+   "ttft_s": 0.202,
+   "gen_s": 2.993,
+   "decode_tps": 256.25,
+   "prefill_tps": 415.1,
+   "id": "json_0",
+   "category": "json",
+   "max_tokens": 768
+  },
+  {
+   "prompt_tokens": 78,
+   "completion_tokens": 621,
+   "ttft_s": 0.193,
+   "gen_s": 1.97,
+   "decode_tps": 314.78,
+   "prefill_tps": 403.4,
+   "id": "json_1",
+   "category": "json",
+   "max_tokens": 768
+  },
+  {
+   "prompt_tokens": 1705,
+   "completion_tokens": 768,
+   "ttft_s": 0.611,
+   "gen_s": 2.187,
+   "decode_tps": 350.72,
+   "prefill_tps": 2788.8,
+   "id": "edit_0",
+   "category": "edit",
+   "max_tokens": 768
+  },
+  {
+   "prompt_tokens": 1698,
+   "completion_tokens": 768,
+   "ttft_s": 0.61,
+   "gen_s": 2.14,
+   "decode_tps": 358.38,
+   "prefill_tps": 2783.6,
+   "id": "edit_1",
+   "category": "edit",
+   "max_tokens": 768
+  },
+  {
+   "prompt_tokens": 9728,
+   "completion_tokens": 384,
+   "ttft_s": 2.842,
+   "gen_s": 2.067,
+   "decode_tps": 185.26,
+   "prefill_tps": 3422.6,
+   "id": "long8k_0",
+   "category": "long_8k",
+   "max_tokens": 384
+  },
+  {
+   "prompt_tokens": 10978,
+   "completion_tokens": 384,
+   "ttft_s": 3.163,
+   "gen_s": 1.867,
+   "decode_tps": 205.18,
+   "prefill_tps": 3470.7,
+   "id": "long8k_1",
+   "category": "long_8k",
+   "max_tokens": 384
+  },
+  {
+   "prompt_tokens": 21021,
+   "completion_tokens": 384,
+   "ttft_s": 6.086,
+   "gen_s": 2.12,
+   "decode_tps": 180.66,
+   "prefill_tps": 3453.8,
+   "id": "long16k_0",
+   "category": "long_16k",
+   "max_tokens": 384
+  },
+  {
+   "prompt_tokens": 22282,
+   "completion_tokens": 384,
+   "ttft_s": 6.4,
+   "gen_s": 2.005,
+   "decode_tps": 191.03,
+   "prefill_tps": 3481.8,
+   "id": "long16k_1",
+   "category": "long_16k",
+   "max_tokens": 384
+  }
+ ]
+}

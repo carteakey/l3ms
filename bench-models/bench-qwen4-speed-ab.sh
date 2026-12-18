@@ -21,7 +21,7 @@
 set -uo pipefail
 REPO="$(cd -- "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PY="${PY:-$REPO/vendor/strata/.venv/bin/python}"
-SUITE="$REPO/vendor/qwen4_fast/tools/bench_a2a_strata.py"
+SUITE="${SUITE:-$REPO/vendor/qwen4_fast/tools/bench_a2a_strata.py}"
 PORT="${PORT:-8031}"
 MASK="${MASK:-0-11}"
 OUT="${OUT:-$REPO/logs/results/qwen4-speed-$(date +%Y%m%d-%H%M)}"

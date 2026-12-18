@@ -1,0 +1,91 @@
+== b0177 (strata:/mnt/media/models/strata-data/staging-0.1.81/cfg-0177-base.json:/home/kchauhan/repos/l3ms/vendor/strata-q4-next/components/control/0.1.78/serve/server.py)  22:09:34
+   up 22:10:18, VRAM 11250 MiB
+long8k_1     long_8k   pt= 10977 ct= 384 decode=  192.9 t/s prefill= 3470.1
+long16k_0    long_16k  pt= 21020 ct= 384 decode=  181.8 t/s prefill= 3410.5
+long16k_1    long_16k  pt= 22281 ct= 384 decode=  194.9 t/s prefill= 3452.4
+overall decode_tps_micro=223.81
+long16k_1    long_16k  pt= 22282 ct= 384 decode=  170.1 t/s prefill= 3478.2
+overall decode_tps_micro=222.64
+[strata] 2026-12-15 22:09:35 engine started: /home/kchauhan/repos/l3ms/vendor/strata-q4-next/components/shapes/q4_lite/engine/0.1.77-linux-x86_64-cuda-cuda13/strata --serve --draft dflash2 --pack /mnt/media/models/strata-data/packs/qwen4-35b-a3b-gsq-rco-iq3_xxs --native /mnt/media/models/strata-data/models/qwen4-35b-a3b/prepared/GSQ-RCO-IQ3_XXS/trunk40-GSQ-RCO-IQ3_XXS.gguf --native-dense-gguf /mnt/media/models/strata-data/models/qwen4-35b-a3b/prepared/GSQ-RCO-IQ3_XXS/trunk40-GSQ-RCO-IQ3_XXS.gguf --ple-gguf /mnt/dev/models/ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF/Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS-00002-of-00002.gguf --expert-profile /mnt/media/models/strata-data/models/qwen4-35b-a3b/prepared/GSQ-RCO-IQ3_XXS/expert-profile-40x256.bin --expert-cache auto --pcie-frac 0.55 --prefill 4096 --vram-reserve-mib 512 --kv k8v4 --max-context 262144 --kv-grow --draft-model /mnt/media/models/strata-data/dflash2/qwen4-35b-a3b-dflash2.q4_0-selq4.pack --draft-fallback none --mtp-draft-vocab /mnt/media/models/strata-data/dflash2/draft_vocab.bin --spec 6 --draft-conf 0.35 --draft-tap block-input --conversation-cache-mib 3072 --conversation-cache-slots 4 --conversation-cache-min-free-mib 1024 --conversation-cache-min-tokens 1000
+strata generate: --draft dflash2: on a 12 GB NVIDIA card the MTP drafter was faster in most measurements (code prompts at a window of 6 gained 3%); continuing as asked
+strata generate: expert cache auto: 7.90 GiB free, 512 MiB reserved (+338 MiB for the draft head, +256 MiB for what is allocated after the cache) -> 6193 slots
+strata generate: expert cache 6193 slots, 6.82 GiB of VRAM; policy is
+strata generate: elastic K/V: 16384 of 262144 cells in VRAM (0.16 of 1.99 GiB); the expert cache (6193 slots) gives the K/V room below slot 4897 as the context grows
+strata dflash2: 106299-token draft head (170.3 MiB), drafter 399 MiB of VRAM (Q4_0 weights)
+strata dflash2: selector codebooks: Q4_0 rows (about 174 MiB less than bf16)
+strata serve: DFlash2 drafter on (/mnt/media/models/strata-data/dflash2/qwen4-35b-a3b-dflash2.q4_0-selq4.pack, graphs captured in 4 ms); windows up to 8 tokens; no MTP layer is loaded (--draft-fallback none)
+== q0181_t1 (strata:/mnt/media/models/strata-data/staging-0.1.81/cfg-q0181-t1.json:/mnt/media/models/strata-data/staging-0.1.81/control/serve/server.py)  22:12:28
+   up 22:12:58, VRAM 11262 MiB
+long8k_1     long_8k   pt= 10979 ct= 384 decode=  205.5 t/s prefill= 3496.4
+long16k_0    long_16k  pt= 21022 ct= 384 decode=  192.3 t/s prefill= 3473.5
+long16k_1    long_16k  pt= 22283 ct= 384 decode=  184.2 t/s prefill= 3501.7
+overall decode_tps_micro=240.48
+long16k_1    long_16k  pt= 22284 ct= 384 decode=  194.4 t/s prefill= 3482.8
+overall decode_tps_micro=229.83
+[strata] 2026-12-15 22:12:28 engine started: /mnt/media/models/strata-data/staging-0.1.81/q4lite/strata --serve --draft dflash2 --pack /mnt/media/models/strata-data/packs/qwen4-35b-a3b-gsq-rco-iq3_xxs --native /mnt/media/models/strata-data/models/qwen4-35b-a3b/prepared/GSQ-RCO-IQ3_XXS/trunk40-GSQ-RCO-IQ3_XXS.gguf --native-dense-gguf /mnt/media/models/strata-data/models/qwen4-35b-a3b/prepared/GSQ-RCO-IQ3_XXS/trunk40-GSQ-RCO-IQ3_XXS.gguf --ple-gguf /mnt/dev/models/ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF/Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS-00002-of-00002.gguf --expert-profile /mnt/media/models/strata-data/models/qwen4-35b-a3b/prepared/GSQ-RCO-IQ3_XXS/expert-profile-40x256.bin --expert-cache auto --pcie-frac 0.55 --prefill 4096 --vram-reserve-mib 512 --kv k8v4 --max-context 262144 --kv-grow --draft-model /mnt/media/models/strata-data/dflash2/qwen4-35b-a3b-dflash2.q4_0-selq4.pack --draft-fallback none --mtp-draft-vocab /mnt/media/models/strata-data/dflash2/draft_vocab.bin --spec 6 --draft-conf 0.35 --draft-tap block-input --conversation-cache-mib 3072 --conversation-cache-slots 4 --conversation-cache-min-free-mib 1024 --conversation-cache-min-tokens 1000
+strata generate: STRATA_CUDA_STACK_BYTES=256: cudaLimitStackSize 1024 -> 256 B (reclaimed +52.0 MiB VRAM; free 11556.6 -> 11608.6 MiB)
+strata: STRATA_HC_SOA128=1: repacked 160 HC Q8_0 matrices in-place (+0.0 MiB VRAM)
+strata: STRATA_ROPE_TABLE_SKIP=1: RoPE table omitted (64.0 MiB of VRAM left to the expert cache)
+strata generate: --draft dflash2: on a 12 GB NVIDIA card the MTP drafter was faster in most measurements (code prompts at a window of 6 gained 3%); continuing as asked
+strata generate: expert cache auto: 8.54 GiB free, 512 MiB reserved (+338 MiB for the draft head, +256 MiB for what is allocated after the cache) -> 6774 slots
+strata generate: expert cache 6776 slots, 7.46 GiB of VRAM; policy is
+strata generate: STRATA_EVICT_VRAM_PAGE_CACHE=1: evicted 9.20 GiB across 121 coalesced ranges in 108.2 ms (/proc/meminfo Cached 26.65 -> 24.71 GiB, MemAvailable 28.01 -> 27.98 GiB, meminfo avail 28.01 -> 27.98 GiB)
+== q0181_t1_nv (strata:/mnt/media/models/strata-data/staging-0.1.81/cfg-q0181-t1-nv.json:/mnt/media/models/strata-data/staging-0.1.81/control/serve/server.py)  22:15:03
+   up 22:15:19, VRAM 11262 MiB
+long8k_1     long_8k   pt= 10980 ct= 384 decode=  158.4 t/s prefill= 3500.3
+long16k_0    long_16k  pt= 21023 ct= 384 decode=  130.1 t/s prefill= 3344.0
+long16k_1    long_16k  pt= 22284 ct= 384 decode=  165.4 t/s prefill= 3492.8
+overall decode_tps_micro=164.6
+long16k_1    long_16k  pt= 22285 ct= 384 decode=  130.1 t/s prefill= 3555.3
+overall decode_tps_micro=177.68
+[strata] 2026-12-15 22:15:03 engine started: /mnt/media/models/strata-data/staging-0.1.81/q4lite/strata --serve --draft dflash2 --pack /mnt/media/models/strata-data/packs/qwen4-35b-a3b-gsq-rco-iq3_xxs --native /mnt/media/models/strata-data/models/qwen4-35b-a3b/prepared/GSQ-RCO-IQ3_XXS/trunk40-GSQ-RCO-IQ3_XXS.gguf --native-dense-gguf /mnt/media/models/strata-data/models/qwen4-35b-a3b/prepared/GSQ-RCO-IQ3_XXS/trunk40-GSQ-RCO-IQ3_XXS.gguf --ple-gguf /mnt/dev/models/ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF/Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS-00002-of-00002.gguf --expert-profile /mnt/media/models/strata-data/models/qwen4-35b-a3b/prepared/GSQ-RCO-IQ3_XXS/expert-profile-40x256.bin --expert-cache auto --pcie-frac 0.55 --prefill 4096 --vram-reserve-mib 512 --kv k8v4 --max-context 262144 --kv-grow --draft-model /mnt/media/models/strata-data/dflash2/qwen4-35b-a3b-dflash2.q4_0-selq4.pack --draft-fallback none --mtp-draft-vocab /mnt/media/models/strata-data/dflash2/draft_vocab.bin --spec 6 --draft-conf 0.35 --draft-tap block-input --conversation-cache-mib 3072 --conversation-cache-slots 4 --conversation-cache-min-free-mib 1024 --conversation-cache-min-tokens 1000
+strata generate: STRATA_CUDA_STACK_BYTES=256: cudaLimitStackSize 1024 -> 256 B (reclaimed +52.0 MiB VRAM; free 11556.6 -> 11608.6 MiB)
+strata: STRATA_HC_SOA128=1: repacked 160 HC Q8_0 matrices in-place (+0.0 MiB VRAM)
+strata: STRATA_ROPE_TABLE_SKIP=1: RoPE table omitted (64.0 MiB of VRAM left to the expert cache)
+strata generate: --draft dflash2: on a 12 GB NVIDIA card the MTP drafter was faster in most measurements (code prompts at a window of 6 gained 3%); continuing as asked
+strata generate: expert cache auto: 8.54 GiB free, 512 MiB reserved (+338 MiB for the draft head, +256 MiB for what is allocated after the cache) -> 6774 slots
+strata generate: expert cache 6776 slots, 7.46 GiB of VRAM; policy is
+strata generate: STRATA_EVICT_VRAM_PAGE_CACHE=1: evicted 9.20 GiB across 121 coalesced ranges in 40.2 ms (/proc/meminfo Cached 2.24 -> 2.24 GiB, MemAvailable 26.90 -> 26.90 GiB, meminfo avail 26.90 -> 26.90 GiB)
+== q0181_t1_nv_fl (strata:/mnt/media/models/strata-data/staging-0.1.81/cfg-q0181-t1-nv-fl.json:/mnt/media/models/strata-data/staging-0.1.81/control/serve/server.py)  22:17:54
+   up 22:18:47, VRAM 11262 MiB
+long8k_1     long_8k   pt= 10981 ct= 384 decode=  180.9 t/s prefill= 3600.0
+long16k_0    long_16k  pt= 21024 ct= 384 decode=  159.0 t/s prefill= 3550.1
+long16k_1    long_16k  pt= 22285 ct= 384 decode=  158.5 t/s prefill= 3514.2
+overall decode_tps_micro=205.82
+long16k_1    long_16k  pt= 22286 ct= 384 decode=  142.5 t/s prefill= 3554.6
+overall decode_tps_micro=180.92
+[strata] 2026-12-15 22:17:55 engine started: /mnt/media/models/strata-data/staging-0.1.81/q4lite/strata --serve --draft dflash2 --pack /mnt/media/models/strata-data/packs/qwen4-35b-a3b-gsq-rco-iq3_xxs --native /mnt/media/models/strata-data/models/qwen4-35b-a3b/prepared/GSQ-RCO-IQ3_XXS/trunk40-GSQ-RCO-IQ3_XXS.gguf --native-dense-gguf /mnt/media/models/strata-data/models/qwen4-35b-a3b/prepared/GSQ-RCO-IQ3_XXS/trunk40-GSQ-RCO-IQ3_XXS.gguf --ple-gguf /mnt/dev/models/ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF/Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS-00002-of-00002.gguf --expert-profile /mnt/media/models/strata-data/models/qwen4-35b-a3b/prepared/GSQ-RCO-IQ3_XXS/expert-profile-40x256.bin --expert-cache auto --prefill 4096 --vram-reserve-mib 512 --kv k8v4 --max-context 262144 --kv-grow --draft-model /mnt/media/models/strata-data/dflash2/qwen4-35b-a3b-dflash2.q4_0-selq4.pack --draft-fallback none --mtp-draft-vocab /mnt/media/models/strata-data/dflash2/draft_vocab.bin --spec 6 --draft-conf 0.35 --draft-tap block-input --conversation-cache-mib 3072 --conversation-cache-slots 4 --conversation-cache-min-free-mib 1024 --conversation-cache-min-tokens 1000
+strata generate: STRATA_CUDA_STACK_BYTES=256: cudaLimitStackSize 1024 -> 256 B (reclaimed +52.0 MiB VRAM; free 11556.6 -> 11608.6 MiB)
+strata generate: PCIe probe: 24.9 GB/s host->device (best of 3.4 3.4 12.9 24.9) -> pcie_frac 1.00 (STRATA_PCIE_FAST_LINK=1, link >= 20 GB/s; pass --pcie-frac to override)
+strata: STRATA_HC_SOA128=1: repacked 160 HC Q8_0 matrices in-place (+0.0 MiB VRAM)
+strata: STRATA_ROPE_TABLE_SKIP=1: RoPE table omitted (64.0 MiB of VRAM left to the expert cache)
+strata generate: --draft dflash2: on a 12 GB NVIDIA card the MTP drafter was faster in most measurements (code prompts at a window of 6 gained 3%); continuing as asked
+strata generate: expert cache auto: 8.54 GiB free, 512 MiB reserved (+338 MiB for the draft head, +256 MiB for what is allocated after the cache) -> 6774 slots
+strata generate: expert cache 6776 slots, 7.46 GiB of VRAM; policy is
+== b0177b (strata:/mnt/media/models/strata-data/staging-0.1.81/cfg-0177-base.json:/home/kchauhan/repos/l3ms/vendor/strata-q4-next/components/control/0.1.78/serve/server.py)  22:21:07
+   up 22:21:20, VRAM 11250 MiB
+long8k_1     long_8k   pt= 10978 ct= 384 decode=  179.8 t/s prefill= 3510.6
+long16k_0    long_16k  pt= 21021 ct= 384 decode=  165.1 t/s prefill= 3450.2
+long16k_1    long_16k  pt= 22282 ct= 384 decode=  179.6 t/s prefill= 3478.9
+overall decode_tps_micro=214.01
+long16k_1    long_16k  pt= 22283 ct= 384 decode=  169.8 t/s prefill= 3442.6
+overall decode_tps_micro=210.09
+[strata] 2026-12-15 22:21:08 engine started: /home/kchauhan/repos/l3ms/vendor/strata-q4-next/components/shapes/q4_lite/engine/0.1.77-linux-x86_64-cuda-cuda13/strata --serve --draft dflash2 --pack /mnt/media/models/strata-data/packs/qwen4-35b-a3b-gsq-rco-iq3_xxs --native /mnt/media/models/strata-data/models/qwen4-35b-a3b/prepared/GSQ-RCO-IQ3_XXS/trunk40-GSQ-RCO-IQ3_XXS.gguf --native-dense-gguf /mnt/media/models/strata-data/models/qwen4-35b-a3b/prepared/GSQ-RCO-IQ3_XXS/trunk40-GSQ-RCO-IQ3_XXS.gguf --ple-gguf /mnt/dev/models/ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF/Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS-00002-of-00002.gguf --expert-profile /mnt/media/models/strata-data/models/qwen4-35b-a3b/prepared/GSQ-RCO-IQ3_XXS/expert-profile-40x256.bin --expert-cache auto --pcie-frac 0.55 --prefill 4096 --vram-reserve-mib 512 --kv k8v4 --max-context 262144 --kv-grow --draft-model /mnt/media/models/strata-data/dflash2/qwen4-35b-a3b-dflash2.q4_0-selq4.pack --draft-fallback none --mtp-draft-vocab /mnt/media/models/strata-data/dflash2/draft_vocab.bin --spec 6 --draft-conf 0.35 --draft-tap block-input --conversation-cache-mib 3072 --conversation-cache-slots 4 --conversation-cache-min-free-mib 1024 --conversation-cache-min-tokens 1000
+strata generate: --draft dflash2: on a 12 GB NVIDIA card the MTP drafter was faster in most measurements (code prompts at a window of 6 gained 3%); continuing as asked
+strata generate: expert cache auto: 7.90 GiB free, 512 MiB reserved (+338 MiB for the draft head, +256 MiB for what is allocated after the cache) -> 6193 slots
+strata generate: expert cache 6193 slots, 6.82 GiB of VRAM; policy is
+strata generate: elastic K/V: 16384 of 262144 cells in VRAM (0.16 of 1.99 GiB); the expert cache (6193 slots) gives the K/V room below slot 4897 as the context grows
+strata dflash2: 106299-token draft head (170.3 MiB), drafter 399 MiB of VRAM (Q4_0 weights)
+strata dflash2: selector codebooks: Q4_0 rows (about 174 MiB less than bf16)
+strata serve: DFlash2 drafter on (/mnt/media/models/strata-data/dflash2/qwen4-35b-a3b-dflash2.q4_0-selq4.pack, graphs captured in 4 ms); windows up to 8 tokens; no MTP layer is loaded (--draft-fallback none)
+arm                                overall  prose   code   json   edit  long8k long16k
+b0177.greedy                        223.8  169.4  244.3  271.4  329.0  191.6  188.2
+b0177.sample                        222.6  176.2  243.2  253.1  349.9  184.2  173.7
+b0177b.greedy                       214.0  161.7  231.8  257.9  349.9  176.0  172.1
+b0177b.sample                       210.1  159.6  236.6  254.1  336.9  167.5  167.8
+q0181_t1.greedy                     240.5  187.6  262.2  293.6  366.4  193.6  188.2
+q0181_t1.sample                     229.8  172.7  252.9  283.9  361.0  188.2  184.0
+q0181_t1_nv.greedy                  164.6  120.5  155.6  216.2  348.1  129.1  145.7
+q0181_t1_nv.sample                  177.7  123.5  191.3  234.9  382.6  145.2  130.5
+q0181_t1_nv_fl.greedy               205.8  161.9  210.6  241.6  355.3  172.4  158.8
+q0181_t1_nv_fl.sample               180.9  129.8  196.8  221.5  356.8  151.8  139.4
