@@ -82,3 +82,42 @@ stronger than before. Auto mode picks it by itself at 10 threads and 24.7 GB/s
 
 Caveat: three passes per arm, one process per configuration, engine-reported greedy timings, no
 KLD gate. Treat the ratios as solid and the third decimal as noise.
+
+## Measurement 4: is ~240 t/s the physical cap? No.
+
+Prefill is bound by the CPU cold-expert path, and that path is not saturated. Same flags, warm pass
+(second repeat), chunk 512, pp 2048:
+
+| `--cpu-threads` | pp2048 t/s |
+| ---: | ---: |
+| 1 | 35.26 |
+| 6 | 207.53 |
+| 10 | 267.51 |
+| 16 | **287.93** |
+
+Still climbing at 16 threads (the 6 E-cores are worth +7.6%), so `--cpu-threads 10` is leaving
+performance on the floor at prefill time. Bonus: at 16 threads the auto PCIe probe reports
+`CPU=16 thr -> cold-expert GPU prefill OFF (CPU AVX2)`, i.e. the losing lane disables itself.
+
+Ceiling from bandwidth: 38.3 GiB of non-resident experts per 512-token chunk against DDR5's real
+45-55 GB/s is 0.70-0.85 s, i.e. **570-730 t/s**, and ~1,000 t/s with the PCIe lane used as a second
+stream instead of a replacement. Today sits at ~20 GiB/s aggregate, 35-40% of that.
+
+Three implementation reasons it is not there yet:
+
+1. **Cold-expert groups cap at 8 tokens.** `CpuExpertGroup` holds `token_idx[8]`, the AVX2 kernel
+   holds `__m256 acc[8]`, and the engine cuts `for (i = 0; i < cb.size(); i += 8)`. Upstream
+   `RubenTorney/Strata` (verified at `origin/feat/nemochonk-nano-95b`, and in all 19 commits we are
+   behind) has the same cap, so there is nothing to cherry-pick. Above chunk 512 an expert's cold
+   tokens exceed 8, so its 3.19 MiB is re-read once per 8 tokens; that is why chunk 1024/2048/4096
+   get *slower* (180/152/135 t/s) instead of amortizing.
+2. **Chunk size eats expert slots.** At `--chunk 4096` the load receipt reads
+   `kv+scratch=1.72 GiB, experts=4.27 GiB (49/512 slots = 9.6%)` against `0.24 GiB / 73 slots` at
+   chunk 512. 23 slots/layer of resident experts are traded for activation scratch.
+3. **Per-read efficiency.** 3.19 GiB/s per thread-group is instruction- and latency-bound, not
+   DRAM-bound; nemoquant's cold-DDR5 bench already showed `K=4096` tiles running 2.6-2.9x worse
+   per byte than `K=768`.
+
+Ranked next moves: prefill-only thread override (`--cpu-threads` is global, decode wants 10), lift
+the 8-token group cap behind a switch, keep chunk at 512 until scratch stops stealing slots, then a
+batched double-buffered PCIe lane as a second stream.
