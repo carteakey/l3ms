@@ -1,0 +1,68 @@
+{
+  "arm": "chonk_pinned_ub4096",
+  "startup_s": 57.41,
+  "peak_vram_mib": 11742,
+  "min_ram_mib": 1553,
+  "exact": "6/6",
+  "short_tg_med": 49.1,
+  "steady_tg": [
+    45.41,
+    49.88,
+    50.65,
+    51.38
+  ],
+  "steady_mean": 49.33,
+  "pp": {
+    "pp512": [
+      {
+        "prompt_n": 509,
+        "pp_tps": 306.54,
+        "tg_tps": 38.77
+      },
+      {
+        "prompt_n": 509,
+        "pp_tps": 317.27,
+        "tg_tps": 42.14
+      },
+      {
+        "prompt_n": 509,
+        "pp_tps": 319.33,
+        "tg_tps": 43.79
+      }
+    ],
+    "pp2048": [
+      {
+        "prompt_n": 2191,
+        "pp_tps": 769.64,
+        "tg_tps": 42.31
+      },
+      {
+        "prompt_n": 2191,
+        "pp_tps": 772.95,
+        "tg_tps": 46.01
+      },
+      {
+        "prompt_n": 2191,
+        "pp_tps": 775.06,
+        "tg_tps": 46.39
+      }
+    ],
+    "pp4096": [
+      {
+        "prompt_n": 4325,
+        "pp_tps": 850.44,
+        "tg_tps": 45.58
+      },
+      {
+        "prompt_n": 4325,
+        "pp_tps": 854.77,
+        "tg_tps": 47.07
+      },
+      {
+        "prompt_n": 4325,
+        "pp_tps": 853.96,
+        "tg_tps": 47.2
+      }
+    ]
+  }
+}

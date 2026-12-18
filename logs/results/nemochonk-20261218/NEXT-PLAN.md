@@ -30,34 +30,42 @@ Use this file to resume cleanly if a session resets or hits a usage cap.
 
 ---
 
-## 1. Immediate Step: Completed `V3sr/chonk.cpp` `run2` & Next Follow-Up Arms
+## 1. Immediate Step: Completed `V3sr/chonk.cpp` `run2` + `run3` (`-lm none` Breakthrough!)
 
-### Measured `chonk.cpp` `run2` results on RTX 4070 12 GB (`--load-mode auto`, 6/6 exact all arms)
+### Measured `chonk.cpp` results on RTX 4070 12 GB (6/6 exact on EVERY arm)
 
-Raw logs & JSON receipts: `logs/results/nemochonk-20261218/chonk-ab/run2/` (`driver.log`, `summary.json`, `env.txt`).
+Raw logs & JSON receipts:
+- `logs/results/nemochonk-20261218/chonk-ab/run2/` (`--load-mode auto`, 4 arms)
+- `logs/results/nemochonk-20261218/chonk-ab/run3/` (`cpu-share 0.25` + `--load-mode none` 100% pinned `CUDA_Host`, 3 arms)
 
-| Arm | Cache MiB | Steady decode | Short-prompt med | `pp512` (warm) | `pp2048` (warm) | `pp4096` (warm) | Startup | Peak VRAM |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| **Strata OMNI-V4 (`v4_10c_cg`)** | ~6,500 (73/512) | **50.17 t/s** | **42.43 t/s** | **236.8 t/s** | 247.4 t/s | 221.9 t/s | **7.0 s** | 11,798 MiB |
-| `chonk_nomtp_ub512` | 5,888 | 28.08 t/s | 23.38 t/s | - | 207.3 t/s | - | 24.1 s | 11,672 MiB |
-| `chonk_nomtp_ub4096` | 4,608 | 29.50 t/s | 31.54 t/s | 198.1 t/s | **582.0 t/s** | **658.6 t/s** | 18.5 s | 11,660 MiB |
-| `chonk_mtp2_q2k` (`PREFETCH=1`) | 4,096 | 26.94 t/s | 25.05 t/s | - | 194.8 t/s | - | 14.5 s | 11,364 MiB |
-| `chonk_mtp2_nopref` (`PREFETCH=0`) | 4,096 | 26.75 t/s | 19.12 t/s | - | 208.4 t/s | - | 11.5 s | 11,366 MiB |
+| Arm | Load mode / CPU share | Cache MiB | Steady decode | Short-prompt med | `pp512` (warm) | `pp2048` (warm) | `pp4096` (warm) | Startup | Peak VRAM | Min RAM |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **Strata OMNI-V4 (`v4_10c_cg`)** | raw mmap + `.eprof` | ~6,500 (73/512) | **50.17 t/s** | 42.43 t/s | 236.8 t/s | 247.4 t/s | 221.9 t/s | **7.0 s** | 11,798 MiB | ~48 GiB |
+| `chonk_nomtp_ub512` | `auto` / `0.00` | 5,888 | 28.08 t/s | 23.38 t/s | - | 207.3 t/s | - | 24.1 s | 11,672 MiB | 48.2 GiB |
+| `chonk_nomtp_ub4096` | `auto` / `0.00` | 4,608 | 29.50 t/s | 31.54 t/s | 198.1 t/s | 582.0 t/s | 658.6 t/s | 18.5 s | 11,660 MiB | 47.9 GiB |
+| `chonk_cpushare25_ub512` | `auto` / `0.25` | 5,888 | 27.71 t/s | 17.71 t/s | - | 181.3 t/s | - | 27.6 s | 11,676 MiB | 47.7 GiB |
+| `chonk_cpushare25_ub4096` | `auto` / `0.25` | 4,608 | 27.04 t/s | 20.07 t/s | 208.4 t/s | 577.9 t/s | 659.6 t/s | 15.0 s | 11,666 MiB | 48.7 GiB |
+| `chonk_mtp2_q2k` (`PREFETCH=1`) | `auto` / `0.00` | 4,096 | 26.94 t/s | 25.05 t/s | - | 194.8 t/s | - | 14.5 s | 11,364 MiB | 49.4 GiB |
+| `chonk_mtp2_nopref` (`PREFETCH=0`) | `auto` / `0.00` | 4,096 | 26.75 t/s | 19.12 t/s | - | 208.4 t/s | - | 11.5 s | 11,366 MiB | 48.6 GiB |
+| **`chonk_pinned_ub4096` (NEW KING!)** | **`none` (100% pinned) / `0.00`** | **4,608** | **49.33 t/s** (peak 51.38) | **49.10 t/s** (cold `q0` 46.48!) | **319.3 t/s** | **775.1 t/s** | **854.8 t/s** (cold 850.4!) | 57.4 s | 11,742 MiB | **1.55 GiB** |
 
-Key takeaways from `run2`:
-- **Prefill ceiling shattered:** `chonk_nomtp_ub4096` hit **658.6 t/s** at `pp4096` (**2.97x** Strata's `221.9 t/s`) and **582.0 t/s** at `pp2048` (**2.35x** Strata), even with `--load-mode auto` pinning only ~27.5 GiB (~61%) of experts. This proves **Case A** in Section 2 below.
-- **Decode stays Strata's domain:** Strata `v4_10c_cg` (`50.17 t/s`) is **1.70x faster** than `chonk_nomtp_ub4096` (`29.50 t/s`) on 12 GB because of calibrated `.eprof` static placement, AVX2 miss execution, and CUDA graphs.
-- **MTP-2 on 12 GB confirmed neutral/negative in `chonk.cpp` too:** V3sr's `1.80 GiB` Q3Kout-Q2Kexp draft achieved `41.0-86.1%` acceptance (mean len `1.82-2.72`, identical token-for-token with `PREFETCH=1` vs `0`), yet steady decode dropped from `28.08 -> 26.94 t/s` because giving up `1.8 GiB` of MoE cache (`5888 -> 4096 MiB`) hurt miss rate more than drafting helped.
-- **Shortcut-MoE prefetch (`LLAMA_NEMOCHONK_MOE_PREFETCH=1`):** `+31%` on cold/short prompts (`25.05` vs `19.12 t/s` median, `14.39` vs `6.45 t/s` on `q0`) with identical outputs; neutral on warm steady (`26.94` vs `26.75`).
+Breakthrough takeaways from `run3`:
+- **100% `CUDA_Host` pinning (`--load-mode none`) is a GAME CHANGER on 12 GB:**
+  - **Prefill (`pp4096`): `854.8 t/s` (`3.85x` Strata's `221.9 t/s`)**, **`pp2048`: `775.1 t/s` (`3.13x` Strata)**, **`pp512`: `319.3 t/s` (`1.35x` Strata)** — and even cold pass 1 hit `850.4 t/s`!
+  - **Decode:** jumped from `29.50 -> 49.33 t/s` steady (peak `51.38 t/s`) and **`49.10 t/s` short-prompt median (`46.48 t/s` cold `q0`!)** — matching Strata's `50.17 t/s` **WITH ONLY `4,608 MiB` MoE cache, ZERO `.eprof` calibration, and NO MTP!**
+  - **RAM caveat:** pinning 44.6 GiB into `CUDA_Host` dropped `MemAvailable` to `1,553 MiB` (`3.3 GiB` at ready) while desktop/browser/Eleventy were running. Safe for a single exclusive model on 64 GB RAM, but watch RAM headroom closely (do not run heavy concurrent host jobs while `-lm none` is resident).
+- **`--moe-cache-cpu-share 0.25` confirmed slower than `0.00`:** `27.71` vs `28.08` (`ub512`), `27.04` vs `29.50` (`ub4096`), neutral on `pp4096`. Keep `0.00`.
+- **Shortcut-MoE prefetch (`LLAMA_NEMOCHONK_MOE_PREFETCH=1`):** `+31%` on cold/short prompts (`25.05` vs `19.12 t/s` median) with identical outputs.
 
-### Next `chonk.cpp` follow-up arms to run
-1. **Test `-lm none` (100% pinned `CUDA_Host`)** ONLY when `free -m` shows `available >= 50000 MiB` (watch `min_ram_mib`):
-   - `chonk_nomtp_ub4096_pinned` (`-lm none`, `-ub 4096`, `--moe-cache-mib 4608`, `pp512`/`pp2048`/`pp4096` warm passes 2-3 -> expect `800-1,100+ t/s` on `pp4096` and faster decode!).
-   - `chonk_nomtp_ub512_cpushare25` (`-lm auto` vs `-lm none`, `--moe-cache-cpu-share 0.25` vs `0.00` to see if CPU miss assist closes the gap toward Strata on 12 GB).
-2. **Test `chonk.cpp` fork-only knobs (optional if `-lm none` shines):**
-   - Patches 01-06 are in `vendor/llama.cpp-chonk`, but `LLAMA_MOE_CACHE_FILL_CTAS=4`, `LLAMA_MOE_CACHE_BORROW=0`, `LLAMA_DRAFT_GPU_ARGMAX=1`, and `LLAMA_MOE_CACHE_STATS=1` are fork-only in `chonk.cpp` (`/tmp/chonk-ref/release_bundle/upstream_prs/UPSTREAM_PR_AUDIT.md`). Check `CUDA_CACHE_FILL_BLOCKS` in `vendor/llama.cpp-chonk/ggml/src/ggml-cuda/internal-ops.cu` if CTA tuning matters.
-3. **Test V3sr's `1.80 GiB` draft in `strata-nemochonk`:**
-   - Check if `strata-nemochonk` accepts `/home/kchauhan/models/V3sr/mtp-NemoChonk-Nano-Q3Kout-Q2Kexp.gguf` (note Strata already shares LM head/embeddings and caps MTP slots via `NC_MTP_VRAM_SLOTS=16`, so Q2K experts mainly cut CPU RAM/cold misses if supported).
+### Next immediate `chonk.cpp` arms (expected to set NEW all-time 12 GB decode record!)
+1. **`chonk_pinned_ub512` (`-lm none`, `-ub 512`, `--moe-cache-mib 5888`, `cpu-share 0.00`):** Gives back `+1.25 GiB` of MoE cache vs `ub4096` -> likely **55-60+ t/s steady decode** with NO MTP!
+2. **`chonk_pinned_mtp2_q2k` (`-lm none`, `-ub 512`, `--moe-cache-mib 4096`, V3sr `1.80 GiB` Q3Kout-Q2Kexp draft):** Now that PCIe cache fills run at full pinned DMA speed, test whether MTP-2 breaks **60-75+ t/s** on 12 GB!
+3. **`chonk_pinned_kld` (`vendor/llama.cpp-chonk/build/bin/llama-perplexity --kl-divergence`):** `llama.cpp-chonk` ALREADY has native `--kl-divergence`! Run it against `/mnt/dev/kld-tmp/nemochonk/` reference f16 KV base so `chonk.cpp` can pass the **mandatory KLD quality gate** immediately (independent of Strata's missing logits path!).
+
+### Active Wave-9 Vibe Workers (porting this to Strata + closing Strata KLD)
+- `nemoport2` (`task-a167ce5edbc3`, spawned 16:37): porting `chonk.cpp`'s zero-copy GPU PCIe prefill (`cudaHostRegister` + `__ldcs uint4` / async H2D staging ring + existing 7 us `k_convert_mxfp4_raw_to_ocp` + chunk-scratch reduction) into `strata-nemochonk` (`src-pre` scratch copy) -> `/tmp/nemo-next.87wW99cn/wave9/strata-chonk-prefill.{patch,md}`.
+- `nemocuda2` (`task-a6db8aab91f9`, spawned 16:37): implementing opt-in `--kl-base` / streamed fp16 logits in `strata-nemochonk` -> `/tmp/nemo-next.87wW99cn/wave8/nemocuda-logits.patch`.
+- `nemo-review`: finished `task-6cfd98aeff87` -> `/tmp/nemo-next.87wW99cn/wave8/nemo-review.result` (read before final promotion).
 
 ---
 
