@@ -32,8 +32,7 @@ v4_10c_cg 55.32 t/s.
 
 1. `llama.cpp` MTP parity row (same GGUF, `--spec-type draft-mtp`, Unsloth Q8_0 head).
 2. Mandatory KLD / teacher-forced top-1 quality gate vs `llama.cpp` f16 KV on identical ids.
-3. Prefill A/B: `--chunk 128` (CPU AVX2 only) vs `--chunk 512` + `STRATA_PCIE_COLD_PREFILL=1`
-   (GPU WMMA-TC cold lane), then hybrid `NC_PREFILL_PCIE_FRAC` (wave 7, `nemoport`).
-   Today's 35-46 token prompts measured 81-113 t/s on CPU-AVX2-only prefill.
-
-Raw per-arm `ledger.jsonl` / `steady.jsonl` / arm configs live in `champ-v4/<arm>/`.
+3. Prefill A/B is now measured and closed: see `../prefill-ab/README.md`. `--chunk 128` ->
+   `--chunk 512` with the cold lane off takes pp512 from 22.45 to **190.70 t/s** (8.5x) and
+   pp2048 from 142.77 to 189.65 t/s, and auto mode (which turns the PCIe->WMMA-TC cold lane on
+   at 10 threads / 24.7 GB/s) is the regression: 33.11 pp512 and -40% decode.

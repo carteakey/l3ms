@@ -70,3 +70,22 @@ Keep both shards together. Set `NEMO_MODEL` to shard 1 after any move. Strata re
 ## Interpretation
 
 One warm-up request precedes six measured prompts. The client checks only final answers and records engine-reported timings, end-to-end latency and process read bytes. Card memory includes desktop use and is sampled every half second. The probes exercise short chats with up to 96 generated tokens, low reasoning effort, a 2,048-token context and one slot. They do not establish sustained speed, long-context stability, tool use, vision or quality parity. No MTP head is present in these shards. Before promotion run the same-token teacher-forced quality comparison, reference rerun, ablations and long-context tests in the repository guide.
+
+## Later the same day: OMNI-V4 and the prefill verdict
+
+Everything above is the morning baseline (19.1 tok/s, 159 s load, 35 GiB SSD spill). The
+engine work that followed is recorded in `sweep/`:
+
+- `sweep/champ-v4/README.md` - the OMNI-V4 championship sweep (8 arms, clean idle box).
+  `v4_10c_cg` (10 P-cores, `--cuda-graph 1`, calibrated `.eprof`, `NC_EVICT_DENSE_CACHE=1`
+  after expert placement) settles at **50.17 tok/s** steady with a 7.0 s / 0.68 GiB cold load;
+  `v4_mtp2` (`--mtp-depth 2`, `NC_MTP_VRAM_SLOTS=16`) peaks at **67.25 tok/s** at 67.5% mean
+  draft acceptance. Raw per-arm ledgers and configs are under `sweep/champ-v4/<arm>/`.
+- `sweep/prefill-ab/README.md` - the prefill A/B that closed the last open question:
+  `--chunk 512` with `STRATA_PCIE_COLD_PREFILL=0` is **pp512 190.70 tok/s (8.5x over
+  `--chunk 128`)** and pp2048 189.65, while the auto-selected PCIe->WMMA-TC cold-expert lane
+  costs -83% pp512 and -40% decode. Serving recipe for this model on this box:
+  `--chunk 512`, `STRATA_PCIE_COLD_PREFILL=0`, 10 CPU threads.
+
+Still outstanding before any promotion into `llama-swap.yaml`: the same-GGUF `llama.cpp` MTP
+parity row, and the teacher-forced top-1 / KLD quality gate against `llama.cpp` f16 KV.

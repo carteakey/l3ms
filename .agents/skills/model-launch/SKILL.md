@@ -41,6 +41,21 @@ orcherd spawn --seat nemo-harness --agent vibe --worktree new-child --spec-file 
 
 After measurements, give the same seat the actual run paths and a testable follow-up, such as flagging incomplete runs and excluding warm-up samples. Reopen the same deliverable with `orcherd task reopen "$task_id" --spec-file "$followup"`. For a separate deliverable, spawn a new task on that seat to reuse its session. Review the diff and rerun the checks before integrating it.
 
+### Custom engine development with parallel Orcherd workers
+
+When an upstream engine is still in an open PR or leaves major RTX 4070 12 GB headroom on the table, run iterative CPU-only worker waves (e.g., Vibe / DeepSeek V4.1 Flash seats) while the supervisor owns builds, integration, and serialized GPU A/Bs:
+
+1. **Freeze one interface contract first.** Before spawning parallel seats on one engine, write one shared contract file (flags, env vars, byte layouts, stride/null conventions, dump formats, file-ownership boundaries). Require every worker to prove its side with a standalone CPU-only test that fails loudly; never assume a shared convention matches.
+2. **Verify reachability before editing a kernel or branch.** Grep the dispatcher's `T ==` / `T >` / shape gates and record the exact `(token_count, flags)` tuple that reaches the edited code. Compile-clean says nothing about reachability (e.g., `T == 1` vs `T > 1` batched vs grouped expert splits).
+3. **Gate kernel changes on isolated bitwise GPU microbenches, never static SASS.** Write a standalone `kbench` timing the exact decode shape with a `memcmp`/tolerance check. Static instruction-count drops can regress `+100%+` at `cnt=1`, and short 20–45-token end-to-end probes cannot resolve `<10%` effects.
+4. **Audit async host->GPU buffers, alignment, and signal paths.**
+   - Any pinned host staging buffer read by `cudaMemcpyAsync` more than once per step MUST be an N-slot ring with a per-slot `cudaEvent_t`; a single shared buffer silently corrupts weights in flight.
+   - Never cast unaligned quant strides (e.g. 17-byte MXFP4 blocks) to `uint4*` in CUDA (`cudaErrorMisalignedAddress`).
+   - Never capture local stack containers by reference in spawned worker-pool thread lambdas.
+   - Check for `SIGINT`/`SIGTERM` handlers before trusting destructor-written artifacts (`.eprof` profiles, traces); harnesses terminate servers with `SIGTERM`, which skips destructors.
+5. **Inspect startup receipts on arm 0 before letting a sweep run.** Every new opt-in env switch (`off` by default) must print a single-line startup receipt showing exact counts/bytes (slots, evicted GiB, hit rate, promotions). Verify on arm 0 that it neither disables existing fast paths (e.g. LRU promotion guards) nor evicts active CPU-expert page cache.
+6. **Check host RAM and steady-state noise before tuning.** Measure `free -m` and `zram` usage before benchmarking large MoEs; page-cache eviction swings decode by `>2x`. Use `>= 384`-token steady probes after warm-up, establish a base-vs-base spread first, and isolate candidate builds in separate worktrees/directories when workers edit the main candidate tree.
+
 ## 1. Research & Hardware Fit
 
 1. Inspect the model's `config.json` on Hugging Face (`architectures`, `model_type`, layer count, active params, expert count, PLE/engram tables, MTP/DFlash drafter, `mmproj` vision tower).
@@ -72,7 +87,8 @@ Follow `.agents/skills/inference-optimisation/SKILL.md` and `.agents/skills/stra
 2. Measure the `llama.cpp` baseline first (`llama-bench` with semicolon-separated `-ot`, e.g. `-ot "per_layer_token_embd\.weight=CPU;blk\.[0-9]+\.ffn_.*_exps\.weight=CPU"`).
 3. Create the Strata run config (`vendor/strata-<family>/strata-<model>.json`) and run controlled A/B ladders (`base` at start and end) via `bench-models/bench-strata-tuning-ab.sh` (`TG_WARMUP=6`, `TG_PROBES=4`, `PP_SIZES="2048,8192"`).
 4. Test high-payoff levers one at a time (e.g., `GSQ-RCO` low-bit quant + `Q4_0` DFlash 2 drafter to free ~1.55 GiB from MTP into the expert cache, `--pcie-frac 0.55` to prevent Gen1 ASPM cold-probe dips and prefill CPU-share clamps, `--spec`, `STRATA_GR_NORM_FAST=1`, `--kv k8v4 --kv-grow`, `--ple-io mmap`, `--aux-cpus auto`). Promote only winners that beat both flanking controls without regressing prefill or needle checks.
-5. **Mandatory Quality Gate (before promotion):** Run teacher-forced top-1/KLD on identical token IDs (`llama-perplexity --kl-divergence-base` on the same GGUF with `f16` KV + `qwen4-strata-kld.sh` `--spec-follow --window-hashes`, gating every heavy arm on `free -m >= 12 GB`). Record `logs/results/<name>-<date>/{README.md,kld.jsonl}` with `profile`, `reference`, and `floor`; confirm next-token accuracy is within binomial SE and KLD is explained.
+5. **Measure prefill as its own metric, and check what the runtime picks for you:** a staged cold-expert lane can win its microbench and still lose the engine. On NemoChonk, `--chunk 128` -> `--chunk 512` with `STRATA_PCIE_COLD_PREFILL=0` moved pp512 from 22.45 to **190.70 t/s** (8.5x) and pp2048 142.77 -> 189.65, while the auto-selected PCIe->WMMA-TC lane at 10 threads / 24.7 GB/s printed `cold-expert GPU prefill ON` and cost -83% pp512 / -40% decode (`logs/results/nemochonk-20261218/sweep/prefill-ab/`). Always run the engine's own `--bench --pp 512,2048`, read the startup receipt for which lane armed, and treat `nc_unit_test` kernel speedups as evidence about kernels only, never about end-to-end prefill.
+6. **Mandatory Quality Gate (before promotion):** Run teacher-forced top-1/KLD on identical token IDs (`llama-perplexity --kl-divergence-base` on the same GGUF with `f16` KV + `qwen4-strata-kld.sh` `--spec-follow --window-hashes`, gating every heavy arm on `free -m >= 12 GB`). Record `logs/results/<name>-<date>/{README.md,kld.jsonl}` with `profile`, `reference`, and `floor`; confirm next-token accuracy is within binomial SE and KLD is explained.
 
 **Done when:** winning config is locked in `vendor/strata-<family>/strata-<model>.json` with `tg_steady_mean`, `pp2k`/`pp8k`, `needle_4k`, peak VRAM, and passing quality-gate row recorded.
 
