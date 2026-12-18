@@ -23,6 +23,7 @@
 # Rows: $D/kld.jsonl, read by src/quality_results.rs (profile/date/top1_agree/floor/reference).
 # Usage:
 #   bash bench-models/nemochonk-kld.sh --dry-run          # print every command, touch nothing
+#   REUSE_FLOOR=logs/results/nemochonk-kld-<date> bash bench-models/nemochonk-kld.sh 2   # a ladder arm, paired
 #   bash bench-models/nemochonk-kld.sh 8                  # full gate: 8 chunks, 4,088 scored positions
 #   CHUNKS=2 bash bench-models/nemochonk-kld.sh           # quick pass (~1/4 of the scored positions)
 #   LABEL=evict0 bash bench-models/nemochonk-kld.sh 2     # one arm; results go to ...-<date>-evict0
@@ -63,6 +64,11 @@
 #     another reference is not this arm's floor;
 #   - the shared $BASE carries a .meta keyed on chunks/n_ctx/model size/corpus hash/reference binary, so a later
 #     arm reuses it (and keeps the reference log in $W, copying it into its own D) or rebuilds it, never mixes;
+#   - pair every arm with the control: the arm row carries discordant_b/discordant_c from `compare
+#     --paired-with <row>`, and a REUSE_FLOOR arm picks the partner up automatically from <control D>/kld.jsonl.
+#     Without a partner the row is written unpaired and its README says so; it cannot support a promotion
+#     verdict. PAIRED_WITH=<row.json|row.jsonl> overrides the partner (last line of a .jsonl is used);
+#     a partner without positions_top1, or one scored at another shape, is refused instead of guessed.
 #   - give an arm its own eprof copy if it sets NC_EPROF_SAVE, else it re-calibrates the profile the next arm
 #     scores with;
 #   - CHUNKS=2 screens, CHUNKS=8 confirms, and the two shapes need their own reference base.
@@ -175,6 +181,53 @@ if [ -n "$REUSE_FLOOR" ]; then
   FLOOR_REUSED=1
   FLOOR_LOG="$D/ref-rerun-floor.reused-from-$(basename "$REUSE_FLOOR").log"
 fi
+# ---- paired McNemar partner (--paired-with wiring) -------------------------------------------------
+# discordant b/c only mean something between two rows scored over the SAME token ids, so the partner is normally
+# the ladder's control row: the base, the token files and the floor are shared, so the ids are shared too, and
+# qwen4-strata-kld.py refuses a pair whose position counts or tokens_sha256_16 differ. PAIRED_WITH=<row.json>
+# names one explicitly (a saved row, or a .jsonl whose last line is used). Without a partner the row is written
+# unpaired, and the README says so instead of dressing a one-sample band up as a paired test.
+PAIRED_WITH="${PAIRED_WITH:-}"
+PAIRED_ROW=""
+PAIRED_WHY=""
+if [ -z "$PAIRED_WITH" ] && [ -n "$REUSE_FLOOR" ] && [ -f "$REUSE_FLOOR/kld.jsonl" ]; then
+  PAIRED_WITH="$REUSE_FLOOR/kld.jsonl"   # the ladder default: pair this arm against the control it reuses a floor from
+fi
+if [ -n "$PAIRED_WITH" ] && [ "$DRY" != 1 ]; then
+  if [ ! -f "$PAIRED_WITH" ]; then
+    PAIRED_WHY="no such file: $PAIRED_WITH"
+  else
+    mkdir -p "$D"
+    # kld.jsonl is append-only, so the row to pair against is its last line; a single-row .json passes through.
+    tail -1 "$PAIRED_WITH" > "$D/paired-with.json"
+    if ! check=$( "$PY" -c 'import json,sys
+try:
+    r = json.load(open(sys.argv[1]))
+except Exception as e:
+    print("not JSON: %s" % e); raise SystemExit(1)
+if not r.get("positions_top1"):
+    print("row has no positions_top1 (written by a compare tool older than 49e1fd38)"); raise SystemExit(1)
+print("ok")' "$D/paired-with.json" 2>&1 ); then
+      PAIRED_WHY="$check"
+    elif [ "$check" != "ok" ]; then
+      PAIRED_WHY="$check"
+    else
+      PAIRED_ROW="$D/paired-with.json"
+    fi
+  fi
+fi
+PAIRED_ARGS=()
+if [ -n "$PAIRED_ROW" ]; then PAIRED_ARGS=(--paired-with "$PAIRED_ROW"); fi
+if [ "$DRY" = 1 ] && [ -n "$PAIRED_WITH" ]; then
+  printf '      pairing: would use %s (last row), refused if it carries no positions_top1\n' "$PAIRED_WITH"
+elif [ -n "$PAIRED_WHY" ]; then
+  printf '      pairing: DISABLED (%s): this row will be unpaired\n' "$PAIRED_WHY"
+elif [ -n "$PAIRED_ROW" ]; then
+  printf '      pairing: against %s row %s\n' "$(basename "$PAIRED_WITH")" "$(sha256sum "$PAIRED_ROW" | cut -c1-16)"
+else
+  printf '      pairing: none requested (control arm: pass REUSE_FLOOR or PAIRED_WITH from later arms)\n'
+fi
+
 # Strata candidate: the OMNI-V4 championship recipe (sweep/arms-v4-champ.txt header env + the champion
 # v4_10c_cg args), plus the 2,048-token context this gate scores in.
 EPROF="$REPO/logs/results/nemochonk-20261218/nemochonk-calibrated.eprof"
@@ -263,7 +316,14 @@ if [ "$DRY" = 1 ]; then
   done
   say "-- 5. score: top-1 agreement vs the reference, plus reference/floor in the same row --"
   say "  $PY $REPO/bench-models/qwen4-strata-kld.py compare $BASE $D/strata-c*.hashes --hashes \\"
-  say "     --label strata-nemochonk --reference 'llama.cpp f16, same GGUF' --floor \$FLOOR --out $D/kld.jsonl"
+  say "     --label strata-nemochonk --reference 'llama.cpp f16, same GGUF' --floor \$FLOOR --out $D/kld.jsonl \\"
+  if [ -n "$PAIRED_ROW" ]; then
+    say "     ${PAIRED_ARGS[*]}"
+  elif [ -n "$PAIRED_WITH" ]; then
+    say "     --paired-with $D/paired-with.json   (last row of $PAIRED_WITH)"
+  else
+    say "     (no --paired-with: this row would be unpaired)"
+  fi
   say ""
   say "(no model was loaded; nothing was written)"
   exit 0
@@ -326,6 +386,15 @@ fi
   done
   printf 'score_flags_in_binary: %s\n' "$(strings "$CAND_BIN" 2>/dev/null | grep -c 'score-tokens\|score-out')"
   printf 'label: %s\n' "${LABEL:-default}"
+  # Which row this arm was paired against, so a report can say "b/c vs THAT row" and re-derive it later.
+  if [ -n "$PAIRED_ROW" ]; then
+    printf 'paired_with: %s row_sha256_16 %s source %s\n' "$(basename "$PAIRED_ROW")" \
+      "$(sha256sum "$PAIRED_ROW" | cut -c1-16)" "${PAIRED_WITH:-}"
+  elif [ -n "$PAIRED_WHY" ]; then
+    printf 'paired_with: none (%s)\n' "$PAIRED_WHY"
+  else
+    printf 'paired_with: none (no REUSE_FLOOR kld.jsonl and no PAIRED_WITH)\n'
+  fi
   # Candidate source identity. Claim a revision only when CAND_SRC *is* a checkout root: `git -C` happily walks
   # up, so a plain copy of the sources inside this repo would otherwise report the l3ms HEAD as if it were the
   # engine's own revision. Today src-v3 has its own .git; if that ever disappears the fallback names the
@@ -447,7 +516,9 @@ ENGINE_BUILD="$(bench_engine_build "$CAND_BIN" 2>/dev/null || true)"
 [ -n "$ENGINE_BUILD" ] && EXTRA+=(--engine-build "$ENGINE_BUILD")
 "$PY" "$REPO/bench-models/qwen4-strata-kld.py" compare "$BASE" "${DUMPS[@]}" --hashes \
   --label "${LABEL:-strata-nemochonk}" --reference "llama.cpp f16, same GGUF" --floor "$FLOOR" \
-  ${PROFILE:+--profile "$PROFILE"} --out "$D/kld.jsonl" "${EXTRA[@]}"
+  ${PROFILE:+--profile "$PROFILE"} --out "$D/kld.jsonl" "${PAIRED_ARGS[@]+"${PAIRED_ARGS[@]}"}" "${EXTRA[@]}" \
+  || { say "error: scoring failed (a pairing refusal also lands here: mismatched positions or token streams)"; \
+       say "       see the compare output above; the row was not written"; exit 1; }
 
 # README.md in the shape the rest of logs/results uses; the numbers come from the row just written.
 "$PY" - "$D" "$FLOOR_PCT" "$FLOOR_KLD" "$CHUNKS" "$N_CTX" <<'PYEOF'
@@ -457,10 +528,10 @@ def paired_lines(row, se):
     c = row.get("discordant_c")
     if b is None or c is None:
         return [
-            "**Unpaired band.** This row carries no `discordant_b`/`discordant_c`, so the interval above is a",
-            "one-sample binomial on this arm alone. Revision 2 wants a paired McNemar comparison against the",
-            "floor over the same token ids; that needs those two counts from `qwen4-strata-kld.py compare`.",
-            "Do not use this row for a promotion verdict until it does.",
+            "**Unpaired band.** This row carries no `discordant_b`/`discordant_c`, which means no partner row was",
+            "handed to `compare --paired-with`: pass `PAIRED_WITH=<row>`, or `REUSE_FLOOR=<control D>` with its",
+            "`kld.jsonl` present. The interval above is a one-sample binomial on this arm alone.",
+            "Do not use this row for a promotion verdict until it is paired.",
             f"The one-sample binomial standard error at {row['positions']} positions is {se:.2f} points,",
             "so on this row alone a gap smaller than about twice that is noise. That is the weakest",
             "statement available and it is not a paired comparison.",
@@ -476,7 +547,9 @@ def paired_lines(row, se):
     paired_se = 100.0 * (m ** 0.5) / max(row["positions"], 1) if row.get("positions") else 0.0
     verdict = "inside noise" if p_exact >= 0.05 else "outside noise"
     return [
-        f"**Paired (McNemar) against the floor:** discordant b={b} c={c}, m={m}, exact two-sided p={p_exact:.4f}"
+        f"**Paired (McNemar) against `{row.get('paired_label') or 'the partner row'}`:** "
+        f"discordant b={b} c={c}, m={m}, p={row.get('mcnemar_p', p_exact):.4f}"
+        f" ({row.get('mcnemar_method', 'exact binomial')})"
         f" -> {verdict}.",
         f"Paired standard error from the discordant pairs is {paired_se:.2f} points at {row['positions']} positions.",
         "Only the paired number may be used to claim an arm differs from the control.",
