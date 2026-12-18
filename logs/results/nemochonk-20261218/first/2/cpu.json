@@ -1,0 +1,7 @@
+{
+  "min_available_mib": 36780,
+  "peak_card_mib": 6079,
+  "peak_util_pct": 96,
+  "startup_s": 25.06,
+  "load_read_bytes": 25421668352
+}

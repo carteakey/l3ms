@@ -9,7 +9,37 @@ description: >
 
 # Model Launch Workflow (L3MS)
 
-Use this repeatable 6-step workflow when onboarding a new model onto `yeti-cachy` (`RTX 4070 12 GB` + `64 GB DDR5`).
+Use these five stages when onboarding a model onto `yeti-cachy` (`RTX 4070 12 GB` + `64 GB DDR5`). For a benchmark-only request, report the evidence from stage 3 and leave serving unchanged.
+
+## Optional Orcherd workers
+
+Run solo by default. When the user requests Orcherd (for example, `$model-launch NemoChonk with Orcherd Vibe workers`), follow the `orcherd` skill and its version-matched parallel-start guide. Check the repo's team and preflight the requested agent. Use distinct model-specific seats with `--agent vibe --worktree current` for read-only Vibe tasks. Give each seat its own brief and result path.
+
+| Worker | Evidence to return before choosing a build |
+| --- | --- |
+| Quant and memory | Inspect local shard headers first. Count bytes by tensor type, active experts and KV, then compare host and device needs with available memory and disk. |
+| llama.cpp | Compare the installed revision with upstream architecture support. Identify a pinned candidate, template, baseline flags and one tuning variable. |
+| Specialized engine | Verify architecture and quant support separately. Distinguish released builds from open PRs and check the loader's host allocations and draft requirements. |
+
+Keep downloads, builds, service changes and GPU work with the supervisor. Reconcile the reports against local weights and source, then run llama.cpp first and specialized engines serially. Follow the GPU handoff skill, wait for active jobs to drain, and use `require_heavy_slot` and `require_router_down` from `bench-models/bench-env.sh`. Restore the prior router state and verify health. The same quality gate applies in both modes.
+
+Give workers concrete deliverables as soon as the inputs are available. For example, one worker can write a results summarizer and another can prepare a standalone PCIe diagnostic while the supervisor benchmarks. Use the current tree for disjoint files and child worktrees for overlapping edits. Include ownership, verification commands, a time budget, and a local-only push policy in each brief.
+
+For a new harness, write a brief such as the following to a unique scratch file, then pass its path as `$brief` to the resolved Orcherd CLI.
+
+```text
+Own bench-models/nemochonk-ab.sh and its maintenance/scripts-manifest.json entry.
+Add a dry run that prints the control, candidate and repeat control commands.
+Leave GPU jobs, weights and serving untouched. Work locally for up to five minutes.
+Run bash -n bench-models/nemochonk-ab.sh and python3 maintenance/check-serving-configs.py --local-paths.
+Report the diff, checks and remaining risks through orcherd done. Do not push.
+```
+
+```bash
+orcherd spawn --seat nemo-harness --agent vibe --worktree new-child --spec-file "$brief" --json
+```
+
+After measurements, give the same seat the actual run paths and a testable follow-up, such as flagging incomplete runs and excluding warm-up samples. Reopen the same deliverable with `orcherd task reopen "$task_id" --spec-file "$followup"`. For a separate deliverable, spawn a new task on that seat to reuse its session. Review the diff and rerun the checks before integrating it.
 
 ## 1. Research & Hardware Fit
 
@@ -24,7 +54,7 @@ Use this repeatable 6-step workflow when onboarding a new model onto `yeti-cachy
 
 ## 2. Download & Prepare Runtime Artifacts
 
-1. Download via `./.venv/bin/python ./model_downloader/download_hf_model.py --repo-id <org/repo> --allow-patterns ... --local-dir /mnt/dev/models/... --max-workers 4`.
+1. Reuse complete local weights in place. For missing artifacts, download via `./.venv/bin/python ./model_downloader/download_hf_model.py --repo-id <org/repo> --allow-patterns ... --local-dir /mnt/dev/models/... --max-workers 4`.
 2. For split GGUFs pairing a quantized trunk with a higher-precision PLE shard (e.g., `UD-Q4_K_XL` shard 1 + `Q8_0` shard 2), symlink `<quant>-00002-of-00002.gguf` to the `Q8_0` shard.
 3. For Strata GGUF builds (e.g., Qwen4):
    - Split trunk: `tools/qwen4_split_gguf.py --gguf <shard1> --out <trunk40.gguf>`
