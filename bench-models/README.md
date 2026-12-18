@@ -42,7 +42,7 @@ All scripts under `bench-models/` and `maintenance/` are classified in [`../main
 
 ### Qwen3.8-Flash-Next (`Strata` Platinum & `llama.cpp` Gold/Exp)
 
-- [`bench-strata-tuning-ab.sh`](bench-strata-tuning-ab.sh) — Canonical Strata `strata-lean` / `polystrata-lean` switch A/B harness (with warmup/steady split and identity gate).
+- [`bench-strata-tuning-ab.sh`](bench-strata-tuning-ab.sh) — Canonical Strata `strata-lean` / `adastrata` switch A/B harness (with warmup/steady split and identity gate).
 - [`bench-qwen38-refresh-ab.sh`](bench-qwen38-refresh-ab.sh) & [`bench-qwen38-refresh-probe.py`](bench-qwen38-refresh-probe.py) — Multi-tier parity refresh benchmark (`Strata` vs `llama.cpp` master/exp) and shared HTTP probe.
 - [`bench-qwen38-gold-ab.sh`](bench-qwen38-gold-ab.sh) — A/B `llama.cpp` builds on the served `qwen38-flash-next` Gold command line.
 - [`bench_strata_long_horizon.py`](bench_strata_long_horizon.py) — Long-context Strata scaling probe (1k–60k tokens).

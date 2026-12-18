@@ -74,7 +74,7 @@ window.L3MS_DASHBOARD = {
       "quant": "GSQ-RCO IQ3_S + DFlash 2",
       "tier": "burst",
       "headline": "109.6 t/s fresh \u00b7 112.5 t/s edits",
-      "subline": "Fast 26.4B coding and vision MoE on PolyStrata Lean with 256k elastic FP8 context, DFlash 2 drafting, and zero-VRAM CPU vision.",
+      "subline": "Fast 26.4B coding and vision MoE on adastrata with 256k elastic FP8 context, DFlash 2 drafting, and zero-VRAM CPU vision.",
       "vramGb": 11.7,
       "ramGb": 6.9
     },
@@ -339,7 +339,7 @@ window.L3MS_DASHBOARD = {
     {
       "profileSignature": "sha256:74f95a68156f24f98254394eedf87c870717b3d92eac5ab037694db6373cce66",
       "displayName": "Inkling 2 Mini",
-      "summary": "Fast coding, prose, and vision MoE on PolyStrata Lean with GSQ-RCO IQ3_S + DFlash 2 block drafting, 256k elastic FP8 context, and zero-VRAM CPU vision. Delivers 109.6 t/s fresh coding, 112.5 t/s on code edits, and 2,457 t/s prefill.",
+      "summary": "Fast coding, prose, and vision MoE on adastrata with GSQ-RCO IQ3_S + DFlash 2 block drafting, 256k elastic FP8 context, and zero-VRAM CPU vision. Delivers 109.6 t/s fresh coding, 112.5 t/s on code edits, and 2,457 t/s prefill.",
       "role": "Fast Coding + Vision",
       "tier": "burst",
       "engine": "polystrata-4070",
@@ -359,7 +359,7 @@ window.L3MS_DASHBOARD = {
       "testedContext": "256k",
       "cacheState": "Elastic FP8 KV (--vram-pool --loop-bf16); 2,553-2,567 GPU experts (~95% hit); --window 4 --lookup 3; STRATA_FORCE_BLOCK_DRAFT=1; CPU strata-vision",
       "draftAcceptance": "DFlash 2 Q8_0 block drafting + prompt lookup (--window 4 --lookup 3)",
-      "llamaCppCommit": "polystrata-lean (v0.2.20-poly.6 + PR #358 DFlash 2 + PR #373, Ada sm_89)",
+      "llamaCppCommit": "adastrata (v0.2.20-poly.6 + PR #358 DFlash 2 + PR #373, Ada sm_89)",
       "quant": "GSQ-RCO IQ3_S + DFlash 2 Q8_0 + mmproj-F16",
       "tags": [
         "MoE",
@@ -371,7 +371,7 @@ window.L3MS_DASHBOARD = {
       "benchmark": "docs/inkling-2-mini-optimization.md",
       "id": "inkling-2-mini",
       "name": "Inkling 2 Mini",
-      "description": "Fast coding, prose, and vision MoE on PolyStrata Lean with GSQ-RCO IQ3_S + DFlash 2 block drafting, 256k elastic FP8 context, and zero-VRAM CPU vision. Delivers 109.6 t/s fresh coding, 112.5 t/s on code edits, and 2,457 t/s prefill.",
+      "description": "Fast coding, prose, and vision MoE on adastrata with GSQ-RCO IQ3_S + DFlash 2 block drafting, 256k elastic FP8 context, and zero-VRAM CPU vision. Delivers 109.6 t/s fresh coding, 112.5 t/s on code edits, and 2,457 t/s prefill.",
       "preload": false,
       "aliases": [
         "inkling-2-mini-128k"
@@ -401,7 +401,7 @@ window.L3MS_DASHBOARD = {
         "testedContext": "256k",
         "cacheState": "Elastic FP8 KV (--vram-pool --loop-bf16); 2,553-2,567 GPU experts (~95% hit); --window 4 --lookup 3; STRATA_FORCE_BLOCK_DRAFT=1; CPU strata-vision",
         "draftAcceptance": "DFlash 2 Q8_0 block drafting + prompt lookup (--window 4 --lookup 3)",
-        "llamaCppCommit": "polystrata-lean (v0.2.20-poly.6 + PR #358 DFlash 2 + PR #373, Ada sm_89)",
+        "llamaCppCommit": "adastrata (v0.2.20-poly.6 + PR #358 DFlash 2 + PR #373, Ada sm_89)",
         "benchmarkCommand": "docs/inkling-2-mini-optimization.md"
       },
       "recipeKind": "polystrata",
@@ -1903,7 +1903,7 @@ window.L3MS_DASHBOARD = {
       },
       {
         "id": "polystrata-4070",
-        "name": "polystrata-lean (carteakey/polystrata-lean, branch polystrata-lean)",
+        "name": "adastrata (carteakey/adastrata, branch polystrata-lean)",
         "role": "Qwen3.8-Flash-Next + Inkling 2 Mini Lean Engine (Ada sm_89)",
         "targets": [
           "qwen38-flash-next-plat",

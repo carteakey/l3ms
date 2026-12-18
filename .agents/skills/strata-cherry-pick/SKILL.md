@@ -1,11 +1,11 @@
 ---
 name: strata-cherry-pick
-description: Audit, evaluate, cherry-pick, and port inference optimizations from upstream Strata/PolyStrata releases, llama.cpp pull requests, and community CUDA kernels into the custom minimal-bloat Ada sm_89 fork (carteakey/polystrata-lean on branch polystrata-lean). Use when reviewing new Strata releases or pull requests, porting algorithmic improvements from llama.cpp or vLLM, compiling lean Ada sm_89 binaries, and executing before/after A/B benchmarks.
+description: Audit, evaluate, cherry-pick, and port inference optimizations from upstream Strata/PolyStrata releases, llama.cpp pull requests, and community CUDA kernels into the custom minimal-bloat Ada sm_89 fork (carteakey/adastrata on branch polystrata-lean). Use when reviewing new Strata releases or pull requests, porting algorithmic improvements from llama.cpp or vLLM, compiling lean Ada sm_89 binaries, and executing before/after A/B benchmarks.
 ---
 
 # Strata Cherry-Pick & Inference Porting Workflow
 
-This skill provides procedures for selectively porting high-value inference improvements into our consolidated lean Ada `sm_89` fork (`carteakey/polystrata-lean` on branch `polystrata-lean` at `vendor/polystrata-lean`, pruned from `PolyStrata v0.2.20-poly.12` with Metal/SYCL removed, building both `build/strata` for Qwen3.8-Flash-Next and `build/strata-poly` for Inkling 2 Mini) while rejecting upstream bloat. `vendor/strata-lean` (`v0.1.45`) is kept untouched as archived fallback only.
+This skill provides procedures for selectively porting high-value inference improvements into our consolidated lean Ada `sm_89` fork (`carteakey/adastrata` on branch `polystrata-lean` at `vendor/polystrata-lean`, pruned from `PolyStrata v0.2.20-poly.12` with Metal/SYCL removed, building both `build/strata` for Qwen3.8-Flash-Next and `build/strata-poly` for Inkling 2 Mini) while rejecting upstream bloat. `vendor/strata-lean` (`v0.1.45`) is kept untouched as archived fallback only.
 
 Which engine each tier actually runs, and how far behind upstream it is, lives in
 [`docs/engine-map.md`](file:///home/kchauhan/repos/l3ms/docs/engine-map.md). Read it there rather than
@@ -15,7 +15,7 @@ patch inventory, candidate build, fit gate, bracket, quality gate, promote) use
 
 ## Engine Strategy & Context
 
-- **Strata is the primary serving engine**: `polystrata-lean` (`strata 0.1.66`) delivers **76.3–76.7 t/s** steady decode and **1,231 / 1,784 / 1,849 t/s** pp2k/pp8k/pp32k on `UD-IQ2_XS` on an RTX 4070 12 GB, outperforming llama.cpp (~20 to 25 t/s decode) by >3x. Run-to-run spread on this tier is about 2 t/s, so a claimed win under ~3 t/s needs a paired control run in the same boot.
+- **Strata is the primary serving engine**: `adastrata` (`strata 0.1.66`) delivers **76.3–76.7 t/s** steady decode and **1,231 / 1,784 / 1,849 t/s** pp2k/pp8k/pp32k on `UD-IQ2_XS` on an RTX 4070 12 GB, outperforming llama.cpp (~20 to 25 t/s decode) by >3x. Run-to-run spread on this tier is about 2 t/s, so a claimed win under ~3 t/s needs a paired control run in the same boot.
 - **Anti-Bloat Intake Policy (Never Blindly Rebase)**: Upstream Strata/PolyStrata continuously pulls in Metal, SYCL, ROCm tuning, web UI wrappers, and multi-arch churn. Never blindly rebase; only cut a fresh pruned base when upstream ships verified Ada `sm_89` wins (as `v0.2.20-poly.12` did on 2026-12-10).
 - **Optimization Priority**:
   1. *Switch first*: Measure flags/`STRATA_*` env switches with `bench-models/bench-strata-tuning-ab.sh` before touching C++/CUDA code (see [`docs/strata-tuning-matrix.md`](file:///home/kchauhan/repos/l3ms/docs/strata-tuning-matrix.md) and [`docs/incidents/2026-11-09-strata-kv-grow-oom.md`](file:///home/kchauhan/repos/l3ms/docs/incidents/2026-11-09-strata-kv-grow-oom.md)).
@@ -40,9 +40,9 @@ All evaluations target the fixed homelab box:
   | `strata_new` | v0.1.45 | IQ3_XXS | 63.83 | — / 1,919 / — | historical |
   | `strata_lean` + `HC_Q8` + `ADAPT_FETCH` | v0.1.45 fork | IQ3_XXS | 73.00 | — / 1,888 / — | archived fallback |
   | `strata_lean` (`UD-IQ2_XS`) | v0.1.45 fork | UD-IQ2_XS | 74.5–75.4 | 1,039 / 1,436 / 1,553 | `#2065` warn (`412 MiB` free) |
-  | **`polystrata-lean` (active)** | **v0.2.20-poly.12 pruned** | **UD-IQ2_XS** | **76.3–76.7** | **1,231 / 1,784 / 1,849** | **`599 MiB` free, zero `#2065`, +24.2% pp8k** |
+  | **`adastrata` (active)** | **v0.2.20-poly.12 pruned** | **UD-IQ2_XS** | **76.3–76.7** | **1,231 / 1,784 / 1,849** | **`599 MiB` free, zero `#2065`, +24.2% pp8k** |
 
-- **Consolidation state (`2026-12-10`, re-sliced onto `poly.12`)**: `carteakey/polystrata-lean` (Metal/SYCL pruned, 627 files and 270,182 deletions) absorbed all 15 Ada `sm_89` exact switches, layer-major fused-IQ prefill, strict routing defaults (`STRATA_ROUTE_PRIOR=0` & `STRATA_ROUTE_TAIL_SKIP=0` are upstream defaults) and `terminal/serve/server.py` (`reasoning_loop_recovery`, `repeat_stop_tokens`, tool-call fixes). PR `#358` DFlash 2 and PR `#373` multi-piece `Engine::cover()` are in the poly.12 base now. Carry-forward local patches, three commits, verified still needed on 2026-12-16: (1) external `Q8_0` PLE shard exemption in `validate_split()` and the native dense loader (upstream `0.2.21+` has `ple_gguf_table_only()` but does not consult it there), (2) 4x PCIe ASPM warmup in `probe_pcie_h2d_gbps()`, (3) `STRATA_FORCE_BLOCK_DRAFT=1` for DFlash 2 on partial-expert cards.
+- **Consolidation state (`2026-12-10`, re-sliced onto `poly.12`)**: `carteakey/adastrata` (Metal/SYCL pruned, 627 files and 270,182 deletions) absorbed all 15 Ada `sm_89` exact switches, layer-major fused-IQ prefill, strict routing defaults (`STRATA_ROUTE_PRIOR=0` & `STRATA_ROUTE_TAIL_SKIP=0` are upstream defaults) and `terminal/serve/server.py` (`reasoning_loop_recovery`, `repeat_stop_tokens`, tool-call fixes). PR `#358` DFlash 2 and PR `#373` multi-piece `Engine::cover()` are in the poly.12 base now. Carry-forward local patches, three commits, verified still needed on 2026-12-16: (1) external `Q8_0` PLE shard exemption in `validate_split()` and the native dense loader (upstream `0.2.21+` has `ple_gguf_table_only()` but does not consult it there), (2) 4x PCIe ASPM warmup in `probe_pcie_h2d_gbps()`, (3) `STRATA_FORCE_BLOCK_DRAFT=1` for DFlash 2 on partial-expert cards.
 
 ---
 
@@ -170,7 +170,7 @@ cmake -G Ninja -S engine -B build -DCMAKE_BUILD_TYPE=Release -DSTRATA_ENABLE_CUD
 cmake --build build --target strata -j6
 ```
 
-`-j6` avoids `nvcc` OOM (`rc 139`) while a model is resident. Keep the current `polystrata-lean` binary untouched until the candidate wins a paired A/B ladder.
+`-j6` avoids `nvcc` OOM (`rc 139`) while a model is resident. Keep the current `adastrata` binary untouched until the candidate wins a paired A/B ladder.
 
 ---
 
@@ -358,7 +358,7 @@ draft vocab: 40,525 tokens against the served 106,299.
   `vendor/Strata-data/mtp/rt-lamina` and the `mtp_lamina` / `mtp_lamina_r960` / `base_r960` arms stay
   in the harness, so re-testing it is one ladder, not a re-download.
 
-**PolyStrata (now our consolidated base in `carteakey/polystrata-lean`).**
+**PolyStrata (now our consolidated base in `carteakey/adastrata`).**
 On 2026-12-10 we re-sliced the poly.6 prune onto `PolyStrata v0.2.20-poly.12` (stripping Metal/SYCL) into `vendor/polystrata-lean`, so a single Ada `sm_89` repo still builds both `strata` (Qwen3.8-Flash-Next) and `strata-poly` (Inkling 2 Mini). Switches still worth measuring: `--adapt-async 1` and `--ram-experts-mib` (only if RAM headroom tightens).
 
 **basalt: not portable, still the best-documented source.**
@@ -506,7 +506,7 @@ Always benchmark using `bench-models/bench-qwen38-refresh-ab.sh` with the standa
 
 1. Document the change in `vendor/polystrata-lean/README.md`:
    - Add the commit hash, PR link, description of the change, and before/after numbers.
-2. Commit and push to `carteakey/polystrata-lean`:
+2. Commit and push to `carteakey/adastrata`:
    ```bash
    cd vendor/polystrata-lean
    git commit -am "feat(cuda): <description of change>"

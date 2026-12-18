@@ -11,7 +11,7 @@ Reference context (read on demand, not repeated here):
 - Sweep ledger, 5-engine shootout, and rejected arms: [`docs/inkling-2-mini-optimization.md`](file:///home/kchauhan/repos/l3ms/docs/inkling-2-mini-optimization.md)
 - Which engine each Inkling tier runs, and the upstream it follows: [`docs/engine-map.md`](file:///home/kchauhan/repos/l3ms/docs/engine-map.md)
 - Measured RTX 4070 silicon ceilings (`455.8 GB/s` VRAM, `25.0 GB/s` PCIe H2D, `60.0 GB/s` DDR5, `60.5 TFLOPS` FP16, `3.92 GB/tok` Inkling traffic): [`docs/rtx4070-inference-ceilings.md`](file:///home/kchauhan/repos/l3ms/docs/rtx4070-inference-ceilings.md)
-- Served configs & binary: [`vendor/polystrata-lean/polystrata-inkling2-iq3s-256k.json`](file:///home/kchauhan/repos/l3ms/vendor/polystrata-lean/polystrata-inkling2-iq3s-256k.json) (`GSQ-RCO IQ3_S` + `DFlash 2` primary) and [`vendor/polystrata-lean/polystrata-inkling2-256k.json`](file:///home/kchauhan/repos/l3ms/vendor/polystrata-lean/polystrata-inkling2-256k.json) (`UD-Q4_K_XL` peer), both on `vendor/polystrata-lean` (`carteakey/polystrata-lean`, branch `polystrata-lean`, which builds both `build/strata-poly` and `build/strata`; `vendor/strata-lean` is kept only as archived `v0.1.45` fallback).
+- Served configs & binary: [`vendor/polystrata-lean/polystrata-inkling2-iq3s-256k.json`](file:///home/kchauhan/repos/l3ms/vendor/polystrata-lean/polystrata-inkling2-iq3s-256k.json) (`GSQ-RCO IQ3_S` + `DFlash 2` primary) and [`vendor/polystrata-lean/polystrata-inkling2-256k.json`](file:///home/kchauhan/repos/l3ms/vendor/polystrata-lean/polystrata-inkling2-256k.json) (`UD-Q4_K_XL` peer), both on `vendor/polystrata-lean` (`carteakey/adastrata`, branch `polystrata-lean`, which builds both `build/strata-poly` and `build/strata`; `vendor/strata-lean` is kept only as archived `v0.1.45` fallback).
 
 ---
 
@@ -24,7 +24,7 @@ Run the radar script first:
 ```
 
 It inspects:
-1. **`simplexai-labs/PolyStrata`** — new releases, commits since local `polystrata-lean`, and open PRs (CUDA prefill/decode/VMM/KV/lookup/prefix-pinning).
+1. **`simplexai-labs/PolyStrata`** — new releases, commits since local `adastrata`, and open PRs (CUDA prefill/decode/VMM/KV/lookup/prefix-pinning).
 2. **`Niko1221/Strata`** — commits/releases touching Inkling or shared CUDA kernels.
 3. **`ggml-org/llama.cpp`** — open/merged PRs matching `inkling`, `moe-cache`, `nvfp4`, `dspark`.
 4. **New engine discovery** — GitHub repo search for newly published Inkling 2 / `inkling2_loop` CUDA engines (e.g. Maya forks, custom kernels, vLLM/SGLang/ExLlama support).
@@ -59,7 +59,7 @@ cmake -G Ninja -S /tmp/poly-refresh-wt/engine -B /tmp/poly-refresh-wt/build \
 cmake --build /tmp/poly-refresh-wt/build --target strata-poly -j10
 ```
 
-**Carry-forward patches on `polystrata-lean` (verify after any upstream sync):**
+**Carry-forward patches on `adastrata` (verify after any upstream sync):**
 1. PR `#358` DFlash 2 + `STRATA_FORCE_BLOCK_DRAFT=1` (`engine/src/poly/engine.hpp`) — until upstream drops the `all_cached()` gate.
 2. PR `#373` `Engine::cover()` multi-piece VRAM reclamation (`engine/src/poly/engine.cpp`, `engine.hpp`, `main.cpp`) — until merged upstream.
 3. External `Q8_0` PLE shard support (`gguf_reader.hpp`, `native_dense.cpp`) + 4x PCIe ASPM warmup (`generate.cpp`) for the co-built `strata` binary.

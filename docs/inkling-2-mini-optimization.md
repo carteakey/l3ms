@@ -287,7 +287,7 @@ Evaluated **ISTA-DASLab `Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf`** (`11.43 GB` total 
 
 ## Re-slice onto upstream PolyStrata main (2026-12-10)
 
-Upstream main (`v0.2.20-poly.12+73`) decoded Inkling about 9% faster than the poly.6 cut, so `polystrata-lean` was re-cut onto it (#20): upstream `3649b66fa`, our PLE-shard/ASPM and `STRATA_FORCE_BLOCK_DRAFT` patches, and a fresh Metal/SYCL prune. The old cut is tagged `polystrata-lean-poly6`; its binaries stay in `vendor/polystrata-lean/build-poly6/` for rollback.
+Upstream main (`v0.2.20-poly.12+73`) decoded Inkling about 9% faster than the poly.6 cut, so `adastrata` was re-cut onto it (#20): upstream `3649b66fa`, our PLE-shard/ASPM and `STRATA_FORCE_BLOCK_DRAFT` patches, and a fresh Metal/SYCL prune. The old cut is tagged `polystrata-lean-poly6`; its binaries stay in `vendor/polystrata-lean/build-poly6/` for rollback.
 
 - **Where the speed comes from:** main promoted many CUDA opt-ins to defaults (`=0` rolls each back). No single one carries it; the multi-row doorbell (`STRATA_POLY_BELL_MULTI`) is the largest. Poly.6 -> poly.12 is flat (107.9 vs 108.7 t/s); the gain is poly.12 -> main (`logs/results/inkling-bisect-poly12-*.log`, `inkling-main-rollbacks-*.log`, `inkling-main-confirm-*.log`).
 - **One default rolled back:** `STRATA_POLY_ASYNC_RETURN=0`. On the 4070 async return costs about 4% pp2k with no decode gain; turning it off also gave the best decode in the confirm run (114.0 t/s).
@@ -316,7 +316,7 @@ Inkling tier stays on poly.12.
 
 | arm | decode (tg256 steady) | edit | pp2k | pp8k | post-20k | GPU experts |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| served `polystrata-lean` (poly.12, DFlash 2) | **97.84** | 94.93 | 2,243.4 | 2,469.7 | 114.44 | 2,892 |
+| served `adastrata` (poly.12, DFlash 2) | **97.84** | 94.93 | 2,243.4 | 2,469.7 | 114.44 | 2,892 |
 | upstream Strata `v0.2.32` (`strata-inkling`, no draft, 131k) | 88.17 | 86.98 | not reached | not reached | not reached | - |
 | PolyStrata poly.16 | does not boot | - | - | - | - | - |
 

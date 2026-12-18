@@ -20,7 +20,7 @@ Language · Media · Decisions
 
 L3MS unifies three operational lanes under a single router ([`llama-swap`](llama-swap.yaml)) and an interactive Rust workbench ([`src/`](src/)):
 
-1. **Language (Strata / PolyStrata Lean & `llama.cpp`)**:
+1. **Language (Strata / adastrata & `llama.cpp`)**:
    **Qwen4-35B-A3B** is the primary daily driver and startup preload (**218.2 t/s** sampled / **240.0 t/s** greedy decode, [measurement record](logs/results/qwen4-iq3xxs-kld-20261211/README.md)), alongside **Qwen3.8-Flash-Next** deep reasoning (**76.3–76.7 t/s**), **Inkling 2 Mini** fast coding/vision (**113.0 t/s**, [sweeps & shootout](docs/inkling-2-mini-optimization.md)) and **Gemma 4 26B QAT + MTP** vision (**100.6 t/s**), with `llama.cpp` fallback tiers and always-on CPU E-core utilities (embeddings, 2B triage, Kokoro TTS). See the [served-tier table](#served-language-tiers) below.
 2. **Media**:
    Orchestrates ComfyUI image/video pipelines and audio.cpp speech/music models through router-managed GPU eviction, preventing VRAM collisions with resident language models.
@@ -136,17 +136,17 @@ always reachable.
 
 **Strata tiers** — lean Ada `sm_89` engines. The Qwen4 rows run `vendor/strata-q4-next`
 (Strata 0.1.78 control + 0.1.77 `q4_lite`) and `vendor/strata-q4` (Strata 0.1.74);
-all remaining rows are built from [`carteakey/polystrata-lean`](https://github.com/carteakey/polystrata-lean):
+all remaining rows are built from [`carteakey/adastrata`](https://github.com/carteakey/adastrata):
 
 | Profile | Role | Engine | Quant | Context | Decode (t/s) | Prefill (t/s) | VRAM | Record |
 |---|---|---|---|---|---|---|---|---|
 | `qwen4-35b-a3b` (startup preload) | Primary daily driver | `strata-q4-next` | GSQ-RCO-IQ3_XXS + Q8_0 PLE, DFlash 2 | 256k K8V4 | 218.2 sampled / 240.0 greedy | 3,443 pp8k / 3,527 pp16k | 11.0 GB | [KLD + speed logs](logs/results/qwen4-iq3xxs-kld-20261211/README.md) |
 | `qwen4-35b-a3b-vision` | Multimodal primary | `strata-q4` | UD-Q4_K_XL + Q8_0 PLE + mmproj-BF16 | 256k | not recorded | not recorded | 11.4 GB | — |
-| `qwen38-flash-next-plat` | Frontier deep reasoning | `polystrata-lean` (`strata`) | UD-IQ2_XS + Q8_0 PLE (NVMe-streamed) | 128k | 76.3–76.7 serving A/B; 73.0 in the [tuning matrix](docs/strata-tuning-matrix.md) HC_Q8 row | 1,231 pp2k / 1,784 pp8k / 1,849 pp32k | 11.6 GB | [tuning matrix](docs/strata-tuning-matrix.md) |
-| `qwen38-flash-next-plat-vision` | Deep reasoning + vision | `polystrata-lean` (`strata`) | UD-IQ2_XS + Q8_0 PLE + mmproj-F16 | 128k | 58.0 | 1,800 | 11.6 GB | [bench](bench-models/bench_strata_long_horizon.py) |
-| `qwen38-flash-next-plat-abliterated` | Uncensored reasoning | `polystrata-lean` (`strata`) | SC117 abliterated IQ3_XXS + Q8_0 PLE | 128k | 62.2 | 1,992 | 11.6 GB | [bench](bench-models/bench-qwen38-refresh-ab.sh) |
-| `qwen38-flash-next-plat-abliterated-vision` | Uncensored reasoning + vision | `polystrata-lean` (`strata`) | SC117 abliterated + mmproj | 128k | not recorded | not recorded | 11.6 GB | — |
-| `inkling-2-mini` | Fast coding, prose & vision | `polystrata-lean` (`strata-poly`) | GSQ-RCO IQ3_S + DFlash 2 Q8_0 | 256k elastic FP8 | 113.0 re-slice A/B; 109.6 fresh / 112.5 edits on the poly.6 cut | 2,379 pp2k / 2,477 pp8k | 11.7 GB | [sweeps & shootout](docs/inkling-2-mini-optimization.md) |
+| `qwen38-flash-next-plat` | Frontier deep reasoning | `adastrata` (`strata`) | UD-IQ2_XS + Q8_0 PLE (NVMe-streamed) | 128k | 76.3–76.7 serving A/B; 73.0 in the [tuning matrix](docs/strata-tuning-matrix.md) HC_Q8 row | 1,231 pp2k / 1,784 pp8k / 1,849 pp32k | 11.6 GB | [tuning matrix](docs/strata-tuning-matrix.md) |
+| `qwen38-flash-next-plat-vision` | Deep reasoning + vision | `adastrata` (`strata`) | UD-IQ2_XS + Q8_0 PLE + mmproj-F16 | 128k | 58.0 | 1,800 | 11.6 GB | [bench](bench-models/bench_strata_long_horizon.py) |
+| `qwen38-flash-next-plat-abliterated` | Uncensored reasoning | `adastrata` (`strata`) | SC117 abliterated IQ3_XXS + Q8_0 PLE | 128k | 62.2 | 1,992 | 11.6 GB | [bench](bench-models/bench-qwen38-refresh-ab.sh) |
+| `qwen38-flash-next-plat-abliterated-vision` | Uncensored reasoning + vision | `adastrata` (`strata`) | SC117 abliterated + mmproj | 128k | not recorded | not recorded | 11.6 GB | — |
+| `inkling-2-mini` | Fast coding, prose & vision | `adastrata` (`strata-poly`) | GSQ-RCO IQ3_S + DFlash 2 Q8_0 | 256k elastic FP8 | 113.0 re-slice A/B; 109.6 fresh / 112.5 edits on the poly.6 cut | 2,379 pp2k / 2,477 pp8k | 11.7 GB | [sweeps & shootout](docs/inkling-2-mini-optimization.md) |
 
 **llama.cpp tiers** (`vendor/llama.cpp-master`):
 

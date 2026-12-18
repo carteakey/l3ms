@@ -1,6 +1,6 @@
 ---
 name: strata-engine-refresh
-description: Put the served Strata-family engines on the newest upstream that actually helps this box, in the right order and with the gates that caught real regressions. Use when asked to update/refresh/upgrade strata-lean, polystrata-lean, Strata or PolyStrata to latest, when a new Strata or PolyStrata release lands, when a tier is running an older engine than another tier, or when an engine change must be proven before it reaches serving.
+description: Put the served Strata-family engines on the newest upstream that actually helps this box, in the right order and with the gates that caught real regressions. Use when asked to update/refresh/upgrade strata-lean, adastrata, Strata or PolyStrata to latest, when a new Strata or PolyStrata release lands, when a tier is running an older engine than another tier, or when an engine change must be proven before it reaches serving.
 ---
 
 # Strata engine refresh: two lanes, one order

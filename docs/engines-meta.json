@@ -59,7 +59,7 @@
     },
     {
       "id": "polystrata-4070",
-      "name": "polystrata-lean (carteakey/polystrata-lean, branch polystrata-lean)",
+      "name": "adastrata (carteakey/adastrata, branch polystrata-lean)",
       "role": "Qwen3.8-Flash-Next + Inkling 2 Mini Lean Engine (Ada sm_89)",
       "targets": [
         "qwen38-flash-next-plat",
