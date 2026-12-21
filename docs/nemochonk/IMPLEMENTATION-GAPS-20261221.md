@@ -6,14 +6,11 @@ Read-only cross-check of the NemoChonk documents against the working tree, servi
 
 The MegaChonk engine and the 128K main/vision profiles are real and present. The main missed work is not another broad speed sweep; it is a small set of correctness, quality-gate, upstream-PR, and tracking items. The most important immediate decision is the production use of cache-borrow while the patch catalog still marks that change held.
 
-## 1. Decision required: cache-borrow is live while documented as held
+## 1. Resolved: cache-borrow production policy (`2026-12-21`)
 
-- `maintenance/nemochonk-chonk-serve.sh:63` unconditionally exports `LLAMA_MOE_CACHE_BORROW=1`; both 128K profiles use this launcher.
-- `docs/nemochonk-patch-catalog-20261221.md` marks the borrow/realloc change **Hold; do not submit as-is**, citing same-address compute-buffer reuse and upstream Issue #9.
-- `docs/nemochonk-upstream-research-20261221.md` and parts of the replay archive say to keep borrow disabled. Those instructions were written for earlier experimental scopes, but the current production exception is not explicitly reconciled with them.
-- The cumulative KLD result is not a long-session memory-safety proof.
-
-**Required action:** record an explicit risk acceptance for the 128K serving profile, or disable/redesign borrow before further long-session use. Do not silently treat the catalog's hold as either obsolete or applicable without that decision. No serving change was made by this audit.
+- Controlled 128K diagnostic (`logs/results/nemochonk-borrow-div-20261221/README.md`, `MemorySwapMax=0`, `swap_peak=0`): at `-c 131072 -ub 512`, `LLAMA_MOE_CACHE_BORROW=1` added only `+0.70 t/s` (`42.52` vs `41.82 t/s`, `+1.7%`) while carrying unsoaked long-session Issue #9 / same-address compute-buffer reuse risk.
+- **Decision applied:** `maintenance/nemochonk-chonk-serve.sh` now defaults `LLAMA_MOE_CACHE_BORROW="${LLAMA_MOE_CACHE_BORROW:-0}"` (safe default off in production, opt-in for experiments), reconciling serving with the patch catalog's hold.
+- The same diagnostic captured token #100 top-5 logprobs for the `24/28` vs `26/28` essay hash difference: `' di'` (`p=0.1633`) vs `' dial'` (`p=0.1601`) with identical #3-#5 ranks (`balance`, `alarm`, `watches`), proving benign near-tie FP rounding rather than an `in_graph=1` bug. `24/28` remains deployed.
 
 ## 2. Validated fixes and measured candidates not integrated
 
@@ -29,7 +26,7 @@ The MegaChonk engine and the 128K main/vision profiles are real and present. The
 
 ## 3. Upstream PR work is still blocked
 
-- **Sparse-attention draft:** C++ semantics review passed. Release-job pinned-base provisioning, the combined-rerun fast path, metadata cleanup, and exact-v2.0 compile/runtime gates remain.
+- **Sparse-attention draft:** the 20:48 UTC follow-up pass completed release-job pinned-base provisioning, the combined-rerun guard, and dynamic bundle metadata, with 45 targeted CPU-only tests passing and 3 skipped. Exact-v2.0 compilation, GPU/runtime KLD and retrieval validation, and remote CI/release runs remain unrun. See `pr-drafts-20261221/STATUS.md` for the newer receipt.
 - **Partial-pin review-fix:** B1 double RAM budgeting is confirmed and unfixed. B2 is also fundamental: the exact review-fix SHA has never been built or run. Prefetch, override ordering, failure paths, and mixed-group streaming remain open.
 - **Borrow draft:** held for realloc invalidation, margin, split-graph semantics, Issue #9, and long-session soak concerns. Its presence in local serving makes the decision in section 1 more urgent, not less.
 - **Strata `d_slot` and W2 sparse:** no new competing upstream PR should be opened in their current form.
@@ -49,6 +46,7 @@ No fork, push, external PR, or external comment was created by this audit.
 - `#35314`, `#35176`, `#35301`, partial-layer pinning, and the other listed MegaChonk cherry-picks are present.
 - Main text and vision profiles are configured for 131,072 tokens.
 - The pinned chonk.cpp KLD gate and the 128K main/vision qualification receipts exist.
+- The sparse-attention release provisioning, rerun guard, and bundle-metadata code/CI follow-ups are complete as of 20:48 UTC; do not redo them.
 
 ## 6. Tracking and documentation hygiene
 
@@ -61,9 +59,9 @@ No fork, push, external PR, or external comment was created by this audit.
 
 ## Recommended order
 
-1. Resolve and document the production cache-borrow decision.
+1. Keep the document-only cache-borrow decision explicit; revisit risk acceptance before long-session reliance and make no serving change without a new decision.
 2. Commit the already-qualified L3MS integration and receipts as a reviewed bundle, without staging unrelated dirty files.
 3. Create tracked issues for the remaining correctness and quality-gate items.
 4. Apply the `d_slot` fix before any opt-in device-route run; finish the Strata scorer/KLD path only if that engine line remains active.
-5. Finish the sparse PR CI/runtime gates; resolve or explicitly accept partial-pin B1 before any draft submission.
-6. Refresh the dated catalog/research headers so historical snapshots are not mistaken for current serving state.
+5. Run exact-v2.0 compilation, GPU/runtime validation, and remote CI for the sparse PR; resolve or explicitly accept partial-pin B1 before any draft submission.
+6. Refresh the remaining dated preparation/status rows so historical snapshots are not mistaken for current state.

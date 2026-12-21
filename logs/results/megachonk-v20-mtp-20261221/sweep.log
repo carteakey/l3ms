@@ -1,0 +1,54 @@
+
+=== ARM nodraft_ref (avail=50706 MiB) ===
+  ready in 35.8s idle_vram=11387MiB avail=8233MiB
+  code_cold=38.51 t/s (acc=0/0), code_edit=39.78 t/s (acc=0/0)
+  steady[0]=41.41 t/s (n=384, acc=0/0)
+  steady[1]=41.28 t/s (n=384, acc=0/0)
+  steady[2]=38.79 t/s (n=384, acc=0/0)
+  pp4096=945.82 t/s (n=4011), pp16k=1078.35 t/s (n=13702)
+  SUMMARY: {"arm": "nodraft_ref", "ok": true, "peak_vram_mib": 11591, "min_ram_mib": 7155, "startup_s": 35.8, "idle_vram_mib": 11387, "code_cold": 38.51, "code_edit": 39.78, "steady": [41.41, 41.28, 38.79], "steady_mean": 40.49, "steady_acc": [[0, 0], [0, 0], [0, 0]], "pp4096": 945.82, "pp16k": 1078.35, "moe_slots": 1181, "pinned_layers": "27/27"}
+
+=== ARM mtp_hot64_h32k_n4 (avail=54265 MiB) ===
+  ready in 31.93s idle_vram=11313MiB avail=6873MiB
+  code_cold=24.86 t/s (acc=135/484), code_edit=27.88 t/s (acc=150/441)
+  steady[0]=26.72 t/s (n=384, acc=127/483)
+  steady[1]=28.27 t/s (n=384, acc=126/441)
+  steady[2]=24.86 t/s (n=384, acc=131/448)
+  ERROR: Remote end closed connection without response
+  SUMMARY: {"arm": "mtp_hot64_h32k_n4", "ok": false, "peak_vram_mib": 11809, "min_ram_mib": 5205, "startup_s": 31.93, "idle_vram_mib": 11313, "error": "Remote end closed connection without response", "moe_slots": 957, "pinned_layers": "28/28"}
+
+=== ARM mtp_hot64_h32k_n5_suffix (avail=53545 MiB) ===
+  ready in 40.63s idle_vram=11315MiB avail=4856MiB
+  code_cold=23.88 t/s (acc=132/498), code_edit=25.91 t/s (acc=143/479)
+  steady[0]=25.89 t/s (n=384, acc=130/501)
+  ERROR: Remote end closed connection without response
+  SUMMARY: {"arm": "mtp_hot64_h32k_n5_suffix", "ok": false, "peak_vram_mib": 11857, "min_ram_mib": 4254, "startup_s": 40.63, "idle_vram_mib": 11315, "error": "Remote end closed connection without response", "moe_slots": 948, "pinned_layers": "28/28"}
+
+=== ARM mtp_hot128_fullhead_n4 (avail=51707 MiB) ===
+  ready in 34.42s idle_vram=11185MiB avail=6994MiB
+  code_cold=25.73 t/s (acc=165/453), code_edit=26.37 t/s (acc=164/465)
+  steady[0]=25.66 t/s (n=384, acc=127/479)
+  steady[1]=29.14 t/s (n=384, acc=165/428)
+  steady[2]=26.8 t/s (n=384, acc=156/442)
+  pp4096=963.35 t/s (n=4011), pp16k=1053.64 t/s (n=13702)
+  SUMMARY: {"arm": "mtp_hot128_fullhead_n4", "ok": true, "peak_vram_mib": 11809, "min_ram_mib": 5853, "startup_s": 34.42, "idle_vram_mib": 11185, "code_cold": 25.73, "code_edit": 26.37, "steady": [25.66, 29.14, 26.8], "steady_mean": 27.2, "steady_acc": [[127, 479], [165, 428], [156, 442]], "pp4096": 963.35, "pp16k": 1053.64, "moe_slots": 876, "pinned_layers": "28/28"}
+
+=== ARM mtp_cpu_exps_n4 (avail=54285 MiB) ===
+  ready in 31.32s idle_vram=11185MiB avail=7234MiB
+  code_cold=26.36 t/s (acc=198/430), code_edit=28.31 t/s (acc=197/440)
+  steady[0]=28.82 t/s (n=384, acc=182/423)
+  steady[1]=30.63 t/s (n=384, acc=188/393)
+  steady[2]=28.03 t/s (n=384, acc=188/430)
+  pp4096=946.96 t/s (n=4011), pp16k=1046.92 t/s (n=13702)
+  SUMMARY: {"arm": "mtp_cpu_exps_n4", "ok": true, "peak_vram_mib": 11815, "min_ram_mib": 5900, "startup_s": 31.32, "idle_vram_mib": 11185, "code_cold": 26.36, "code_edit": 28.31, "steady": [28.82, 30.63, 28.03], "steady_mean": 29.16, "steady_acc": [[182, 423], [188, 393], [188, 430]], "pp4096": 946.96, "pp16k": 1046.92, "moe_slots": 906, "pinned_layers": "28/28"}
+
+=== ARM mtp_all_cpu_n3 (avail=54310 MiB) ===
+  ready in 31.34s idle_vram=11293MiB avail=7225MiB
+  code_cold=24.16 t/s (acc=191/400), code_edit=25.23 t/s (acc=197/413)
+  steady[0]=24.41 t/s (n=384, acc=173/426)
+  steady[1]=27.51 t/s (n=384, acc=198/374)
+  steady[2]=24.77 t/s (n=384, acc=183/407)
+  pp4096=949.2 t/s (n=4011), pp16k=1046.49 t/s (n=13702)
+  SUMMARY: {"arm": "mtp_all_cpu_n3", "ok": true, "peak_vram_mib": 11823, "min_ram_mib": 5931, "startup_s": 31.34, "idle_vram_mib": 11293, "code_cold": 24.16, "code_edit": 25.23, "steady": [24.41, 27.51, 24.77], "steady_mean": 25.56, "steady_acc": [[173, 426], [198, 374], [183, 407]], "pp4096": 949.2, "pp16k": 1046.49, "moe_slots": 1116, "pinned_layers": "28/28"}
+
+=== MTP SWEEP COMPLETE ===

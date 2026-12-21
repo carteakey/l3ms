@@ -1,0 +1,126 @@
+/sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/run-p1995321-i2004832.scope swap.max=0
+
+=== KLD kld-mcv2-full (avail=54145 MiB) ===
+  KLD kld-mcv2-full finished in 46.8s:
+    chunk             PPL               ln(PPL(Q)/PPL(base))          KL Divergence              Δp RMS            Same top p
+       8       4.7149 ±    0.1887       0.00253 ±    0.00140       0.00276 ±    0.00011     1.260 ±  0.052 %    98.043 ±  0.217 %
+    Mean PPL(Q)                   :   4.714946 ±   0.188684
+    Mean PPL(Q)/PPL(base)         :   1.002537 ±   0.001403
+    Mean PPL(Q)-PPL(base)         :   0.011934 ±   0.006627
+    Mean    KLD:   0.002763 ±   0.000109
+    Maximum KLD:   0.263418
+    Median  KLD:   0.000619
+    Same top p: 98.043 ± 0.217 %
+
+=== KLD kld-mcv2-partial24 (avail=54410 MiB) ===
+  KLD kld-mcv2-partial24 finished in 46.8s:
+    chunk             PPL               ln(PPL(Q)/PPL(base))          KL Divergence              Δp RMS            Same top p
+       8       4.7149 ±    0.1887       0.00253 ±    0.00140       0.00276 ±    0.00011     1.260 ±  0.052 %    98.043 ±  0.217 %
+    Mean PPL(Q)                   :   4.714946 ±   0.188684
+    Mean PPL(Q)/PPL(base)         :   1.002537 ±   0.001403
+    Mean PPL(Q)-PPL(base)         :   0.011934 ±   0.006627
+    Mean    KLD:   0.002763 ±   0.000109
+    Maximum KLD:   0.263418
+    Median  KLD:   0.000619
+    Same top p: 98.043 ± 0.217 %
+
+=== ARM mcv2_128k_ub2048_nodraft (ctx=131072, avail=54310 MiB) ===
+  ready in 29.33s, idle_vram=11393 MiB, avail=7563 MiB
+  code_cold=41.16 t/s, code_warm=43.15 t/s, code_edit=41.34 t/s
+  steady#0: 44.25 t/s
+  steady#1: 42.26 t/s
+  steady#2: 40.48 t/s
+  pp4096: 671.75 t/s (prompt_n=4325)
+  pp16k: 791.53 t/s (prompt_n=18302)
+  SUMMARY: {"arm": "mcv2_128k_ub2048_nodraft", "ok": true, "ctx": 131072, "startup_s": 29.33, "code_cold": 41.16, "code_warm": 43.15, "code_edit": 41.34, "steady": [44.25, 42.26, 40.48], "steady_mean": 42.33, "pp": {"pp4096": 671.75, "pp16k": 791.53}, "peak_vram_mib": 11605, "min_ram_mib": 5534, "swap_peak": "0"}
+    0.01.425.618 I [chonk-partial-pin] avail=53843.8 MiB existing_reg=0.0 MiB reserve=6144.0 MiB order=front cap=none -> pinning 28/28 MoE layers (~45696.0 MiB) into CUDA_Host, keeping
+    0.09.033.585 I [chonk-partial-pin] allocated 28/28 requested MoE layers (45696.0 MiB) in CUDA_Host
+    0.28.335.262 I impl: eviction policy = class_lru (mult_cap=0)
+    0.28.609.504 I impl:      CUDA0 MoE cache size =  3774.36 MiB for 45696.00 MiB of host experts, 0% of the misses on the CPU
+    0.28.609.506 I impl: 28 layers, mxfp4:  1183 slots (8.3%, 4.2 tokens worth, dev_state=0.36 MiB, policy=class_lru, pinned_host=1, in_graph=1)
+    0.28.916.127 I warmup: populated 1183/1183 MoE cache slots, 3.68 GiB in 0.16 s
+    1.52.801.548 I llama_moe_cache: ubatch <= 8: hits = 372969, misses = 213829 (0 on the CPU), hit rate = 63.56%, uploaded = 681579.94 MiB
+
+=== ARM mcv2_128k_ub2048_ngram (ctx=131072, avail=54827 MiB) ===
+  ready in 28.84s, idle_vram=11369 MiB, avail=7405 MiB
+  code_cold=36.55 t/s, code_warm=55.34 t/s, code_edit=37.61 t/s
+  steady#0: 39.05 t/s
+  steady#1: 30.62 t/s
+  steady#2: 36.98 t/s
+  pp4096: 661.14 t/s (prompt_n=4325)
+  pp16k: 778.62 t/s (prompt_n=18302)
+  SUMMARY: {"arm": "mcv2_128k_ub2048_ngram", "ok": true, "ctx": 131072, "startup_s": 28.84, "code_cold": 36.55, "code_warm": 55.34, "code_edit": 37.61, "steady": [39.05, 30.62, 36.98], "steady_mean": 35.55, "pp": {"pp4096": 661.14, "pp16k": 778.62}, "peak_vram_mib": 11651, "min_ram_mib": 6724, "swap_peak": "0"}
+    0.01.438.383 I [chonk-partial-pin] avail=54344.9 MiB existing_reg=0.0 MiB reserve=6144.0 MiB order=front cap=none -> pinning 28/28 MoE layers (~45696.0 MiB) into CUDA_Host, keeping
+    0.09.008.634 I [chonk-partial-pin] allocated 28/28 requested MoE layers (45696.0 MiB) in CUDA_Host
+    0.28.067.499 I impl: eviction policy = class_lru (mult_cap=0)
+    0.28.207.403 I impl:      CUDA0 MoE cache size =  2837.23 MiB for 45696.00 MiB of host experts, 0% of the misses on the CPU
+    0.28.207.406 I impl: 28 layers, mxfp4:   889 slots (6.2%, 3.2 tokens worth, dev_state=0.36 MiB, policy=class_lru, pinned_host=1, in_graph=1)
+    0.28.455.696 I warmup: populated 889/889 MoE cache slots, 2.77 GiB in 0.12 s
+    1.58.941.364 I llama_moe_cache: ubatch <= 8: hits = 300225, misses = 224801 (0 on the CPU), hit rate = 57.18%, uploaded = 716553.19 MiB
+
+=== ARM mcv2_128k_ub2048_mtp_ngram (ctx=131072, avail=54797 MiB) ===
+  ready in 30.97s, idle_vram=11439 MiB, avail=7642 MiB
+  code_cold=23.82 t/s, code_warm=27.44 t/s, code_edit=24.9 t/s
+  steady#0: 32.85 t/s
+  steady#1: 25.11 t/s
+  steady#2: 23.32 t/s
+  FAILED mcv2_128k_ub2048_mtp_ngram: Remote end closed connection without response
+  SUMMARY: {"arm": "mcv2_128k_ub2048_mtp_ngram", "ok": false, "error": "Remote end closed connection without response", "peak_vram_mib": 11897, "min_ram_mib": 3270}
+    0.02.327.873 I [chonk-partial-pin] avail=54361.3 MiB existing_reg=0.0 MiB reserve=6144.0 MiB order=front cap=none -> pinning 28/28 MoE layers (~45696.0 MiB) into CUDA_Host, keeping
+    0.09.902.155 I [chonk-partial-pin] allocated 28/28 requested MoE layers (45696.0 MiB) in CUDA_Host
+    0.28.946.441 I impl: eviction policy = class_lru (mult_cap=0)
+    0.29.044.589 I impl:      CUDA0 MoE cache size =  1288.10 MiB for 45696.00 MiB of host experts, 0% of the misses on the CPU
+    0.29.044.590 I impl: 28 layers, mxfp4:   403 slots (2.8%, 1.4 tokens worth, dev_state=0.35 MiB, policy=class_lru, pinned_host=1, in_graph=1)
+    0.29.443.436 I warmup: populated 403/403 MoE cache slots, 1.25 GiB in 0.28 s
+    #18 0x00007fc3cf4172cb in std::_Function_handler<void (), server_context_impl::decode(int&, int)::{lambda()#2}>::_M_invoke(std::_Any_data const&) () from /home/kchauhan/repos/l3ms/
+    #20 0x00007fc3cf434f66 in server_context_impl::decode(int&, int) () from /home/kchauhan/repos/l3ms/.local/nemochonk-recovery/replay-20261221/megachonk-v20-src/build/bin/libllama-se
+    #21 0x00007fc3cf4370d6 in server_context_impl::update_slots() () from /home/kchauhan/repos/l3ms/.local/nemochonk-recovery/replay-20261221/megachonk-v20-src/build/bin/libllama-serve
+
+=== ARM mcv2_16k_ub2048_mtp_ngram (ctx=16384, avail=51601 MiB) ===
+  ready in 33.52s, idle_vram=11499 MiB, avail=8573 MiB
+  code_cold=30.33 t/s, code_warm=33.85 t/s, code_edit=32.18 t/s
+  steady#0: 40.27 t/s
+  steady#1: 30.51 t/s
+  steady#2: 29.35 t/s
+  FAILED mcv2_16k_ub2048_mtp_ngram: Remote end closed connection without response
+  SUMMARY: {"arm": "mcv2_16k_ub2048_mtp_ngram", "ok": false, "error": "Remote end closed connection without response", "peak_vram_mib": 11897, "min_ram_mib": 4906}
+    0.02.495.347 I [chonk-partial-pin] avail=51223.9 MiB existing_reg=0.0 MiB reserve=6144.0 MiB order=front cap=none -> pinning 27/28 MoE layers (~44064.0 MiB) into CUDA_Host, keeping
+    0.09.879.386 I [chonk-partial-pin] allocated 27/27 requested MoE layers (44064.0 MiB) in CUDA_Host
+    0.31.824.535 I impl: eviction policy = class_lru (mult_cap=0)
+    0.31.997.366 I impl:      CUDA0 MoE cache size =  2658.73 MiB for 45696.00 MiB of host experts, 0% of the misses on the CPU
+    0.31.997.367 I impl: 27 layers, mxfp4:   804 slots (5.8%, 3.0 tokens worth, dev_state=0.36 MiB, policy=class_lru, pinned_host=1, in_graph=1)
+    0.31.997.368 I impl:  1 layers, mxfp4:    28 slots (5.5%, 2.8 tokens worth, dev_state=0.00 MiB, policy=class_lru, pinned_host=0, in_graph=0)
+    0.31.997.510 I impl: 1.59 GiB of mmap'd host experts, 8.82 GiB of memory available, direct I/O off (LLAMA_MOE_CACHE_DIRECT_IO)
+    0.32.207.997 I warmup: populated 832/832 MoE cache slots, 2.59 GiB in 0.16 s
+    #18 0x00007f191bc172cb in std::_Function_handler<void (), server_context_impl::decode(int&, int)::{lambda()#2}>::_M_invoke(std::_Any_data const&) () from /home/kchauhan/repos/l3ms/
+    #20 0x00007f191bc34f66 in server_context_impl::decode(int&, int) () from /home/kchauhan/repos/l3ms/.local/nemochonk-recovery/replay-20261221/megachonk-v20-src/build/bin/libllama-se
+    #21 0x00007f191bc370d6 in server_context_impl::update_slots() () from /home/kchauhan/repos/l3ms/.local/nemochonk-recovery/replay-20261221/megachonk-v20-src/build/bin/libllama-serve
+
+=== ARM mcv2_128k_vision_ondemand (ctx=131072, avail=52197 MiB) ===
+  ready in 31.42s, idle_vram=8165 MiB, avail=7671 MiB
+  vision#0: {'ans': 'Red', 'prompt_ms': 3779.9, 'tg_tps': 20.41} vram_now=8245 MiB
+  vision#1: {'ans': 'Red', 'prompt_ms': 1559.7, 'tg_tps': 24.33} vram_now=8245 MiB
+  SUMMARY: {"arm": "mcv2_128k_vision_ondemand", "ok": true, "startup_s": 31.42, "idle_vram_mib": 8165, "post_vram_mib": 8245, "peak_vram_mib": 8421, "min_ram_mib": 7349, "vision": [{"ans": "Red", "prompt_ms": 3779.9, "tg_tps": 20.41}, {"ans": "Red", "prompt_ms": 1559.7, "tg_tps": 24.33}]}
+    0.00.332.077 I srv    load_model: [mtmd] estimated worst-case memory usage of mmproj is 3219.09 MiB (took 15.31 ms)
+    0.02.192.263 I [chonk-partial-pin] avail=50984.2 MiB existing_reg=0.0 MiB reserve=9444.0 MiB order=front cap=none -> pinning 25/28 MoE layers (~40800.0 MiB) into CUDA_Host, keeping
+    0.10.746.915 I [chonk-partial-pin] allocated 25/25 requested MoE layers (40800.0 MiB) in CUDA_Host
+    0.28.359.221 I impl: eviction policy = class_lru (mult_cap=0)
+    0.28.402.132 I impl:      CUDA0 MoE cache size =   551.79 MiB for 45696.00 MiB of host experts, 0% of the misses on the CPU
+    0.28.402.135 I impl: 25 layers, mxfp4:   154 slots (1.2%, 0.6 tokens worth, dev_state=0.35 MiB, policy=class_lru, pinned_host=1, in_graph=1)
+    0.28.402.136 I impl:  3 layers, mxfp4:    17 slots (1.1%, 0.6 tokens worth, dev_state=0.00 MiB, policy=class_lru, pinned_host=0, in_graph=0)
+    0.28.402.269 I impl: 4.78 GiB of mmap'd host experts, 10.06 GiB of memory available, direct I/O off (LLAMA_MOE_CACHE_DIRECT_IO)
+    0.28.714.833 I warmup: populated 171/171 MoE cache slots, 0.53 GiB in 0.19 s
+    0.30.581.336 I srv    load_model: loaded multimodal model, '/home/kchauhan/models/AtomicChat/mmproj-NemoChonk-Nano-95B-A7B-Preview-BF16.gguf'
+    0.32.643.382 I warmup: flash attention is enabled
+    0.32.643.385 W warmup: *****************************************************************
+    0.32.643.385 W warmup: WARNING: the mmproj graph uses unsupported operators by the backend
+    0.32.643.385 W warmup:          the performance will be suboptimal                      
+    0.32.643.386 W warmup:          list of unsupported ops (backend=CUDA0):
+    0.32.643.388 W warmup:           IM2COL: type = f32, ne = [8192 19 19 1]
+    0.32.643.388 W warmup: flash attention is enabled
+    0.32.643.389 W warmup: please report this on github as an issue
+    0.32.643.389 W warmup: ref: https://github.com/ggml-org/llama.cpp/pull/16837#issuecomment-3461676118
+    0.32.643.389 W warmup: *****************************************************************
+    0.38.240.038 I llama_moe_cache: ubatch <= 8: hits = 2312, misses = 8956 (0 on the CPU), hit rate = 20.52%, uploaded = 28547.25 MiB
+
+ALL DONE!

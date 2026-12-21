@@ -1,8 +1,10 @@
 > Sanitized archive of `.local/nemochonk-recovery/upstream-prs-20261221/STATUS.md`. The original is preserved locally. Operational IDs and host paths are redacted. Local-only evidence links are plain text.
 
-# Upstream PR draft state — 2026-12-21 19:06:05 UTC
+# Upstream PR draft state — 2026-12-21 20:48:00 UTC
 
 ## Serving state
+
+Prior readings from 2026-12-21 19:06 UTC (not re-checked during this follow-up pass; GPU and `llama-swap.service` were untouched):
 
 - `llama-swap.service` is `active`; `maintenance/l3ms-ctl.sh health` returns `OK`.
 - The resident server is `nemochonk-95b-a7b`, not the vision peer. Its command confirms `-c 131072 -b 4096 -ub 512 --cache-ram 0` and forced partial 24/28 pinning.
@@ -27,34 +29,47 @@ Current uncommitted files in `chonk-upstream/`:
 
 - Modified: `.github/workflows/ci-preflight.yml`, `.github/workflows/release-binaries.yml`, `README.md`, `docs/LINUX.md`, `docs/V2_RELEASE_ROADMAP.md`, `scripts/build_linux_cuda.sh`, `tests/test_build_linux_cuda.py`, `tests/test_release_kit.py`.
 - New: `patches/nemochonk-sparse-fattn.patch`, `tests/test_nemochonk_sparse_fattn.py`.
+- Current `chonk-upstream/` diff stat (tracked files): 8 files changed, 257 insertions(+), 12 deletions(-).
 - Rebased patch SHA-256: `3f0ad35bb9148786c13787897559a0ffa96b9cd20de8777c6e2b6277cc573fe0`.
 - Pinned llama.cpp base: `80ca635e13fe0baadbb82861e5937b0400ce7ba2`.
 - Consolidated engine base: `2f2ac13f27b785c79689b4f5bd628d173b51230e`.
 
-Previously recorded validation, not rerun during this status pass:
+Review follow-ups completed in this pass:
 
-- Targeted tests: 43 passed, 3 skipped.
+- **Release workflow pinned-base provisioning:** `.github/workflows/release-binaries.yml` `resolve-config` now fetches `${LLAMA_CPP_BASE_SHA}` into `llama_src` and exports `CHONK_LLAMA_SRC: ${{ github.workspace }}/llama_src` for the `Run CPU-only test suite` step, matching `ci-preflight.yml`. Covered by `tests/test_nemochonk_sparse_fattn.py::test_release_workflow_resolve_config_provides_the_pinned_repo`.
+- **Combined-rerun fast-path guard:** `scripts/build_linux_cuda.sh` adds `is_v2_0_and_sparse_applied()`, which reverses `nemochonk-sparse-fattn.patch` in an isolated temp copy of its touched files and reverse-checks `chonk-v2.0.patch` in full across the temp copy (`--include`) and `SRC_DIR` (`--exclude`). Clean combined reruns succeed idempotently; only-sparse or incomplete combined trees fail loudly with an actionable error. Missing `chonk-v2.0.patch` also fails cleanly. Covered by `tests/test_build_linux_cuda.py::test_v2_0_rerun_guard_accepts_combined_and_rejects_sparse_only` (using fake cmake/nvcc; not a compile).
+- **Bundle metadata cleanup:** `.github/workflows/release-binaries.yml` no longer hardcodes `nemochonk_sparse_fattn_sha256` in Linux or Windows `BUNDLE_INFO.txt`. Both packaging steps now compute the SHA-256 at bundle time (`sha256sum` on Linux, `Get-FileHash -Algorithm SHA256` on Windows) and emit the line only when `use_v2_0 == true`. Legacy `use_v2_0=false` (`v1.1`/`v1.2`) paths keep `apply_nemochonk_sparse_fattn=false` with no SHA line. Updated `tests/test_release_kit.py::test_release_workflow_yaml_and_schema` to assert both dynamic computation and gating.
+
+Validation run during this pass (CPU-only; no compile or GPU run):
+
+- `bash -n scripts/build_linux_cuda.sh`: passed.
+- Targeted pytest (`tests/test_nemochonk_sparse_fattn.py`, `tests/test_build_linux_cuda.py`, `tests/test_release_kit.py`) with `CHONK_LLAMA_SRC` pointing to the local pinned base checkout (Python 3.13, pytest 9.2.0 via `uv`): 43 passed, 3 skipped (PowerShell tests), 2 failed only on the two PATH-sensitive tests (`test_no_nvidia_smi_falls_back_to_release_set`, `test_help_exits_0`) because `/usr/sbin` contains `nvidia-smi` on this host.
+- Those 2 PATH-sensitive tests re-run separately with a sanitized `PATH` (no `nvidia-smi`): 2 passed. Combined targeted total: 45 passed, 3 skipped (48 collected).
+- `idempotence-first.log`, `idempotence-second.log`, and `chonk-v2.0-upstream.patch` were preserved untouched.
+
+Previously recorded validation, not rerun during this pass:
+
 - Full suite: 188 passed, 3 skipped, 4 failed only because DejaVu fonts are absent locally. Two PATH-sensitive tests passed separately.
 - C++ host self-test: 10 tests passed.
 - Fresh apply and byte-identity checks passed. Fake-CMake idempotence checks passed but were not a compile.
 
-Fresh read-only state check completed during this pass using a temporary clean clone:
+Fresh read-only state check recorded previously using a temporary clean clone:
 
 - The sparse patch does not apply to the clean pinned base alone.
 - The consolidated patch followed by the sparse patch applies cleanly.
 - The sparse patch reverse-check succeeds on the combined tree.
-- The consolidated patch does not reverse-apply cleanly after the sparse patch. This explains why the build script's combined-rerun fast path checks the sparse patch rather than requiring both reverse-checks to succeed.
+- The consolidated patch does not reverse-apply cleanly after the sparse patch. This explains why `is_v2_0_and_sparse_applied()` reverses the sparse patch in a temp copy of its touched files before checking `chonk-v2.0.patch`.
 - The temporary clone was removed. No source checkout was changed by this check.
 
-`PR-BODY.md` was corrected after the independent review. It now states the unwired `n_kv_max` cap, the existing `kq_mask`, the defensive `kv_rows` change, the logged metric `Same top p`, and the partial-24 KLD configuration. It omits held partial-pin throughput claims and lists all exact-v2.0 gates as unrun. STE lint improved from 2.74 to 1.31 findings per 100 words.
+`PR-BODY.md` reflects the completed follow-ups, the unwired `n_kv_max` cap, the existing `kq_mask`, the defensive `kv_rows` change, the logged metric `Same top p`, and the partial-24 KLD configuration. It omits held partial-pin throughput claims and lists all exact-v2.0 compile, runtime, and CI gates as unrun.
 
-Sparse review is complete. No code changes have been made since that review:
+Sparse review status:
 
 - The C++ cap, mask, null-mask, and MTP-hot semantics are correct. The `kv_rows` change is defensive and a no-op for NemoChonk today.
-- The release workflow's resolve-config test job still lacks the pinned-base fetch and `CHONK_LLAMA_SRC`. Only `ci-preflight.yml` provisions them, so the release preflight skips the apply-order test.
-- The combined-rerun fast path would print an incorrect message for a manually created only-sparse tree. Clean patch paths cannot create that state. Remove or guard the fast path before submission.
-- Hardcoded patch metadata and the `use_v2_0=false` SHA line are low-priority follow-ups.
-- Exact-v2.0 compilation and runtime validation remain unrun.
+- Release workflow pinned-base provisioning: fixed and unit-tested locally.
+- Combined-rerun fast-path guard: fixed and verified locally (clean combined rerun, only-sparse clone, and missing-one-file partial tree).
+- Bundle metadata cleanup (dynamic SHA-256 and `use_v2_0=false` gating): fixed and unit-tested locally.
+- Exact-v2.0 compilation, GPU/runtime validation (KLD, Same top p, 4K/22K/128K retrieval), and remote GitHub CI/release workflow runs remain unrun.
 
 ## Partial-pin draft
 
@@ -78,7 +93,7 @@ Sparse review is complete. No code changes have been made since that review:
 ## Publication state and next actions
 
 - No commit, push, fork, external PR, or external comment has been created during this PR-draft pass.
-- Next: apply the sparse CI/rerun follow-ups, rerun targeted tests, resolve or explicitly accept the partial-pin B1 budget blocker, and remove only disposable artifacts created for this work. Both independent reviews are now incorporated into this status and the sparse PR body.
+- Next: exact-v2.0 compilation and runtime validation (or explicit acceptance of draft status), resolve or explicitly accept the partial-pin B1 budget blocker, and remove only disposable artifacts created for this work. All three sparse-attention code/CI review follow-ups are now complete and verified by targeted CPU-only tests.
 - Preserve `idempotence-first.log` and `idempotence-second.log`.
 - Disposable paths previously identified for cleanup after PR work: `v20-apply-check`, `v20-verify`, `v20-idempotence-clone`, `fake-cmake-bin`, and `test-bin`. Do not delete them until the final evidence and any needed reruns are complete.
 - Do not commit the temporary consolidated `chonk-v2.0-upstream.patch`.

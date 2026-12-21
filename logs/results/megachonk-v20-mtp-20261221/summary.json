@@ -1,0 +1,160 @@
+[
+  {
+    "arm": "nodraft_ref",
+    "ok": true,
+    "peak_vram_mib": 11591,
+    "min_ram_mib": 7155,
+    "startup_s": 35.8,
+    "idle_vram_mib": 11387,
+    "code_cold": 38.51,
+    "code_edit": 39.78,
+    "steady": [
+      41.41,
+      41.28,
+      38.79
+    ],
+    "steady_mean": 40.49,
+    "steady_acc": [
+      [
+        0,
+        0
+      ],
+      [
+        0,
+        0
+      ],
+      [
+        0,
+        0
+      ]
+    ],
+    "pp4096": 945.82,
+    "pp16k": 1078.35,
+    "moe_slots": 1181,
+    "pinned_layers": "27/27"
+  },
+  {
+    "arm": "mtp_hot64_h32k_n4",
+    "ok": false,
+    "peak_vram_mib": 11809,
+    "min_ram_mib": 5205,
+    "startup_s": 31.93,
+    "idle_vram_mib": 11313,
+    "error": "Remote end closed connection without response",
+    "moe_slots": 957,
+    "pinned_layers": "28/28"
+  },
+  {
+    "arm": "mtp_hot64_h32k_n5_suffix",
+    "ok": false,
+    "peak_vram_mib": 11857,
+    "min_ram_mib": 4254,
+    "startup_s": 40.63,
+    "idle_vram_mib": 11315,
+    "error": "Remote end closed connection without response",
+    "moe_slots": 948,
+    "pinned_layers": "28/28"
+  },
+  {
+    "arm": "mtp_hot128_fullhead_n4",
+    "ok": true,
+    "peak_vram_mib": 11809,
+    "min_ram_mib": 5853,
+    "startup_s": 34.42,
+    "idle_vram_mib": 11185,
+    "code_cold": 25.73,
+    "code_edit": 26.37,
+    "steady": [
+      25.66,
+      29.14,
+      26.8
+    ],
+    "steady_mean": 27.2,
+    "steady_acc": [
+      [
+        127,
+        479
+      ],
+      [
+        165,
+        428
+      ],
+      [
+        156,
+        442
+      ]
+    ],
+    "pp4096": 963.35,
+    "pp16k": 1053.64,
+    "moe_slots": 876,
+    "pinned_layers": "28/28"
+  },
+  {
+    "arm": "mtp_cpu_exps_n4",
+    "ok": true,
+    "peak_vram_mib": 11815,
+    "min_ram_mib": 5900,
+    "startup_s": 31.32,
+    "idle_vram_mib": 11185,
+    "code_cold": 26.36,
+    "code_edit": 28.31,
+    "steady": [
+      28.82,
+      30.63,
+      28.03
+    ],
+    "steady_mean": 29.16,
+    "steady_acc": [
+      [
+        182,
+        423
+      ],
+      [
+        188,
+        393
+      ],
+      [
+        188,
+        430
+      ]
+    ],
+    "pp4096": 946.96,
+    "pp16k": 1046.92,
+    "moe_slots": 906,
+    "pinned_layers": "28/28"
+  },
+  {
+    "arm": "mtp_all_cpu_n3",
+    "ok": true,
+    "peak_vram_mib": 11823,
+    "min_ram_mib": 5931,
+    "startup_s": 31.34,
+    "idle_vram_mib": 11293,
+    "code_cold": 24.16,
+    "code_edit": 25.23,
+    "steady": [
+      24.41,
+      27.51,
+      24.77
+    ],
+    "steady_mean": 25.56,
+    "steady_acc": [
+      [
+        173,
+        426
+      ],
+      [
+        198,
+        374
+      ],
+      [
+        183,
+        407
+      ]
+    ],
+    "pp4096": 949.2,
+    "pp16k": 1046.49,
+    "moe_slots": 1116,
+    "pinned_layers": "28/28"
+  }
+]

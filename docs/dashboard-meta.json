@@ -391,23 +391,23 @@
       "benchmark": null
     },
     "nemochonk-95b-a7b": {
-      "profileSignature": "sha256:4588e748ef64b402659b6c5a970432835d9fa5afbf9c1d51dad09f3dd8a5fa7e",
-      "displayName": "NemoChonk 95B-A7B (MegaChonk 128K)",
-      "summary": "Mistral's 95B-A7B MoE on RTX 4070 12 GB via MegaChonk @ 76a8362, now qualified at 131,072 tokens with q8_0 KV and forced partial 24/28 host pinning. A 129,999-token prompt retrieved the exact needle at 98.05% with 323.7 t/s prefill, 39.5 t/s decode, 25.1 s startup, 10,266 MiB minimum free RAM, and zero swap. This trades the former 6K recipe's ~1,210 t/s pp4096 for long-context reach. Clean-vendor quality gate: KLD 0.002889 / 98.290% top-1 over 4,094 positions, identical to the unpatched control.",
-      "role": "Large MoE (MegaChonk 128K partial-pin + streaming prefill)",
+      "profileSignature": "sha256:ec03d4ab95913885949e151ba54805d752c8aa484cdfd02a6413bbd755631615",
+      "displayName": "NemoChonk 95B-A7B (MegaChonk v2.0 · 128K)",
+      "summary": "Mistral's 95B-A7B MoE on RTX 4070 12 GB via MegaChonk v2.0 (carteakey/megachonk @ b6a31fc: V3sr/chonk.cpp v2.0.0 + #35176 sparse attention + B1-fixed partial CUDA_Host pinning + mixed-group streaming prefill + CUDA cherry-picks). Qualified at 131,072 tokens with q8_0 KV, -b 4096 -ub 2048, --moe-cache-fit -fitt 512, BORROW=0, and automatic 6 GiB free-RAM reserve: 29.3 s startup, 671.8 t/s pp4096, 791.5 t/s pp16k (2.4x faster than -ub 512), 42.33 t/s steady decode (44.25 t/s peak), 11,605 MiB peak VRAM, zero swap. 4,088-pos KLD gate: 0.002763 / 98.043% top-1 vs llama.cpp f16 (identical in full and partial pin).",
+      "role": "Large MoE (MegaChonk v2.0 · 128K · -ub 2048)",
       "tier": "burst",
       "engine": "llama.cpp-chonk",
       "modalities": [
         "Language"
       ],
-      "vramGb": 11.5,
+      "vramGb": 11.6,
       "ramGb": 46.0,
       "diskGb": 49.7,
-      "tps": 39.5,
-      "pp": 323.7,
+      "tps": 42.3,
+      "pp": 791.5,
       "testedContext": "128k",
-      "cacheState": "q8_0 KV; 131,072 context; forced partial 24/28 CUDA_Host pin with 6 GiB reserve; direct I/O off; --cache-ram 0; --moe-cache-mib 4608; prefill stream + warmup",
-      "llamaCppCommit": "carteakey/megachonk @ 76a8362 (chonk.cpp v1.2.2 + 8 llama.cpp PRs + partial pin + borrow)",
+      "cacheState": "q8_0 KV; 131,072 context; -b 4096 -ub 2048; auto B1-fixed partial CUDA_Host pin (6 GiB reserve, direct I/O off); --cache-ram 0; --moe-cache-fit -fitt 512; BORROW=0; prefill stream + warmup",
+      "llamaCppCommit": "carteakey/megachonk @ b6a31fc (v2.0.0-ada: chonk.cpp v2.0.0 + #35176 + partial-pin B1 + #35314/#33995/#34667/#35356/#35301)",
       "quant": "MXFP4_MOE (Q8_0 trunk)",
       "tags": [
         "MoE",
@@ -416,27 +416,27 @@
         "128k",
         "Partial host pin"
       ],
-      "benchmark": "logs/results/nemochonk-kld-20261221-megachonk-128k/README.md"
+      "benchmark": "logs/results/megachonk-v20-20261221/README.md"
     },
     "nemochonk-95b-a7b-vision": {
-      "profileSignature": "sha256:d03d44ee2c995a8c7074cb881c752a6b36ca1dbd053b146100b2364cd5c60fe4",
-      "displayName": "NemoChonk 95B-A7B Vision (MegaChonk 128K)",
-      "summary": "Multimodal peer for nemochonk-95b-a7b on MegaChonk with AtomicChat mmproj-BF16 (3.14 GiB), qualified in isolation and through the live router at 131,072 tokens with forced partial 24/28 CUDA_Host pinning and a 9,444 MiB reserve. The isolated 129,992-token prompt retrieved the exact needle at 98.06% with 314.3 t/s prefill, 36.1 t/s decode, 11,357 MiB peak VRAM, 9,210 MiB minimum MemAvailable, and zero scoped swap. Live 21,999-token retrieval also returned the exact needle at 310.7 t/s prefill and 43.7 t/s decode. Known-answer image tests returned exact ZEBRA-7241 text on red both isolated and live; --no-mmproj-offload keeps the vision encoder on the host.",
-      "role": "Large Multimodal MoE (MegaChonk 128K partial-pin + CPU mmproj)",
+      "profileSignature": "sha256:247e4e8728c7b68d8f70cfc4701765ff6be7094032d8f65da085bacef98dc52e",
+      "displayName": "NemoChonk 95B-A7B Vision (MegaChonk v2.0 · 128K)",
+      "summary": "Multimodal peer for nemochonk-95b-a7b on MegaChonk v2.0 (b6a31fc) with AtomicChat mmproj-BF16 (3.14 GiB) using V3sr/chonk.cpp#13 --mmproj-on-demand plus our #35356 VRAM-fit fix. Streams the BF16 vision encoder to GPU only during image encoding (~2.18 s per 512x512 PNG vs ~50 s on CPU) and immediately frees VRAM, preserving 1,101 MoE cache slots (-ub 2048, --moe-cache-fit -fitt 768, BORROW=0). Automatic B1-fixed partial pinning with 9,444 MiB reserve keeps 7,522 MiB free RAM, 11,383 MiB peak VRAM, 39.55 t/s warm decode, and zero swap.",
+      "role": "Large Multimodal MoE (MegaChonk v2.0 · 128K · GPU on-demand vision)",
       "tier": "burst",
       "engine": "llama.cpp-chonk",
       "modalities": [
         "Language",
         "Vision"
       ],
-      "vramGb": 11.5,
+      "vramGb": 11.4,
       "ramGb": 49.2,
       "diskGb": 52.9,
-      "tps": 36.1,
-      "pp": 314.3,
+      "tps": 39.6,
+      "pp": 671.8,
       "testedContext": "128k",
-      "cacheState": "q8_0 KV; 131,072 context; forced partial 24/28 CUDA_Host pin with 9,444 MiB reserve including CPU mmproj; direct I/O off; --cache-ram 0; --no-mmproj-offload; --moe-cache-mib 4608; prefill stream + warmup",
-      "llamaCppCommit": "carteakey/megachonk @ 76a8362 (chonk.cpp v1.2.2 + 8 llama.cpp PRs + partial pin + borrow)",
+      "cacheState": "q8_0 KV; 131,072 context; -b 4096 -ub 2048; --mmproj-on-demand (GPU stream, #35356 fit fix); auto B1-fixed partial CUDA_Host pin (9,444 MiB reserve, direct I/O off); --cache-ram 0; --moe-cache-fit -fitt 768; BORROW=0",
+      "llamaCppCommit": "carteakey/megachonk @ b6a31fc (v2.0.0-ada: chonk.cpp v2.0.0 + #35176 + partial-pin B1 + #13 --mmproj-on-demand fix)",
       "quant": "MXFP4_MOE + mmproj-BF16",
       "tags": [
         "MoE",
@@ -444,9 +444,9 @@
         "MXFP4",
         "MegaChonk",
         "128k",
-        "Partial host pin"
+        "GPU on-demand vision"
       ],
-      "benchmark": "logs/results/nemochonk-vision-128k-20261221/README.md"
+      "benchmark": "logs/results/megachonk-v20-20261221/README.md"
     }
   },
   "spotlight": [

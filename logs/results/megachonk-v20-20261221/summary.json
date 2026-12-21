@@ -1,0 +1,81 @@
+[
+  {
+    "arm": "mcv2_128k_ub2048_nodraft",
+    "ok": true,
+    "ctx": 131072,
+    "startup_s": 29.33,
+    "code_cold": 41.16,
+    "code_warm": 43.15,
+    "code_edit": 41.34,
+    "steady": [
+      44.25,
+      42.26,
+      40.48
+    ],
+    "steady_mean": 42.33,
+    "pp": {
+      "pp4096": 671.75,
+      "pp16k": 791.53
+    },
+    "peak_vram_mib": 11605,
+    "min_ram_mib": 5534,
+    "swap_peak": "0"
+  },
+  {
+    "arm": "mcv2_128k_ub2048_ngram",
+    "ok": true,
+    "ctx": 131072,
+    "startup_s": 28.84,
+    "code_cold": 36.55,
+    "code_warm": 55.34,
+    "code_edit": 37.61,
+    "steady": [
+      39.05,
+      30.62,
+      36.98
+    ],
+    "steady_mean": 35.55,
+    "pp": {
+      "pp4096": 661.14,
+      "pp16k": 778.62
+    },
+    "peak_vram_mib": 11651,
+    "min_ram_mib": 6724,
+    "swap_peak": "0"
+  },
+  {
+    "arm": "mcv2_128k_ub2048_mtp_ngram",
+    "ok": false,
+    "error": "Remote end closed connection without response",
+    "peak_vram_mib": 11897,
+    "min_ram_mib": 3270
+  },
+  {
+    "arm": "mcv2_16k_ub2048_mtp_ngram",
+    "ok": false,
+    "error": "Remote end closed connection without response",
+    "peak_vram_mib": 11897,
+    "min_ram_mib": 4906
+  },
+  {
+    "arm": "mcv2_128k_vision_ondemand",
+    "ok": true,
+    "startup_s": 31.42,
+    "idle_vram_mib": 8165,
+    "post_vram_mib": 8245,
+    "peak_vram_mib": 8421,
+    "min_ram_mib": 7349,
+    "vision": [
+      {
+        "ans": "Red",
+        "prompt_ms": 3779.9,
+        "tg_tps": 20.41
+      },
+      {
+        "ans": "Red",
+        "prompt_ms": 1559.7,
+        "tg_tps": 24.33
+      }
+    ]
+  }
+]

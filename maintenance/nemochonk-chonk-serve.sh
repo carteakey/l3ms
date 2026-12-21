@@ -1,33 +1,34 @@
 #!/usr/bin/env bash
-# Launch NemoChonk 95B-A7B on MegaChonk (carteakey/megachonk @ megachonk-ada:
-# V3sr/chonk.cpp v1.2.2 + upstream llama.cpp CUDA/NemoChonk cherry-picks
-# #35314/#34768/#33995/#34667/#35176/#35206/#35356/#35301 + RAM-safe partial
-# CUDA_Host MoE layer pinning + split-graph compute-buffer borrowing & streaming prefill).
+# Launch NemoChonk 95B-A7B on MegaChonk v2.0 (carteakey/megachonk @ megachonk-v20-ada,
+# tag v2.0.0-ada / b6a31fc: V3sr/chonk.cpp v2.0.0 on llama.cpp 80ca635e +
+# llama.cpp #35176 sparse attention / V3sr/chonk.cpp#14 + B1-fixed RAM-safe partial
+# CUDA_Host MoE pinning / V3sr/chonk.cpp#15 + mixed-group streaming prefill +
+# V3sr/chonk.cpp#13 --mmproj-on-demand with #35356 VRAM-fit fix +
+# upstream CUDA cherry-picks #35314/#33995/#34667/#35356/#35301).
 #
-# NEMOCHONK_FORCE_PIN_LAYERS=1..28 overrides the MemAvailable check, forces
-# --load-mode auto, and caps CUDA_Host pinning to that many routed MoE layers.
-# The main 128K profile uses 24; vision and other callers retain the automatic policy.
+# Automatic B1-fixed partial CUDA_Host pinning (--load-mode auto) is selected
+# whenever MemAvailable < NEMOCHONK_PIN_MIN_MIB (default 55000 MiB, i.e. all 64 GB
+# hosts). It pins as many routed MoE layers into CUDA_Host (in_graph=1) as fit
+# under the unified RAM budget while keeping >= LLAMA_MOE_PIN_RESERVE_MIB free
+# (default 6144 MiB; +3300 MiB = 9444 MiB when --mmproj is active), with remaining
+# layers served over OS page cache (LLAMA_MOE_CACHE_DIRECT_IO=0) instead of the
+# 8 t/s O_DIRECT cliff.
 #
-# Full-pin mode (--load-mode none) is selected when MemAvailable >= NEMOCHONK_PIN_MIN_MIB
-# (default 52000 MiB): pins all 28/28 routed MoE layers + token_embd (zero post-load SSD
-# faults), 19 perm (1,444 slots) + 9 borrowed (631 slots) = 2,075 MoE cache slots, and
-# streaming prefill -> 27.8 s boot, 51.6 t/s steady (54.4 t/s peak), 1,210 t/s pp4096.
+# NEMOCHONK_FORCE_PIN_LAYERS=1..28 overrides automatic sizing to cap CUDA_Host
+# pinning to an exact layer count.
 #
-# When MemAvailable < NEMOCHONK_PIN_MIN_MIB, falls back to --load-mode auto with
-# LLAMA_MOE_PIN_RESERVE_MIB (default 6144 MiB) and LLAMA_MOE_CACHE_DIRECT_IO=0:
-# automatically pins as many MoE layers into CUDA_Host (in_graph=1) as fit while
-# keeping >= 6 GiB host RAM free, with remaining layers served over OS page cache
-# (39-43 t/s decode, 827 t/s pp4096 at 16/28 pinned instead of the 8 t/s O_DIRECT cliff).
-#
-# Evidence: logs/results/nemochonk-kld-20261221-megachonk/ (6K recipe)
-#   4,088-pos KLD 0.002763 / 98.043% top-1 vs llama.cpp f16 (identical in full & partial pin).
-#   logs/results/nemochonk-kld-20261221-megachonk-128k/ (128K candidate)
-#   4,094-pos KLD 0.002889 / 98.290% top-1; clean vendor binary reproduced exactly.
+# Evidence: logs/results/megachonk-v20-20261221/
+#   4,088-pos KLD 0.002763 +/- 0.000109 / 98.043 +/- 0.217% top-1 vs llama.cpp f16
+#   (identical to 6 decimals in full-pin and B1-fixed 24/28 partial-pin).
+#   128K -ub 2048 (--moe-cache-fit -fitt 512, BORROW=0): 29.3 s startup,
+#   671.8 t/s pp4096, 791.5 t/s pp16k, 42.33 t/s steady decode (44.25 t/s peak).
+#   128K Vision (--mmproj-on-demand, -fitt 768): 2.18 s per 512px PNG, 39.55 t/s decode.
 set -euo pipefail
 
 ROOT="${L3MS_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}"
 BIN="$ROOT/vendor/llama.cpp-chonk/build/bin/llama-server"
-MIN_MIB="${NEMOCHONK_PIN_MIN_MIB:-52000}"
+export LD_LIBRARY_PATH="$ROOT/vendor/llama.cpp-chonk/build/bin:${LD_LIBRARY_PATH:-}"
+MIN_MIB="${NEMOCHONK_PIN_MIN_MIB:-55000}"
 RESERVE_MIB="${LLAMA_MOE_PIN_RESERVE_MIB:-6144}"
 FORCE_PIN_LAYERS="${NEMOCHONK_FORCE_PIN_LAYERS:-}"
 if [[ -n "$FORCE_PIN_LAYERS" ]] && [[ ! "$FORCE_PIN_LAYERS" =~ ^([1-9]|1[0-9]|2[0-8])$ ]]; then
@@ -60,7 +61,7 @@ export LLAMA_CHONK_MOE_PREFETCH=1
 export LLAMA_CHONK_GRAPH_CACHE=1
 export LLAMA_MOE_CACHE_FILL_CTAS=4
 export LLAMA_MOE_CACHE_MAX_IN_GRAPH=8
-export LLAMA_MOE_CACHE_BORROW=1
+export LLAMA_MOE_CACHE_BORROW="${LLAMA_MOE_CACHE_BORROW:-0}"
 export LLAMA_MOE_PREFILL_STREAM=1
 export LLAMA_MOE_PREFILL_STREAM_SELECTIVE=1
 export LLAMA_MOE_PREFILL_STREAM_LOOKAHEAD=1

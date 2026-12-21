@@ -175,8 +175,8 @@ models:
       --port ${inference_port}
 
   "nemochonk-95b-a7b":
-    name: "NemoChonk 95B-A7B (MegaChonk · 128K · 39.5 t/s long decode)"
-    description: "Mistral NemoChonk Nano 95B-A7B Preview MXFP4_MOE on MegaChonk (carteakey/megachonk @ 76a8362, megachonk-ada: chonk.cpp v1.2.2 + llama.cpp #35314/#34768/#33995/#34667/#35176/#35206/#35356/#35301 + partial CUDA_Host pinning + split-graph borrow/streaming). Main text profile is qualified at 131,072 tokens with q8_0 KV, -b 4096 -ub 512, --cache-ram 0, and forced partial 24/28 pinning (6,144 MiB reserve, direct I/O off), even when host RAM is high. Measured 129,999-token prompt with exact needle at 98.05%: 25.1 s startup, 323.7 t/s prefill, 39.5 t/s decode, 11,377 MiB peak VRAM, 10,266 MiB minimum MemAvailable, zero swap; at 22K: 307.5 t/s prefill and 42.0 t/s decode. This trades the former 6K recipe's ~1,210 t/s pp4096 for long-context reach. Clean-vendor 4,094-position gate (logs/results/nemochonk-kld-20261221-megachonk-128k/): KLD 0.002889 / 98.290% top-1 vs llama.cpp f16, identical to the unpatched control. Vision remains a separate 6K profile; 256K+ is not qualified."
+    name: "NemoChonk 95B-A7B (MegaChonk v2.0 · 128K · 42.3 t/s · 792 t/s pp16k)"
+    description: "Mistral NemoChonk Nano 95B-A7B Preview MXFP4_MOE on MegaChonk v2.0 (carteakey/megachonk @ b6a31fc, megachonk-v20-ada: V3sr/chonk.cpp v2.0.0 + llama.cpp #35176 sparse attention / chonk.cpp#14 + B1-fixed RAM-safe partial CUDA_Host pinning / chonk.cpp#15 + mixed-group streaming prefill + CUDA cherry-picks #35314/#33995/#34667/#35356/#35301). Qualified at 131,072 tokens with q8_0 KV, -b 4096 -ub 2048, --cache-ram 0, --moe-cache-fit -fitt 512, BORROW=0, and automatic B1-fixed partial CUDA_Host pinning (6,144 MiB free-RAM reserve, direct I/O off). Measured on RTX 4070 12 GB (MemorySwapMax=0): 29.3 s startup, 671.8 t/s pp4096, 791.5 t/s pp16k (2.4x faster than -ub 512), 42.33 t/s steady decode (44.25 t/s peak), 11,605 MiB peak VRAM. 4,088-pos KLD gate (logs/results/megachonk-v20-20261221/): 0.002763 +/- 0.000109 / 98.043% top-1 vs llama.cpp f16 (identical in full-pin and partial-pin)."
     aliases:
       - "nemochonk"
       - "nemochonk-chonk"
@@ -184,38 +184,38 @@ models:
     ttl: 1800
     proxy: http://127.0.0.1:${inference_port}
     cmd: |
-      env NEMOCHONK_FORCE_PIN_LAYERS=24 ${env.L3MS_ROOT}/maintenance/nemochonk-chonk-serve.sh
+      ${env.L3MS_ROOT}/maintenance/nemochonk-chonk-serve.sh
       -m /mnt/media/models/NemoChonk-Nano-95B-A7B-Preview-MXFP4_MOE-00001-of-00002.gguf
       --alias nemochonk-95b-a7b
       -ngl 99 --fit off -fa on -ctk q8_0 -ctv q8_0
-      -c 131072 -np 1 -b 4096 -ub 512
+      -c 131072 -np 1 -b 4096 -ub 2048
       --cache-ram 0
       --cpu-moe -ot token_embd\.weight=CPU
-      --moe-cache-mib 4608 --moe-cache-cpu-share 0.00
+      --moe-cache-fit -fitt 512 --moe-cache-cpu-share 0.00
       --reasoning-effort low --no-warmup -lv 4
       -t 10 -tb 16 --jinja
       --chat-template-file ${env.L3MS_ROOT}/vendor/llama.cpp-chonk/models/templates/mistralai-NemoChonk.jinja
       --host 0.0.0.0 --port ${inference_port}
 
   "nemochonk-95b-a7b-vision":
-    name: "NemoChonk 95B-A7B Vision (MegaChonk · 128K · CPU mmproj · 36 t/s long)"
-    description: "Multimodal peer for nemochonk-95b-a7b on MegaChonk (carteakey/megachonk @ megachonk-ada) with AtomicChat mmproj-NemoChonk-Nano-95B-A7B-Preview-BF16.gguf (3.14 GiB). Qualified in isolation at 131,072 tokens with q8_0 KV, -b 4096 -ub 512, --cache-ram 0, forced partial 24/28 CUDA_Host pinning and 9,444 MiB reserve (6,144 + 3,300 for CPU mmproj), direct I/O off. A 129,992-token prompt with needle at 98.06% returned exact ORBIT-5529 at 314.3 t/s prefill / 36.1 t/s decode; peak VRAM 11,357 MiB, minimum MemAvailable 9,210 MiB, scoped swap zero. Known-answer image returned exact ZEBRA-7241 on red. --no-mmproj-offload keeps the BF16 encoder on host. Shared text path retains the MegaChonk 128K KLD gate; 256K+ is not qualified."
+    name: "NemoChonk 95B-A7B Vision (MegaChonk v2.0 · 128K · GPU on-demand · 2.2s/img)"
+    description: "Multimodal peer for nemochonk-95b-a7b on MegaChonk v2.0 (carteakey/megachonk @ b6a31fc, megachonk-v20-ada) with AtomicChat mmproj-NemoChonk-Nano-95B-A7B-Preview-BF16.gguf (3.14 GiB). Uses V3sr/chonk.cpp#13 --mmproj-on-demand plus our #35356 VRAM-fit fix so the BF16 vision encoder streams onto GPU only during image encoding (~2.18 s per 512x512 PNG vs ~50 s on CPU) and releases VRAM immediately, keeping 1,101 MoE cache slots resident (-ub 2048, --moe-cache-fit -fitt 768, BORROW=0). Automatic B1-fixed partial CUDA_Host pinning reserves 9,444 MiB (6,144 + 3,300 for host mmproj) with direct I/O off: 36.7 s startup, 39.55 t/s warm decode, 11,383 MiB peak VRAM, 7,522 MiB minimum MemAvailable, zero swap. Shared text path retains the MegaChonk v2.0 KLD gate (0.002763 / 98.043% top-1)."
     aliases:
       - "nemochonk-vision"
       - "megachonk-vision"
     ttl: 1800
     proxy: http://127.0.0.1:${inference_port}
     cmd: |
-      env NEMOCHONK_FORCE_PIN_LAYERS=24 ${env.L3MS_ROOT}/maintenance/nemochonk-chonk-serve.sh
+      ${env.L3MS_ROOT}/maintenance/nemochonk-chonk-serve.sh
       -m /mnt/media/models/NemoChonk-Nano-95B-A7B-Preview-MXFP4_MOE-00001-of-00002.gguf
       --mmproj /home/kchauhan/models/AtomicChat/mmproj-NemoChonk-Nano-95B-A7B-Preview-BF16.gguf
-      --no-mmproj-offload
+      --mmproj-on-demand
       --alias nemochonk-95b-a7b-vision
       -ngl 99 --fit off -fa on -ctk q8_0 -ctv q8_0
-      -c 131072 -np 1 -b 4096 -ub 512
+      -c 131072 -np 1 -b 4096 -ub 2048
       --cache-ram 0
       --cpu-moe -ot token_embd\.weight=CPU
-      --moe-cache-mib 4608 --moe-cache-cpu-share 0.00
+      --moe-cache-fit -fitt 768 --moe-cache-cpu-share 0.00
       --reasoning-effort low --no-warmup -lv 4
       -t 10 -tb 16 --jinja
       --chat-template-file ${env.L3MS_ROOT}/vendor/llama.cpp-chonk/models/templates/mistralai-NemoChonk.jinja

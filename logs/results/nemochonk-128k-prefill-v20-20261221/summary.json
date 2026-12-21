@@ -1,0 +1,159 @@
+[
+  {
+    "arm": "mc_128k_pin28_ub512",
+    "ok": true,
+    "startup_s": 41.53,
+    "peak_vram_mib": 11405,
+    "min_ram_mib": 7087,
+    "swap_peak": "0",
+    "steady_tg": [
+      44.74,
+      42.56,
+      46.68
+    ],
+    "steady_mean": 44.66,
+    "pp": {
+      "pp2048": [
+        297.76,
+        302.82
+      ],
+      "pp4096": [
+        323.75,
+        321.11
+      ],
+      "pp16k": [
+        333.01
+      ]
+    },
+    "needle_128k": null,
+    "notes": [
+      "0.00.475.248 I [chonk-partial-pin] avail=54267.9 MiB reserve=6144.0 MiB order=front cap=none -> pinning 28/28 MoE layers (~45696.0 MiB) into CUDA_Host, keeping 0 mmap",
+      "0.20.113.537 I [chonk-partial-pin] allocated 28/28 requested MoE layers (45696.0 MiB) in CUDA_Host",
+      "0.40.638.613 I init_dev: 28 layers: ubatches of up to 8 tokens look up and fill the cache within the graph",
+      "0.40.638.620 I impl:      CUDA0 MoE cache size =  4606.30 MiB for 45696.00 MiB of host experts, 0% of the misses on the CPU",
+      "0.40.638.621 I impl: 28 layers, mxfp4:  1444 slots (10.1%, 5.2 tokens worth, pinned_host=1, in_graph=1)",
+      "2.56.291.665 I llama_moe_cache: ubatch <= 8: hits = 313164, misses = 144254 (0 on the CPU), hit rate = 68.46%, uploaded = 459809.62 MiB"
+    ]
+  },
+  {
+    "arm": "mc_128k_pin28_ub2048",
+    "ok": true,
+    "startup_s": 30.02,
+    "peak_vram_mib": 11631,
+    "min_ram_mib": 6277,
+    "swap_peak": "0",
+    "steady_tg": [
+      42.02,
+      40.73,
+      44.09
+    ],
+    "steady_mean": 42.28,
+    "pp": {
+      "pp2048": [
+        589.65,
+        602.85
+      ],
+      "pp4096": [
+        676.32,
+        682.25
+      ],
+      "pp16k": [
+        786.05
+      ]
+    },
+    "needle_128k": null,
+    "notes": [
+      "0.01.520.733 I [chonk-partial-pin] avail=54361.7 MiB reserve=6144.0 MiB order=front cap=none -> pinning 28/28 MoE layers (~45696.0 MiB) into CUDA_Host, keeping 0 mmap",
+      "0.09.140.695 I [chonk-partial-pin] allocated 28/28 requested MoE layers (45696.0 MiB) in CUDA_Host",
+      "0.29.400.827 I init_dev: 28 layers: ubatches of up to 8 tokens look up and fill the cache within the graph",
+      "0.29.400.832 I impl:      CUDA0 MoE cache size =  3774.36 MiB for 45696.00 MiB of host experts, 0% of the misses on the CPU",
+      "0.29.400.834 I impl: 28 layers, mxfp4:  1183 slots (8.3%, 4.2 tokens worth, pinned_host=1, in_graph=1)",
+      "1.53.825.852 I llama_moe_cache: ubatch <= 8: hits = 294675, misses = 162748 (0 on the CPU), hit rate = 64.42%, uploaded = 518759.25 MiB"
+    ]
+  },
+  {
+    "arm": "mc_128k_pin28_ub4096",
+    "ok": true,
+    "startup_s": 30.4,
+    "peak_vram_mib": 11655,
+    "min_ram_mib": 5774,
+    "swap_peak": "0",
+    "steady_tg": [
+      36.94,
+      36.39,
+      37.9
+    ],
+    "steady_mean": 37.08,
+    "pp": {
+      "pp2048": [
+        786.18,
+        793.81
+      ],
+      "pp4096": [
+        885.03,
+        887.74
+      ],
+      "pp16k": [
+        1056.62
+      ]
+    },
+    "needle_128k": null,
+    "notes": [
+      "0.01.728.334 I [chonk-partial-pin] avail=53129.9 MiB reserve=6144.0 MiB order=front cap=none -> pinning 28/28 MoE layers (~45696.0 MiB) into CUDA_Host, keeping 0 mmap",
+      "0.09.729.296 I [chonk-partial-pin] allocated 28/28 requested MoE layers (45696.0 MiB) in CUDA_Host",
+      "0.29.428.824 I init_dev: 28 layers: ubatches of up to 8 tokens look up and fill the cache within the graph",
+      "0.29.428.829 I impl:      CUDA0 MoE cache size =  2461.11 MiB for 45696.00 MiB of host experts, 0% of the misses on the CPU",
+      "0.29.428.830 I impl: 28 layers, mxfp4:   771 slots (5.4%, 2.8 tokens worth, pinned_host=1, in_graph=1)",
+      "1.48.781.948 I llama_moe_cache: ubatch <= 8: hits = 250202, misses = 207213 (0 on the CPU), hit rate = 54.70%, uploaded = 660491.44 MiB"
+    ]
+  },
+  {
+    "arm": "v20_sparse_128k_ub2048",
+    "ok": false,
+    "error": "HTTP Error 400: Bad Request",
+    "peak_vram_mib": 11693,
+    "min_ram_mib": 5684,
+    "notes": [
+      "0.27.764.359 I impl: eviction policy = class_lru (mult_cap=0)",
+      "0.28.029.562 I init_dev: 28 layers: ubatches of up to 8 tokens look up and fill the cache within the graph",
+      "0.28.029.574 I impl:      CUDA0 MoE cache size =  3774.36 MiB for 45696.00 MiB of host experts, 0% of the misses on the CPU",
+      "0.28.029.576 I impl: 28 layers, mxfp4:  1183 slots (8.3%, 4.2 tokens worth, dev_state=0.36 MiB, policy=class_lru)",
+      "1.55.605.877 I llama_moe_cache: ubatch <= 8: hits = 303435, misses = 153955 (0 on the CPU), hit rate = 66.34%, uploaded = 490731.56 MiB"
+    ]
+  },
+  {
+    "arm": "v20_sparse_128k_ub4096",
+    "ok": true,
+    "startup_s": 29.93,
+    "peak_vram_mib": 11713,
+    "min_ram_mib": 3781,
+    "swap_peak": "0",
+    "steady_tg": [
+      35.97,
+      35.89,
+      37.91
+    ],
+    "steady_mean": 36.59,
+    "pp": {
+      "pp2048": [
+        740.61,
+        744.12
+      ],
+      "pp4096": [
+        833.09,
+        835.38
+      ],
+      "pp16k": [
+        981.91
+      ]
+    },
+    "needle_128k": null,
+    "notes": [
+      "0.28.528.014 I impl: eviction policy = class_lru (mult_cap=0)",
+      "0.28.705.200 I init_dev: 28 layers: ubatches of up to 8 tokens look up and fill the cache within the graph",
+      "0.28.705.207 I impl:      CUDA0 MoE cache size =  2461.11 MiB for 45696.00 MiB of host experts, 0% of the misses on the CPU",
+      "0.28.705.209 I impl: 28 layers, mxfp4:   771 slots (5.4%, 2.8 tokens worth, dev_state=0.36 MiB, policy=class_lru)",
+      "1.50.743.968 I llama_moe_cache: ubatch <= 8: hits = 258039, misses = 199375 (0 on the CPU), hit rate = 56.41%, uploaded = 635507.81 MiB"
+    ]
+  }
+]
