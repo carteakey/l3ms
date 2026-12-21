@@ -1,0 +1,123 @@
+{
+  "verdict": "HOLD_FOR_KLD_DIAGNOSTIC",
+  "checks": {
+    "six_measured_probes_per_arm": true,
+    "all_measured_384_tokens": true,
+    "token_parity": true,
+    "greedy_output_hash_parity": false,
+    "steady_control_drift_under_5pct": true,
+    "candidate_beats_both_controls": true,
+    "candidate_gain_over_3pct": true,
+    "candidate_gain_over_3pct_vs_each_control": false,
+    "measured_reads_near_zero_max_8mib": false,
+    "control_measured_read_drift_under_20pct": false,
+    "candidate_ram_floor_6144": true,
+    "all_swap_zero": true
+  },
+  "steady": {
+    "control_a": 43.31235050084969,
+    "candidate": 46.476232779691586,
+    "control_b": 45.44019503192558,
+    "control_mean": 44.376272766387636,
+    "control_drift_pct": 4.795005074620887,
+    "candidate_delta_pct": 4.732168526993874,
+    "beats_both": true,
+    "candidate_delta_vs_a_pct": 7.304803923721082,
+    "candidate_delta_vs_b_pct": 2.2800028631877467,
+    "samples": {
+      "warm24-a": [
+        45.82784715371976,
+        39.358531974028715,
+        39.96795050402403,
+        44.05495619982638,
+        45.514449946582914,
+        45.150367226916316
+      ],
+      "warm26": [
+        47.85857852524353,
+        46.97858402132018,
+        42.255312778127944,
+        47.213776955460894,
+        47.3450081425997,
+        47.206136255397276
+      ],
+      "warm24-b": [
+        47.40821867888767,
+        45.98274122449999,
+        42.992280696712925,
+        45.894613026928276,
+        45.05622617049135,
+        45.30709039403328
+      ]
+    },
+    "medians": {
+      "warm24-a": 44.60266171337135,
+      "warm26": 47.209956605429085,
+      "warm24-b": 45.60085171048078
+    }
+  },
+  "reads": {
+    "warm24-a": {
+      "measured_total_bytes": 3347402752,
+      "max_probe_bytes": 2008395776,
+      "per_probe_bytes": [
+        8192,
+        2008395776,
+        923398144,
+        356339712,
+        47497216,
+        11763712
+      ]
+    },
+    "warm26": {
+      "measured_total_bytes": 79826944,
+      "max_probe_bytes": 51224576,
+      "per_probe_bytes": [
+        2043904,
+        966656,
+        51224576,
+        20484096,
+        4579328,
+        528384
+      ]
+    },
+    "warm24-b": {
+      "measured_total_bytes": 0,
+      "max_probe_bytes": 0,
+      "per_probe_bytes": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    }
+  },
+  "resources": {
+    "warm24-a": {
+      "startup_s": 25.62,
+      "min_ram_mib": 12342,
+      "peak_vram_mib": 11365,
+      "swap_peak": "0"
+    },
+    "warm26": {
+      "startup_s": 27.57,
+      "min_ram_mib": 10137,
+      "peak_vram_mib": 11371,
+      "swap_peak": "0"
+    },
+    "warm24-b": {
+      "startup_s": 25.57,
+      "min_ram_mib": 11384,
+      "peak_vram_mib": 11365,
+      "swap_peak": "0"
+    }
+  },
+  "output_hash_parity": false,
+  "control_measured_read_drift_pct": 200.0,
+  "notes": [
+    "Near-zero reads are required for kernel attribution; mixed-prompt pin-config comparisons must instead report matched work and residency drift.",
+    "HOLD_FOR_KLD_DIAGNOSTIC is not a serving promotion. The output mismatch requires teacher-forced reference/floor/control/candidate KLD before any long-context promotion test."
+  ]
+}

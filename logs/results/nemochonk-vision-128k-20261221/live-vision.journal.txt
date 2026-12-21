@@ -1,0 +1,12 @@
+Dec 21 13:47:48 yeti-cachy sh[1842933]: [megachonk] forced partial CUDA_Host pin: layers=24/28 reserve=9444 MiB (MemAvailable check overridden)
+Dec 21 13:47:48 yeti-cachy sh[1842933]: [megachonk] load-mode=auto avail=53992 MiB reserve=9444 MiB pin-layers=24
+Dec 21 13:47:49 yeti-cachy sh[1842933]: 0.00.450.580 I [chonk-partial-pin] avail=53574.1 MiB reserve=9444.0 MiB order=front cap=24 -> pinning 24/28 MoE layers (~39168.0 MiB) into CUDA_Host, keeping 4 mmap
+Dec 21 13:47:55 yeti-cachy sh[1842933]: 0.07.112.881 I [chonk-partial-pin] allocated 24/24 requested MoE layers (39168.0 MiB) in CUDA_Host
+Dec 21 13:48:20 yeti-cachy sh[1842933]: 0.31.459.835 I llama_context: n_ctx                 = 131072
+Dec 21 13:48:20 yeti-cachy sh[1842933]: 0.31.459.836 I llama_context: n_ubatch              = 512
+Dec 21 13:48:22 yeti-cachy sh[1842933]: 0.34.221.371 I srv    load_model: loaded multimodal model, '/home/kchauhan/models/AtomicChat/mmproj-NemoChonk-Nano-95B-A7B-Preview-BF16.gguf'
+Dec 21 13:48:23 yeti-cachy sh[1842933]: 0.34.585.493 I slot   load_model: id  0 | task -1 | new slot, n_ctx = 131072
+Dec 21 13:48:23 yeti-cachy sh[1842933]: [INFO] <nemochonk-95b-a7b-vision> Health check passed on http://127.0.0.1:8089/health
+Dec 21 13:48:35 yeti-cachy sh[1842933]: [INFO] Request 127.0.0.1 "POST /v1/chat/completions HTTP/1.1" 200 1080 "Python-urllib/3.14" 1m48.645515514s
+Dec 21 13:48:35 yeti-cachy sh[1842933]: [INFO] Request 127.0.0.1 "POST /upstream/nemochonk-95b-a7b-vision/apply-template HTTP/1.1" 200 80771 "Python-urllib/3.14" 1.554795ms
+Dec 21 13:48:35 yeti-cachy sh[1842933]: [INFO] Request 127.0.0.1 "POST /upstream/nemochonk-95b-a7b-vision/tokenize HTTP/1.1" 200 118395 "Python-urllib/3.14" 96.590396ms

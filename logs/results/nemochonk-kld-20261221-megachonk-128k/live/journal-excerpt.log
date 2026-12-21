@@ -1,0 +1,24 @@
+Dec 21 13:11:22 yeti-cachy sh[1814693]: [megachonk] forced partial CUDA_Host pin: layers=24/28 reserve=6144 MiB (MemAvailable check overridden)
+Dec 21 13:11:22 yeti-cachy sh[1814693]: [megachonk] load-mode=auto avail=53303 MiB reserve=6144 MiB pin-layers=24
+Dec 21 13:11:23 yeti-cachy sh[1814693]: 0.00.589.835 I [chonk-partial-pin] avail=53362.9 MiB reserve=6144.0 MiB order=front cap=24 -> pinning 24/28 MoE layers (~39168.0 MiB) into CUDA_Host, keeping 4 mmap
+Dec 21 13:11:29 yeti-cachy sh[1814693]: 0.07.434.005 I [chonk-partial-pin] allocated 24/24 requested MoE layers (39168.0 MiB) in CUDA_Host
+Dec 21 13:11:46 yeti-cachy sh[1814693]: 0.24.507.992 I llama_context: n_ctx                 = 131072
+Dec 21 13:11:46 yeti-cachy sh[1814693]: 0.24.507.992 I llama_context: n_batch               = 4096
+Dec 21 13:11:46 yeti-cachy sh[1814693]: 0.24.507.992 I llama_context: n_ubatch              = 512
+Dec 21 13:11:47 yeti-cachy sh[1814693]: 0.24.842.666 I impl:  4 layers, mxfp4:   205 slots (10.0%, 5.1 tokens worth, pinned_host=0, in_graph=0)
+Dec 21 13:11:49 yeti-cachy sh[1814693]: [INFO] <nemochonk-95b-a7b> Health check passed on http://127.0.0.1:8089/health
+Dec 21 13:11:51 yeti-cachy sh[1814693]: 0.28.713.676 I slot print_timing: id  0 | task 0 | prompt eval time =    1200.54 ms /    18 tokens (   66.70 ms per token,    14.99 tokens per second)
+Dec 21 13:11:51 yeti-cachy sh[1814693]: 0.28.713.678 I slot print_timing: id  0 | task 0 |        eval time =     895.18 ms /    28 tokens (   33.15 ms per token,    30.16 tokens per second)
+Dec 21 13:11:51 yeti-cachy sh[1814693]: [INFO] Request 127.0.0.1 "POST /v1/chat/completions HTTP/1.1" 200 746 "curl/8.24.0" 30.501850851s
+Dec 21 13:12:21 yeti-cachy sh[1814693]: 0.59.098.460 I slot   operator(): id  0 | task 30 | new prompt, n_ctx_slot = 131072, n_keep = 0, task.n_tokens = 22000
+Dec 21 13:13:34 yeti-cachy sh[1814693]: 2.12.458.883 I slot print_timing: id  0 | task 30 | prompt eval time =   71773.16 ms / 21986 tokens (    3.26 ms per token,   306.33 tokens per second)
+Dec 21 13:13:34 yeti-cachy sh[1814693]: 2.12.458.886 I slot print_timing: id  0 | task 30 |        eval time =    1587.24 ms /    64 tokens (   25.19 ms per token,    39.69 tokens per second)
+Dec 21 13:13:34 yeti-cachy sh[1814693]: [INFO] Request 127.0.0.1 "POST /v1/chat/completions HTTP/1.1" 200 948 "Python-urllib/3.14" 1m13.395250537s
+Dec 21 13:13:54 yeti-cachy sh[1814693]: 2.32.225.397 I slot   operator(): id  0 | task 102 | new prompt, n_ctx_slot = 131072, n_keep = 0, task.n_tokens = 22000
+Dec 21 13:13:59 yeti-cachy sh[1814693]: 2.36.819.680 I slot print_timing: id  0 | task 102 | prompt eval time =     424.60 ms /     4 tokens (  106.15 ms per token,     9.42 tokens per second)
+Dec 21 13:13:59 yeti-cachy sh[1814693]: 2.36.819.682 I slot print_timing: id  0 | task 102 |        eval time =    4169.66 ms /   192 tokens (   21.83 ms per token,    45.81 tokens per second)
+Dec 21 13:13:59 yeti-cachy sh[1814693]: [INFO] Request 127.0.0.1 "POST /v1/chat/completions HTTP/1.1" 200 1622 "Python-urllib/3.14" 4.623654815s
+Dec 21 13:14:21 yeti-cachy sh[1814693]: 2.59.047.518 I slot   operator(): id  0 | task 295 | new prompt, n_ctx_slot = 131072, n_keep = 0, task.n_tokens = 22000
+Dec 21 13:14:24 yeti-cachy sh[1814693]: 3.01.798.650 I slot print_timing: id  0 | task 295 | prompt eval time =     393.75 ms /     4 tokens (   98.44 ms per token,    10.16 tokens per second)
+Dec 21 13:14:24 yeti-cachy sh[1814693]: 3.01.798.652 I slot print_timing: id  0 | task 295 |        eval time =    2357.37 ms /   105 tokens (   22.67 ms per token,    44.12 tokens per second)
+Dec 21 13:14:24 yeti-cachy sh[1814693]: [INFO] Request 127.0.0.1 "POST /v1/chat/completions HTTP/1.1" 200 1095 "Python-urllib/3.14" 2.780087413s

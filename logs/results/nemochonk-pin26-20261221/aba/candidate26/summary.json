@@ -1,0 +1,66 @@
+{
+  "arm": "candidate26",
+  "startup_s": 30.6,
+  "binary": "/home/kchauhan/repos/l3ms/vendor/llama.cpp-chonk/build/bin/llama-server",
+  "pin_layers": 26,
+  "pin_reserve_mib": 6144,
+  "avail_start_mib": 53534,
+  "min_ram_mib": 9359,
+  "ram_floor_6144_pass": true,
+  "peak_vram_mib": 11439,
+  "swap_peak": "0",
+  "post_load_read_bytes": 4786368512,
+  "exact": "6/6",
+  "steady_tg": [
+    41.94,
+    46.57,
+    46.54,
+    46.22
+  ],
+  "steady_tokens": [
+    384,
+    384,
+    384,
+    384,
+    384,
+    384
+  ],
+  "steady_mean": 45.32,
+  "pp512_med": 315.46,
+  "pp2048_med": 293.68,
+  "pp4096_med": 314.43,
+  "pp": {
+    "pp512": [
+      273.35,
+      315.46,
+      320.2
+    ],
+    "pp2048": [
+      293.41,
+      305.35,
+      293.68
+    ],
+    "pp4096": [
+      299.04,
+      314.43,
+      319.54
+    ]
+  },
+  "pp_tokens": {
+    "pp512": [
+      509,
+      509,
+      509
+    ],
+    "pp2048": [
+      2191,
+      2191,
+      2191
+    ],
+    "pp4096": [
+      4325,
+      4325,
+      4325
+    ]
+  }
+}

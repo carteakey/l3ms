@@ -1,0 +1,200 @@
+{
+  "description": "Selected active, held, blocked, and draft NemoChonk patch artifacts preserved outside disposable .local storage. This is not a complete historical patch archive.",
+  "file_count": 23,
+  "total_bytes": 727513,
+  "files": [
+    {
+      "source": "nemochonk-recovery/context-128k-20261221/pr34174.patch",
+      "destination": "logs/results/nemochonk-recovery-20261221/context-128k-20261221/pr34174.patch",
+      "status": "queued-beyond-128k",
+      "bytes": 46913,
+      "sha256": "d398c0dad791e49a60c2b67c255d8812feeb22c41b826e9d983834ccc672ec52",
+      "review": "no-private-paths-or-credentials"
+    },
+    {
+      "source": "nemochonk-recovery/nemocuda2/kld-gate-integration-v2.patch",
+      "destination": "logs/results/nemochonk-recovery-20261221/nemocuda2/kld-gate-integration-v2.patch",
+      "status": "needs-consolidation",
+      "bytes": 16244,
+      "sha256": "85acede05689c68f7fe4876fec9c7dfb74be75533e8d0a7140ff167d9809e99e",
+      "review": "mount-defaults-retained-these-mounts-already-appear-in-tracked-serving-configs"
+    },
+    {
+      "source": "nemochonk-recovery/nemocuda2/nemocuda-logits-v2.patch",
+      "destination": "logs/results/nemochonk-recovery-20261221/nemocuda2/nemocuda-logits-v2.patch",
+      "status": "needs-consolidation",
+      "bytes": 10174,
+      "sha256": "cd597948ea4e67bd0f7c0ac27b7eee6fbd9ae7f7f0a5e63845d5e3f357c8722f",
+      "review": "no-private-paths-or-credentials"
+    },
+    {
+      "source": "nemochonk-recovery/nemokldwire/eprof-readonly.patch",
+      "destination": "logs/results/nemochonk-recovery-20261221/nemokldwire/eprof-readonly.patch",
+      "status": "keep-on-radar",
+      "bytes": 1735,
+      "sha256": "0cf93e7b755f1d2e98064bf71150dac835214c6b4dab024c5c5644cb665dc58f",
+      "review": "no-private-paths-or-credentials"
+    },
+    {
+      "source": "nemochonk-recovery/nemokldwire/eprof-readonly-live-incremental.patch",
+      "destination": "logs/results/nemochonk-recovery-20261221/nemokldwire/eprof-readonly-live-incremental.patch",
+      "status": "keep-on-radar-variant",
+      "bytes": 668,
+      "sha256": "e33599ff8aff0b4693879e09d099606319f1bf07a81af87e2b96eaf40593f622",
+      "review": "no-private-paths-or-credentials"
+    },
+    {
+      "source": "nemochonk-recovery/nemokldwire/kld-gate-wiring.patch",
+      "destination": "logs/results/nemochonk-recovery-20261221/nemokldwire/kld-gate-wiring.patch",
+      "status": "needs-consolidation",
+      "bytes": 42878,
+      "sha256": "d7f8cc1f4f85e3f7d479783868bedf84d26eae3a2be34b8902f008d43ba964af",
+      "review": "mount-defaults-retained-these-mounts-already-appear-in-tracked-serving-configs"
+    },
+    {
+      "source": "nemochonk-recovery/nemoscratch/strata-compact-scratch.patch",
+      "destination": "logs/results/nemochonk-recovery-20261221/nemoscratch/strata-compact-scratch.patch",
+      "status": "blocked",
+      "bytes": 4417,
+      "sha256": "49d48b394a35a1ce6cb3a10661e796bca93518e46518c1db089d378700066bb4",
+      "review": "no-private-paths-or-credentials"
+    },
+    {
+      "source": "nemochonk-recovery/nemoscratch/strata-scratch-skew-v2.patch",
+      "destination": "logs/results/nemochonk-recovery-20261221/nemoscratch/strata-scratch-skew-v2.patch",
+      "status": "blocked",
+      "bytes": 19269,
+      "sha256": "bb1552631f6f081c51e4236e9f371f029b88023e6bd2213459d32946fd7cac54",
+      "review": "no-private-paths-or-credentials"
+    },
+    {
+      "source": "nemochonk-recovery/nemoscratch/strata-scratch-skew.patch",
+      "destination": "logs/results/nemochonk-recovery-20261221/nemoscratch/strata-scratch-skew.patch",
+      "status": "blocked-superseded",
+      "bytes": 9672,
+      "sha256": "d23f3be456d51042b68a4f6a7d1b6f49efe09d74accc7f3f81407966d889457c",
+      "review": "no-private-paths-or-credentials"
+    },
+    {
+      "source": "nemochonk-recovery/nemoscratch/strata-skew-slots.patch",
+      "destination": "logs/results/nemochonk-recovery-20261221/nemoscratch/strata-skew-slots.patch",
+      "status": "blocked",
+      "bytes": 14180,
+      "sha256": "a09709f8643181128bc5b4ad512d2ac8560d5a03078c8bb4cbaee9c432c8f3f6",
+      "review": "no-private-paths-or-credentials"
+    },
+    {
+      "source": "nemochonk-recovery/performance-20261219/takeover-20261220/upstream-wave/sampling-only.patch",
+      "destination": "logs/results/nemochonk-recovery-20261221/performance-20261219/takeover-20261220/upstream-wave/sampling-only.patch",
+      "status": "staged-unbuilt",
+      "bytes": 9060,
+      "sha256": "3dd726dba2b1b635db4c7cf7d9df552e431ceee4060fb8f4a14f6fcd7ac906bb",
+      "review": "no-private-paths-or-credentials"
+    },
+    {
+      "source": "nemochonk-recovery/performance-20261219/takeover-20261220/upstream-wave/scale/scale-255-gpu-parity.patch",
+      "destination": "logs/results/nemochonk-recovery-20261221/performance-20261219/takeover-20261220/upstream-wave/scale/scale-255-gpu-parity.patch",
+      "status": "hold-cpu-gpu-mismatch",
+      "bytes": 4689,
+      "sha256": "7efc4431d59f2a7a00ba6149a2515c0bdca4d61a108f24bb351160285e29b459",
+      "review": "no-private-paths-or-credentials"
+    },
+    {
+      "source": "nemochonk-recovery/performance-20261219/takeover-20261220/upstream-wave/split/nc-pcie-frac-split.patch",
+      "destination": "logs/results/nemochonk-recovery-20261221/performance-20261219/takeover-20261220/upstream-wave/split/nc-pcie-frac-split.patch",
+      "status": "measured-full-kld-open",
+      "bytes": 8074,
+      "sha256": "b9fa9f2f76f5ece344ef30fa4ce72a1d61615795229b8b622561d551d886fa6b",
+      "review": "no-private-paths-or-credentials"
+    },
+    {
+      "source": "nemochonk-recovery/replay-20261221/neon-fix/dslot-evict-fix.patch",
+      "destination": "logs/results/nemochonk-recovery-20261221/replay-20261221/neon-fix/dslot-evict-fix.patch",
+      "status": "validated-not-applied",
+      "bytes": 24235,
+      "sha256": "9a613b4cddb20637ffa32e434db7be1f54613ad800c75bcf2dd86b0b0743ef1a",
+      "review": "no-private-paths-or-credentials"
+    },
+    {
+      "source": "nemochonk-recovery/replay-20261221/neon-slru/slru-mxfp4.patch",
+      "destination": "logs/results/nemochonk-recovery-20261221/replay-20261221/neon-slru/slru-mxfp4.patch",
+      "status": "held-decode-regression",
+      "bytes": 38342,
+      "sha256": "8624b2a85c2fff64c27f876a188581be5e5cb688edb03b6f6168cebf45cf0ad0",
+      "review": "no-private-paths-or-credentials"
+    },
+    {
+      "source": "nemochonk-recovery/replay-20261221/neon/w2-blk8-sparse.patch",
+      "destination": "logs/results/nemochonk-recovery-20261221/replay-20261221/neon/w2-blk8-sparse.patch",
+      "status": "unit-exact-live-inconclusive",
+      "bytes": 30822,
+      "sha256": "9b00b84b234e839f5e86c47d83065bb05065f5d55269a9eca0d1d0d9efd266b7",
+      "review": "no-private-paths-or-credentials"
+    },
+    {
+      "source": "nemochonk-recovery/replay-20261221/strata-dslot-port/dslot-fix-src-pre.patch",
+      "destination": "logs/results/nemochonk-recovery-20261221/replay-20261221/strata-dslot-port/dslot-fix-src-pre.patch",
+      "status": "validated-port-not-applied",
+      "bytes": 24235,
+      "sha256": "c573c877aa44eff09adcfa8c1ed674bb1da3bb7692e29d66d42ccbbdc9bcfc51",
+      "review": "no-private-paths-or-credentials"
+    },
+    {
+      "source": "nemochonk-recovery/replay-20261221/strata-dslot-port/dslot-fix-src-v3.patch",
+      "destination": "logs/results/nemochonk-recovery-20261221/replay-20261221/strata-dslot-port/dslot-fix-src-v3.patch",
+      "status": "validated-port-not-applied",
+      "bytes": 24235,
+      "sha256": "21c39e4b4416142c0ef11703cf323f77112d7c7209e928ed81ead509fe877dfc",
+      "review": "no-private-paths-or-credentials"
+    },
+    {
+      "source": "nemochonk-recovery/replay-20261221/replay.patch",
+      "destination": "logs/results/nemochonk-recovery-20261221/replay-20261221/replay.patch",
+      "status": "built-divergence-unresolved",
+      "bytes": 168813,
+      "sha256": "cb9053ddb3db5aa3324f05bd1e30ae031d3a7071b7b5e5cdc5c8c8d141e16737",
+      "review": "no-private-paths-or-credentials"
+    },
+    {
+      "source": "nemochonk-recovery/replay-20261221/omni.patch",
+      "destination": "logs/results/nemochonk-recovery-20261221/replay-20261221/omni.patch",
+      "status": "replay-input-historical",
+      "bytes": 196106,
+      "sha256": "5ffaa30a5116e465eda7cc3fd60d0715756a96c06800bd811a251e772de64284",
+      "review": "no-private-paths-or-credentials"
+    },
+    {
+      "source": "nemochonk-recovery/upstream-prs-20261221/borrow-from-megachonk.patch",
+      "destination": "logs/results/nemochonk-recovery-20261221/upstream-prs-20261221/borrow-from-megachonk.patch",
+      "status": "held-production-risk-decision-required",
+      "bytes": 2968,
+      "sha256": "3dd07f1dcf0b0acee8c13b9ccbf2550082cd26613ce122f60a22d3d175b4e01f",
+      "review": "no-private-paths-or-credentials"
+    },
+    {
+      "source": "nemochonk-recovery/upstream-prs-20261221/chonk-upstream/patches/nemochonk-sparse-fattn.patch",
+      "destination": "logs/results/nemochonk-recovery-20261221/upstream-prs-20261221/chonk-upstream/patches/nemochonk-sparse-fattn.patch",
+      "status": "draft-ci-runtime-gates-open",
+      "bytes": 2579,
+      "sha256": "3f0ad35bb9148786c13787897559a0ffa96b9cd20de8777c6e2b6277cc573fe0",
+      "review": "no-private-paths-or-credentials"
+    },
+    {
+      "source": "nemochonk-recovery/upstream-prs-20261221/partial-pin-reviewfix.patch",
+      "destination": "logs/results/nemochonk-recovery-20261221/upstream-prs-20261221/partial-pin-reviewfix.patch",
+      "status": "draft-blocked-b1-b2",
+      "bytes": 27205,
+      "sha256": "594c1a32bf95d1d756c613ec29d58a8f39c302b475d2d8de55faaa26dbd60374",
+      "review": "no-private-paths-or-credentials"
+    }
+  ],
+  "withheld": [
+    {
+      "source": "nemochonk-recovery/next-20261219/quality/kld-gate-merged.patch",
+      "sha256": "ed8cc9acecc371a8a1a22eb2d68513091816488cd196477a822d2552f59e1cce",
+      "bytes": 73541,
+      "reason": "Exact patch context contains an operational dispatch ID. The original remains local pending an explicit publication or application-preserving redaction decision."
+    }
+  ],
+  "withheld_count": 1
+}

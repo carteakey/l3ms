@@ -1,0 +1,27 @@
+{
+  "mode": "floor",
+  "name": "floor-rerun",
+  "binary": "/home/kchauhan/repos/l3ms/vendor/llama.cpp-master-next/build/bin/llama-perplexity",
+  "base": "/home/kchauhan/repos/l3ms/.local/nemochonk-recovery/context-128k-20261221/kld-4096/ref-nemo-f16.kld",
+  "ctx": 4096,
+  "chunks": 8,
+  "ubatch": 512,
+  "returncode": 0,
+  "seconds": 84.5,
+  "avail_start_mib": 53752,
+  "avail_end_mib": 53851,
+  "gpu_end": "75",
+  "swap_peak": "0",
+  "metrics": [
+    "chunk             PPL               ln(PPL(Q)/PPL(base))          KL Divergence              \u0394p RMS            Same top p",
+    "Mean PPL(Q)                   :   4.482596 \u00b1   0.180850",
+    "Mean PPL(base)                :   4.481401 \u00b1   0.180687",
+    "Mean PPL(Q)/PPL(base)         :   1.000267 \u00b1   0.000205",
+    "Mean PPL(Q)-PPL(base)         :   0.001195 \u00b1   0.000928",
+    "Mean    KLD:  -0.000000 \u00b1   0.000000",
+    "Maximum KLD:   0.000070",
+    "Median  KLD:   0.000000",
+    "Same top p: 100.000 \u00b1 0.000 %"
+  ],
+  "log": "/home/kchauhan/repos/l3ms/logs/results/nemochonk-pin26-20261221/kld/floor-rerun.log"
+}

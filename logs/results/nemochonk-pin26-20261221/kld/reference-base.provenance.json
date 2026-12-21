@@ -1,0 +1,7 @@
+{
+  "base": "/home/kchauhan/repos/l3ms/.local/nemochonk-recovery/context-128k-20261221/kld-4096/ref-nemo-f16.kld",
+  "base_sha256": "9bb41034b856bc0716bb7d833b6262dd71e3413e668895190e5a523b4c18f1a1  /home/kchauhan/repos/l3ms/.local/nemochonk-recovery/context-128k-20261221/kld-4096/ref-nemo-f16.kld",
+  "metadata": "/home/kchauhan/repos/l3ms/.local/nemochonk-recovery/context-128k-20261221/kld-4096/ref-nemo-f16.kld.meta",
+  "reference_binary": "/home/kchauhan/repos/l3ms/vendor/llama.cpp-master-next/build/bin/llama-perplexity",
+  "reference_binary_sha256": "e09e89f3d40623d8b5bbae23aa916b5c7024bea86105e203eae43d140714192d  /home/kchauhan/repos/l3ms/vendor/llama.cpp-master-next/build/bin/llama-perplexity"
+}

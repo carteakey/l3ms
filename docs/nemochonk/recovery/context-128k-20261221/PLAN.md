@@ -1,0 +1,53 @@
+> Sanitized archive of `.local/nemochonk-recovery/context-128k-20261221/PLAN.md`. The original is preserved locally. Operational IDs and host paths are redacted. Local-only evidence links are plain text.
+
+# NemoChonk 128K context plan (2026-12-21)
+
+## Target and constraints
+
+- User target: at least 131,072 tokens (128K) for `nemochonk-95b-a7b`; recent 21,109/21,112-token requests must no longer be rejected for context size.
+- Hardware: RTX 4070 12 GB (`sm_89`), i5-12600K, 64 GB DDR5.
+- Memory cap: 12 GB VRAM. Keep the earlier host-RAM target of at least 6 GiB free where practical.
+- Quality: no intentional quality loss. Any promoted engine change needs the teacher-forced KLD/top-1 gate and long-context retrieval checks.
+- Live serving stays on the current 6K recipe until an isolated candidate passes. `llama-swap.service` was stopped with user approval for this experiment and must be restored afterward.
+
+## Baseline
+
+- Live profile: `-c 6144 -b 4096 -ub 4096 --moe-cache-mib 4608`, q8_0 K/V, MegaChonk `fc700c9`.
+- Current live measurements before handoff: 11,435 MiB VRAM used, 491 MiB free; about 51.6 t/s steady decode and 1,210 t/s pp4096 in the prior clean-RAM receipt.
+- Model metadata: 40 layers, 8 sparse-attention layers, 16 query heads, 1 KV head, K/V width 256, indexer width 128, top-k 2048, trained context 1,048,576.
+
+## Experiment sequence
+
+1. Port ggml-org/llama.cpp PR #35176 (`indexer_top_k` as `n_kv_max`) into an isolated MegaChonk worktree. This enables the existing sparse FlashAttention path instead of dense O(N^2) attention.
+2. Build `llama-server` and `llama-perplexity` for `sm_89` without touching the live binary.
+3. Measure 128K fit and memory breakdown across smaller ubatches and MoE cache sizes. The current `-ub 4096` is expected to be impractical because indexer scores are F32 `[n_kv, n_tokens]`.
+4. Select the smallest change that fits 128K with stable decode. Prefer keeping K/V on the GPU. Use the larger PR #34174 KV-offload port only if the GPU-resident options cannot fit or are clearly worse.
+5. Verify a real prompt longer than 21,112 tokens, needles near 50% and 100% of 128K, decode/prefill speed, VRAM/RAM, and the mandatory KLD gate before any serving promotion.
+
+## Log
+
+- 2026-12-21: user approved GPU handoff. `llama-swap.service` stopped; GPU 75 MiB used / 11,850 MiB free, no llama-server or Strata process remaining. MemAvailable about 53 GiB.
+- PR #35176 is open upstream. Its graph hunks apply to MegaChonk; the NemoChonk call site needs a one-line manual adaptation.
+- PR #34174 is merged upstream but touches 25 files and does not apply cleanly to the current chonk base. It is a fallback, not the first choice.
+- 2026-12-21T16:47Z: built a no-alloc fit probe that terminates on the projection line before the fallback real allocation. Verified it leaves GPU at 75 MiB. Live MegaChonk `fc700c9` 128K/control projections with `-b 4096 --moe-cache-mib 4608`:
+  - ub4096: model 4,379 + context 5,319 + compute 3,552 = 13,250 MiB (does not fit 11,690 MiB free).
+  - ub2048: 11,938 MiB (does not fit); ub1024: 11,290 MiB (400 MiB projected margin); ub512: 10,966 MiB (724 MiB margin); ub256: 10,804 MiB; ub128: 10,723 MiB.
+  - These are dense-attention baseline projections, not promotion evidence. The PR #35176 candidate must be measured separately, then real allocation/retrieval/KLD gates run.
+- Additional dense baseline projections: at MoE 4096 MiB, ub2048/1024/512 leave 262/910/1,234 MiB; at MoE 3072 MiB, ub4096 is 24 MiB over, ub2048/1024/512 leave 1,288/1,937/2,261 MiB; at MoE 2048 MiB, ub4096/2048/1024/512 leave 1,000/2,312/2,960/3,284 MiB. Smaller MoE caches trade decode hit rate for context/scratch headroom and need real A/B measurements.
+- 2026-12-21: isolated PR #35176 build completed (`llama-server` sha256 `eb2a8af10c67...`, `llama-perplexity` `54ac582349354b...`). No-alloc fit projections were byte-for-byte identical to the unpatched binary, so fit does not exercise the sparse-FA difference; real runs are required.
+- Real 128K candidate arm `candidate-ub512-moe4608` (`-b 4096 -ub 512 --moe-cache-mib 4608`, full pin, swap disabled): startup 39.87 s, peak VRAM 11,459 MiB, min MemAvailable 4,951 MiB during the bracket, swap peak 0, 6/6 exact smoke answers. Steady decode mean 48.27 t/s (46.01/48.98/49.07/49.01); pp512/2048/4096 medians 310.40/308.99/328.44 t/s. MoE cache was 1,444 permanent + 333 borrowed = 1,777 slots, 74.08% ub<=8 hit rate; post-load reads 129,449,984 B. This is a valid allocation/smoke result, not yet a quality or promotion pass.
+- Matched unpatched control `baseline-ub512-moe4608`: startup 29.95 s, peak VRAM 11,459 MiB, min MemAvailable 5,499 MiB, swap peak 0, 6/6 exact; steady mean 48.21 t/s and pp512/2048/4096 medians 311.08/308.53/327.03 t/s. Thus PR #35176 is neutral on these short/4K shapes within noise; the >2K sparse path needs the long-prompt test before claiming a win.
+- Long retrieval candidate `candidate-22k-mid`: fully templated prompt 21,999 tokens, needle at approximately 50.34% retrieved exactly (`ZEBRA-7241`). Prefill 347.40 t/s (63.33 s prompt), decode 47.07 t/s (110 tokens), peak VRAM 11,383 MiB, min MemAvailable 5,916 MiB, swap peak 0. This clears the recent >21,112-token requirement on the isolated candidate, but not yet the near-128K or KLD gates.
+- Matched unpatched 22K control `baseline-22k-mid`: same 21,999-token prompt and needle position, exact retrieval, prefill 347.38 t/s, decode 45.10 t/s, swap peak 0. Candidate decode was 47.07 t/s (+4.4%), but one paired run is not enough to claim a speed win; prefill was identical. Prompt SHA-256 is being compared across arms.
+- Near-128K candidate `candidate-130k-end`: fully templated prompt 129,999 tokens, needle at approximately 98.05% retrieved exactly. Prefill 362.36 t/s (358.76 s prompt), decode 45.57 t/s (104 tokens), peak VRAM 11,395 MiB, swap peak 0. **Blocker:** min MemAvailable fell to 3,155 MiB during the long prompt, below the 6 GiB serving target; do not promote full-pin as-is. Test partial-pin next.
+- Partial-pin 16/28 22K arm (`--load-mode auto`, reserve 6144 MiB, cap 16): exact retrieval, startup 19.01 s, prefill 253.68 t/s, decode 37.03 t/s, peak VRAM 11,331 MiB, min MemAvailable 23,934 MiB, swap peak 0. Safe RAM but slower than full pin; test cap 24 for a better balance.
+- Partial-pin 24/28 22K arm (`--load-mode auto`, reserve 6144 MiB, cap 24): exact retrieval, startup 27.75 s, prefill 307.50 t/s, decode 42.00 t/s, peak VRAM 11,365 MiB, min MemAvailable 12,642 MiB, swap peak 0. Best speed/RAM balance so far; selected for the near-128K confirmation.
+- Partial-pin 24/28 near-128K `candidate-partial24-130k-end`: 129,999 tokens, exact needle at 98.05%, startup 25.1 s, prefill 323.71 t/s (401.59 s prompt), decode 39.50 t/s (104 tokens), peak VRAM 11,377 MiB, **min MemAvailable 10,266 MiB**, swap peak 0. This clears the long-retrieval and 6 GiB RAM gates for the current candidate.
+- Official-style 12 GB arm `official12g-full-ub512` (`-b 512 -ub 512 --moe-cache-fit -fitt 2304`, full pin, borrow/streaming off): 31.06 s startup, 40.65 t/s steady mean, 315.75/305.23/319.86 t/s pp512/2048/4096, 6/6 exact, 9,797 MiB peak VRAM, **4,877 MiB minimum RAM**, swap peak 0. Only 925 MoE slots and ~364.6 MiB/token H2D in the cache stats; **reject** versus partial-24 (39.5 t/s long decode / 323.7 t/s long prefill with 10,266 MiB minimum RAM).
+- 4K quality gate PASS (2 chunks, 4,094 exact scored positions): reference floor KLD 0 / 100% top-1; unpatched MegaChonk control and PR #35176 candidate both KLD 0.002889 ± 0.000155 and 98.290 ± 0.203% top-1, with identical PPL/correlation and swap_peak=0. Candidate used partial 24/28, reserve 6144, direct I/O 0, and no greedy-argmax variables. Receipt: `logs/results/nemochonk-kld-20261221-megachonk-128k/`.
+- Published the exact tested three-file diff as `carteakey/megachonk@76a83626ab2398bd6254b1deda8966ebfb08fe6c` on `megachonk-ada`; commit diff is byte-identical to patch SHA-256 `09002cd67cac23186af3db31d3cd07219701471ab305b79f7502d1ac08358834`. Vendor fast-forwarded from `fc700c9`; pre-promotion backup: `.local/backups/llama.cpp-chonk-pre-sparse35176-20261221-125855`. Fresh sm_89 build is in progress.
+- Clean vendor build completed at `76a8362`. Executable hashes differ from the isolated candidate because their RUNPATHs differ; the vendor `llama-perplexity` executable is byte-identical to the old vendor control executable since the small launcher itself did not change. The material `libllama.so.1.2.0` and `libllama-server-impl.so` hashes differ from the pre-patch vendor backup, confirming relinking. Per the promotion plan, a fresh 4K candidate KLD arm with the actual vendor binary is running before any live config edit: `vendor-candidate-sparse35176-partial24`.
+- Clean-vendor 4K rerun PASS: `vendor-candidate-sparse35176-partial24` exited 0 in 58.2 s with KLD 0.002889 ± 0.000155, max/median 0.361044/0.000555, top-1 98.290 ± 0.203%, PPL 4.480413/4.481401, correlation 99.93%, and swap_peak=0, exactly matching the isolated candidate. Receipt updated with the vendor row, command/result/log, and material library hashes.
+- Main profile edited only: 131,072 context, batch 4096, ubatch 512, `--cache-ram 0`, and `NEMOCHONK_FORCE_PIN_LAYERS=24`; vision remains byte-unchanged at 6K/ub4096. Launcher forces auto + partial 24 + reserve 6144 + direct I/O 0 even at high MemAvailable; fake-binary tests and invalid-cap test passed. YAML snapshot: `.local/backups/llama-swap.yaml.bak-20261221-180802`. Dashboard metadata regenerated; serving-config and all serve-schema checks passed. Service restart/live verification is next.
+- Deployed promotion PASS. The systemd unit uses `~/services/l3ms`, so the repo YAML was copied into that effective root after saving `.local/backups/llama-swap.yaml.bak-20261221-181045-deployed`; repo/deployed SHA-256 are both `cb53b92be14b187aeacc76ea6f2595d8343864a8fdd79eb072f8453c04e58390`. Service is active and health `OK`. Journal confirms forced 24/24 CUDA_Host layers (39,168 MiB), 4 mmap layers, n_ctx=131072, batch=4096, ubatch=512. Smoke returned OK / reasoning=true.
+- Live 22K verification: fresh prompt (21,999 tokenized / 22,000 usage) returned HTTP 200 at 306.33 t/s prefill and 39.69 t/s decode, 13,784 MiB minimum MemAvailable and 11,367 MiB peak VRAM. The 64- and 192-token budgets landed entirely in reasoning; the cached 256-token rerun returned exact final content `ZEBRA-7241` (105 completion tokens, 44.12 t/s decode). No sampling overrides or greedy-argmax flags. Full receipts and this cache distinction are in `logs/results/nemochonk-kld-20261221-megachonk-128k/live/`.

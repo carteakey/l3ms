@@ -1,0 +1,2 @@
+=== prewarming matched24-a at 2026-12-21T19:20:38Z ===
+Matched bracket incomplete (rc=2); restoring llama-swap.service

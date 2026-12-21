@@ -1,0 +1,588 @@
+--- a/engine/src/nemochonk/nc_cpu_mxfp4.hpp
++++ b/engine/src/nemochonk/nc_cpu_mxfp4.hpp
+@@ -19,6 +19,12 @@
+     S3_K  = 2, // Strata S3_K (102 B / 256w, fwht64)
+     S2_K  = 3, // Strata S2_K (70  B / 256w, fwht64)
+     KQUANT = 4, // Native GGUF K-quant / Q8_0 (see w1_qtype / w2_qtype)
++};
++
++// Compact active 32-weight block entry for exact W2 blk8/blk32 ReLU^2 sparsity skipping.
++struct NcBlk8Entry {
++    uint16_t b;     // 32-weight block index in [0, K/32)
++    uint8_t  mask;  // bits 0..3: non-zero flags for x[32*b + {0..7, 8..15, 16..23, 24..31}], in 1..15
+ };
+ 
+ // 40-byte CPU activation Q8_1 block (32 signed int8 quants + float scale d + exact float sum s = d * sum(qs))
+@@ -103,6 +109,10 @@
+     void set_probe(bool on) { probe_ = on; }
+     CpuPoolProbe take_probe() const;
+ 
++    // Opt-in exact AVX2 W2 blk8/blk32 zero-skipping (NC_CPU_W2_SPARSE=1, default off).
++    void set_w2_sparse(bool on) { w2_sparse_ = on; }
++    bool w2_sparse() const { return w2_sparse_; }
++
+     // Fast grouped execution (1..8 tokens per expert read): supports MXFP4 + K-quants + S4_K + S3_K + S2_K!
+     void run_groups(const CpuExpertGroup* groups, int n_groups,
+                     const float* latent_in_all, float* out_accum, int n_tokens,
+@@ -133,6 +143,8 @@
+     int  spin_us_ = -1;
+     int  pin_ = 0;
+     bool probe_ = false;
++    bool w2_sparse_ = false;
++    bool has_w2_sparse_ = false;
+     std::atomic<uint64_t> probe_dispatch_ns_{0};
+     std::atomic<uint64_t> probe_first_ns_{0};
+     bool use_avx2_ = false;
+@@ -161,6 +173,8 @@
+     std::vector<NcCpuActQ8_1> kq_x_q8_;
+     std::vector<NcCpuActQ8_1> kq_inter_q8_;
+     std::vector<int> grp_inter_off_;
++    std::vector<NcBlk8Entry> w2_sparse_entries_;
++    std::vector<int> w2_sparse_counts_;
+     std::vector<float> inter_buf_;
+     std::vector<float> tls_out_;
+     std::atomic<int> phase_{0};
+@@ -196,6 +210,13 @@
+                                    const float* x, int K, float out4[4]) noexcept;
+ void nc_mxfp4_row_multi_tok_avx2_impl(const uint8_t* packed_row, const uint8_t* scale_row,
+                                       const float* const* x_ptrs, int cnt, int K, float* out_m) noexcept;
++int nc_mxfp4_build_blk8_mask_avx2_impl(const float* x, int K, NcBlk8Entry* out) noexcept;
++void nc_mxfp4_gemv_8rows_sparse_avx2_impl(const uint8_t* packed_base, size_t packed_stride,
++                                          const uint8_t* scale_base,  size_t scale_stride,
++                                          const float* x, const NcBlk8Entry* active, int n_active,
++                                          float out8[8]) noexcept;
++float nc_mxfp4_dot_sparse_avx2_impl(const uint8_t* packed_row, const uint8_t* scale_row,
++                                    const float* x, const NcBlk8Entry* active, int n_active) noexcept;
+ 
+ void nc_quant_f32_to_q8_1_avx2_impl(const float* x, NcCpuActQ8_1* out, int K) noexcept;
+ void nc_q4k_row_multi_tok_avx2_impl(const uint8_t* row, const NcCpuActQ8_1* const* act_ptrs,
+--- a/engine/src/nemochonk/nc_cpu_mxfp4_avx2.cpp
++++ b/engine/src/nemochonk/nc_cpu_mxfp4_avx2.cpp
+@@ -6,6 +6,7 @@
+ #include <cmath>
+ #include <cstdint>
+ #include <cstring>
++#include <limits>
+ 
+ #if defined(__AVX2__) && (defined(__FMA__) || defined(_MSC_VER))
+ #include <immintrin.h>
+@@ -238,6 +239,245 @@
+     for (int m = 0; m < cnt; ++m) out_m[m] = hsum256_ps_avx2(acc[m]);
+ }
+ 
++// ---- Exact AVX2 W2 blk8/blk32 zero-skipping (NC_CPU_W2_SPARSE=1) -----------------------------------
++// Compile-time 0.5f * e8m0_to_f32(e) table in .rodata (zero static initializers, bit-exact for all
++// uint8_t e in 0..255 including subnormal e=1 -> 2^-127 and e=255 -> +Inf).  Broadcast via a single
++// load-port vbroadcastss instead of shl + vmovd + vmulss + Port-5 vbroadcastss.
++struct HalfE8M0Table {
++    alignas(64) float v[256];
++};
++
++constexpr HalfE8M0Table make_half_e8m0_table() noexcept {
++    HalfE8M0Table t{};
++    t.v[0] = 0.0f;
++    for (int e = 1; e < 255; ++e) {
++        float f = 1.0f;
++        if (e > 128) {
++            for (int i = 128; i < e; ++i) f *= 2.0f;
++        } else {
++            for (int i = e; i < 128; ++i) f *= 0.5f;
++        }
++        t.v[e] = f;
++    }
++    t.v[255] = std::numeric_limits<float>::infinity();
++    return t;
++}
++
++inline constexpr HalfE8M0Table kHalfE8M0 = make_half_e8m0_table();
++
++// One 32-weight MXFP4 block for a single row, specialized at compile time on non-zero blk8 Mask (1..15).
++// Preserves exact ascending sub-block order (0 -> 1 -> 2 -> 3) so for all finite x and finite scales
++// (e != 255) under IEEE-754 round-to-nearest-even, acc is bitwise identical (0 ULP) to the dense path.
++template <bool Raw, uint8_t Mask>
++inline void mxfp4_row_blk_sparse_impl(const uint8_t* pr, const uint8_t* sr, int b,
++                                      __m128i lut_2x, __m128i mask_lo,
++                                      __m256 x0, __m256 x1, __m256 x2, __m256 x3,
++                                      __m256& acc) noexcept {
++    (void)x0; (void)x1; (void)x2; (void)x3;
++    const uint8_t e = mxfp4_block_scale<Raw>(pr, b, sr);
++    if (e == 0) return;
++    const __m256 vs = _mm256_broadcast_ss(&kHalfE8M0.v[e]);
++    __m256 ba = _mm256_setzero_ps();
++
++    if constexpr (Raw) {
++        // Raw GGUF 17-byte block: byte 0 = scale, payload[0..7] = low(0..7) & high(16..23),
++        // payload[8..15] = low(8..15) & high(24..31).
++        const uint8_t* payload = mxfp4_block_payload<true>(pr, b);
++        if constexpr ((Mask & 0x0Au) == 0u) {
++            // Only x0 (bit 0) and/or x2 (bit 2) active: 8-byte load of payload[0..7], no srli_si128.
++            const __m128i raw8 = _mm_loadl_epi64(reinterpret_cast<const __m128i*>(payload));
++            if constexpr ((Mask & 1u) != 0u) {
++                const __m128i q0 = _mm_shuffle_epi8(lut_2x, _mm_and_si128(raw8, mask_lo));
++                ba = _mm256_mul_ps(_mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(q0)), x0);
++            }
++            if constexpr ((Mask & 4u) != 0u) {
++                const __m128i q1 = _mm_shuffle_epi8(lut_2x, _mm_and_si128(_mm_srli_epi16(raw8, 4), mask_lo));
++                const __m256 w2 = _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(q1));
++                if constexpr ((Mask & 1u) != 0u) ba = _mm256_fmadd_ps(w2, x2, ba);
++                else                             ba = _mm256_mul_ps(w2, x2);
++            }
++        } else if constexpr ((Mask & 0x05u) == 0u) {
++            // Only x1 (bit 1) and/or x3 (bit 3) active: 8-byte load of payload[8..15], no srli_si128.
++            const __m128i raw8 = _mm_loadl_epi64(reinterpret_cast<const __m128i*>(payload + 8));
++            if constexpr ((Mask & 2u) != 0u) {
++                const __m128i q0 = _mm_shuffle_epi8(lut_2x, _mm_and_si128(raw8, mask_lo));
++                ba = _mm256_mul_ps(_mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(q0)), x1);
++            }
++            if constexpr ((Mask & 8u) != 0u) {
++                const __m128i q1 = _mm_shuffle_epi8(lut_2x, _mm_and_si128(_mm_srli_epi16(raw8, 4), mask_lo));
++                const __m256 w3 = _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(q1));
++                if constexpr ((Mask & 2u) != 0u) ba = _mm256_fmadd_ps(w3, x3, ba);
++                else                             ba = _mm256_mul_ps(w3, x3);
++            }
++        } else {
++            const __m128i raw = _mm_loadu_si128(reinterpret_cast<const __m128i*>(payload));
++            if constexpr ((Mask & 0x03u) != 0u) {
++                const __m128i lo = _mm_shuffle_epi8(lut_2x, _mm_and_si128(raw, mask_lo));
++                if constexpr ((Mask & 1u) != 0u) {
++                    ba = _mm256_mul_ps(_mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(lo)), x0);
++                }
++                if constexpr ((Mask & 2u) != 0u) {
++                    const __m256 w1 = _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(_mm_srli_si128(lo, 8)));
++                    if constexpr ((Mask & 1u) != 0u) ba = _mm256_fmadd_ps(w1, x1, ba);
++                    else                             ba = _mm256_mul_ps(w1, x1);
++                }
++            }
++            if constexpr ((Mask & 0x0Cu) != 0u) {
++                const __m128i hi = _mm_shuffle_epi8(lut_2x, _mm_and_si128(_mm_srli_epi16(raw, 4), mask_lo));
++                if constexpr ((Mask & 4u) != 0u) {
++                    const __m256 w2 = _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(hi));
++                    if constexpr ((Mask & 0x03u) != 0u) ba = _mm256_fmadd_ps(w2, x2, ba);
++                    else                                ba = _mm256_mul_ps(w2, x2);
++                }
++                if constexpr ((Mask & 8u) != 0u) {
++                    const __m256 w3 = _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(_mm_srli_si128(hi, 8)));
++                    if constexpr ((Mask & 0x07u) != 0u) ba = _mm256_fmadd_ps(w3, x3, ba);
++                    else                                ba = _mm256_mul_ps(w3, x3);
++                }
++            }
++        }
++    } else {
++        const __m128i raw = _mm_loadu_si128(reinterpret_cast<const __m128i*>(mxfp4_block_payload<false>(pr, b)));
++        const __m128i lo = _mm_shuffle_epi8(lut_2x, _mm_and_si128(raw, mask_lo));
++        const __m128i hi = _mm_shuffle_epi8(lut_2x, _mm_and_si128(_mm_srli_epi16(raw, 4), mask_lo));
++        if constexpr ((Mask & 0x03u) != 0u) {
++            const __m128i q0 = _mm_unpacklo_epi8(lo, hi);
++            if constexpr ((Mask & 1u) != 0u) {
++                ba = _mm256_mul_ps(_mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(q0)), x0);
++            }
++            if constexpr ((Mask & 2u) != 0u) {
++                const __m256 w1 = _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(_mm_srli_si128(q0, 8)));
++                if constexpr ((Mask & 1u) != 0u) ba = _mm256_fmadd_ps(w1, x1, ba);
++                else                             ba = _mm256_mul_ps(w1, x1);
++            }
++        }
++        if constexpr ((Mask & 0x0Cu) != 0u) {
++            const __m128i q1 = _mm_unpackhi_epi8(lo, hi);
++            if constexpr ((Mask & 4u) != 0u) {
++                const __m256 w2 = _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(q1));
++                if constexpr ((Mask & 0x03u) != 0u) ba = _mm256_fmadd_ps(w2, x2, ba);
++                else                                ba = _mm256_mul_ps(w2, x2);
++            }
++            if constexpr ((Mask & 8u) != 0u) {
++                const __m256 w3 = _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(_mm_srli_si128(q1, 8)));
++                if constexpr ((Mask & 0x07u) != 0u) ba = _mm256_fmadd_ps(w3, x3, ba);
++                else                                ba = _mm256_mul_ps(w3, x3);
++            }
++        }
++    }
++    acc = _mm256_fmadd_ps(ba, vs, acc);
++}
++
++template <bool Raw, uint8_t Mask>
++inline void mxfp4_8rows_step_sparse(const uint8_t* const p[8], const uint8_t* const s[8],
++                                    const float* x, int b, __m128i lut_2x, __m128i mask_lo,
++                                    __m256 acc[8]) noexcept {
++    const float* xb = x + (static_cast<size_t>(b) << 5);
++    __m256 x0 = _mm256_setzero_ps(), x1 = _mm256_setzero_ps();
++    __m256 x2 = _mm256_setzero_ps(), x3 = _mm256_setzero_ps();
++    if constexpr ((Mask & 1u) != 0u) x0 = _mm256_loadu_ps(xb + 0);
++    if constexpr ((Mask & 2u) != 0u) x1 = _mm256_loadu_ps(xb + 8);
++    if constexpr ((Mask & 4u) != 0u) x2 = _mm256_loadu_ps(xb + 16);
++    if constexpr ((Mask & 8u) != 0u) x3 = _mm256_loadu_ps(xb + 24);
++    for (int r = 0; r < 8; ++r) {
++        mxfp4_row_blk_sparse_impl<Raw, Mask>(p[r], s[r], b, lut_2x, mask_lo, x0, x1, x2, x3, acc[r]);
++    }
++}
++
++template <bool Raw>
++inline void mxfp4_gemv_8rows_sparse_impl(const uint8_t* packed_base, size_t packed_stride,
++                                         const uint8_t* scale_base,  size_t scale_stride,
++                                         const float* x, const NcBlk8Entry* active, int n_active,
++                                         float out8[8]) noexcept {
++    if (n_active <= 0) {
++        for (int r = 0; r < 8; ++r) out8[r] = 0.0f;
++        return;
++    }
++    const __m128i lut_2x = _mm_setr_epi8(
++        0, 1, 2, 3, 4, 6, 8, 12,
++        0, -1, -2, -3, -4, -6, -8, -12);
++    const __m128i mask_lo = _mm_set1_epi8(0x0F);
++
++    alignas(32) __m256 acc[8];
++    const uint8_t* p[8];
++    const uint8_t* s[8] = {};
++    for (int r = 0; r < 8; ++r) {
++        acc[r] = _mm256_setzero_ps();
++        p[r] = packed_base + static_cast<size_t>(r) * packed_stride;
++        if constexpr (!Raw) s[r] = scale_base + static_cast<size_t>(r) * scale_stride;
++    }
++
++    for (int idx = 0; idx < n_active; ++idx) {
++        const int b = static_cast<int>(active[idx].b);
++        switch (active[idx].mask) {
++            case  1: mxfp4_8rows_step_sparse<Raw,  1>(p, s, x, b, lut_2x, mask_lo, acc); break;
++            case  2: mxfp4_8rows_step_sparse<Raw,  2>(p, s, x, b, lut_2x, mask_lo, acc); break;
++            case  3: mxfp4_8rows_step_sparse<Raw,  3>(p, s, x, b, lut_2x, mask_lo, acc); break;
++            case  4: mxfp4_8rows_step_sparse<Raw,  4>(p, s, x, b, lut_2x, mask_lo, acc); break;
++            case  5: mxfp4_8rows_step_sparse<Raw,  5>(p, s, x, b, lut_2x, mask_lo, acc); break;
++            case  6: mxfp4_8rows_step_sparse<Raw,  6>(p, s, x, b, lut_2x, mask_lo, acc); break;
++            case  7: mxfp4_8rows_step_sparse<Raw,  7>(p, s, x, b, lut_2x, mask_lo, acc); break;
++            case  8: mxfp4_8rows_step_sparse<Raw,  8>(p, s, x, b, lut_2x, mask_lo, acc); break;
++            case  9: mxfp4_8rows_step_sparse<Raw,  9>(p, s, x, b, lut_2x, mask_lo, acc); break;
++            case 10: mxfp4_8rows_step_sparse<Raw, 10>(p, s, x, b, lut_2x, mask_lo, acc); break;
++            case 11: mxfp4_8rows_step_sparse<Raw, 11>(p, s, x, b, lut_2x, mask_lo, acc); break;
++            case 12: mxfp4_8rows_step_sparse<Raw, 12>(p, s, x, b, lut_2x, mask_lo, acc); break;
++            case 13: mxfp4_8rows_step_sparse<Raw, 13>(p, s, x, b, lut_2x, mask_lo, acc); break;
++            case 14: mxfp4_8rows_step_sparse<Raw, 14>(p, s, x, b, lut_2x, mask_lo, acc); break;
++            case 15: mxfp4_8rows_step_sparse<Raw, 15>(p, s, x, b, lut_2x, mask_lo, acc); break;
++            default: break;
++        }
++    }
++    for (int r = 0; r < 8; ++r) out8[r] = hsum256_ps_avx2(acc[r]);
++}
++
++template <bool Raw, uint8_t Mask>
++inline void mxfp4_1row_step_sparse(const uint8_t* pr, const uint8_t* sr,
++                                   const float* x, int b, __m128i lut_2x, __m128i mask_lo,
++                                   __m256& acc) noexcept {
++    const float* xb = x + (static_cast<size_t>(b) << 5);
++    __m256 x0 = _mm256_setzero_ps(), x1 = _mm256_setzero_ps();
++    __m256 x2 = _mm256_setzero_ps(), x3 = _mm256_setzero_ps();
++    if constexpr ((Mask & 1u) != 0u) x0 = _mm256_loadu_ps(xb + 0);
++    if constexpr ((Mask & 2u) != 0u) x1 = _mm256_loadu_ps(xb + 8);
++    if constexpr ((Mask & 4u) != 0u) x2 = _mm256_loadu_ps(xb + 16);
++    if constexpr ((Mask & 8u) != 0u) x3 = _mm256_loadu_ps(xb + 24);
++    mxfp4_row_blk_sparse_impl<Raw, Mask>(pr, sr, b, lut_2x, mask_lo, x0, x1, x2, x3, acc);
++}
++
++template <bool Raw>
++inline float mxfp4_dot_sparse_impl(const uint8_t* packed_row, const uint8_t* scale_row,
++                                   const float* x, const NcBlk8Entry* active, int n_active) noexcept {
++    if (n_active <= 0) return 0.0f;
++    const __m128i lut_2x = _mm_setr_epi8(
++        0, 1, 2, 3, 4, 6, 8, 12,
++        0, -1, -2, -3, -4, -6, -8, -12);
++    const __m128i mask_lo = _mm_set1_epi8(0x0F);
++    __m256 acc = _mm256_setzero_ps();
++    for (int idx = 0; idx < n_active; ++idx) {
++        const int b = static_cast<int>(active[idx].b);
++        switch (active[idx].mask) {
++            case  1: mxfp4_1row_step_sparse<Raw,  1>(packed_row, scale_row, x, b, lut_2x, mask_lo, acc); break;
++            case  2: mxfp4_1row_step_sparse<Raw,  2>(packed_row, scale_row, x, b, lut_2x, mask_lo, acc); break;
++            case  3: mxfp4_1row_step_sparse<Raw,  3>(packed_row, scale_row, x, b, lut_2x, mask_lo, acc); break;
++            case  4: mxfp4_1row_step_sparse<Raw,  4>(packed_row, scale_row, x, b, lut_2x, mask_lo, acc); break;
++            case  5: mxfp4_1row_step_sparse<Raw,  5>(packed_row, scale_row, x, b, lut_2x, mask_lo, acc); break;
++            case  6: mxfp4_1row_step_sparse<Raw,  6>(packed_row, scale_row, x, b, lut_2x, mask_lo, acc); break;
++            case  7: mxfp4_1row_step_sparse<Raw,  7>(packed_row, scale_row, x, b, lut_2x, mask_lo, acc); break;
++            case  8: mxfp4_1row_step_sparse<Raw,  8>(packed_row, scale_row, x, b, lut_2x, mask_lo, acc); break;
++            case  9: mxfp4_1row_step_sparse<Raw,  9>(packed_row, scale_row, x, b, lut_2x, mask_lo, acc); break;
++            case 10: mxfp4_1row_step_sparse<Raw, 10>(packed_row, scale_row, x, b, lut_2x, mask_lo, acc); break;
++            case 11: mxfp4_1row_step_sparse<Raw, 11>(packed_row, scale_row, x, b, lut_2x, mask_lo, acc); break;
++            case 12: mxfp4_1row_step_sparse<Raw, 12>(packed_row, scale_row, x, b, lut_2x, mask_lo, acc); break;
++            case 13: mxfp4_1row_step_sparse<Raw, 13>(packed_row, scale_row, x, b, lut_2x, mask_lo, acc); break;
++            case 14: mxfp4_1row_step_sparse<Raw, 14>(packed_row, scale_row, x, b, lut_2x, mask_lo, acc); break;
++            case 15: mxfp4_1row_step_sparse<Raw, 15>(packed_row, scale_row, x, b, lut_2x, mask_lo, acc); break;
++            default: break;
++        }
++    }
++    return hsum256_ps_avx2(acc);
++}
++
+ }  // namespace
+ #endif
+ 
+@@ -279,6 +519,62 @@
+ #else
+     (void)packed_row; (void)scale_row; (void)x_ptrs; (void)K;
+     for (int m = 0; m < cnt; ++m) out_m[m] = 0.0f;
++#endif
++}
++
++int nc_mxfp4_build_blk8_mask_avx2_impl(const float* x, int K, NcBlk8Entry* out) noexcept {
++#if defined(__AVX2__) && (defined(__FMA__) || defined(_MSC_VER))
++    const int n_blocks = K >> 5;
++    const __m256 z = _mm256_setzero_ps();
++    int n_active = 0;
++    for (int b = 0; b < n_blocks; ++b) {
++        const float* xb = x + (static_cast<size_t>(b) << 5);
++        // _CMP_NEQ_UQ treats +0.0f and -0.0f as zero while preserving NaN and +/-Inf as active.
++        unsigned m = 0u;
++        if (_mm256_movemask_ps(_mm256_cmp_ps(_mm256_loadu_ps(xb + 0),  z, _CMP_NEQ_UQ)) != 0) m |= 1u;
++        if (_mm256_movemask_ps(_mm256_cmp_ps(_mm256_loadu_ps(xb + 8),  z, _CMP_NEQ_UQ)) != 0) m |= 2u;
++        if (_mm256_movemask_ps(_mm256_cmp_ps(_mm256_loadu_ps(xb + 16), z, _CMP_NEQ_UQ)) != 0) m |= 4u;
++        if (_mm256_movemask_ps(_mm256_cmp_ps(_mm256_loadu_ps(xb + 24), z, _CMP_NEQ_UQ)) != 0) m |= 8u;
++        if (m != 0u) {
++            out[n_active].b = static_cast<uint16_t>(b);
++            out[n_active].mask = static_cast<uint8_t>(m);
++            ++n_active;
++        }
++    }
++    return n_active;
++#else
++    (void)x; (void)K; (void)out;
++    return 0;
++#endif
++}
++
++void nc_mxfp4_gemv_8rows_sparse_avx2_impl(const uint8_t* packed_base, size_t packed_stride,
++                                          const uint8_t* scale_base,  size_t scale_stride,
++                                          const float* x, const NcBlk8Entry* active, int n_active,
++                                          float out8[8]) noexcept {
++#if defined(__AVX2__) && (defined(__FMA__) || defined(_MSC_VER))
++    if (scale_base != nullptr)
++        mxfp4_gemv_8rows_sparse_impl<false>(packed_base, packed_stride, scale_base, scale_stride,
++                                            x, active, n_active, out8);
++    else
++        mxfp4_gemv_8rows_sparse_impl<true>(packed_base, packed_stride, nullptr, 0,
++                                           x, active, n_active, out8);
++#else
++    (void)packed_base; (void)packed_stride; (void)scale_base; (void)scale_stride;
++    (void)x; (void)active; (void)n_active;
++    for (int r = 0; r < 8; ++r) out8[r] = 0.0f;
++#endif
++}
++
++float nc_mxfp4_dot_sparse_avx2_impl(const uint8_t* packed_row, const uint8_t* scale_row,
++                                    const float* x, const NcBlk8Entry* active, int n_active) noexcept {
++#if defined(__AVX2__) && (defined(__FMA__) || defined(_MSC_VER))
++    return scale_row != nullptr
++        ? mxfp4_dot_sparse_impl<false>(packed_row, scale_row, x, active, n_active)
++        : mxfp4_dot_sparse_impl<true>(packed_row, nullptr, x, active, n_active);
++#else
++    (void)packed_row; (void)scale_row; (void)x; (void)active; (void)n_active;
++    return 0.0f;
+ #endif
+ }
+ 
+--- a/engine/src/nemochonk/nc_cpu_mxfp4.cpp
++++ b/engine/src/nemochonk/nc_cpu_mxfp4.cpp
+@@ -1006,6 +1006,10 @@
+     spin_us_ = env_int("NC_CPU_SPIN_US", -1);
+     pin_ = env_int("NC_CPU_PIN", 0);
+     probe_ = env_int("NC_CPU_PROBE", 0) != 0;
++    w2_sparse_ = env_int("NC_CPU_W2_SPARSE", 0) != 0;
++    if (w2_sparse_) {
++        std::fprintf(stderr, "[nc] NC_CPU_W2_SPARSE=1: exact AVX2 blk8/blk32 zero-skipping enabled for W2 MXFP4\n");
++    }
+     threads_decode_ = num_threads_;
+     threads_prefill_ = num_threads_;
+     cur_active_ = num_threads_;
+@@ -1407,6 +1411,37 @@
+                     const bool raw_w2 = (grp.w2_scale == nullptr);
+                     const size_t w2p = raw_w2 ? w2_raw_pstride : w2_pstride;
+                     const size_t w2s = raw_w2 ? 0u : w2_sstride;
++#if defined(NC_HAVE_AVX2_TU)
++                    if (has_w2_sparse_ && w2_sparse_counts_[static_cast<size_t>(g_i)] >= 0) {
++                        const int n_act = w2_sparse_counts_[static_cast<size_t>(g_i)];
++                        if (n_act == 0) continue;
++                        const NcBlk8Entry* act =
++                            w2_sparse_entries_.data() + static_cast<size_t>(g_i) * static_cast<size_t>(I >> 5);
++                        int r = r0;
++                        for (; r + 7 < r1; r += 8) {
++                            float o8[8];
++                            nc_mxfp4_gemv_8rows_sparse_avx2_impl(
++                                grp.w2_packed + static_cast<size_t>(r) * w2p, w2p,
++                                raw_w2 ? nullptr : (grp.w2_scale + static_cast<size_t>(r) * w2s), w2s,
++                                x, act, n_act, o8);
++                            dst[r + 0] += o8[0] * wt;
++                            dst[r + 1] += o8[1] * wt;
++                            dst[r + 2] += o8[2] * wt;
++                            dst[r + 3] += o8[3] * wt;
++                            dst[r + 4] += o8[4] * wt;
++                            dst[r + 5] += o8[5] * wt;
++                            dst[r + 6] += o8[6] * wt;
++                            dst[r + 7] += o8[7] * wt;
++                        }
++                        for (; r < r1; ++r) {
++                            dst[r] += nc_mxfp4_dot_sparse_avx2_impl(
++                                grp.w2_packed + static_cast<size_t>(r) * w2p,
++                                raw_w2 ? nullptr : (grp.w2_scale + static_cast<size_t>(r) * w2s),
++                                x, act, n_act) * wt;
++                        }
++                        continue;
++                    }
++#endif
+                     int r = r0;
+                     for (; r + 3 < r1; r += 4) {
+                         float o4[4];
+@@ -1592,6 +1627,39 @@
+             }
+         }
+     }
++    has_w2_sparse_ = false;
++#if defined(NC_HAVE_AVX2_TU)
++    if (w2_sparse_ && use_avx2_ && (inter_dim & 31) == 0 && (inter_dim >> 5) <= 65535) {
++        bool any_mxfp4_c1 = false;
++        for (int g = 0; g < n_groups; ++g) {
++            if (groups[g].fmt == ExpertFmt::MXFP4 && groups[g].count == 1) {
++                any_mxfp4_c1 = true;
++                break;
++            }
++        }
++        if (any_mxfp4_c1) {
++            const size_t nb = static_cast<size_t>(inter_dim >> 5);
++            if (w2_sparse_counts_.size() < static_cast<size_t>(n_groups)) {
++                w2_sparse_counts_.resize(static_cast<size_t>(n_groups));
++            }
++            const size_t need_entries = static_cast<size_t>(n_groups) * nb;
++            if (w2_sparse_entries_.size() < need_entries) {
++                w2_sparse_entries_.resize(need_entries);
++            }
++            for (int g = 0; g < n_groups; ++g) {
++                if (groups[g].fmt == ExpertFmt::MXFP4 && groups[g].count == 1) {
++                    const float* xg =
++                        inter_buf_.data() + static_cast<size_t>(grp_inter_off_[static_cast<size_t>(g)]) * inter_dim;
++                    w2_sparse_counts_[static_cast<size_t>(g)] = nc_mxfp4_build_blk8_mask_avx2_impl(
++                        xg, inter_dim, w2_sparse_entries_.data() + static_cast<size_t>(g) * nb);
++                } else {
++                    w2_sparse_counts_[static_cast<size_t>(g)] = -1;
++                }
++            }
++            has_w2_sparse_ = true;
++        }
++    }
++#endif
+     run_phase(1);
+ 
+     const size_t out_elems = static_cast<size_t>(n_tokens) * static_cast<size_t>(latent_dim);
+--- a/engine/src/nemochonk/nc_unit_test.cpp
++++ b/engine/src/nemochonk/nc_unit_test.cpp
+@@ -2579,6 +2579,109 @@
+     return bad == 0;
+ }
+ 
++static bool test_raw_mxfp4_w2_sparse_exact() {
++    if (!nc_cpu_has_avx2()) {
++        std::printf("  test_raw_mxfp4_w2_sparse_exact: SKIP (no AVX2)\n");
++        return true;
++    }
++    auto check_case = [](const char* label, int L, int I,
++                         const std::vector<uint8_t>& raw1, const std::vector<uint8_t>& raw2,
++                         const std::vector<float>& lat) -> bool {
++        std::vector<uint8_t> ocp1p((size_t)I * (L / 2)), ocp1s((size_t)I * (L / 32));
++        std::vector<uint8_t> ocp2p((size_t)L * (I / 2)), ocp2s((size_t)L * (I / 32));
++        nc_dq::convert_mxfp4_blk_to_ocp(raw1.data(), ocp1p.data(), ocp1s.data(), I, L);
++        nc_dq::convert_mxfp4_blk_to_ocp(raw2.data(), ocp2p.data(), ocp2s.data(), L, I);
++
++        CpuMxfp4Pool pool_dense(4), pool_sparse(4);
++        pool_dense.set_w2_sparse(false);
++        pool_sparse.set_w2_sparse(true);
++
++        CpuExpertTask t_raw = {raw1.data(), nullptr, raw2.data(), nullptr, lat.data(), 0.75f, 0};
++        CpuExpertTask t_ocp = {ocp1p.data(), ocp1s.data(), ocp2p.data(), ocp2s.data(), lat.data(), 0.75f, 0};
++
++        std::vector<float> out_raw_d((size_t)L, 0.0f), out_raw_s((size_t)L, 0.0f);
++        std::vector<float> out_ocp_d((size_t)L, 0.0f), out_ocp_s((size_t)L, 0.0f);
++        pool_dense.run_tasks(&t_raw, 1, out_raw_d.data(), 1, L, I, 16.0f);
++        pool_sparse.run_tasks(&t_raw, 1, out_raw_s.data(), 1, L, I, 16.0f);
++        pool_dense.run_tasks(&t_ocp, 1, out_ocp_d.data(), 1, L, I, 16.0f);
++        pool_sparse.run_tasks(&t_ocp, 1, out_ocp_s.data(), 1, L, I, 16.0f);
++
++        int bad_raw = 0, bad_ocp = 0, bad_cross = 0;
++        for (int i = 0; i < L; ++i) {
++            if (std::memcmp(&out_raw_d[(size_t)i], &out_raw_s[(size_t)i], sizeof(float)) != 0) ++bad_raw;
++            if (std::memcmp(&out_ocp_d[(size_t)i], &out_ocp_s[(size_t)i], sizeof(float)) != 0) ++bad_ocp;
++            if (std::memcmp(&out_raw_s[(size_t)i], &out_ocp_s[(size_t)i], sizeof(float)) != 0) ++bad_cross;
++        }
++        const bool ok = (bad_raw == 0 && bad_ocp == 0 && bad_cross == 0);
++        std::printf("  test_raw_mxfp4_w2_sparse_exact[%s]: raw=%d ocp=%d cross=%d (%s)\n",
++                    label, bad_raw, bad_ocp, bad_cross, ok ? "bitwise equal" : "FAIL");
++        return ok;
++    };
++
++    auto fill_finite_mxfp4 = [](std::mt19937& rng, std::vector<uint8_t>& buf) {
++        for (size_t i = 0; i < buf.size(); ++i) buf[i] = (uint8_t)(rng() & 0xFF);
++        for (size_t i = 0; i < buf.size(); i += 17) {
++            uint32_t r = rng() % 20;
++            if (r == 0)      buf[i] = 0;                     // exact zero scale
++            else if (r == 1) buf[i] = 1;                     // subnormal half-scale 2^-127
++            else             buf[i] = (uint8_t)(120 + (rng() % 16));
++        }
++    };
++
++    std::mt19937 rng(20261221);
++    bool ok = true;
++
++    // 1. Exhaustive 16-mask sweep (0..15) through real W1 -> clamped_relu2 -> W2 path
++    {
++        const int L = 64, I = 512;
++        const size_t w1_rbytes = (size_t)(L / 32) * 17u;
++        std::vector<uint8_t> raw1((size_t)I * w1_rbytes, 0), raw2((size_t)L * (size_t)(I / 32) * 17u);
++        fill_finite_mxfp4(rng, raw2);
++        for (int mask = 0; mask < 16; ++mask) {
++            for (int k = 0; k < 4; ++k) {
++                const bool blk_on = ((mask >> k) & 1) != 0;
++                for (int lane = 0; lane < 8; ++lane) {
++                    const int row = mask * 32 + k * 8 + lane;
++                    const bool lane_on = blk_on && (lane == (mask & 7) || lane == ((k * 2 + 1) & 7));
++                    uint8_t* rp = raw1.data() + (size_t)row * w1_rbytes;
++                    rp[0] = 127;                         // scale = 1.0f
++                    rp[1] = lane_on ? 0x03u : 0x0Bu;     // w[0] = +1.5f (active) or -1.5f (zero after ReLU^2)
++                }
++            }
++        }
++        std::vector<float> lat((size_t)L, 0.0f);
++        lat[0] = 1.0f;
++        ok &= check_case("all16-masks", L, I, raw1, raw2, lat);
++
++        // 2. All-zero intermediate (n_active == 0)
++        std::vector<float> lat_zero((size_t)L, 0.0f);
++        ok &= check_case("all-zero", L, I, raw1, raw2, lat_zero);
++    }
++
++    // 3. Full NemoChonk Nano expert shape (L=768, I=4096) with ReLU^2 sparsity
++    {
++        const int L = 768, I = 4096;
++        std::vector<uint8_t> raw1((size_t)I * (size_t)(L / 32) * 17u);
++        std::vector<uint8_t> raw2((size_t)L * (size_t)(I / 32) * 17u);
++        fill_finite_mxfp4(rng, raw1);
++        fill_finite_mxfp4(rng, raw2);
++        // Bias W1 block 0 negative on ~80% of rows to mimic real ~89% ReLU^2 zero density
++        const size_t w1_rbytes = (size_t)(L / 32) * 17u;
++        for (int row = 0; row < I; ++row) {
++            if ((rng() % 10) < 8) {
++                uint8_t* rp = raw1.data() + (size_t)row * w1_rbytes;
++                rp[0] = 132;
++                for (int j = 1; j <= 16; ++j) rp[j] = 0xFFu; // -6.0f
++            }
++        }
++        std::normal_distribution<float> nd(0.0f, 0.25f);
++        std::vector<float> lat((size_t)L);
++        for (int i = 0; i < L; ++i) lat[(size_t)i] = (i < 32) ? 0.5f : nd(rng);
++        ok &= check_case("nano-768x4096", L, I, raw1, raw2, lat);
++    }
++    return ok;
++}
++
+ // ---- NC_RAW_MMAP_EXPERTS=1: converting the mapped rows at upload == converting them at load ------------
+ // The mapping is the file's own bytes, so a conversion taken from the mmap and one taken from the reader's
+ // pread must be byte-identical: that is exactly what lets VRAM promotions convert at upload time and still
+@@ -3204,6 +3307,7 @@
+     ok &= test_f32_to_bf16_cpu();
+     ok &= test_device_route_vs_host_plan();
+     ok &= test_raw_mxfp4_cpu_equals_converted();
++    ok &= test_raw_mxfp4_w2_sparse_exact();
+     ok &= test_raw_mxfp4_upload_convert_matches_load();
+     ok &= test_gpu_raw_convert_matches_host();
+     ok &= test_mxfp4_cpu_gpu_parity();

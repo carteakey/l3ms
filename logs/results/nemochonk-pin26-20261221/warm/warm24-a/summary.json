@@ -1,0 +1,31 @@
+{
+  "arm": "warm24-a",
+  "startup_s": 25.62,
+  "binary": "/home/kchauhan/repos/l3ms/vendor/llama.cpp-chonk/build/bin/llama-server",
+  "pin_layers": 24,
+  "avail_start_mib": 54119,
+  "min_ram_mib": 12342,
+  "ram_floor_6144_pass": true,
+  "peak_vram_mib": 11365,
+  "swap_peak": "0",
+  "post_load_read_bytes": 7522848768,
+  "measured_read_bytes": 3347402752,
+  "measured_mean_tps": 43.31235050084969,
+  "measured_median_tps": 44.60266171337135,
+  "measured_samples_tps": [
+    45.82784715371976,
+    39.358531974028715,
+    39.96795050402403,
+    44.05495619982638,
+    45.514449946582914,
+    45.150367226916316
+  ],
+  "measured_output_sha256": [
+    "3a1a602bec5000aac9d3629dca650c7d6761856fb7f302847339fc30ebc1ec97",
+    "7d46aac20d4c38bcbb8fcfa569de34f8cb21b301190507e21160426601d53153",
+    "b3e829c4c64a79d2fcfcf14a4c445265faa09c0868aa9433ed865751646a6d01",
+    "fe1ae349dea7aa34c3df13fcf9ad286c69b03d1a1966a117f990f0a47adfbb3f",
+    "3a1a602bec5000aac9d3629dca650c7d6761856fb7f302847339fc30ebc1ec97",
+    "7d46aac20d4c38bcbb8fcfa569de34f8cb21b301190507e21160426601d53153"
+  ]
+}

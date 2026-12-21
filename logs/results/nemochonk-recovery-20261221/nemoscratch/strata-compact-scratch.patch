@@ -1,0 +1,76 @@
+--- a/engine/src/nemochonk/nc_engine.cu
++++ b/engine/src/nemochonk/nc_engine.cu
+@@ -3882,6 +3882,43 @@
+     return (opt_reserve_gib == kDefaultReserveGib) ? kTrimmedReserveGib : opt_reserve_gib;
+ }
+ 
++// NC_COMPACT_PREFILL_SCRATCH=1 (opt-in, default off): cap every max_chunk-scaling prefill scratch
++// buffer at NC_COMPACT_CHUNK tokens (default 512) instead of the full --chunk.
++//
++// WARNING: this changes COMPUTE GEOMETRY, not just allocation.  opts_.max_chunk controls the prompt
++// step size (nc_main.cpp), the forward loop chunk (nc_engine.cu ~5344), GDP/DSA/dense/MoE compute
++// shapes, GDP kernel selection via T >= nc_gdp_wy_min_t() (default threshold 32), quantization and
++// CUDA-graph paths via chunk <= 6, MTP depth clamping, and MTP batch/cache boundaries.  Capping
++// max_chunk therefore changes recurrence partitioning, kernel selection, and MTP behavior, not only
++// buffer sizes.  Caps below 32 select the register GDP recurrence instead of the WY tensor-core
++// path; non-multiple caps create remainder chunks that can enter chunk<=6 decode paths; caps of 2
++// clamp MTP depth to 1.  Only caps >= 32 that divide the target chunk evenly are validated
++// geometries; anything else requires teacher-forced top-1/KLD plus MTP A/B before the switch is
++// considered safe.  This is an experimental switch, not a validated optimization.
++//
++// At chunk=4096 with cap=512 on Qwen4-35B-A3B, device scratch drops from ~1.72 GiB (linear buffers)
++// to ~0.22 GiB.  At the exact per-slot cost of 3,342,336 bytes (MXFP4, I=4096, L=768), the ~1.5 GiB
++// freed by the linear buffers alone is worth ~16.8 slots/layer across 28 MoE layers; the actual
++// slot gain must be measured via cudaMemGetInfo before/after, not estimated.
++static bool nc_compact_prefill_scratch_on() {
++    static const bool on = [] {
++        const char* v = std::getenv("NC_COMPACT_PREFILL_SCRATCH");
++        return v != nullptr && v[0] != '\0' && std::strcmp(v, "0") != 0;
++    }();
++    return on;
++}
++
++// Minimum safe cap: below the default nc_gdp_wy_min_t() threshold of 32, every chunk selects the
++// register GDP recurrence instead of the WY tensor-core path, changing compute semantics.
++static constexpr int kCompactMinCap = 32;
++
++static int nc_compact_chunk_cap() {
++    const char* v = std::getenv("NC_COMPACT_CHUNK");
++    if (v == nullptr || *v == '\0') return 512;
++    const int n = std::atoi(v);
++    return (n >= kCompactMinCap) ? n : 512;
++}
++
+ bool NcEngine::load(const NcEngineOpts& opts, std::string& err) {
+     unload();
+     opts_ = opts;
+@@ -4194,6 +4231,29 @@
+         else if (headroom >= (1536ULL << 20) || (allow_1024 && sum_free_b >= (12ULL << 30))) Tmax = 1024;
+         else                                                                 Tmax = 256;
+     }
++    // NC_COMPACT_PREFILL_SCRATCH=1: cap the scratch chunk so every Tmax-scaling buffer below is
++    // allocated at the cap, not at the full --chunk.  The prefill loop reads opts_.max_chunk, so it
++    // sub-chunks to the same cap automatically.
++    //
++    // This changes compute geometry (kernel selection, MTP depth, chunk<=6 paths), not only
++    // allocation -- see the comment on nc_compact_prefill_scratch_on().  Caps that do not divide
++    // the original Tmax evenly create remainder chunks; caps below 32 flip GDP kernel selection.
++    // Both are warned about here; the switch remains experimental until teacher-forced top-1/KLD
++    // and MTP A/B validate a specific cap geometry.
++    if (nc_compact_prefill_scratch_on()) {
++        const int cap = nc_compact_chunk_cap();
++        if (cap > 0 && Tmax > cap) {
++            if (Tmax % cap != 0) {
++                std::fprintf(stderr, "[nc] NC_COMPACT_PREFILL_SCRATCH=1: WARNING cap %d does not divide "
++                                     "chunk %d evenly; remainder chunk of %d tokens will enter different "
++                                     "kernel/graph paths\n", cap, Tmax, Tmax % cap);
++            }
++            std::fprintf(stderr, "[nc] NC_COMPACT_PREFILL_SCRATCH=1: scratch chunk capped %d -> %d tokens "
++                                 "(NC_COMPACT_CHUNK); compute geometry changes too (experimental, needs "
++                                 "top-1/KLD + MTP A/B before promotion)\n", Tmax, cap);
++            Tmax = cap;
++        }
++    }
+     opts_.max_chunk = Tmax;
+     const int H = cfg_.dim;
+     const int R = cfg_.num_residuals;

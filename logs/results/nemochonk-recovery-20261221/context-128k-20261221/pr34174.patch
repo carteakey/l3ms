@@ -1,0 +1,1054 @@
+diff --git a/common/arg.cpp b/common/arg.cpp
+index 15c6fd6d93fe..ed4c98a81979 100644
+--- a/common/arg.cpp
++++ b/common/arg.cpp
+@@ -1760,6 +1760,13 @@ common_params_context common_params_parser_init(common_params & params, llama_ex
+             params.kv_unified = value;
+         }
+     ).set_env("LLAMA_ARG_KV_UNIFIED").set_examples({LLAMA_EXAMPLE_SERVER, LLAMA_EXAMPLE_PERPLEXITY, LLAMA_EXAMPLE_BATCHED, LLAMA_EXAMPLE_BENCH, LLAMA_EXAMPLE_PARALLEL, LLAMA_EXAMPLE_SPECULATIVE}));
++    add_opt(common_arg(
++        {"--kv-offload-dir"}, "DIR",
++        "keep the K/V of sparse attention layers in a file in DIR, mapped to host memory (errors on unsupported models; Linux and macOS only, default: off)",
++        [](common_params & params, const std::string & value) {
++            params.kv_offload_dir = value;
++        }
++    ).set_env("LLAMA_ARG_KV_OFFLOAD_DIR"));
+     add_opt(common_arg(
+         {"--cache-idle-slots"},
+         {"--no-cache-idle-slots"},
+diff --git a/common/common.cpp b/common/common.cpp
+index 7fd7cb119847..cfb4b299ee18 100644
+--- a/common/common.cpp
++++ b/common/common.cpp
+@@ -2243,6 +2243,8 @@ struct llama_context_params common_context_params_to_llama(const common_params &
+     cparams.moe_cache_size      = params.moe_cache_size;
+     cparams.moe_cache_cpu_share = params.moe_cache_cpu_share;
+ 
++    cparams.kv_offload_dir = params.kv_offload_dir.empty() ? nullptr : params.kv_offload_dir.c_str();
++
+     return cparams;
+ }
+ 
+diff --git a/common/common.h b/common/common.h
+index 57c1e6f95ee0..dc1710e03557 100644
+--- a/common/common.h
++++ b/common/common.h
+@@ -630,6 +630,8 @@ struct common_params {
+     float  moe_cache_cpu_share = 0.0f;  // share of the MoE cache misses computed on the CPU instead of uploaded
+     bool   moe_cache_fit       = false; // pick the MoE cache parameters that are not set, see common_moe_cache_fit
+ 
++    std::string kv_offload_dir; // directory for the mapped K/V file of the sparse attention layers, empty = off
++
+     // parameters set by the user, which moe_cache_fit keeps
+     struct {
+         bool load_mode     = false;
+diff --git a/common/speculative.cpp b/common/speculative.cpp
+index 79ca8d56b1f7..478a4bcd9031 100644
+--- a/common/speculative.cpp
++++ b/common/speculative.cpp
+@@ -3228,6 +3228,8 @@ common_params common_base_params_to_speculative(const common_params & params) {
+         result.model                 = params_spec.mparams;
+         result.n_gpu_layers          = params_spec.n_gpu_layers;
+         result.tensor_buft_overrides = params_spec.tensor_buft_overrides;
++        // the mapped K/V file is for the target model (and its MTP head)
++        result.kv_offload_dir.clear();
+ 
+         // a draft pinned to a single device doesn't need the meta wrapper an inherited -sm tensor would give it
+         // (the device list is null-terminated, so a single device means size 2)
+diff --git a/include/llama.h b/include/llama.h
+index a827f525c6a8..ad6da2f125f5 100644
+--- a/include/llama.h
++++ b/include/llama.h
+@@ -410,6 +410,10 @@ extern "C" {
+         size_t moe_cache_size;      // device cache in bytes for the experts kept in host memory, split among the devices like the layers, 0 = disabled [EXPERIMENTAL]
+         float  moe_cache_cpu_share; // share of the MoE cache misses computed on the CPU instead of uploaded, 0 = all uploaded [EXPERIMENTAL]
+ 
++        // directory for a file that holds the K/V of the sparse attention layers, mapped to host memory, nullptr = off
++        // Linux and macOS only [EXPERIMENTAL]
++        const char * kv_offload_dir;
++
+         // Abort callback
+         // if it returns true, execution of llama_decode() will be aborted
+         // currently works only with CPU execution
+diff --git a/src/llama-context.cpp b/src/llama-context.cpp
+index e8300fe6f81b..a665686698a5 100644
+--- a/src/llama-context.cpp
++++ b/src/llama-context.cpp
+@@ -404,6 +404,14 @@ llama_context::llama_context(
+     cparams.moe_cache_size      = params.moe_cache_size;
+     cparams.moe_cache_cpu_share = params.moe_cache_cpu_share;
+ 
++    if (params.kv_offload_dir != nullptr && params.kv_offload_dir[0] != '\0') {
++#if !defined(__linux__) && !defined(__APPLE__)
++        throw std::runtime_error("kv_offload_dir is only supported on Linux and macOS");
++#endif
++        // the memory of the model decides which layers go to the file, see the check after create_memory
++        cparams.kv_offload_dir = params.kv_offload_dir;
++    }
++
+     // resolved after flash attention, see resolve_fused_ops()
+     {
+         cparams.fused_kv_rows = false;
+@@ -578,6 +586,12 @@ llama_context::llama_context(
+         };
+ 
+         memory.reset(model.create_memory(params_mem, cparams));
++
++        // a model whose memory keeps no layer in the file does not support it (the draft heads may have none)
++        if (!cparams.kv_offload_dir.empty() && cparams.ctx_type == LLAMA_CONTEXT_TYPE_DEFAULT && params.ctx_other == nullptr &&
++                (!memory || memory->n_layers_in_file() == 0)) {
++            throw std::runtime_error(std::string("kv_offload_dir is not supported for ") + llm_arch_name(model.arch));
++        }
+     }
+ 
+     // init backends
+@@ -4874,6 +4888,7 @@ llama_context_params llama_context_default_params() {
+         /*.type_v                      =*/ GGML_TYPE_F16,
+         /*.moe_cache_size              =*/ 0,
+         /*.moe_cache_cpu_share         =*/ 0.0f,
++        /*.kv_offload_dir              =*/ nullptr,
+         /*.abort_callback              =*/ nullptr,
+         /*.abort_callback_data         =*/ nullptr,
+         /*.embeddings                  =*/ false,
+diff --git a/src/llama-cparams.h b/src/llama-cparams.h
+index c52bb44918d3..713dd87677a3 100644
+--- a/src/llama-cparams.h
++++ b/src/llama-cparams.h
+@@ -3,6 +3,7 @@
+ #include "llama.h"
+ 
+ #include <cstdint>
++#include <string>
+ #include <vector>
+ 
+ #define LLAMA_MAX_SEQ 256
+@@ -61,6 +62,8 @@ struct llama_cparams {
+     size_t moe_cache_size;
+     float  moe_cache_cpu_share;
+ 
++    std::string kv_offload_dir; // K/V of the sparse attention layers in a mapped file in this dir, empty = off
++
+     std::vector<bool> embeddings_layer_inp; // [n_layer()] extract input embeddings for layer
+     bool embeddings_layer_inp_dev;  // write enabled layer inputs to a device buffer instead of host
+     bool embeddings_layer_inp_attn; // extract the input of the layer's attention instead of the layer input
+diff --git a/src/llama-graph.cpp b/src/llama-graph.cpp
+index f4051ca4f571..30ea54bf54b7 100644
+--- a/src/llama-graph.cpp
++++ b/src/llama-graph.cpp
+@@ -3254,6 +3254,77 @@ ggml_tensor * llm_graph_context::build_pos_bias(ggml_tensor * pos_bucket, ggml_t
+     return pos_bias;
+ }
+ 
++// sort top_k cells ascending for deterministic attention summation order
++static ggml_tensor * build_rows_in_cell_order(ggml_context * ctx, ggml_tensor * top_k, int64_t n_tokens) {
++    const int64_t n_top = top_k->ne[0];
++
++    ggml_tensor * rows  = ggml_reshape_2d(ctx, top_k, n_top, n_tokens);
++    ggml_tensor * order = ggml_argsort(ctx, ggml_cast(ctx, rows, GGML_TYPE_F32), GGML_SORT_ORDER_ASC);
++
++    return ggml_reshape_2d(ctx, ggml_get_rows(ctx, ggml_reshape_3d(ctx, rows, 1, n_top, n_tokens), order), n_top, n_tokens);
++}
++
++// gather listed rows from file-backed K/V on CPU when smaller than the window
++void llm_graph_context::build_attn_gather_file_kv(ggml_tensor *& k, ggml_tensor *& v, ggml_tensor *& kv_rows) const {
++    if (kv_rows == nullptr || cparams.kv_offload_dir.empty() || ggml_backend_sched_get_n_backends(sched) <= 1 ||
++            k->ne[3] != 1 || v->ne[3] != 1) {
++        return;
++    }
++
++    const ggml_tensor * k_base = k->view_src ? k->view_src : k;
++    const ggml_tensor * v_base = v->view_src ? v->view_src : v;
++    const bool k_in_host = llama_kv_cache::tensor_in_file(k);
++    const bool v_in_k    = v_base == k_base && v->type == k->type && v->nb[2] == k->nb[2] &&
++                           v->view_offs >= k->view_offs && (v->view_offs - k->view_offs) < (size_t) k->nb[2];
++    const bool v_in_host = v_in_k || llama_kv_cache::tensor_in_file(v);
++    const size_t row_k   = ggml_row_size(k->type, k->ne[0]*k->ne[1]);
++    const size_t row_v   = ggml_row_size(v->type, v->ne[0]*v->ne[1]);
++
++    const bool rows_ok = row_k % sizeof(float) == 0 && (size_t) k->nb[2] == row_k &&
++                         (v_in_k || (row_v % sizeof(float) == 0 && (size_t) v->nb[2] == row_v));
++    if (!k_in_host || !v_in_host || !rows_ok || kv_rows->ne[0]*kv_rows->ne[1] >= k->ne[2]) {
++        return;
++    }
++
++    const int64_t n_sel    = kv_rows->ne[0];
++    const int64_t n_slices = kv_rows->ne[1];
++    const int64_t n_rows   = n_sel*n_slices;
++
++    // clamp -1 slots to 0 on CPU so store + gather stay in one split
++    ggml_tensor * rows_f32 = ggml_cast(ctx0, ggml_reshape_1d(ctx0, kv_rows, n_rows), GGML_TYPE_F32);
++    ggml_tensor * rows_clp = ggml_clamp(ctx0, rows_f32, 0.0f, (float) (k->ne[2] - 1));
++    ggml_tensor * rows_i32 = ggml_cast(ctx0, rows_clp, GGML_TYPE_I32);
++    ggml_backend_sched_set_tensor_backend(sched, rows_f32, backend_cpu);
++    ggml_backend_sched_set_tensor_backend(sched, rows_clp, backend_cpu);
++    ggml_backend_sched_set_tensor_backend(sched, rows_i32, backend_cpu);
++
++    auto view_as = [&](ggml_tensor * t, ggml_type type, int64_t ne0, int64_t ne1) {
++        ggml_tensor * r = ggml_new_tensor_2d(ctx0, type, ne0, ne1);
++        GGML_ASSERT(r->nb[1] == t->nb[1]);
++        r->view_src  = t->view_src ? t->view_src : t;
++        r->view_offs = t->view_src ? t->view_offs : 0;
++        r->op        = GGML_OP_VIEW;
++        r->src[0]    = t;
++        return r;
++    };
++    auto gather = [&](ggml_tensor * t, size_t row) {
++        ggml_tensor * t2d = ggml_view_2d(ctx0, t, t->ne[0]*t->ne[1], t->ne[2], row, 0);
++        ggml_tensor * g   = ggml_get_rows(ctx0, view_as(t2d, GGML_TYPE_F32, row/sizeof(float), t->ne[2]), rows_i32);
++        ggml_backend_sched_set_tensor_backend(sched, g, backend_cpu);
++        g = view_as(g, t->type, t->ne[0]*t->ne[1], n_rows);
++        return ggml_reshape_4d(ctx0, g, t->ne[0], t->ne[1], n_sel, n_slices);
++    };
++
++    ggml_tensor * kg = gather(k, row_k);
++    ggml_tensor * vg = v_in_k
++        ? ggml_view_4d(ctx0, kg, v->ne[0], v->ne[1], n_sel, n_slices,
++                kg->nb[1], kg->nb[2], kg->nb[3], v->view_offs - k->view_offs)
++        : gather(v, row_v);
++    k = kg;
++    v = vg;
++    kv_rows = nullptr;
++}
++
+ ggml_tensor * llm_graph_context::build_attn_mha(
+          ggml_tensor * q,
+          ggml_tensor * k,
+@@ -3279,14 +3350,19 @@ ggml_tensor * llm_graph_context::build_attn_mha(
+     // q_absorbed where nb[3] != ne[2]*nb[2], so using nb[3] read another head's queries for streams s >= 1.
+     q = ggml_view_4d(ctx0, q, q->ne[0], q->ne[1], q->ne[2]/n_stream, n_stream, q->nb[1], q->nb[2], q->nb[2]*(q->ne[2]/n_stream), 0);
+ 
++    const bool use_flash_attn = cparams.flash_attn && (!bias || bias_idxs);
++    GGML_ASSERT(use_flash_attn || kv_rows == nullptr);
++
++    if (use_flash_attn && !v_trans) {
++        build_attn_gather_file_kv(k, v, kv_rows);
++    }
++
+     q = ggml_permute(ctx0, q, 0, 2, 1, 3);
+     k = ggml_permute(ctx0, k, 0, 2, 1, 3);
+     v = ggml_permute(ctx0, v, 0, 2, 1, 3);
+ 
+     ggml_tensor * cur;
+ 
+-    const bool use_flash_attn = cparams.flash_attn && (!bias || bias_idxs);
+-    GGML_ASSERT(use_flash_attn || kv_rows == nullptr);
+     if (use_flash_attn) {
+         GGML_ASSERT(!bias || bias_idxs);
+ 
+@@ -3579,9 +3655,17 @@ ggml_tensor * llm_graph_context::build_attn(
+         ggml_tensor * v_mla, // TODO: remove
+             float     kq_scale,
+             int       il,
+-        ggml_tensor * mask) const {
++        ggml_tensor * mask,
++        ggml_tensor * top_k) const {
+     GGML_ASSERT(v_mla == nullptr);
+ 
++    if (top_k) {
++        mask = mask ? mask : inp->self_attn_mask.raw;
++        if (cparams.training) {
++            mask = build_top_k_mask(mask, top_k, il);
++        }
++    }
++
+     if (inp->self_k_rot[il]) {
+         q_cur = llama_mul_mat_hadamard(ctx0, q_cur, inp->self_k_rot[il]);
+         k_cur = llama_mul_mat_hadamard(ctx0, k_cur, inp->self_k_rot[il]);
+@@ -3606,12 +3690,38 @@ ggml_tensor * llm_graph_context::build_attn(
+     ggml_tensor * k;
+     ggml_tensor * v;
+ 
++    ggml_tensor * kv_rows = inp->self_attn_mask.rows;
++
+     if (cparams.training) {
+         GGML_ASSERT(mctx_cur->get_n_kv() == n_tokens);
+ 
+         k = k_cur;
+         v = v_cur;
+     } else {
++        k = mctx_cur->get_k(ctx0, il);
++        v = mctx_cur->get_v(ctx0, il);
++
++        if (top_k) {
++            const int64_t n_top = top_k->ne[0];
++            const bool gather_host_kv =
++                cparams.flash_attn && !cparams.kv_offload_dir.empty() &&
++                ggml_backend_sched_get_n_backends(sched) > 1 &&
++                k->ne[3] == 1 && llama_kv_cache::tensor_in_file(k) && llama_kv_cache::tensor_in_file(v) &&
++                mask->ne[0] == k->ne[2] && mask->ne[1] == n_tokens && n_top*n_tokens < k->ne[2];
++
++            if (gather_host_kv) {
++                kv_rows = build_rows_in_cell_order(ctx0, top_k, n_tokens);
++                ggml_tensor * sel_mask = ggml_get_rows(ctx0, ggml_reshape_3d(ctx0, mask, 1, mask->ne[0], n_tokens), kv_rows);
++                mask = ggml_cast(ctx0, ggml_reshape_4d(ctx0, sel_mask, n_top, 1, 1, n_tokens), GGML_TYPE_F16);
++
++                // finish selection before cpy_k so store + gather stay in one CPU split
++                ggml_build_forward_expand(gf, kv_rows);
++                ggml_build_forward_expand(gf, mask);
++            } else {
++                mask = build_top_k_mask(mask, top_k, il);
++            }
++        }
++
+         {
+             const auto & k_idxs = inp->get_k_idxs();
+             const auto & v_idxs = inp->get_v_idxs();
+@@ -3619,13 +3729,9 @@ ggml_tensor * llm_graph_context::build_attn(
+             ggml_build_forward_expand(gf, mctx_cur->cpy_k(ctx0, k_cur, k_idxs, il));
+             ggml_build_forward_expand(gf, mctx_cur->cpy_v(ctx0, v_cur, v_idxs, il));
+         }
+-
+-        k = mctx_cur->get_k(ctx0, il);
+-        v = mctx_cur->get_v(ctx0, il);
+     }
+ 
+     auto * kq_mask = mask ? mask : inp->self_attn_mask.raw;
+-    const auto & kv_rows = inp->self_attn_mask.rows;
+ 
+     ggml_tensor * cur = build_attn_mha(q, k, v, kq_mask, kv_rows, kq_b, nullptr, sinks, v_mla, 0, kq_scale, il,
+             mctx_cur->get_k_scale(il), mctx_cur->get_v_scale(il));
+@@ -3798,14 +3904,6 @@ ggml_tensor * llm_graph_context::build_attn(
+ 
+     const auto * mctx_cur = inp->mctx->get_mla();
+ 
+-    // store to KV cache
+-    // note: k_cur is null for layers that reuse the KV cache of another layer
+-    if (k_cur) {
+-        const auto & k_idxs = inp->get_k_idxs_mla();
+-
+-        ggml_build_forward_expand(gf, mctx_cur->cpy_k(ctx0, k_cur, k_idxs, il));
+-    }
+-
+     // top_k indexes the cells, and the indexer mask of the same type is built the same way
+     // let's use it, so when no other layer reads the MLA mask is not allocated
+     ggml_tensor * kq_mask = inp->self_attn_mask_mla.raw;
+@@ -3813,16 +3911,45 @@ ggml_tensor * llm_graph_context::build_attn(
+         kq_mask = inp->self_attn_mask_lid.raw;
+     }
+ 
+-    ggml_tensor * kq_mask_top_k = build_top_k_mask(kq_mask, top_k, il);
+-
+     ggml_tensor * q = q_cur;
+     ggml_tensor * k = mctx_cur->get_k(ctx0, il);
+ 
++    const bool gather_host_kv =
++        cparams.flash_attn && !cparams.kv_offload_dir.empty() &&
++        ggml_backend_sched_get_n_backends(sched) > 1 &&
++        k->ne[3] == 1 && llama_kv_cache::tensor_in_file(k) &&
++        top_k->ne[0]*q_cur->ne[2] < k->ne[2];
++
++    ggml_tensor * kv_rows = nullptr;
++    ggml_tensor * kq_mask_top_k = nullptr;
++    if (gather_host_kv) {
++        const int64_t n_tokens = q_cur->ne[2];
++        kv_rows = build_rows_in_cell_order(ctx0, top_k, n_tokens);
++        ggml_tensor * sel_mask = ggml_get_rows(ctx0, ggml_reshape_3d(ctx0, kq_mask, 1, kq_mask->ne[0], n_tokens), kv_rows);
++        kq_mask_top_k = ggml_cast(ctx0, ggml_reshape_4d(ctx0, sel_mask, top_k->ne[0], 1, 1, n_tokens), GGML_TYPE_F16);
++
++        // finish selection before cpy_k so store + gather stay in one CPU split
++        ggml_build_forward_expand(gf, kv_rows);
++        ggml_build_forward_expand(gf, kq_mask_top_k);
++    }
++
++    // store to KV cache
++    // note: k_cur is null for layers that reuse the KV cache of another layer
++    if (k_cur) {
++        const auto & k_idxs = inp->get_k_idxs_mla();
++
++        ggml_build_forward_expand(gf, mctx_cur->cpy_k(ctx0, k_cur, k_idxs, il));
++    }
++
++    if (!gather_host_kv) {
++        kq_mask_top_k = build_top_k_mask(kq_mask, top_k, il);
++    }
++
+     // MLA: V is a view of the first n_embd_v elements of K
+     const int64_t n_embd_v = v_cur ? v_cur->ne[0] : v_mla->ne[0];
+     ggml_tensor * v = ggml_view_4d(ctx0, k, n_embd_v, k->ne[1], k->ne[2], k->ne[3], k->nb[1], k->nb[2], k->nb[3], 0);
+ 
+-    ggml_tensor * cur = build_attn_mha(q, k, v, kq_mask_top_k, nullptr, kq_b, nullptr, sinks, v_mla, top_k->ne[0], kq_scale, il);
++    ggml_tensor * cur = build_attn_mha(q, k, v, kq_mask_top_k, kv_rows, kq_b, nullptr, sinks, v_mla, gather_host_kv ? 0 : top_k->ne[0], kq_scale, il);
+     cb(cur, "kqv_out", il);
+ 
+     if (wo) {
+diff --git a/src/llama-graph.h b/src/llama-graph.h
+index b830d5059eaf..b5e257657d4d 100644
+--- a/src/llama-graph.h
++++ b/src/llama-graph.h
+@@ -1393,6 +1393,8 @@ struct llm_graph_context {
+             ggml_tensor * k_scale = nullptr,
+             ggml_tensor * v_scale = nullptr) const;
+ 
++    void build_attn_gather_file_kv(ggml_tensor *& k, ggml_tensor *& v, ggml_tensor *& kv_rows) const;
++
+     llm_graph_input_attn_no_cache * build_attn_inp_no_cache() const;
+ 
+     ggml_tensor * build_attn(
+@@ -1422,7 +1424,8 @@ struct llm_graph_context {
+             ggml_tensor * v_mla, // [n_embd_head_v_mla, n_embd_head_v, n_head_v] // TODO: remove
+                   float   kq_scale,
+                     int   il,
+-            ggml_tensor * mask = nullptr) const;
++            ggml_tensor * mask  = nullptr,
++            ggml_tensor * top_k = nullptr) const;
+ 
+     llm_graph_input_attn_k  * build_attn_inp_k() const;
+ 
+diff --git a/src/llama-kv-cache-dsa-iswa.cpp b/src/llama-kv-cache-dsa-iswa.cpp
+index 3d91228f3b7a..dda6bcb180b2 100644
+--- a/src/llama-kv-cache-dsa-iswa.cpp
++++ b/src/llama-kv-cache-dsa-iswa.cpp
+@@ -25,7 +25,9 @@ llama_kv_cache_dsa_iswa::llama_kv_cache_dsa_iswa(
+                  uint32_t   n_ubatch,
+     const layer_filter_cb & filter_mla,
+     const layer_filter_cb & filter_lid,
+-    const  layer_reuse_cb & reuse) : unified(unified) {
++    const  layer_reuse_cb & reuse,
++               const char * mmap_dir,
++    const layer_filter_cb & filter_mmap) : unified(unified) {
+ 
+     const auto & hparams = model.hparams;
+ 
+@@ -65,7 +67,7 @@ llama_kv_cache_dsa_iswa::llama_kv_cache_dsa_iswa(
+     kv_dsa = std::make_unique<llama_kv_cache_dsa>(
+             model, no_alloc, type_k, type_v,
+             v_trans, offload, unified, size_dsa, n_seq_max,
+-            0, LLAMA_SWA_TYPE_NONE, filter_dsa, filter_lid, reuse);
++            0, LLAMA_SWA_TYPE_NONE, filter_dsa, filter_lid, reuse, mmap_dir, filter_mmap);
+ 
+     LLAMA_LOG_INFO("%s: creating SWA KV cache, size = %u cells\n", __func__, size_swa);
+ 
+@@ -118,6 +120,10 @@ llama_pos llama_kv_cache_dsa_iswa::seq_pos_max(llama_seq_id seq_id) const {
+     return kv_swa->seq_pos_max(seq_id);
+ }
+ 
++uint32_t llama_kv_cache_dsa_iswa::n_layers_in_file() const {
++    return kv_dsa->n_layers_in_file() + kv_swa->n_layers_in_file();
++}
++
+ std::map<ggml_backend_buffer_type_t, size_t> llama_kv_cache_dsa_iswa::memory_breakdown() const {
+     std::map<ggml_backend_buffer_type_t, size_t> mb = kv_dsa->memory_breakdown();
+     for (const auto & buft_size : kv_swa->memory_breakdown()) {
+diff --git a/src/llama-kv-cache-dsa-iswa.h b/src/llama-kv-cache-dsa-iswa.h
+index 73fbaa7dfa21..8a55ecfee558 100644
+--- a/src/llama-kv-cache-dsa-iswa.h
++++ b/src/llama-kv-cache-dsa-iswa.h
+@@ -26,7 +26,9 @@ class llama_kv_cache_dsa_iswa : public llama_memory_i {
+                      uint32_t   n_ubatch,
+         const layer_filter_cb & filter_mla,
+         const layer_filter_cb & filter_lid,
+-        const  layer_reuse_cb & reuse);
++        const  layer_reuse_cb & reuse,
++                 const char *   mmap_dir = nullptr,
++        const layer_filter_cb & filter_mmap = nullptr);
+ 
+     ~llama_kv_cache_dsa_iswa() = default;
+ 
+@@ -58,6 +60,8 @@ class llama_kv_cache_dsa_iswa : public llama_memory_i {
+ 
+     std::map<ggml_backend_buffer_type_t, size_t> memory_breakdown() const override;
+ 
++    uint32_t n_layers_in_file() const override;
++
+     // state write/load
+ 
+     void state_write(llama_io_write_i & io, llama_seq_id seq_id = -1, llama_state_seq_flags flags = 0) const override;
+diff --git a/src/llama-kv-cache-dsa.cpp b/src/llama-kv-cache-dsa.cpp
+index 42d2ae2631af..32a1573cef6d 100644
+--- a/src/llama-kv-cache-dsa.cpp
++++ b/src/llama-kv-cache-dsa.cpp
+@@ -26,7 +26,9 @@ llama_kv_cache_dsa::llama_kv_cache_dsa(
+            llama_swa_type   swa_type,
+     const layer_filter_cb & filter_mla,
+     const layer_filter_cb & filter_lid,
+-    const  layer_reuse_cb & reuse) :
++    const  layer_reuse_cb & reuse,
++               const char * mmap_dir,
++    const layer_filter_cb & filter_mmap) :
+     hparams_lid(model.hparams), n_stream(unified ? 1 : n_seq_max) {
+ 
+     LLAMA_LOG_INFO("%s: creating main KV cache, size = %u cells\n", __func__, kv_size);
+@@ -34,7 +36,8 @@ llama_kv_cache_dsa::llama_kv_cache_dsa(
+     kv_mla = std::make_unique<llama_kv_cache>(
+             model, no_alloc, model.hparams, type_k, type_v,
+             v_trans, offload, unified, kv_size, n_seq_max,
+-            n_swa, swa_type, nullptr, filter_mla, reuse, nullptr);
++            n_swa, swa_type, nullptr, filter_mla, reuse, nullptr,
++            "", false, mmap_dir, filter_mmap);
+ 
+     // we use llama_kv_cache for caching indexer keys
+     // by hand-tweaking some hparams we fool it to create
+@@ -105,6 +108,10 @@ llama_pos llama_kv_cache_dsa::seq_pos_max(llama_seq_id seq_id) const {
+     return kv_mla->seq_pos_max(seq_id);
+ }
+ 
++uint32_t llama_kv_cache_dsa::n_layers_in_file() const {
++    return get_mla()->n_layers_in_file();
++}
++
+ std::map<ggml_backend_buffer_type_t, size_t> llama_kv_cache_dsa::memory_breakdown() const {
+     std::map<ggml_backend_buffer_type_t, size_t> mb = kv_mla->memory_breakdown();
+     for (const auto & buft_size : kv_lid->memory_breakdown()) {
+diff --git a/src/llama-kv-cache-dsa.h b/src/llama-kv-cache-dsa.h
+index 13a59047cccd..b3272d8ed898 100644
+--- a/src/llama-kv-cache-dsa.h
++++ b/src/llama-kv-cache-dsa.h
+@@ -28,7 +28,9 @@ class llama_kv_cache_dsa : public llama_memory_i {
+                llama_swa_type   swa_type,
+         const layer_filter_cb & filter_mla,
+         const layer_filter_cb & filter_lid,
+-        const  layer_reuse_cb & reuse);
++        const  layer_reuse_cb & reuse,
++                 const char *   mmap_dir = nullptr,
++        const layer_filter_cb & filter_mmap = nullptr);
+ 
+     ~llama_kv_cache_dsa() = default;
+ 
+@@ -60,6 +62,8 @@ class llama_kv_cache_dsa : public llama_memory_i {
+ 
+     std::map<ggml_backend_buffer_type_t, size_t> memory_breakdown() const override;
+ 
++    uint32_t n_layers_in_file() const override;
++
+     // state write/load
+ 
+     void state_write(llama_io_write_i & io, llama_seq_id seq_id = -1, llama_state_seq_flags flags = 0) const override;
+diff --git a/src/llama-kv-cache.cpp b/src/llama-kv-cache.cpp
+index 129bb6da526b..ecd14c68d0bd 100644
+--- a/src/llama-kv-cache.cpp
++++ b/src/llama-kv-cache.cpp
+@@ -14,6 +14,12 @@
+ #include <stdexcept>
+ #include <unordered_map>
+ 
++#if defined(__linux__) || defined(__APPLE__)
++#include <fcntl.h>
++#include <sys/mman.h>
++#include <unistd.h>
++#endif
++
+ static bool ggml_is_power_of_2(int n) {
+     return (n & (n - 1)) == 0;
+ }
+@@ -80,7 +86,9 @@ llama_kv_cache::llama_kv_cache(
+     const  layer_reuse_cb & reuse,
+     const  layer_share_cb & share,
+                const char * name_tag,
+-                     bool   is_indexer) :
++                     bool   is_indexer,
++               const char * mmap_dir,
++    const layer_filter_cb & filter_mmap) :
+     model(model), hparams(hparams), v_trans(v_trans),
+     n_seq_max(n_seq_max), n_stream(unified ? 1 : n_seq_max), n_swa(n_swa), is_indexer(is_indexer),
+     attn_rot_bufs(no_alloc), swa_type(swa_type), ctxs_bufs(no_alloc),
+@@ -162,6 +170,11 @@ llama_kv_cache::llama_kv_cache(
+ 
+     const bool is_mla = hparams.is_mla();
+ 
++    // keep the K/V of the sparse attention layers in a file in mmap_dir, mapped to host memory
++    // a no-alloc load picks the same layers, so --fit sees them in host memory and reserves the same graphs
++    const char * file_dir = (other || mmap_dir == nullptr || mmap_dir[0] == '\0') ? nullptr : mmap_dir;
++    ggml_context_ptr ctx_file;
++
+     for (uint32_t il = 0; il < n_layer; il++) {
+         if (!hparams.has_kv(il)) {
+             LLAMA_LOG_DEBUG("%s: layer %3d: does not have KV cache\n", __func__, il);
+@@ -222,7 +235,24 @@ llama_kv_cache::llama_kv_cache(
+ 
+         LLAMA_LOG_DEBUG("%s: layer %3d: dev = %s\n", __func__, il, dev_name);
+ 
+-        ggml_context * ctx = ctx_for_buft(buft);
++        const bool in_file = file_dir != nullptr && !is_indexer && name_tag[0] == '\0' &&
++                             (filter_mmap == nullptr || filter_mmap(il));
++
++        ggml_context * ctx = nullptr;
++        if (in_file) {
++            if (!ctx_file) {
++                ggml_init_params params = {
++                    /*.mem_size   =*/ size_t(2u*(1 + n_stream)*n_layer*ggml_tensor_overhead()),
++                    /*.mem_buffer =*/ NULL,
++                    /*.no_alloc   =*/ true,
++                };
++                ctx_file.reset(ggml_init(params));
++            }
++            ctx = ctx_file.get();
++            kv_file_layers.insert(il);
++        } else {
++            ctx = ctx_for_buft(buft);
++        }
+         if (!ctx) {
+             throw std::runtime_error("failed to create ggml context for kv cache");
+         }
+@@ -273,6 +303,70 @@ llama_kv_cache::llama_kv_cache(
+         }
+     }
+ 
++    if (ctx_file && no_alloc) {
++        // no file: an empty buffer of the file's type, so the breakdown counts host memory and the graphs gather as in a real load
++        ggml_backend_buffer_t buf = ggml_backend_cpu_buffer_from_ptr(nullptr, 0);
++        for (ggml_tensor * t = ggml_get_first_tensor(ctx_file.get()); t; t = ggml_get_next_tensor(ctx_file.get(), t)) {
++            t->buffer = buf;
++        }
++        ctxs_bufs.bufs.emplace_back(std::move(ctx_file), ggml_backend_buffer_ptr(buf));
++    } else if (ctx_file) {
++#if !defined(__linux__) && !defined(__APPLE__)
++        throw std::runtime_error("kv_offload_dir is only supported on Linux and macOS");
++#else
++        const size_t page = 4096;
++
++        size_t size = 0;
++        for (ggml_tensor * t = ggml_get_first_tensor(ctx_file.get()); t; t = ggml_get_next_tensor(ctx_file.get(), t)) {
++            if (t->view_src == nullptr) {
++                size += GGML_PAD(ggml_nbytes(t), page);
++            }
++        }
++
++        std::string path = std::string(file_dir) + "/llama-kv-XXXXXX";
++        kv_file = std::make_unique<kv_file_map>();
++        kv_file->fd = mkstemp(path.data());
++        if (kv_file->fd < 0) {
++            throw std::runtime_error("kv_offload_dir: cannot create " + path);
++        }
++        unlink(path.c_str());
++
++        // sparse file: reads as zeros, uses no disk space until written
++        if (ftruncate(kv_file->fd, size) != 0) {
++            throw std::runtime_error("kv_offload_dir: ftruncate failed");
++        }
++        kv_file->addr = mmap(nullptr, size, PROT_READ | PROT_WRITE, MAP_SHARED, kv_file->fd, 0);
++        if (kv_file->addr == MAP_FAILED) {
++            kv_file->addr = nullptr;
++            throw std::runtime_error("kv_offload_dir: mmap failed");
++        }
++        kv_file->size = size;
++
++        // decode reads few rows per layer: no readahead
++        madvise(kv_file->addr, size, MADV_RANDOM);
++
++        ggml_backend_buffer_t buf = ggml_backend_cpu_buffer_from_ptr(kv_file->addr, size);
++
++        size_t offs = 0;
++        for (ggml_tensor * t = ggml_get_first_tensor(ctx_file.get()); t; t = ggml_get_next_tensor(ctx_file.get(), t)) {
++            if (t->view_src == nullptr) {
++                ggml_backend_tensor_alloc(buf, t, (char *) kv_file->addr + offs);
++                offs += GGML_PAD(ggml_nbytes(t), page);
++            }
++        }
++        for (ggml_tensor * t = ggml_get_first_tensor(ctx_file.get()); t; t = ggml_get_next_tensor(ctx_file.get(), t)) {
++            if (t->view_src != nullptr) {
++                ggml_backend_view_init(t);
++            }
++        }
++
++        LLAMA_LOG_INFO("%s: %10s KV buffer size = %8.2f MiB (%zu layers, file-backed in %s)\n", __func__,
++                "mmap", size/1024.0/1024.0, kv_file_layers.size(), file_dir);
++
++        ctxs_bufs.bufs.emplace_back(std::move(ctx_file), ggml_backend_buffer_ptr(buf));
++#endif
++    }
++
+     // allocate the tensors and initialize the buffers to avoid NaNs in the padding
+     for (auto & [buft, ctx] : ctx_map) {
+         ggml_backend_buffer_t buf = ctxs_bufs.emplace(std::move(ctx), buft, "kv cache");
+@@ -387,7 +481,9 @@ void llama_kv_cache::init_rotation(const char * name_tag) {
+                 continue;
+             }
+ 
+-            const auto buft = ggml_backend_buffer_get_type(cache->buffer);
++            // the rotation runs with q/k/v on the device, not with a file-backed cache
++            const auto buft = layer_in_file(layer.il) ? ggml_backend_dev_buffer_type(model.dev_layer(layer.il))
++                                                      : ggml_backend_buffer_get_type(cache->buffer);
+             auto & ctx = ctx_map[buft];
+             if (!ctx) {
+                 ggml_init_params params = { 2*layers.size()*ggml_tensor_overhead(), nullptr, true };
+@@ -429,11 +525,50 @@ void llama_kv_cache::clear(bool data) {
+ 
+     if (data) {
+         for (auto & [_, buf] : ctxs_bufs) {
++#if defined(__linux__) || defined(__APPLE__)
++            if (kv_file && ggml_backend_buffer_get_base(buf.get()) == kv_file->addr) {
++                // drop the pages: the file reads as zeros again and stays sparse, the mapping stays valid
++                const bool ok = ftruncate(kv_file->fd, 0) == 0 && ftruncate(kv_file->fd, kv_file->size) == 0;
++                GGML_ASSERT(ok && "kv_offload_dir: ftruncate failed");
++                continue;
++            }
++#endif
+             ggml_backend_buffer_clear(buf.get(), 0);
+         }
+     }
+ }
+ 
++uint32_t llama_kv_cache::n_layers_in_file() const {
++    return kv_file_layers.size();
++}
++
++// the file is a CPU_Mapped buffer, which a KV cache uses for nothing else
++static ggml_backend_buffer_type_t kv_file_buft() {
++    static ggml_backend_buffer_type_t buft = [] {
++        ggml_backend_buffer_t buf = ggml_backend_cpu_buffer_from_ptr(nullptr, 0);
++        ggml_backend_buffer_type_t res = ggml_backend_buffer_get_type(buf);
++        ggml_backend_buffer_free(buf);
++        return res;
++    }();
++    return buft;
++}
++
++bool llama_kv_cache::tensor_in_file(const ggml_tensor * t) {
++    const ggml_tensor * base = t->view_src ? t->view_src : t;
++    return base->buffer != nullptr && ggml_backend_buffer_get_type(base->buffer) == kv_file_buft();
++}
++
++llama_kv_cache::kv_file_map::~kv_file_map() {
++#if defined(__linux__) || defined(__APPLE__)
++    if (addr) {
++        munmap(addr, size);
++    }
++    if (fd >= 0) {
++        close(fd);
++    }
++#endif
++}
++
+ bool llama_kv_cache::seq_rm(llama_seq_id seq_id, llama_pos p0, llama_pos p1) {
+     // TODO: refactor [TAG_KV_CACHE_SHARE_CELLS]
+     if (other) {
+diff --git a/src/llama-kv-cache.h b/src/llama-kv-cache.h
+index bf14ad6f2e18..07cd83ea25af 100644
+--- a/src/llama-kv-cache.h
++++ b/src/llama-kv-cache.h
+@@ -5,6 +5,8 @@
+ #include "llama-kv-cells.h"
+ #include "llama-memory.h"
+ 
++#include <memory>
++#include <set>
+ #include <unordered_map>
+ #include <vector>
+ 
+@@ -116,10 +118,19 @@ class llama_kv_cache : public llama_memory_i {
+         // a model can hold more than one cache, so the tensor names have to stay unique
+                  const char *   name_tag = "",
+         // lightning indexer keys are rotated with the indexer RoPE parameters
+-                       bool   is_indexer = false);
++                       bool   is_indexer = false,
++        // keep the K/V of the filtered layers (all if filter_mmap is null) in a file in this dir, mapped to host memory
++                 const char *   mmap_dir = nullptr,
++        const layer_filter_cb & filter_mmap = nullptr);
+ 
+     ~llama_kv_cache() = default;
+ 
++    // the K/V of layer il are in the file-backed host buffer
++    bool layer_in_file(int32_t il) const { return kv_file_layers.count(il) > 0; }
++
++    // t (or the tensor it views) is in a --kv-offload-dir file, also in a no-alloc load
++    static bool tensor_in_file(const ggml_tensor * t);
++
+     //
+     // llama_memory_i
+     //
+@@ -148,6 +159,8 @@ class llama_kv_cache : public llama_memory_i {
+ 
+     std::map<ggml_backend_buffer_type_t, size_t> memory_breakdown() const override;
+ 
++    uint32_t n_layers_in_file() const override;
++
+     // state write/load
+ 
+     void state_write(llama_io_write_i & io, llama_seq_id seq_id = -1, llama_state_seq_flags flags = 0) const override;
+@@ -329,6 +342,16 @@ class llama_kv_cache : public llama_memory_i {
+     // this is the SWA type of the cache - not to be confused with the model SWA type
+     const llama_swa_type swa_type = LLAMA_SWA_TYPE_NONE;
+ 
++    // K/V of the sparse attention layers in a file mapped to host memory (--kv-offload-dir)
++    struct kv_file_map {
++        void * addr = nullptr;
++        size_t size = 0;
++        int    fd   = -1;
++        ~kv_file_map();
++    };
++    std::unique_ptr<kv_file_map> kv_file;
++    std::set<int32_t>            kv_file_layers;
++
+     // ggml contexts for the KV cache along with the allocated backend buffers:
+     llama_memory_bufs ctxs_bufs;
+ 
+diff --git a/src/llama-memory-hybrid-idx.cpp b/src/llama-memory-hybrid-idx.cpp
+index d72eee18fd22..0e26705df184 100644
+--- a/src/llama-memory-hybrid-idx.cpp
++++ b/src/llama-memory-hybrid-idx.cpp
+@@ -39,14 +39,16 @@ llama_memory_hybrid_idx::llama_memory_hybrid_idx(
+                             /* layer filters */
+     const layer_filter_cb & filter_attn,
+     const layer_filter_cb & filter_recr,
+-    const layer_filter_cb & filter_idx) :
++    const layer_filter_cb & filter_idx,
++               const char * attn_mmap_dir,
++    const layer_filter_cb & filter_attn_mmap) :
+     llama_memory_hybrid(
+         model,
+         no_alloc,
+         type_k, type_v, v_trans, kv_size, n_swa, swa_type,
+         type_r, type_s, rs_size,
+         n_seq_max, n_rs_seq, rs_replay, offload, unified,
+-        filter_attn, filter_recr),
++        filter_attn, filter_recr, attn_mmap_dir, filter_attn_mmap),
+     hparams_idx(model.hparams),
+     mem_idx(filter_idx == nullptr ? nullptr : [&] {
+         // MQA with a single key head of indexer_head_size, as llama_kv_cache_dsa shapes its own
+diff --git a/src/llama-memory-hybrid-idx.h b/src/llama-memory-hybrid-idx.h
+index fa313f9583ea..a53ae747b051 100644
+--- a/src/llama-memory-hybrid-idx.h
++++ b/src/llama-memory-hybrid-idx.h
+@@ -40,7 +40,10 @@ class llama_memory_hybrid_idx : public llama_memory_hybrid {
+     const layer_filter_cb & filter_attn,
+     const layer_filter_cb & filter_recr,
+                             /* the indexer cache exists only if this is given */
+-    const layer_filter_cb & filter_idx);
++    const layer_filter_cb & filter_idx,
++                            /* K/V of the sparse attention layers in a mapped file in this dir */
++               const char * attn_mmap_dir = nullptr,
++    const layer_filter_cb & filter_attn_mmap = nullptr);
+ 
+     // Defined out of line because kpool_layout is incomplete here.
+     ~llama_memory_hybrid_idx();
+diff --git a/src/llama-memory-hybrid.cpp b/src/llama-memory-hybrid.cpp
+index a93e256b05a7..b594a2e50de4 100644
+--- a/src/llama-memory-hybrid.cpp
++++ b/src/llama-memory-hybrid.cpp
+@@ -30,7 +30,9 @@ llama_memory_hybrid::llama_memory_hybrid(
+                      bool   unified,
+                             /* layer filters */
+     const layer_filter_cb & filter_attn,
+-    const layer_filter_cb & filter_recr) :
++    const layer_filter_cb & filter_recr,
++               const char * attn_mmap_dir,
++    const layer_filter_cb & filter_attn_mmap) :
+     hparams(model.hparams),
+     mem_attn(new llama_kv_cache(
+         model,
+@@ -50,7 +52,11 @@ llama_memory_hybrid::llama_memory_hybrid(
+             [&](int32_t il) { return !hparams.is_recr(il); }
+             : filter_attn,
+         nullptr,
+-        nullptr
++        nullptr,
++        "",
++        false,
++        attn_mmap_dir,
++        filter_attn_mmap
+     )),
+     mem_recr(new llama_memory_recurrent(
+         model,
+@@ -182,6 +188,10 @@ llama_pos llama_memory_hybrid::seq_pos_max(llama_seq_id seq_id) const {
+     return std::min(mem_attn->seq_pos_max(seq_id), mem_recr->seq_pos_max(seq_id));
+ }
+ 
++uint32_t llama_memory_hybrid::n_layers_in_file() const {
++    return mem_attn->n_layers_in_file();
++}
++
+ std::map<ggml_backend_buffer_type_t, size_t> llama_memory_hybrid::memory_breakdown() const {
+     std::map<ggml_backend_buffer_type_t, size_t> mb = mem_attn->memory_breakdown();
+     for (const auto & buft_size : mem_recr->memory_breakdown()) {
+diff --git a/src/llama-memory-hybrid.h b/src/llama-memory-hybrid.h
+index b4df21f15155..305e252893ff 100644
+--- a/src/llama-memory-hybrid.h
++++ b/src/llama-memory-hybrid.h
+@@ -40,7 +40,10 @@ class llama_memory_hybrid : public llama_memory_i {
+                      bool   unified,
+                             /* layer filters */
+     const layer_filter_cb & filter_attn = nullptr,
+-    const layer_filter_cb & filter_recr = nullptr);
++    const layer_filter_cb & filter_recr = nullptr,
++                            /* K/V of the sparse attention layers in a mapped file in this dir */
++               const char * attn_mmap_dir = nullptr,
++    const layer_filter_cb & filter_attn_mmap = nullptr);
+ 
+     ~llama_memory_hybrid() = default;
+ 
+@@ -72,6 +75,8 @@ class llama_memory_hybrid : public llama_memory_i {
+ 
+     std::map<ggml_backend_buffer_type_t, size_t> memory_breakdown() const override;
+ 
++    uint32_t n_layers_in_file() const override;
++
+     // state write/load
+ 
+     void state_write(llama_io_write_i & io, llama_seq_id seq_id = -1, llama_state_seq_flags flags = 0) const override;
+diff --git a/src/llama-memory.h b/src/llama-memory.h
+index 37d01ed116d2..5c886e96a5b2 100644
+--- a/src/llama-memory.h
++++ b/src/llama-memory.h
+@@ -150,6 +150,9 @@ struct llama_memory_i {
+ 
+     virtual std::map<ggml_backend_buffer_type_t, size_t> memory_breakdown() const = 0;
+ 
++    // number of layers whose K/V are in the --kv-offload-dir file
++    virtual uint32_t n_layers_in_file() const { return 0; }
++
+     //
+     // state write/read
+     //
+diff --git a/src/llama-model.cpp b/src/llama-model.cpp
+index 74a1036b3cde..c99bdba3b574 100644
+--- a/src/llama-model.cpp
++++ b/src/llama-model.cpp
+@@ -3136,6 +3136,13 @@ llama_memory_i * llama_model::create_memory(const llama_memory_params & params,
+     }
+ 
+     if (layers.use_idx) {
++        llama_memory_i::layer_filter_cb filter_attn_mmap = nullptr;
++        if (arch == LLM_ARCH_QWEN4EXP) {
++            filter_attn_mmap = [&](int32_t il) {
++                return il >= 0 && (size_t) il < hparams.dsv4_compress_ratios.size() && hparams.dsv4_compress_ratios[il] > 0;
++            };
++        }
++
+         // sparse attention over a per-token indexer cache, in its own memory type
+         return new llama_memory_hybrid_idx(
+             /* model             */ *this,
+@@ -3156,7 +3163,9 @@ llama_memory_i * llama_model::create_memory(const llama_memory_params & params,
+             /* unified           */ cparams.kv_unified,
+             /* filter_attn       */ std::move(layers.attn),
+             /* filter_recr       */ std::move(layers.recr),
+-            /* filter_idx        */ std::move(layers.idx));
++            /* filter_idx        */ std::move(layers.idx),
++            /* attn_mmap_dir     */ cparams.kv_offload_dir.empty() ? nullptr : cparams.kv_offload_dir.c_str(),
++            /* filter_attn_mmap  */ std::move(filter_attn_mmap));
+     }
+ 
+     return new llama_memory_hybrid(
+diff --git a/src/models/deepseek32.cpp b/src/models/deepseek32.cpp
+index 5369ee3335b0..03fcbb31a7c4 100644
+--- a/src/models/deepseek32.cpp
++++ b/src/models/deepseek32.cpp
+@@ -195,7 +195,8 @@ llama_memory_i * llama_model_deepseek32::create_memory(const llama_memory_params
+             hparams.swa_type,
+             filter_mla,
+             filter_lid,
+-            nullptr);
++            nullptr,
++            cparams.kv_offload_dir.empty() ? nullptr : cparams.kv_offload_dir.c_str());
+ }
+ 
+ std::unique_ptr<llm_graph_context> llama_model_deepseek32::build_arch_graph(const llm_graph_params & params) const {
+diff --git a/src/models/dots3note.cpp b/src/models/dots3note.cpp
+index f1a9356ed35d..b7de81639645 100644
+--- a/src/models/dots3note.cpp
++++ b/src/models/dots3note.cpp
+@@ -194,7 +194,8 @@ llama_memory_i * llama_model_dots3note::create_memory(const llama_memory_params
+             cparams.n_ubatch,
+             filter_mla,
+             filter_lid,
+-            nullptr);
++            nullptr,
++            cparams.kv_offload_dir.empty() ? nullptr : cparams.kv_offload_dir.c_str());
+ }
+ 
+ llama_rope_params llama_model_dots3note::get_rope_params(const llama_cparams & cparams, int il) const {
+diff --git a/src/models/glm-dsa.cpp b/src/models/glm-dsa.cpp
+index b31b4f635461..0185586f26fe 100644
+--- a/src/models/glm-dsa.cpp
++++ b/src/models/glm-dsa.cpp
+@@ -226,7 +226,8 @@ llama_memory_i * llama_model_glm_dsa::create_memory(const llama_memory_params &
+             hparams.swa_type,
+             filter_mla,
+             filter_lid,
+-            nullptr);
++            nullptr,
++            cparams.kv_offload_dir.empty() ? nullptr : cparams.kv_offload_dir.c_str());
+ }
+ 
+ llama_rope_params llama_model_glm_dsa::get_rope_params_indexer(const llama_cparams & cparams, int il) const {
+diff --git a/src/models/hy-v4.cpp b/src/models/hy-v4.cpp
+index ba70fc5c0e59..ad2218a83e08 100644
+--- a/src/models/hy-v4.cpp
++++ b/src/models/hy-v4.cpp
+@@ -193,7 +193,8 @@ llama_memory_i * llama_model_hy_v4::create_memory(const llama_memory_params & pa
+             hparams.swa_type,
+             nullptr,
+             filter_lid,
+-            nullptr);
++            nullptr,
++            cparams.kv_offload_dir.empty() ? nullptr : cparams.kv_offload_dir.c_str());
+ }
+ 
+ llama_rope_params llama_model_hy_v4::get_rope_params_indexer(const llama_cparams & cparams, int il) const {
+diff --git a/src/models/mistral-large4.cpp b/src/models/mistral-large4.cpp
+index b148c85465de..613d2c1f35e6 100644
+--- a/src/models/mistral-large4.cpp
++++ b/src/models/mistral-large4.cpp
+@@ -171,7 +171,8 @@ llama_memory_i * llama_model_mistral_large4::create_memory(const llama_memory_pa
+             hparams.swa_type,
+             nullptr,
+             filter_lid,
+-            reuse);
++            reuse,
++            cparams.kv_offload_dir.empty() ? nullptr : cparams.kv_offload_dir.c_str());
+ }
+ 
+ llama_rope_params llama_model_mistral_large4::get_rope_params_indexer(const llama_cparams & cparams, int il) const {
+diff --git a/src/models/models.h b/src/models/models.h
+index b1468afb2df6..27a158b66130 100644
+--- a/src/models/models.h
++++ b/src/models/models.h
+@@ -1783,7 +1783,8 @@ struct llama_model_nemochonk : public llama_model_base {
+         ggml_tensor * build_mtp(llm_graph_input_mem_hybrid * inp);
+         ggml_tensor * build_mqa(llm_graph_input_mem_hybrid * inp, ggml_tensor * x, int il);
+         ggml_tensor * build_moe(ggml_tensor * x, ggml_tensor * routed, int il);
+-        ggml_tensor * build_indexer_mask(llm_graph_input_mem_hybrid * inp, ggml_tensor * x, int il);
++        // the cells picked by the indexer, nullptr while the whole cache fits in top_k
++        ggml_tensor * build_indexer_top_k(llm_graph_input_mem_hybrid * inp, ggml_tensor * x, int il);
+         ggml_tensor * build_gdp(llm_graph_input_rs * inp, ggml_tensor * x, int il);
+     };
+ };
+diff --git a/src/models/nemochonk.cpp b/src/models/nemochonk.cpp
+index de7b9fa1d7d0..9734d2543fe3 100644
+--- a/src/models/nemochonk.cpp
++++ b/src/models/nemochonk.cpp
+@@ -312,8 +312,8 @@ ggml_tensor * llama_model_nemochonk::graph::build_mqa(llm_graph_input_mem_hybrid
+     auto * q = ggml_reshape_3d(ctx0, build_lora_mm(l.wq, x), n_embd_head_k, n_head, n_tokens);
+     auto * k = ggml_reshape_3d(ctx0, build_lora_mm(l.wk, x), n_embd_head_k, hparams.n_head_kv(il), n_tokens);
+     auto * v = ggml_reshape_3d(ctx0, build_lora_mm(l.wv, x), n_embd_head_v, hparams.n_head_kv(il), n_tokens);
+-    auto * mask = build_indexer_mask(inp, x, il);
+-    return build_attn(inp->get_attn(), l.wo, nullptr, q, k, v, nullptr, nullptr, nullptr, 1.0f/sqrtf(n_embd_head_k), il, mask);
++    auto * top_k = build_indexer_top_k(inp, x, il);
++    return build_attn(inp->get_attn(), l.wo, nullptr, q, k, v, nullptr, nullptr, nullptr, 1.0f/sqrtf(n_embd_head_k), il, nullptr, top_k);
+ }
+ 
+ ggml_tensor * llama_model_nemochonk::graph::build_moe(ggml_tensor * x, ggml_tensor * routed, int il) {
+@@ -341,7 +341,7 @@ ggml_tensor * llama_model_nemochonk::graph::build_moe(ggml_tensor * x, ggml_tens
+     return ggml_add(ctx0, shared, build_lora_mm(l.ffn_latent_up, latent));
+ }
+ 
+-ggml_tensor * llama_model_nemochonk::graph::build_indexer_mask(llm_graph_input_mem_hybrid * inp, ggml_tensor * x, int il) {
++ggml_tensor * llama_model_nemochonk::graph::build_indexer_top_k(llm_graph_input_mem_hybrid * inp, ggml_tensor * x, int il) {
+     const auto & l = model.layers[il];
+     const auto * cache = static_cast<const llama_memory_hybrid_idx_context *>(inp->mctx)->get_idx();
+     const auto * attn = inp->get_attn();
+@@ -371,7 +371,7 @@ ggml_tensor * llama_model_nemochonk::graph::build_indexer_mask(llm_graph_input_m
+     cb(scores, "indexer_score", il);
+     auto * indices = ggml_top_k(ctx0, scores, hparams.indexer_top_k);
+     cb(indices, "indexer_top_k", il);
+-    return build_top_k_mask(mask, indices, il);
++    return indices;
+ }
+ 
+ ggml_tensor * llama_model_nemochonk::graph::build_gdp(llm_graph_input_rs * inp, ggml_tensor * x, int il) {
+diff --git a/src/models/qwen4exp.cpp b/src/models/qwen4exp.cpp
+index f485d91a0217..3a653fe38a19 100644
+--- a/src/models/qwen4exp.cpp
++++ b/src/models/qwen4exp.cpp
+@@ -1264,6 +1264,12 @@ ggml_tensor * llama_model_qwen4exp::graph::build_attn_qsa(
+     ggml_build_forward_expand(gf, v_cur);
+     ggml_build_forward_expand(gf, k_cur);
+ 
++    // finish the selection on the device before cpy_k/cpy_v so store + host gather stay in one CPU split
++    if (sel_rows) {
++        ggml_build_forward_expand(gf, sel_rows);
++        ggml_build_forward_expand(gf, sel);
++    }
++
+     const auto * mctx_cur = inp->mctx;
+ 
+     // store to KV cache

@@ -1,0 +1,738 @@
+--- a/bench-models/qwen4-strata-kld.py
++++ b/bench-models/qwen4-strata-kld.py
+@@ -82,12 +82,38 @@
+         res["fingerprint"] = fp_out
+ 
+ 
++def _load_last_compare_row(path):
++    """Read the newest row from a JSON object/array or a multi-row kld.jsonl file."""
++    text = Path(path).read_text(encoding="utf-8")
++    try:
++        whole = json.loads(text)
++    except json.JSONDecodeError:
++        whole = None
++    if isinstance(whole, dict):
++        return whole
++    if isinstance(whole, list) and whole and all(isinstance(row, dict) for row in whole):
++        return whole[-1]
++    rows = []
++    for lineno, line in enumerate(text.splitlines(), 1):
++        if not line.strip():
++            continue
++        try:
++            row = json.loads(line)
++        except json.JSONDecodeError as exc:
++            raise SystemExit(f"{path}:{lineno}: invalid compare-row JSON: {exc.msg}") from exc
++        if not isinstance(row, dict):
++            raise SystemExit(f"{path}:{lineno}: compare row must be a JSON object")
++        rows.append(row)
++    if not rows:
++        raise SystemExit(f"{path}: no compare rows")
++    return rows[-1]
++
++
+ def _pair_positions(row_a, row_b):
+-    """Return (b, c, n) discordant counts for two rows over the same positions.
++    """Return (b, c, n) discordant counts for two rows over identical token ids.
+ 
+-    b = a correct and b wrong, c = a wrong and b correct.  Requires both rows to carry
+-    `positions_top1` (per-position top-1 agreement against the same reference) and to describe the
+-    same scored positions: same length, and the same base-file token digest when both record one.
++    b = a correct and b wrong, c = a wrong and b correct. Both rows must carry per-position
++    `positions_top1`, equal position counts, and the same non-empty base-file token digest.
+     """
+     va, vb = row_a.get("positions_top1"), row_b.get("positions_top1")
+     if va is None or vb is None:
+@@ -95,7 +121,9 @@
+     if len(va) != len(vb):
+         raise SystemExit(f"position counts differ: {len(va)} vs {len(vb)}")
+     sa, sb = row_a.get("tokens_sha256_16"), row_b.get("tokens_sha256_16")
+-    if sa and sb and sa != sb:
++    if not sa or not sb:
++        raise SystemExit("pairing needs tokens_sha256_16 on both rows; refusing unverified token identity")
++    if sa != sb:
+         raise SystemExit(f"rows scored different token streams ({sa} vs {sb}); not a paired comparison")
+     b = sum(1 for x, y in zip(va, vb) if x == 1 and y == 0)
+     c = sum(1 for x, y in zip(va, vb) if x == 0 and y == 1)
+@@ -126,10 +154,11 @@
+ 
+ 
+ def _attach_pairing(res, pair_path):
+-    base = json.loads(Path(pair_path).read_text(encoding="utf-8"))
++    base = _load_last_compare_row(pair_path)
+     b, c, n = _pair_positions(base, res)
+     m = _mcnemar(b, c)
+     res.update(m)
++    res["paired_with"] = str(pair_path)
+     res["paired_label"] = base.get("label", "")
+     res["paired_positions"] = n
+     res["top1_agree_paired_delta_pp"] = 100.0 * (c - b) / n if n else 0.0
+@@ -157,13 +186,13 @@
+     c.add_argument("--fingerprint-file", default="", help="path to experiment fingerprint JSON")
+     c.add_argument("--out", default="")
+     c.add_argument("--paired-with", default="",
+-                   help="a previous compare row JSON to run the paired McNemar against "
+-                        "(emits discordant_b/discordant_c and mcnemar_p in this row)")
++                   help="a previous compare-row JSON or kld.jsonl (its last row) to run the paired "
++                        "McNemar against (emits discordant_b/discordant_c and mcnemar_p in this row)")
+     a = ap.parse_args()
+ 
+     if a.cmd == "mcnemar":
+-        ra = json.loads(Path(a.row_a).read_text(encoding="utf-8"))
+-        rb = json.loads(Path(a.row_b).read_text(encoding="utf-8"))
++        ra = _load_last_compare_row(a.row_a)
++        rb = _load_last_compare_row(a.row_b)
+         b, c, n = _pair_positions(ra, rb)
+         res = {"metric": "paired McNemar over positions_top1", "positions": n,
+                "row_a": ra.get("label", ""), "row_b": rb.get("label", ""),
+--- a/bench-models/nemochonk-kld.sh
++++ b/bench-models/nemochonk-kld.sh
+@@ -66,10 +66,11 @@
+ #   - the profile needs a private copy per arm, not per ladder run: NcEngine::unload() flushes the hit histogram
+ #     to NC_EPROF_SAVE or, when that is unset, to the --expert-profile path itself (nc_engine.cu:3679 -> :3642),
+ #     so an arm that sets nothing still re-calibrates the profile it scored with and the next arm starts from
+-#     moved bytes. This script copies the profile into its own D and scores that copy (EPROF_INPLACE=1 opts out),
+-#     which is why one ladder-level snapshot is a safe frozen *source* but never a shared *scored* file;
+-#   - pass PAIRED_WITH=<control D> on the later arms to get discordant_b/discordant_c merged into the row, so
+-#     the README can print a paired McNemar verdict instead of the unpaired fallback;
++#     moved bytes. This script copies the profile into its own D, sets NC_EPROF_READONLY=1, and records full
++#     before/after SHA-256 for both the source and scored copy (EPROF_INPLACE=1 or EPROF_READONLY=0 opts out);
++#   - pass PAIRED_WITH=<control D> on the later arms. The compare command reads the last row of that control's
++#     multi-row kld.jsonl through --paired-with and attaches discordant_b/discordant_c; missing or mismatched
++#     token digests refuse the pairing instead of silently comparing different token streams;
+ #   - CHUNKS=2 screens, CHUNKS=8 confirms, and the two shapes need their own reference base.
+ #
+ # The ablation arms put the same key twice ("$BASE_ENV NC_DEVICE_ROUTE=0"): `env` collapses the duplicates before
+@@ -112,6 +113,9 @@
+ CAND_BIN="${CAND_BIN:-$REPO/vendor/strata-nemochonk-ab/build-v3/strata-nemochonk}"
+ W="${W:-/mnt/dev/kld-tmp/nemochonk}"                  # scratch: base file + per-chunk token ids
+ LABEL="${LABEL:-}"
++PAIRED_WITH="${PAIRED_WITH:-}"
++PAIR_ARGS=()
++if [ -n "$PAIRED_WITH" ]; then PAIR_ARGS+=(--paired-with "$PAIRED_WITH/kld.jsonl"); fi
+ D="${D:-$REPO/logs/results/nemochonk-kld-$(date +%Y%m%d)${LABEL:+-$LABEL}}"
+ PY="${PY:-$REPO/.venv-comfy/bin/python}"
+ BASE="$W/ref-nemo-f16.kld"
+@@ -289,7 +293,7 @@
+   done
+   say "-- 5. score: top-1 agreement vs the reference, plus reference/floor in the same row --"
+   say "  $PY $REPO/bench-models/qwen4-strata-kld.py compare $BASE $D/strata-c*.hashes --hashes \\"
+-  say "     --label strata-nemochonk --reference 'llama.cpp f16, same GGUF' --floor \$FLOOR --out $D/kld.jsonl"
++  say "     --label strata-nemochonk --reference 'llama.cpp f16, same GGUF' --floor \$FLOOR --out $D/kld.jsonl ${PAIR_ARGS[*]}"
+   say ""
+   say "(no model was loaded; nothing was written)"
+   exit 0
+@@ -324,20 +328,26 @@
+ fi
+ 
+ # ---- per-arm expert-profile isolation -------------------------------------------------------------
+-# NcEngine::unload() flushes the hit histogram unconditionally, to NC_EPROF_SAVE *or, when that is unset, to the
+-# --expert-profile path itself* (nc_engine.cu:3679 -> :3642, merge/decay at :3655). So an arm that sets nothing
+-# still re-calibrates the profile it scored with: five different contents in fifteen minutes on the shared file,
+-# same size throughout. Isolation therefore has to be per invocation, not per ladder run - one copy shared by
+-# several arms is rewritten by the first arm before the second scores with it.
+-# Each run copies the profile it was given into its own D and scores that copy; the write-back then lands on the
+-# copy, and the frozen original is never touched. EPROF_INPLACE=1 restores the old behaviour (one shared file).
++# NcEngine::unload() flushes the hit histogram unconditionally unless NC_EPROF_READONLY=1, to NC_EPROF_SAVE *or,
++# when that is unset, to the --expert-profile path itself*. Isolation therefore has to be per invocation: one
++# copy shared by several arms is rewritten by the first arm before the second scores with it. Each run copies
++# the profile into its own D, opts into the engine's read-only switch, and proves both source and copy stayed
++# byte-identical with full SHA-256 receipts. EPROF_INPLACE=1 restores the old shared-file behaviour;
++# EPROF_READONLY=0 keeps the private copy but permits write-back for an explicit ablation.
+ EPROF_SRC=""
+ EPROF_SRC_SHA=""
++EPROF_SRC_SHA256=""
++EPROF_SCORED=""
++EPROF_BEFORE_SHA256=""
++EPROF_READONLY="${EPROF_READONLY:-1}"
+ if [ "$DRY" != 1 ] && [ "${EPROF_INPLACE:-0}" != 1 ]; then
++  case "$EPROF_READONLY" in 0|1) ;; *) echo "error: EPROF_READONLY must be 0 or 1" >&2; exit 2 ;; esac
+   idx=-1
+   for i in "${!CAND_ARGS[@]}"; do
+     case "${CAND_ARGS[$i]}" in
+-      --expert-profile) idx=$((i + 1)) ;;
++      --expert-profile)
++        [ $((i + 1)) -lt "${#CAND_ARGS[@]}" ] || { echo "error: --expert-profile needs a path" >&2; exit 2; }
++        idx=$((i + 1)) ;;
+       --expert-profile=*) idx=$i ;;
+     esac
+   done
+@@ -346,19 +356,25 @@
+       --expert-profile=*) src="${CAND_ARGS[$idx]#*=}" ;;
+       *)                  src="${CAND_ARGS[$idx]}" ;;
+     esac
+-    if [ -f "$src" ]; then
++    case "$src" in ""|off|0|none|auto) ;; *)
++      [ -f "$src" ] || { echo "error: expert profile $src does not exist; refusing to score" >&2; exit 1; }
+       mkdir -p "$D"
+       EPROF_SRC="$src"
+-      EPROF_SRC_SHA="$(sha256sum "$src" | cut -c1-16)"
+-      cp "$src" "$D/eprof-scored.eprof"
+-      if [ "$(sha256sum "$D/eprof-scored.eprof" | cut -c1-16)" != "$EPROF_SRC_SHA" ]; then
++      EPROF_SRC_SHA256="$(sha256sum "$src" | cut -d' ' -f1)"
++      EPROF_SRC_SHA="${EPROF_SRC_SHA256:0:16}"
++      EPROF_SCORED="$D/eprof-scored.eprof"
++      cp -- "$src" "$EPROF_SCORED"
++      EPROF_BEFORE_SHA256="$(sha256sum "$EPROF_SCORED" | cut -d' ' -f1)"
++      if [ "$EPROF_BEFORE_SHA256" != "$EPROF_SRC_SHA256" ]; then
+         echo "error: profile copy into $D does not match the source; refusing to score with it" >&2; exit 1
+       fi
++      if [ "$EPROF_READONLY" = 1 ]; then LAUNCH_PREFIX+=("NC_EPROF_READONLY=1"); fi
+       case "${CAND_ARGS[$idx]}" in
+-        --expert-profile=*) CAND_ARGS[$idx]="--expert-profile=$D/eprof-scored.eprof" ;;
+-        *)                  CAND_ARGS[$idx]="$D/eprof-scored.eprof" ;;
++        --expert-profile=*) CAND_ARGS[$idx]="--expert-profile=$EPROF_SCORED" ;;
++        *)                  CAND_ARGS[$idx]="$EPROF_SCORED" ;;
+       esac
+-    fi
++      say "profile   : private copy $EPROF_SCORED sha256=$EPROF_BEFORE_SHA256 read_only=$EPROF_READONLY"
++      ;; esac
+   fi
+ fi
+ 
+@@ -424,9 +440,12 @@
+   if [ -n "$eprof_path" ] && [ -e "$eprof_path" ]; then
+     printf 'expert_profile %s sha256_16 %s\n' "$(basename "$eprof_path")" \
+       "$(sha256sum "$eprof_path" | cut -c1-16)"
+-    if [ -n "$EPROF_SRC" ]; then
+-      printf 'expert_profile_isolation: private copy scored; write-back stays in this run directory\n'
++    if [ -n "$EPROF_SCORED" ]; then
++      printf 'expert_profile_isolation: private copy scored; source and copy hashed before/after\n'
++      printf 'expert_profile_readonly: %s\n' "$EPROF_READONLY"
+       printf 'expert_profile_source: %s sha256_16 %s\n' "$(basename "$EPROF_SRC")" "$EPROF_SRC_SHA"
++      printf 'expert_profile_source_before_sha256: %s\n' "$EPROF_SRC_SHA256"
++      printf 'expert_profile_before_sha256: %s\n' "$EPROF_BEFORE_SHA256"
+     else
+       printf 'expert_profile_isolation: NONE (shared file; the engine rewrites it on unload, nc_engine.cu:3642)\n'
+     fi
+@@ -508,110 +527,52 @@
+   ( cd "$(dirname "$CAND_BIN")" && "${LAUNCH_PREFIX[@]}" "$CAND_BIN" --model "$MODEL" \
+       "${CAND_ARGS[@]}" --score-tokens "$TOKDIR/chunk$c.tok" --score-out "$out" ) \
+       >"$D/strata-c$c.log" 2>&1 || { say "chunk $c failed (see $D/strata-c$c.log)"; tail -20 "$D/strata-c$c.log"; exit 1; }
++  if [ -n "$EPROF_SCORED" ]; then
++    chunk_after="$(sha256sum "$EPROF_SCORED" | cut -d' ' -f1)"
++    printf 'expert_profile_after_chunk_%s_sha256: %s\n' "$c" "$chunk_after" >>"$D/harness.txt"
++    if [ "$EPROF_READONLY" = 1 ] && [ "$chunk_after" != "$EPROF_BEFORE_SHA256" ]; then
++      say "error: scored profile changed after chunk $c despite NC_EPROF_READONLY=1; refusing later chunks"
++      exit 1
++    fi
++  fi
+   DUMPS+=("$out")
+ done
+ 
++if [ -n "$EPROF_SCORED" ]; then
++  EPROF_AFTER_SHA256="$(sha256sum "$EPROF_SCORED" | cut -d' ' -f1)"
++  EPROF_SRC_AFTER_SHA256="$(sha256sum "$EPROF_SRC" | cut -d' ' -f1)"
++  unchanged=no
++  if [ "$EPROF_AFTER_SHA256" = "$EPROF_BEFORE_SHA256" ] && \
++     [ "$EPROF_SRC_AFTER_SHA256" = "$EPROF_SRC_SHA256" ]; then unchanged=yes; fi
++  {
++    printf 'expert_profile_after_sha256: %s\n' "$EPROF_AFTER_SHA256"
++    printf 'expert_profile_source_after_sha256: %s\n' "$EPROF_SRC_AFTER_SHA256"
++    printf 'expert_profile_unchanged: %s\n' "$unchanged"
++  } >>"$D/harness.txt"
++  if [ "$EPROF_READONLY" = 1 ] && [ "$unchanged" != yes ]; then
++    say "error: source or scored profile hash changed during the read-only arm; see $D/harness.txt"
++    exit 1
++  fi
++fi
++
+ # ---- 5. score ----------------------------------------------------------------------------------
+ say "[5/5] scoring against the reference"
+ EXTRA=()
++if [ -n "$PAIRED_WITH" ] && [ ! -f "$PAIRED_WITH/kld.jsonl" ]; then
++  say "error: PAIRED_WITH=$PAIRED_WITH has no kld.jsonl; refusing an unverified pairing"
++  exit 1
++fi
+ ENGINE_BUILD="$(bench_engine_build "$CAND_BIN" 2>/dev/null || true)"
+ [ -n "$ENGINE_BUILD" ] && EXTRA+=(--engine-build "$ENGINE_BUILD")
+ "$PY" "$REPO/bench-models/qwen4-strata-kld.py" compare "$BASE" "${DUMPS[@]}" --hashes \
+   --label "${LABEL:-strata-nemochonk}" --reference "llama.cpp f16, same GGUF" --floor "$FLOOR" \
+-  ${PROFILE:+--profile "$PROFILE"} --out "$D/kld.jsonl" "${EXTRA[@]}"
++  ${PROFILE:+--profile "$PROFILE"} --out "$D/kld.jsonl" "${EXTRA[@]}" "${PAIR_ARGS[@]}"
+ 
+-# ---- 5b. paired (McNemar) counts against a control arm -------------------------------------------
+-# A row on its own can only say "this arm's agreement is 97.5%". The promotion question is "does this arm differ
+-# from the control", and because every arm is teacher-forced on the same token ids the honest test is paired:
+-# b = control right & arm wrong, c = control wrong & arm right.
+-#
+-# The rows already carry per-position top-1 (`positions_top1`), so the counts come straight out of the two
+-# kld.jsonl files: no hash dumps and no external tool needed. The external producer is only a fallback for rows
+-# without per-position data. Fail-soft on purpose - without the counts the README states the unpaired band and
+-# refuses a promotion verdict, which is better than failing a run that already produced its numbers.
+-PAIRED_WITH="${PAIRED_WITH:-}"
+-PAIRED_TOOL="${PAIRED_TOOL:-/tmp/nemo-next.87wW99cn/wave6/paired-top1.py}"
++# ---- 5b. paired provenance --------------------------------------------------------------------
++# compare --paired-with already attached the counts and refused missing/mismatched token digests.
++# Keep the control identity beside the harness hashes; no second merger can rewrite the row here.
+ if [ -n "$PAIRED_WITH" ]; then
+-  say "[5b] paired counts against $PAIRED_WITH"
+-  merged=0
+-  if [ -f "$PAIRED_WITH/kld.jsonl" ]; then
+-    if "$PY" - "$D" "$PAIRED_WITH" <<'PAIREDEOF'
+-import json, sys
+-from math import comb
+-
+-d, control = sys.argv[1], sys.argv[2]
+-rows = [json.loads(l) for l in open(f"{d}/kld.jsonl").read().strip().splitlines() if l.strip()]
+-ctl = [json.loads(l) for l in open(f"{control}/kld.jsonl").read().strip().splitlines() if l.strip()]
+-mine, theirs = rows[-1], ctl[-1]
+-a, b = theirs.get("positions_top1"), mine.get("positions_top1")
+-if not a or not b or len(a) != len(b):
+-    print(f"no usable per-position data (control {len(a or [])}, arm {len(b or [])}): row stays unpaired")
+-    sys.exit(3)
+-# Equal length is not enough: the pairing is only valid on identical token ids. Two arms at the same chunk
+-# count but a different corpus (or a different tokenizer path) have the same array length and would otherwise
+-# pair position i against position i of different text.
+-ta, tb = theirs.get("tokens_sha256_16"), mine.get("tokens_sha256_16")
+-if ta != tb:
+-    print(f"token ids differ (control {ta}, arm {tb}): refusing to pair")
+-    sys.exit(4)
+-bb = sum(1 for x, y in zip(a, b) if x == 1 and y == 0)   # control right, arm wrong
+-cc = sum(1 for x, y in zip(a, b) if x == 0 and y == 1)   # control wrong, arm right
+-m = bb + cc
+-k = min(bb, cc)
+-p = 1.0 if m == 0 else min(1.0, 2.0 * sum(comb(m, i) for i in range(k + 1)) / 2 ** m)
+-mine.update({"discordant_b": bb, "discordant_c": cc, "mcnemar_exact_p": round(p, 6),
+-             "paired_with": control, "paired_source": "positions_top1",
+-             "verdict": "indistinguishable" if p >= 0.05 else "different"})
+-with open(f"{d}/kld.jsonl", "w") as fh:
+-    for r in rows:
+-        fh.write(json.dumps(r) + chr(10))
+-print(f"paired from positions_top1: b={bb} c={cc} m={m} exact p={p:.4f}")
+-PAIREDEOF
+-    then
+-      merged=1
+-      printf 'paired_with: %s (from positions_top1)\n' "$PAIRED_WITH" >>"$D/harness.txt"
+-    else
+-      say "     per-position data unusable: falling back to the producer"
+-    fi
+-  fi
+-  if [ "$merged" = 0 ]; then
+-    ctl_dumps=()
+-    for f in "$PAIRED_WITH"/strata-c*.hashes; do [ -e "$f" ] && ctl_dumps+=("$f"); done
+-    if [ -z "$PAIRED_TOOL" ] || [ ! -f "$PAIRED_TOOL" ]; then
+-      say "     no per-position rows and no producer at ${PAIRED_TOOL:-<unset>}: row stays unpaired"
+-      printf 'paired_with: unavailable (no per-position rows, no producer)\n' >>"$D/harness.txt"
+-    elif [ "${#ctl_dumps[@]}" -eq 0 ]; then
+-      say "     no per-position rows and $PAIRED_WITH has no strata-c*.hashes: row stays unpaired"
+-      printf 'paired_with: unavailable (no per-position rows, no control dumps)\n' >>"$D/harness.txt"
+-    elif "$PY" "$PAIRED_TOOL" --base "$BASE" --control "${ctl_dumps[@]}" --arm "${DUMPS[@]}" \
+-           --json "$D/paired.json" >"$D/paired.log" 2>&1; then
+-      if "$PY" - "$D" "$PAIRED_WITH" <<'PAIREDEOF'
+-import json, sys
+-d, control = sys.argv[1], sys.argv[2]
+-rows = [json.loads(l) for l in open(f"{d}/kld.jsonl").read().strip().splitlines() if l.strip()]
+-paired = json.load(open(f"{d}/paired.json"))
+-keep = ("discordant_b", "discordant_c", "positions", "mcnemar_exact_p", "verdict",
+-        "control_agree", "arm_agree", "both_right", "both_wrong")
+-rows[-1].update({k: paired[k] for k in keep if k in paired})
+-rows[-1]["paired_with"] = control
+-rows[-1]["paired_source"] = "producer"
+-with open(f"{d}/kld.jsonl", "w") as fh:
+-    for r in rows:
+-        fh.write(json.dumps(r) + chr(10))
+-print("merged producer counts into the row")
+-PAIREDEOF
+-      then
+-        say "     paired via producer ($D/paired.json)"
+-        printf 'paired_with: %s (producer)\n' "$PAIRED_WITH" >>"$D/harness.txt"
+-      else
+-        say "     could not merge the producer's counts: row stays unpaired"
+-        printf 'paired_with: merge-failed (%s)\n' "$PAIRED_WITH" >>"$D/harness.txt"
+-      fi
+-    else
+-      say "     producer failed (see $D/paired.log): row stays unpaired"
+-      printf 'paired_with: failed (%s)\n' "$PAIRED_TOOL" >>"$D/harness.txt"
+-    fi
+-  fi
++  printf "paired_with: %s (compare --paired-with; last JSONL row)\n" "$PAIRED_WITH" >>"$D/harness.txt"
+ fi
+ 
+ # README.md in the shape the rest of logs/results uses; the numbers come from the row just written.
+@@ -640,11 +601,13 @@
+         p_exact = min(1.0, 2.0 * sum(comb(m, i) for i in range(k + 1)) / 2 ** m)
+     paired_se = 100.0 * (m ** 0.5) / max(row["positions"], 1) if row.get("positions") else 0.0
+     verdict = "inside noise" if p_exact >= 0.05 else "outside noise"
++    label = row.get("paired_label") or row.get("paired_with") or "the control row"
+     return [
+-        f"**Paired (McNemar) against the floor:** discordant b={b} c={c}, m={m}, exact two-sided p={p_exact:.4f}"
++        f"**Paired (McNemar) against {label}:** discordant b={b} c={c}, m={m}, exact two-sided p={p_exact:.4f}"
+         f" -> {verdict}.",
+         f"Paired standard error from the discordant pairs is {paired_se:.2f} points at {row['positions']} positions.",
+-        "Only the paired number may be used to claim an arm differs from the control.",
++        "Only the paired number may be used to claim an arm differs from the named control.",
++        "This arm-to-arm pairing is not candidate KLD evidence and does not by itself pass the promotion gate.",
+         "This is one test. Comparing k arms is k or more tests, so name the single confirmatory comparison in",
+         "advance and correct for multiplicity (Holm or Bonferroni) before calling any of them significant.",
+     ]
+@@ -670,10 +633,8 @@
+     "The candidate is scored on top-1, not KLD: the native engine has no path that dumps full-vocab",
+     "logits for a batched teacher-forced pass, so `metric` in `kld.jsonl` is",
+     f"`{row['metric']}` (same shape as the Qwen4 gate).",
+-    # Revision 2 of the arm plan asks for a PAIRED comparison (b/c discordant counts + McNemar), because the two
+-    # rows score the same token ids and independent bands overstate the noise. The compare tool does not emit
+-    # paired counts yet, so this prints whichever of the two the row actually supports and never dresses an
+-    # unpaired band up as a paired test.
++    # Print whichever statement the row actually supports. PAIRED_WITH asks compare --paired-with for the
++    # counts; an unpaired band is never dressed up as a paired test or a promotion pass.
+     *paired_lines(row, se),
+     "",
+     "Reproduce:",
+--- a/logs/results/nemochonk-20261218/sweep/steady.py
++++ b/logs/results/nemochonk-20261218/sweep/steady.py
+@@ -17,6 +17,7 @@
+ """
+ 
+ import json
++import math
+ import os
+ from pathlib import Path
+ import socket
+@@ -26,8 +27,6 @@
+ import urllib.error
+ import urllib.request
+ 
+-import probe
+-
+ TG_WARMUP = int(os.environ.get("TG_WARMUP", "2"))
+ TG_PROBES = int(os.environ.get("TG_PROBES", "4"))
+ TG_TOKENS = int(os.environ.get("TG_TOKENS", "384"))
+@@ -60,24 +59,67 @@
+     return (choice["message"].get("content") or "").strip(), choice, result["timings"]
+ 
+ 
+-def parse_nc_http(log_path):
+-    """[nc-http] #N JSON pp=.. tg=.. hit=.. finish=.. (nc_http_server.hpp:1267-1271)."""
+-    rows = []
+-    if not Path(log_path).is_file():
+-        return rows
+-    for line in Path(log_path).read_text(errors="replace").splitlines():
+-        if not line.startswith("[nc-http] #"):
++def _predicted_n(row):
++    value = row.get("predicted_n")
++    if value is None:
++        value = (row.get("timings") or {}).get("predicted_n")
++    return value or 0
++
++
++def invalid_steady_reason(row, tg_tokens):
++    """Return why a probe is not a steady-state sample, or an empty string when it is valid."""
++    if not (row.get("timings") or {}).get("predicted_per_second"):
++        return "no_rate"
++    if row.get("finish") != "length":
++        return f"finish={row.get('finish')}"
++    if _predicted_n(row) < tg_tokens:
++        return "short"
++    return ""
++
++
++def summarize_steady(steady, tg_warmup, tg_probes, tg_tokens):
++    """Compute throughput and hit rate over one shared validity mask.
++
++    `steady` contains probe-phase rows only. Invalid rows stay visible in `tg_excluded` and
++    `short_probes`, but contribute to neither the throughput statistics nor the hit statistics.
++    Hit rate comes from each accepted row's own /v1 `timings.vram_hit_pct`, so it cannot drift
++    onto a different request through HTTP-log tail alignment.
++    """
++    excluded = {}
++    valid = []
++    for row in steady:
++        why = invalid_steady_reason(row, tg_tokens)
++        if why:
++            excluded[str(row["index"])] = why
++        else:
++            valid.append(row)
++    tgs = [float(row["timings"]["predicted_per_second"]) for row in valid]
++    hits = []
++    for row in valid:
++        try:
++            value = float((row.get("timings") or {}).get("vram_hit_pct"))
++        except (TypeError, ValueError):
+             continue
+-        row = {}
+-        for token in line.split():
+-            if "=" in token:
+-                key, _, value = token.partition("=")
+-                row[key] = value
+-        rows.append(row)
+-    return rows
++        if math.isfinite(value):
++            hits.append(value)
++    short = [row["index"] for row in steady if _predicted_n(row) < tg_tokens]
++    mean = sum(tgs) / len(tgs) if tgs else None
++    return dict(
++        tg_warmup=tg_warmup, tg_probes=tg_probes, tg_tokens=tg_tokens,
++        tg=[round(v, 3) for v in tgs],
++        tg_steady_mean=round(mean, 3) if mean is not None else None,
++        tg_excluded=excluded,
++        tg_steady_spread=round(max(tgs) - min(tgs), 3) if tgs else None,
++        tg_steady_spread_pct=round(100.0 * (max(tgs) - min(tgs)) / mean, 2)
++        if len(tgs) > 1 and mean else None,
++        hit_pct=round(sum(hits) / len(hits), 2) if hits else None,
++        hit_tail=hits[-1] if hits else None,
++        hit_n=len(hits),
++        short_probes=short)
+ 
+ 
+ def run(name, out):
++    import probe
+     model = Path(os.environ.get("NEMO_MODEL", "/mnt/media/models/"
+                  "NemoChonk-Nano-95B-A7B-Preview-MXFP4_MOE-00001-of-00002.gguf"))
+     if not model.is_file() or not Path(str(model).replace("-00001-", "-00002-")).is_file():
+@@ -165,42 +207,6 @@
+                 proc.terminate()
+             proc.wait()
+ 
+-    http = parse_nc_http(log_path)
+-    hits = []
+-    for row in (http[-len(steady):] if steady else []):
+-        try:
+-            value = float(row.get("hit", "").rstrip("%"))
+-        except ValueError:
+-            continue
+-        if value == value:  # drop nan
+-            hits.append(value)
+-    # Validity filter (nemo-review 2026-12-18): a probe that stopped before TG_TOKENS, or ended on any
+-    # finish_reason other than "length", is not a steady-state sample.  Record why and keep it out of
+-    # the mean instead of averaging it in, which is what the README promised and the code did not do.
+-    def _invalid(row):
+-        if not row["timings"].get("predicted_per_second"):
+-            return "no_rate"
+-        if row.get("finish") != "length":
+-            return f"finish={row.get('finish')}"
+-        if (row.get("predicted_n") or 0) < TG_TOKENS:
+-            return "short"
+-        return ""
+-
+-    excluded = {str(row["index"]): why for row in steady if (why := _invalid(row))}
+-    tgs = [row["timings"]["predicted_per_second"] for row in steady
+-           if str(row["index"]) not in excluded and row["timings"].get("predicted_per_second")]
+-    short = [row["index"] for row in steady
+-             if (row.get("predicted_n") or 0) < TG_TOKENS]
+-    stats["steady"] = dict(
+-        tg_warmup=TG_WARMUP, tg_probes=TG_PROBES, tg_tokens=TG_TOKENS,
+-        tg=[round(v, 3) for v in tgs],
+-        tg_steady_mean=round(sum(tgs) / len(tgs), 3) if tgs else None,
+-        tg_excluded=excluded,
+-        tg_steady_spread=round(max(tgs) - min(tgs), 3) if tgs else None,
+-        tg_steady_spread_pct=round(100.0 * (max(tgs) - min(tgs)) / (sum(tgs) / len(tgs)), 2)
+-        if len(tgs) > 1 and sum(tgs) else None,
+-        hit_pct=round(sum(hits) / len(hits), 2) if hits else None,
+-        hit_tail=hits[-1] if hits else None,
+-        short_probes=short)
++    stats["steady"] = summarize_steady(steady, TG_WARMUP, TG_PROBES, TG_TOKENS)
+     print(name, json.dumps(stats, sort_keys=True), flush=True)
+     (out / f"{name}.json").write_text(json.dumps(stats, indent=2) + "\n")
+--- a/logs/results/nemochonk-20261218/sweep/summarize_sweep.py
++++ b/logs/results/nemochonk-20261218/sweep/summarize_sweep.py
+@@ -18,6 +18,8 @@
+ import sys
+ from statistics import median
+ 
++from steady import summarize_steady
++
+ TG_PROBES = int(__import__("os").environ.get("TG_PROBES", "4"))
+ TG_WARMUP = int(__import__("os").environ.get("TG_WARMUP", "2"))
+ TG_TOKENS = int(__import__("os").environ.get("TG_TOKENS", "384"))
+@@ -41,11 +43,18 @@
+                startup_s=stats.get("startup_s"),
+                peak_card_mib=stats.get("peak_card_mib"),
+                min_available_mib=stats.get("min_available_mib"))
+-    steady = stats.get("steady") or {}
++    steady_path = folder / "steady.jsonl"
++    if steady_path.is_file():
++        steady_rows = [json.loads(line) for line in steady_path.read_text().splitlines() if line.strip()]
++        steady = summarize_steady([r for r in steady_rows if r.get("phase") == "probe"],
++                                  TG_WARMUP, TG_PROBES, TG_TOKENS)
++    else:
++        steady = stats.get("steady") or {}
+     row["tg_steady_mean"] = steady.get("tg_steady_mean")
+     row["tg_steady_spread_pct"] = steady.get("tg_steady_spread_pct")
+     row["steady_probes"] = len(steady.get("tg") or [])
+     row["steady_hit_pct"] = steady.get("hit_pct")
++    row["tg_excluded"] = steady.get("tg_excluded") or {}
+     row["short_probes"] = steady.get("short_probes") or []
+     probe = PROBE.search(text)
+     row["pcie_gbs"] = float(probe.group(1)) if probe else None
+@@ -71,8 +80,9 @@
+     row["exact"] = sum(r["exact"] for r in warm)
+     hits = [r["timings"].get("vram_hit_pct") for r in warm if r["timings"].get("vram_hit_pct") is not None]
+     row["hit_pct"] = median(hits) if hits else None
+-    # Steady-state probes are the primary metric; the six short prompts stay as the gate.
+-    row["decode_metric"] = row.get("tg_steady_mean") or row.get("decode_tps")
++    # Steady-state probes are the primary metric; the six short prompts stay as the gate and
++    # never silently become a substitute steady-state number when every long probe is invalid.
++    row["decode_metric"] = row.get("tg_steady_mean")
+ 
+     if row["exact"] != 6 or any(r["finish"] != "stop" for r in warm):
+         row["status"] = "review"
+@@ -116,18 +126,23 @@
+     print("| Run | Arm | tg_steady t/s | vs flanking base | spread % | steady hit % | "
+           "Short-prompt t/s | Promos | Start s | PCIe GB/s | Read GiB | Peak MiB | Exact | Status |")
+     print("| " + " | ".join(["---"] * 14) + " |")
++    for row in rows:
++        probes = row.get("steady_probes") or 0
++        spread = row.get("tg_steady_spread_pct")
++        row["comparable"] = bool(row.get("decode_metric") is not None and probes >= 2
++                                 and spread is not None and spread <= 3.0)
+     base_values = [r["decode_metric"] for r in rows
+-                   if r["arm"] == "base" and r.get("decode_metric")]
++                   if r["arm"] == "base" and r.get("comparable")]
+     base_mean = sum(base_values) / len(base_values) if base_values else None
+     for i, row in enumerate(rows):
+         flank = []
+         for step in (-1, 1):
+             j = i + step
+-            if 0 <= j < len(rows) and rows[j]["arm"] == "base" and rows[j].get("decode_metric"):
++            if 0 <= j < len(rows) and rows[j]["arm"] == "base" and rows[j].get("comparable"):
+                 flank.append(rows[j]["decode_metric"])
+         metric = row.get("decode_metric")
+         delta = "-"
+-        if metric:
++        if row.get("comparable") and metric is not None:
+             if flank:
+                 base = sum(flank) / len(flank)
+                 delta = f"{100.0 * (metric - base) / base:+.1f}% ({len(flank)} base)"
+@@ -135,12 +150,21 @@
+                 delta = f"{100.0 * (metric - base_mean) / base_mean:+.1f}% (mean base)"
+         status = row.get("status", "ok")
+         notes = list(row.get("notes") or [])
++        probes = row.get("steady_probes") or 0
+         spread = row.get("tg_steady_spread_pct")
++        if metric is None:
++            notes.append("no valid steady probes")
++        elif probes < 2:
++            notes.append(f"only {probes} valid steady probe(s)")
+         if spread is not None and spread > 3.0:
+-            notes.append(f"spread {spread:.1f}% > 3%: not comparable")
++            notes.append(f"spread {spread:.1f}% > 3%")
++        elif metric is not None and spread is None:
++            notes.append("steady spread unavailable")
+         if row.get("short_probes"):
+             notes.append(f"probe(s) {row['short_probes']} ended before "
+                          f"{TG_TOKENS} tokens")
++        if not row.get("comparable"):
++            status = "not comparable" if status == "ok" else f"{status}; not comparable"
+         if notes:
+             status += " [" + "; ".join(notes) + "]"
+         cells = [f"{run.name}/{row['index']}", row["arm"],
+@@ -152,11 +176,13 @@
+                  f"{row.get('exact', '-')}/6", status]
+         print("| " + " | ".join(cells) + " |")
+ 
+-    print(f"\ntg_steady = mean of the last {TG_PROBES} greedy probes of >= {TG_TOKENS} tokens "
+-          f"(after {TG_WARMUP} discarded warm-ups).")
++    print(f"\ntg_steady = mean of valid rows among the last {TG_PROBES} greedy probes "
++          f"(after {TG_WARMUP} discarded warm-ups). Valid means nonzero rate, finish=length, "
++          f"and predicted_n >= {TG_TOKENS}; steady hit % uses the same rows.")
+     print("Short-prompt t/s is the median of the six scored prompts: the gate, not the metric.")
+-    print("A paired delta uses both flanking base arms; with one bracket it falls back to the "
+-          "mean base. Rows above 3% spread are marked not comparable.")
++    print("A paired delta uses comparable flanking base arms; with one bracket it falls back to "
++          "the comparable mean base. Fewer than two valid probes, unavailable spread, or spread "
++          "above 3% makes a row not comparable and excludes it from every base delta.")
+ 
+ 
+ if __name__ == "__main__":
+--- a/logs/results/nemochonk-20261218/sweep/champ-v4/table.md
++++ b/logs/results/nemochonk-20261218/sweep/champ-v4/table.md
+@@ -1,14 +1,16 @@
+ | Run | Arm | tg_steady t/s | vs flanking base | spread % | steady hit % | Short-prompt t/s | Promos | Start s | PCIe GB/s | Read GiB | Peak MiB | Exact | Status |
+ | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+-| nemo-sweep.pFhyxssf/0 | base | 47.35 | - | 24.1 | 74.1 | 18.93 | - | 10.0 | 24.8 | 10.65 | 11178 | 6/6 | ok [spread 24.1% > 3%: not comparable; probe(s) [2, 3, 4, 5] ended before 384 tokens] |
+-| nemo-sweep.pFhyxssf/1 | v4_10c | 42.35 | -10.6% (1 base) | 54.1 | 75.8 | 25.20 | - | 11.0 | 24.7 | 8.61 | 11794 | 6/6 | ok [spread 54.1% > 3%: not comparable; probe(s) [2, 3, 4, 5] ended before 384 tokens] |
+-| nemo-sweep.pFhyxssf/2 | v4_10c_cg | 50.17 | +8.0% (mean base) | 17.7 | 76.7 | 42.43 | - | 7.0 | 24.7 | 0.68 | 11798 | 6/6 | ok [spread 17.7% > 3%: not comparable; probe(s) [2, 3, 4, 5] ended before 384 tokens] |
+-| nemo-sweep.pFhyxssf/3 | v4_12c | 46.05 | -0.9% (mean base) | 38.7 | 76.5 | 23.94 | - | 11.0 | 24.9 | 9.17 | 11794 | 6/6 | ok [spread 38.7% > 3%: not comparable; probe(s) [2, 3, 4, 5] ended before 384 tokens] |
+-| nemo-sweep.pFhyxssf/4 | v4_mtp2 | 49.75 | +7.1% (mean base) | 71.3 | 71.7 | 39.09 | - | 8.0 | 25.0 | 1.43 | 11726 | 6/6 | ok [spread 71.3% > 3%: not comparable; probe(s) [2, 3, 4, 5] ended before 384 tokens] |
+-| nemo-sweep.pFhyxssf/5 | v4_mtp3 | 42.74 | -8.0% (mean base) | 55.3 | 69.7 | 47.00 | - | 9.5 | 25.0 | 0.83 | 11734 | 6/6 | ok [spread 55.3% > 3%: not comparable; probe(s) [2, 3, 4, 5] ended before 384 tokens] |
+-| nemo-sweep.pFhyxssf/6 | v4_mtp5_lk | 48.70 | +6.8% (1 base) | 42.2 | 70.8 | 23.57 | - | 10.0 | 25.1 | 8.96 | 11734 | 6/6 | ok [spread 42.2% > 3%: not comparable; probe(s) [2, 3, 4, 5] ended before 384 tokens] |
+-| nemo-sweep.pFhyxssf/7 | base | 45.58 | - | 22.1 | 75.9 | 35.98 | - | 7.5 | 24.7 | 1.60 | 11178 | 6/6 | ok [spread 22.1% > 3%: not comparable; probe(s) [2, 3, 4, 5] ended before 384 tokens] |
++| nemo-sweep.pFhyxssf/0 | base | - | - | - | - | 18.93 | - | 10.0 | 24.8 | 10.65 | 11178 | 6/6 | not comparable [no valid steady probes; probe(s) [2, 3, 4, 5] ended before 384 tokens] |
++| nemo-sweep.pFhyxssf/1 | v4_10c | - | - | - | - | 25.20 | - | 11.0 | 24.7 | 8.61 | 11794 | 6/6 | not comparable [no valid steady probes; probe(s) [2, 3, 4, 5] ended before 384 tokens] |
++| nemo-sweep.pFhyxssf/2 | v4_10c_cg | - | - | - | - | 42.43 | - | 7.0 | 24.7 | 0.68 | 11798 | 6/6 | not comparable [no valid steady probes; probe(s) [2, 3, 4, 5] ended before 384 tokens] |
++| nemo-sweep.pFhyxssf/3 | v4_12c | - | - | - | - | 23.94 | - | 11.0 | 24.9 | 9.17 | 11794 | 6/6 | not comparable [no valid steady probes; probe(s) [2, 3, 4, 5] ended before 384 tokens] |
++| nemo-sweep.pFhyxssf/4 | v4_mtp2 | - | - | - | - | 39.09 | - | 8.0 | 25.0 | 1.43 | 11726 | 6/6 | not comparable [no valid steady probes; probe(s) [2, 3, 4, 5] ended before 384 tokens] |
++| nemo-sweep.pFhyxssf/5 | v4_mtp3 | - | - | - | - | 47.00 | - | 9.5 | 25.0 | 0.83 | 11734 | 6/6 | not comparable [no valid steady probes; probe(s) [2, 3, 4, 5] ended before 384 tokens] |
++| nemo-sweep.pFhyxssf/6 | v4_mtp5_lk | - | - | - | - | 23.57 | - | 10.0 | 25.1 | 8.96 | 11734 | 6/6 | not comparable [no valid steady probes; probe(s) [2, 3, 4, 5] ended before 384 tokens] |
++| nemo-sweep.pFhyxssf/7 | base | - | - | - | - | 35.98 | - | 7.5 | 24.7 | 1.60 | 11178 | 6/6 | not comparable [no valid steady probes; probe(s) [2, 3, 4, 5] ended before 384 tokens] |
+ 
+-tg_steady = mean of the last 4 greedy probes of >= 384 tokens (after 2 discarded warm-ups).
++tg_steady = mean of valid rows among the last 4 greedy probes (after 2 discarded warm-ups). Valid means nonzero rate, finish=length, and predicted_n >= 384; steady hit % uses the same rows.
+ Short-prompt t/s is the median of the six scored prompts: the gate, not the metric.
+-A paired delta uses both flanking base arms; with one bracket it falls back to the mean base. Rows above 3% spread are marked not comparable.
++A paired delta uses comparable flanking base arms; with one bracket it falls back to the comparable mean base. Fewer than two valid probes, unavailable spread, or spread above 3% makes a row not comparable and excludes it from every base delta.
++
++Run IDs and PCIe GB/s are retained from the prior table because only arm 2's log survives in champ-v4; every steady column, delta, and status is recomputed from raw steady.jsonl.
+--- a/logs/results/nemochonk-20261218/sweep/champ-v4/README.md
++++ b/logs/results/nemochonk-20261218/sweep/champ-v4/README.md
+@@ -1,38 +1,44 @@
+-# OMNI-V4 Championship Sweep (2026-12-18, clean idle box)
++# OMNI-V4 Sweep (2026-12-18; steady sample invalid)
+ 
+-8 arms, one bracket at each end. Idle box: Zen closed, `free -m` available 49.3 GiB,
+-`performance` governor, PCIe probe 24.7-25.1 GB/s every arm, 0 SSD spill in all arms.
++8 arms, one bracket at each end. The original run context was: Zen closed, `free -m` available
++49.3 GiB, `performance` governor, PCIe probe 24.7-25.1 GB/s every arm, and 0 SSD spill in all arms.
++Only the `v4_10c_cg` log survives in this directory, so the run IDs and PCIe column in `table.md`
++are retained from the original report rather than recomputed.
+ 
+ | Arm | tg_steady t/s | spread % | steady hit % | Short-prompt t/s | Start s | Read GiB | Peak MiB |
+ | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+-| base (6 thr) | 47.35 | 24.1 | 74.1 | 18.93 | 10.0 | 10.65 | 11178 |
+-| v4_10c | 42.35 | 54.1 | 75.8 | 25.20 | 11.0 | 8.61 | 11794 |
+-| **v4_10c_cg** | **50.17** | 17.7 | 76.7 | 42.43 | 7.0 | 0.68 | 11798 |
+-| v4_12c | 46.05 | 38.7 | 76.5 | 23.94 | 11.0 | 9.17 | 11794 |
+-| v4_mtp2 | 49.75 | 71.3 | 71.7 | 39.09 | 8.0 | 1.43 | 11726 |
+-| v4_mtp3 | 42.74 | 55.3 | 69.7 | 47.00 | 9.5 | 0.83 | 11734 |
+-| v4_mtp5_lk | 48.70 | 42.2 | 70.8 | 23.57 | 10.0 | 8.96 | 11734 |
+-| base (6 thr, end bracket) | 45.58 | 22.1 | 75.9 | 35.98 | 7.5 | 1.60 | 11178 |
+-
+-Peaks (from `steady.jsonl`): v4_mtp2 **67.25** t/s (82.5% MTP accept), v4_mtp3 58.45 t/s,
+-v4_10c_cg 55.32 t/s.
++| base (6 thr) | - | - | - | 18.93 | 10.0 | 10.65 | 11178 |
++| v4_10c | - | - | - | 25.20 | 11.0 | 8.61 | 11794 |
++| v4_10c_cg | - | - | - | 42.43 | 7.0 | 0.68 | 11798 |
++| v4_12c | - | - | - | 23.94 | 11.0 | 9.17 | 11794 |
++| v4_mtp2 | - | - | - | 39.09 | 8.0 | 1.43 | 11726 |
++| v4_mtp3 | - | - | - | 47.00 | 9.5 | 0.83 | 11734 |
++| v4_mtp5_lk | - | - | - | 23.57 | 10.0 | 8.96 | 11734 |
++| base (6 thr, end bracket) | - | - | - | 35.98 | 7.5 | 1.60 | 11178 |
+ 
+ ## Reading it
+ 
+-- `v4_10c_cg` (10 P-cores, `--cuda-graph 1`, calibrated `.eprof`, `NC_EVICT_DENSE_CACHE=1`
+-  after expert placement) is the steady-state champion at **50.17 t/s** with the tightest
+-  spread (17.7%) and the fastest cold load (7.0 s / 0.68 GiB read).
+-- `v4_mtp2` (`--mtp-depth 2`, `NC_MTP_VRAM_SLOTS=16`) trades ~0.4 t/s of steady mean for the
+-  **67.25 t/s peak** and a 3.5x better short-prompt median than base.
+-- All arms carry the sweep's standing caveat: spread > 3%, so treat cross-arm deltas under
+-  ~8% as noise; and probes 2-5 of every arm ended before 384 scored tokens, so `tg_steady`
+-  comes from the scored subset (see `summarize_sweep.py`).
++- **No steady-state champion is supported.** Every one of the 32 probe-phase rows records
++  `predicted_n=383`, below the requested 384 tokens. The shared validity mask therefore excludes
++  every row from both `tg_steady_mean` and `hit_pct`; all spreads and base deltas are also
++  unavailable. The previously published 50.17 t/s `v4_10c_cg` championship and the other steady
++  means are withdrawn, not merely caveated.
++- The short-prompt medians, startup times, read bytes, and peak MiB remain descriptive records
++  from the arm JSON and ledgers. They are not substitutes for the missing steady-state sample.
++  In particular, `v4_10c_cg` still has the fastest recorded cold load (7.0 s / 0.68 GiB read),
++  but that does not make it a decode champion.
++- Raw single-probe maxima remain visible in `steady.jsonl` (67.25 t/s for `v4_mtp2`, 58.45 for
++  `v4_mtp3`, and 55.32 for `v4_10c_cg`). They belong to short, invalid probes and are not steady-
++  state peaks or evidence of a cross-arm win.
++- A replacement sweep needs at least two valid probes per arm (`finish=length`, nonzero rate, and
++  `predicted_n >= 384`) and no more than 3% spread before cross-arm decode deltas are comparable.
+ 
+ ## Still open (not closed by this sweep)
+ 
+-1. `llama.cpp` MTP parity row (same GGUF, `--spec-type draft-mtp`, Unsloth Q8_0 head).
+-2. Mandatory KLD / teacher-forced top-1 quality gate vs `llama.cpp` f16 KV on identical ids.
+-3. Prefill is measured and understood: see `../prefill-ab/README.md`. Steady prefill is
++1. A valid steady-state rerun under the shared throughput/hit-rate validity mask.
++2. `llama.cpp` MTP parity row (same GGUF, `--spec-type draft-mtp`, Unsloth Q8_0 head).
++3. Mandatory KLD / teacher-forced top-1 quality gate vs `llama.cpp` f16 KV on identical ids.
++4. Prefill is measured and understood: see `../prefill-ab/README.md`. Steady prefill is
+    **~237-247 t/s** at `--chunk 512` with the cold lane off; the first prefill of a process is
+    2-3.4x slower (54 t/s pp512) because the VRAM LRU and page cache are cold; larger chunks are
+    worse (chunk 4096 costs -39% at pp4096); and the auto-selected PCIe->WMMA-TC cold lane is a

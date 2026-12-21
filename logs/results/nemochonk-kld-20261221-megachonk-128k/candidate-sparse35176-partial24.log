@@ -1,0 +1,54 @@
+0.00.501.556 W llama_model_loader: tensor overrides to CPU are used with mmap enabled - consider using --load-mode none for better performance
+0.26.514.687 W replay: group=0 registered=0/48 max_in_graph=8
+0.26.514.798 W replay: group=1 registered=0/8 max_in_graph=0
+0.27.027.805 I cmn          init: llama threadpool init, n_threads = 10
+0.27.354.253 I 
+0.27.354.304 I system_info: n_threads = 10 (n_threads_batch = 16) / 16 | CUDA : ARCHS = 890 | USE_GRAPHS = 1 | FA_QUANTS = q4_0-q4_0,q8_0-q8_0,f16-f16,bf16-bf16,f8_e4m3-f8_e4m3 | NATIVE_FP8 = 1 | CPU : SSE3 = 1 | SSSE3 = 1 | AVX = 1 | AVX_VNNI = 1 | AVX2 = 1 | F16C = 1 | FMA = 1 | BMI2 = 1 | LLAMAFILE = 1 | OPENMP = 1 | REPACK = 1 | 
+0.27.753.684 I kl_divergence: computing over 2 chunks, n_ctx=4096, batch_size=4096, n_seq=1
+0.45.187.040 I kl_divergence: 17.43 seconds per pass - ETA 0.57 minutes
+
+chunk             PPL               ln(PPL(Q)/PPL(base))          KL Divergence              Δp RMS            Same top p
+   1       5.3423 ±    0.3139       0.00031 ±    0.00213       0.00288 ±    0.00016     1.276 ±  0.100 %    97.851 ±  0.321 %
+   2       4.4804 ±    0.1806      -0.00022 ±    0.00148       0.00289 ±    0.00016     1.494 ±  0.116 %    98.290 ±  0.203 %
+
+====== Perplexity statistics ======
+Mean PPL(Q)                   :   4.480413 ±   0.180595
+Mean PPL(base)                :   4.481401 ±   0.180687
+Cor(ln(PPL(Q)), ln(PPL(base))):  99.93%
+Mean ln(PPL(Q)/PPL(base))     :  -0.000220 ±   0.001479
+Mean PPL(Q)/PPL(base)         :   0.999780 ±   0.001478
+Mean PPL(Q)-PPL(base)         :  -0.000988 ±   0.006626
+
+====== KL divergence statistics ======
+Mean    KLD:   0.002889 ±   0.000155
+Maximum KLD:   0.361044
+99.9%   KLD:   0.093323
+99.0%   KLD:   0.028184
+95.0%   KLD:   0.011032
+90.0%   KLD:   0.007409
+Median  KLD:   0.000555
+10.0%   KLD:   0.000001
+ 5.0%   KLD:   0.000000
+ 1.0%   KLD:  -0.000001
+ 0.1%   KLD:  -0.000004
+Minimum KLD:  -0.000011
+
+====== Token probability statistics ======
+Mean    Δp: -0.019 ± 0.023 %
+Maximum Δp: 29.208%
+99.9%   Δp: 11.941%
+99.0%   Δp:  3.939%
+95.0%   Δp:  1.701%
+90.0%   Δp:  0.808%
+75.0%   Δp:  0.074%
+Median  Δp:  0.000%
+25.0%   Δp: -0.099%
+10.0%   Δp: -0.934%
+ 5.0%   Δp: -1.787%
+ 1.0%   Δp: -4.392%
+ 0.1%   Δp: -9.447%
+Minimum Δp: -27.833%
+RMS Δp    :  1.494 ± 0.116 %
+Same top p: 98.290 ± 0.203 %
+
+MOE_CACHE_STATS {"layers":28,"tokens":2,"lookups":504,"hits":51,"gpu_misses":453,"cpu_misses":0,"hit_rate_pct":10.1190476190476,"h2d_bytes":1514078208,"h2d_mib_per_tok":721.96875,"prefetch_issued":388,"prefetch_hits":43,"prefetch_bytes":1296826368,"prefill_stream_batches":0,"prefill_layers_staged":0,"prefill_h2d_bytes":0,"prefill_d2d_bytes":0,"prefill_cached_pairs_reused":0,"prefill_h2d_pairs":0,"prefill_leased_mib":0,"prefill_fallback_count":16,"prefill_selective":0,"prefill_lookahead":0,"prefill_selected_pairs":0,"prefill_skipped_pairs":0,"prefill_prestaged_pairs":0,"prefill_prestage_hit_pairs":0,"prefill_ids_sync_ms":0,"prefill_stage_ms":0,"prefill_drain_ms":0}

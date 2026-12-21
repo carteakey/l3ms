@@ -1,0 +1,233 @@
+--- a/engine/src/nemochonk/nc_engine.cu
++++ b/engine/src/nemochonk/nc_engine.cu
+@@ -3882,6 +3882,36 @@
+     return (opt_reserve_gib == kDefaultReserveGib) ? kTrimmedReserveGib : opt_reserve_gib;
+ }
+ 
++// NC_SKEW_SLOTS=1 (opt-in, default off): redistribute the same total VRAM slot budget across MoE
++// layers by greedy marginal hits-per-byte using the loaded .eprof per-layer hit distribution,
++// instead of assigning a uniform slot count to every layer.  Every skewable layer starts at
++// NC_SKEW_MIN_SLOTS (default 16); each remaining slot goes to the layer whose next expert covers
++// the most additional hits per byte of slot cost, until the byte budget is exhausted, all layers
++// reach num_experts, or the best marginal gain is zero.  Ties are broken by lowest layer index.
++// This is NOT proportional allocation -- it is a greedy marginal-gain assignment.
++//
++// Scope: only the single-GPU GGUF path is supported, because the GGUF loader stable-sorts the same
++// hot counts the prefix sums are built from (nc_engine.cu ~2379-2390), so the top-s model matches.
++// Non-GGUF loaders sort only a subset of expert ids, and peer-resident coverage is not accounted
++// for; on those paths the allocator falls back to the uniform split with a warning.
++//
++// Requires a loaded .eprof (placement_.eprof_loaded); falls back to uniform when no profile is
++// present.  Rejects combination with NC_MTP_VRAM_SLOTS (both redistribute the same budget).
++static bool nc_skew_slots_on() {
++    static const bool on = [] {
++        const char* v = std::getenv("NC_SKEW_SLOTS");
++        return v != nullptr && v[0] != '\0' && std::strcmp(v, "0") != 0;
++    }();
++    return on;
++}
++
++static int nc_skew_min_slots() {
++    const char* v = std::getenv("NC_SKEW_MIN_SLOTS");
++    if (v == nullptr || *v == '\0') return 16;
++    const int n = std::atoi(v);
++    return (n > 0) ? n : 16;
++}
++
+ bool NcEngine::load(const NcEngineOpts& opts, std::string& err) {
+     unload();
+     opts_ = opts;
+@@ -4804,10 +4834,166 @@
+         // the head at n slots and hands every byte that frees back to the trunk layers, which buy 6 slots per
+         // trunk layer for the head's 6.  Unset / negative keeps the single shared split, unchanged.
+         std::vector<int> moe_slots(gpu_moes.size(), slots_per_layer);
++
++        // NC_SKEW_SLOTS=1: redistribute the same total VRAM slot budget across layers by greedy
++        // marginal hits-per-byte using .eprof hit density, instead of uniformly.  Scope-limited to
++        // the single-GPU GGUF path (where the loader's hot-sort matches the prefix-sum top-s model);
++        // falls back to uniform on non-GGUF, peer, or multi-GPU configurations.  Rejects combination
++        // with NC_MTP_VRAM_SLOTS.  Falls back to uniform when the minimum-slot initial usage exceeds
++        // the byte budget or no usable .eprof is loaded.
++        bool skew_applied = false;
++        if (nc_skew_slots_on() && !gpu_moes.empty() && slots_per_layer > 0) {
++            // Scope gate: only single-GPU GGUF.  Non-GGUF loaders sort only a subset of expert ids;
++            // peer-resident coverage is not in the eprof; multi-GPU splits the eprof across devices.
++            bool scope_ok = (n_gpus == 1) && !impl_->peer.active();
++            if (scope_ok) {
++                for (size_t i = 0; i < gpu_moes.size(); ++i) {
++                    if (gpu_moes[i].first->gguf_src == nullptr) { scope_ok = false; break; }
++                }
++            }
++            if (!scope_ok) {
++                std::fprintf(stderr, "[nc] NC_SKEW_SLOTS=1: unsupported configuration (non-GGUF, peer, "
++                                     "or multi-GPU); covered-hit model only valid for single-GPU GGUF. "
++                                     "Keeping uniform %d slots/layer\n", slots_per_layer);
++            } else if (!placement_.eprof_loaded ||
++                (int)impl_->eprof_counts.size() != cfg_.num_moe_layers * cfg_.num_experts) {
++                std::fprintf(stderr, "[nc] NC_SKEW_SLOTS=1: no usable .eprof loaded, keeping uniform %d slots/layer\n",
++                             slots_per_layer);
++            } else {
++                const int n_exp = cfg_.num_experts;
++                const size_t nl = gpu_moes.size();
++                // layer_prefix[i][s] = sum of the top-s expert hit counts for gpu_moes[i]; empty for the
++                // MTP draft head (eprof index -1), which keeps its uniform share.
++                std::vector<std::vector<uint64_t>> layer_prefix(nl);
++                std::vector<size_t> layer_eb(nl, 0);
++                uint64_t total_hits_all = 0;
++                int skewable = 0;
++                for (size_t i = 0; i < nl; ++i) {
++                    layer_eb[i] = gpu_moes[i].first->eb.total();
++                    const int mi = gpu_moes[i].second;
++                    if (mi < 0 || mi >= cfg_.num_moe_layers) continue;
++                    std::vector<uint64_t> hits((size_t)n_exp);
++                    for (int e = 0; e < n_exp; ++e)
++                        hits[(size_t)e] = impl_->eprof_counts[(size_t)mi * (size_t)n_exp + (size_t)e];
++                    std::sort(hits.begin(), hits.end(), [](uint64_t a, uint64_t b) { return a > b; });
++                    auto& px = layer_prefix[i];
++                    px.assign((size_t)n_exp + 1, 0);
++                    for (int s = 0; s < n_exp; ++s) px[(size_t)s + 1] = px[(size_t)s] + hits[(size_t)s];
++                    total_hits_all += px[(size_t)n_exp];
++                    ++skewable;
++                }
++                if (skewable > 0 && total_hits_all > 0) {
++                    // Byte budget = what the uniform split would have consumed on this GPU.
++                    size_t budget_b = 0;
++                    for (size_t i = 0; i < nl; ++i) budget_b += (size_t)moe_slots[i] * layer_eb[i];
++
++                    // S1 fix: clamp min_slots so the initial usage cannot exceed the budget.
++                    size_t mtp_share_b = 0;
++                    size_t max_eb_skewable = 0;
++                    for (size_t i = 0; i < nl; ++i) {
++                        if (layer_prefix[i].empty()) { mtp_share_b += (size_t)moe_slots[i] * layer_eb[i]; }
++                        else { max_eb_skewable = std::max(max_eb_skewable, layer_eb[i]); }
++                    }
++                    int min_slots = std::min(nc_skew_min_slots(), n_exp);
++                    if (max_eb_skewable > 0 && budget_b > mtp_share_b) {
++                        const size_t avail_for_min = budget_b - mtp_share_b;
++                        const int max_feasible_min = (int)(avail_for_min / ((size_t)skewable * max_eb_skewable));
++                        if (min_slots > max_feasible_min) {
++                            std::fprintf(stderr, "[nc] NC_SKEW_SLOTS=1: NC_SKEW_MIN_SLOTS=%d infeasible "
++                                                 "(budget allows max %d); clamping to %d\n",
++                                         min_slots, max_feasible_min, std::max(1, max_feasible_min));
++                            min_slots = std::max(1, max_feasible_min);
++                        }
++                    }
++
++                    std::vector<int> slots(nl, 0);
++                    size_t used_b = 0;
++                    for (size_t i = 0; i < nl; ++i) {
++                        slots[i] = layer_prefix[i].empty() ? moe_slots[i] : min_slots;
++                        used_b += (size_t)slots[i] * layer_eb[i];
++                    }
++
++                    // S1 fix: if initial usage still exceeds budget, fall back to uniform entirely.
++                    if (used_b > budget_b) {
++                        std::fprintf(stderr, "[nc] NC_SKEW_SLOTS=1: initial usage %zu B exceeds budget "
++                                             "%zu B; falling back to uniform %d slots/layer\n",
++                                     used_b, budget_b, slots_per_layer);
++                        slots.clear();
++                    } else {
++                        // Greedy: best marginal hits-per-byte.  Stop on zero gain.  Ties: fewest
++                        // current slots first (flat profiles distribute evenly), then lowest index.
++                        while (used_b < budget_b) {
++                            int best_i = -1;
++                            uint64_t best_gain = 0;
++                            size_t best_cost = 1;
++                            for (size_t i = 0; i < nl; ++i) {
++                                if (layer_prefix[i].empty() || slots[i] >= n_exp) continue;
++                                const size_t cost = layer_eb[i];
++                                if (cost == 0 || used_b + cost > budget_b) continue;
++                                const uint64_t gain = layer_prefix[i][(size_t)slots[i] + 1] - layer_prefix[i][(size_t)slots[i]];
++                                if (best_i < 0 || gain * best_cost > best_gain * cost ||
++                                    (gain * best_cost == best_gain * cost &&
++                                     (slots[i] < slots[(size_t)best_i] ||
++                                      (slots[i] == slots[(size_t)best_i] && i < (size_t)best_i)))) {
++                                    best_i = (int)i; best_gain = gain; best_cost = cost;
++                                }
++                            }
++                            if (best_i < 0 || best_gain == 0) break;
++                            ++slots[(size_t)best_i];
++                            used_b += best_cost;
++                        }
++
++                        // S1 fix: assert final usage is within budget before installing.
++                        if (used_b > budget_b) {
++                            std::fprintf(stderr, "[nc] NC_SKEW_SLOTS=1: INTERNAL ERROR final usage %zu B "
++                                                 "exceeds budget %zu B; falling back to uniform\n",
++                                         used_b, budget_b);
++                            slots.clear();
++                        }
++                    }
++
++                    if (!slots.empty()) {
++                        uint64_t uniform_hits = 0, skew_hits = 0;
++                        int mn = n_exp, mx = 0;
++                        long long sum = 0;
++                        for (size_t i = 0; i < nl; ++i) {
++                            if (layer_prefix[i].empty()) continue;
++                            uniform_hits += layer_prefix[i][(size_t)std::min(moe_slots[i], n_exp)];
++                            skew_hits    += layer_prefix[i][(size_t)slots[i]];
++                            mn = std::min(mn, slots[i]);
++                            mx = std::max(mx, slots[i]);
++                            sum += slots[i];
++                        }
++                        std::fprintf(stderr, "[nc] NC_SKEW_SLOTS=1: nonuniform slots/layer min=%d "
++                                             "mean=%.1f max=%d (uniform was %d); covered hits (GGUF "
++                                             "eligible set) %.2f%% -> %.2f%% of %.3fM lookups\n",
++                                     mn, skewable ? (double)sum / skewable : 0.0, mx, slots_per_layer,
++                                     100.0 * (double)uniform_hits / (double)total_hits_all,
++                                     100.0 * (double)skew_hits / (double)total_hits_all,
++                                     (double)total_hits_all / 1e6);
++                        moe_slots = slots;
++                        skew_applied = true;
++                    }
++                }
++            }
++        }
++
++        // Fix 4: reject NC_SKEW_SLOTS + NC_MTP_VRAM_SLOTS combination instead of silently
++        // overriding the explicit user setting.
+         int mtp_slot_cap = -1;
+         if (const char* mv = std::getenv("NC_MTP_VRAM_SLOTS"); mv != nullptr && *mv != '\0') {
+             mtp_slot_cap = std::atoi(mv);
+         }
++        if (nc_skew_slots_on() && mtp_slot_cap >= 0) {
++            std::fprintf(stderr, "[nc] NC_SKEW_SLOTS=1 and NC_MTP_VRAM_SLOTS=%d are mutually exclusive; "
++                                 "unset one. Keeping uniform %d slots/layer (skew NOT applied)\n",
++                         mtp_slot_cap, slots_per_layer);
++            if (skew_applied) {
++                for (size_t i = 0; i < gpu_moes.size(); ++i) moe_slots[i] = slots_per_layer;
++                skew_applied = false;
++            }
++            mtp_slot_cap = -1;
++        }
+         if (mtp_slot_cap >= 0 && slots_per_layer > 0) {
+             int mtp_slots_new = -1;
+             size_t freed_b = 0, trunk_eb = 0;
+@@ -4859,11 +5045,22 @@
+                 g.elastic_moes[i]->d_expert_pool = g.elastic_exp_vmm.base() + g.elastic_moe_off[i];
+             }
+         }
+-        // The reported figure is a trunk layer's: it is what the per-layer % in the load summary means, and
+-        // the MTP head no longer shares it when NC_MTP_VRAM_SLOTS moves slots between them.
++        // The reported figure feeds the per-layer % in the load summary.  Under skew the allocation
++        // is nonuniform, so report the minimum across trunk layers (conservative) and mark it;
++        // printing the first trunk layer's count as if it were uniform would be misleading.
+         int report_slots = slots_per_layer;
+-        for (size_t i = 0; i < gpu_moes.size(); ++i) {
+-            if (gpu_moes[i].second >= 0) { report_slots = moe_slots[i]; break; }
++        if (skew_applied) {
++            int mn = cfg_.num_experts;
++            for (size_t i = 0; i < gpu_moes.size(); ++i) {
++                if (gpu_moes[i].second >= 0) mn = std::min(mn, moe_slots[i]);
++            }
++            report_slots = (mn < cfg_.num_experts) ? mn : slots_per_layer;
++            std::fprintf(stderr, "[nc] GPU %d: nonuniform expert slots (NC_SKEW_SLOTS=1); summary shows "
++                                 "min=%d across trunk layers\n", g.dev_id, report_slots);
++        } else {
++            for (size_t i = 0; i < gpu_moes.size(); ++i) {
++                if (gpu_moes[i].second >= 0) { report_slots = moe_slots[i]; break; }
++            }
+         }
+         placement_.vram_slots_per_moe[(size_t)gi] = report_slots;
+         for (size_t i = 0; i < gpu_moes.size(); ++i) {

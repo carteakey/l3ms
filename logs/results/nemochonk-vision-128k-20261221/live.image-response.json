@@ -1,0 +1,37 @@
+{
+  "choices": [
+    {
+      "finish_reason": "stop",
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "TEXT: ZEBRA-7241\nCOLOR: red",
+        "reasoning_content": "I'll respond with exactly two lines format TEXT: exact text COLOR: color. Image text ZEBRA-7241 background red. Keep it to only two lines. \"TEXT: ZEBRA-7241 COLOR: red\" but requested format two lines in this format: TEXT: <exact text> COLOR: <color>. Ambiguous whether same line? User says only two lines in this format: TEXT... COLOR... likely line 1 TEXT, line 2 COLOR. I'll do that."
+      }
+    }
+  ],
+  "created": 1797878915,
+  "model": "nemochonk-95b-a7b-vision",
+  "system_fingerprint": "b12-76a8362",
+  "object": "chat.completion",
+  "usage": {
+    "completion_tokens": 117,
+    "prompt_tokens": 259,
+    "total_tokens": 376,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    }
+  },
+  "id": "chatcmpl-EtdgYwYsZoRIpcT3dgltYrLhqz97jnJc",
+  "timings": {
+    "cache_n": 0,
+    "prompt_n": 259,
+    "prompt_ms": 8553.547,
+    "prompt_per_token_ms": 33.02527799227799,
+    "prompt_per_second": 30.279835955773667,
+    "predicted_n": 117,
+    "predicted_ms": 3111.602,
+    "predicted_per_token_ms": 26.824155172413793,
+    "predicted_per_second": 37.27983206078412
+  }
+}

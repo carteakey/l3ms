@@ -1,0 +1,54 @@
+{
+  "before": [
+    {
+      "res": 41123840,
+      "pages": 10040,
+      "size": 31282506496,
+      "file": "/mnt/media/models/NemoChonk-Nano-95B-A7B-Preview-MXFP4_MOE-00001-of-00002.gguf"
+    },
+    {
+      "res": 2900385792,
+      "pages": 708102,
+      "size": 22100037408,
+      "file": "/mnt/media/models/NemoChonk-Nano-95B-A7B-Preview-MXFP4_MOE-00002-of-00002.gguf"
+    }
+  ],
+  "meminfo_before": {
+    "MemFree": "43155172 kB",
+    "MemAvailable": "55253656 kB",
+    "Cached": "12218176 kB",
+    "SwapFree": "50992732 kB"
+  },
+  "reads": [
+    {
+      "file": "/mnt/media/models/NemoChonk-Nano-95B-A7B-Preview-MXFP4_MOE-00001-of-00002.gguf",
+      "seconds": 10.88962265101145
+    },
+    {
+      "file": "/mnt/media/models/NemoChonk-Nano-95B-A7B-Preview-MXFP4_MOE-00002-of-00002.gguf",
+      "seconds": 7.125236322986893
+    }
+  ],
+  "after": [
+    {
+      "res": 172662784,
+      "pages": 42154,
+      "size": 31282506496,
+      "file": "/mnt/media/models/NemoChonk-Nano-95B-A7B-Preview-MXFP4_MOE-00001-of-00002.gguf"
+    },
+    {
+      "res": 15724761088,
+      "pages": 3839053,
+      "size": 22100037408,
+      "file": "/mnt/media/models/NemoChonk-Nano-95B-A7B-Preview-MXFP4_MOE-00002-of-00002.gguf"
+    }
+  ],
+  "meminfo_after": {
+    "MemFree": "35485256 kB",
+    "MemAvailable": "55383508 kB",
+    "Cached": "20027404 kB",
+    "SwapFree": "51005192 kB"
+  },
+  "min_ratio": 0.95,
+  "pass": false
+}

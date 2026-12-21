@@ -1,0 +1,127 @@
+--- a/vendor/strata-nemochonk-ab/src-pre/engine/src/nemochonk/nc_engine.cu
++++ b/vendor/strata-nemochonk-ab/src-pre/engine/src/nemochonk/nc_engine.cu
+@@ -1091,6 +1091,8 @@
+     NcGgufDir mtp_gguf;
+     NcMmprojEncoder mmproj;
+     bool is_gguf = false;
++    double pcie_frac = 1.0;   // --pcie-frac: share of cold experts streamed over PCIe (needs cold staging on)
++    double pcie_frac_now = -1.0;   // effective share for this request (adaptive: set in forward_input_impl)
+     bool has_mtp_gguf = false;
+     std::string mtp_gguf_bpref;
+     ExpertBytes eb;
+@@ -3217,6 +3219,44 @@
+                     }
+                 }
+             }
++            const double frac_sel = (pcie_frac_now >= 0.0) ? pcie_frac_now : pcie_frac;
++            if (use_pcie_cold && frac_sel < 0.9999 && !plan.cold_pcie.empty()) {
++                // --pcie-frac: a share of the cold experts goes over PCIe to the GPU, the rest stays on the CPU
++                // pool; both run at the same time (Flash-Next prompt-path split). The GPU takes the experts with
++                // the most tokens: staging costs bytes per expert, the CPU costs time per token.
++                size_t n_gpu = (size_t)(frac_sel * (double)plan.cold_pcie.size() + 0.5);
++                if (frac_sel > 0.0 && n_gpu == 0 && !plan.cold_pcie.empty()) n_gpu = 1;
++                std::stable_sort(plan.cold_pcie.begin(), plan.cold_pcie.end(),
++                                 [](const std::pair<int, std::vector<std::pair<int32_t, float>>>& a,
++                                    const std::pair<int, std::vector<std::pair<int32_t, float>>>& b) {
++                                     return a.second.size() > b.second.size();
++                                 });
++                for (size_t i = n_gpu; i < plan.cold_pcie.size(); ++i) {
++                    const int e = plan.cold_pcie[i].first;
++                    const auto& cbl = plan.cold_pcie[i].second;
++                    // Local tree steps every CPU group by 8 (CpuExpertGroup token_idx[8]/weight[8]); upstream's
++                    // KQUANT+AVX512 NC_KQUANT_MAX_GROUP step does not exist here and would overflow those arrays.
++                    const size_t cpu_group_step = 8u;
++                    for (size_t j = 0; j < cbl.size(); j += cpu_group_step) {
++                        int c = (int)std::min<size_t>(cpu_group_step, cbl.size() - j);
++                        CpuExpertGroup cg;
++                        cg.fmt       = m.slices[(size_t)e].fmt;
++                        cg.w1_qtype  = m.w1_qtype;
++                        cg.w2_qtype  = m.w2_qtype;
++                        cg.w1_packed = m.host_w1_p(e);
++                        cg.w1_scale  = m.host_w1_s(e);
++                        cg.w2_packed = m.host_w2_p(e);
++                        cg.w2_scale  = m.host_w2_s(e);
++                        cg.count     = c;
++                        for (int k2 = 0; k2 < c; ++k2) {
++                            cg.token_idx[k2] = cbl[j + k2].first;
++                            cg.weight[k2]    = cbl[j + k2].second;
++                        }
++                        plan.cpu_groups.push_back(cg);
++                    }
++                }
++                plan.cold_pcie.resize(n_gpu);
++            }
+             plan.n_gpu_tasks = tok_off;
+             plan.n_gpu_groups = grp_cnt;
+             plan.n_peer_tasks = p_tok_off;
+@@ -3888,6 +3928,7 @@
+     {
+         const char* eg = std::getenv("STRATA_NC_CUDA_GRAPH");   // used only when --cuda-graph is not given
+         impl_->seg_graphs_on = opts.cuda_graph >= 0 ? opts.cuda_graph != 0 : (eg != nullptr && std::atoi(eg) != 0);
++        impl_->pcie_frac = opts.pcie_frac;
+         if (impl_->seg_graphs_on) std::fprintf(stderr, "[nc] --cuda-graph: GDP decode / verify segments run as CUDA graphs\n");
+     }
+     // NC_VRAM_TRIM: lower the per-thread CUDA ABI stack before the first allocation, so what it frees
+@@ -4603,7 +4644,12 @@
+                     cudaEventDestroy(pe0);
+                     cudaEventDestroy(pe1);
+                     const int eff_cpu_thr = (opts.cpu_threads > 0) ? opts.cpu_threads : nc_auto_cpu_threads();
+-                    if (gbps >= 36.0) {
++                    if (opts.pcie_frac < 0.9999 && gbps >= 1.0 && Tmax >= 256) {
++                        // A share (--pcie-frac F|auto) works on a slow link: the CPU keeps the larger part
++                        // and the GPU takes a slice while it streams, so the gate opens from ~1 GB/s on.
++                        enable_cold_stage = true;
++                        cold_min_t = 256;
++                    } else if (gbps >= 36.0) {
+                         enable_cold_stage = true;
+                         cold_min_t = 32;
+                     } else if (gbps >= 22.0 && Tmax >= 512 && eff_cpu_thr <= 12) {
+@@ -5339,6 +5385,20 @@
+         return false;
+     }
+ 
++    // --pcie-frac auto: the share follows the effective prefill chunk. A bigger chunk amortises the same
++    // staging bytes over more tokens, so it pays a larger GPU share (measured 2026-12-19: 0.25 at 512,
++    // 0.35 at 2048, 0.50 at 4096).
++    if (opts_.pcie_frac < 0.0) {
++        const int eff_chunk = (T < opts_.max_chunk) ? T : opts_.max_chunk;
++        double f;
++        if (eff_chunk <= 512)       f = 0.25;
++        else if (eff_chunk <= 1024) f = 0.30;
++        else if (eff_chunk <= 2048) f = 0.35;
++        else                        f = 0.50;
++        impl_->pcie_frac_now = f;
++    } else {
++        impl_->pcie_frac_now = opts_.pcie_frac;
++    }
+     const bool do_dump = !opts_.dump_taps_dir.empty() && !impl_->taps_dumped;
+     impl_->decode_graphs_init(cfg_);   // NC_DECODE_GRAPHS=1; no-op unless set
+     int done = 0;
+--- a/vendor/strata-nemochonk-ab/src-pre/engine/src/nemochonk/nc_engine.hpp
++++ b/vendor/strata-nemochonk-ab/src-pre/engine/src/nemochonk/nc_engine.hpp
+@@ -29,6 +29,7 @@
+     int split_block = -1;               // -1 = auto balanced split across gpu_ids
+     int max_ctx = 8192;                 // max KV context length
+     int max_chunk = 0;                  // max prefill chunk size (0 = auto: 256..4096 based on VRAM headroom)
++    double pcie_frac = 1.0;             // --pcie-frac F|auto: share of cold experts streamed over PCIe (0..1, -1 = auto by chunk size)
+     double vram_reserve_gib = 0.375;    // safety VRAM headroom per GPU (384 MiB)
+     double vram_experts_cap_gib = -1.0; // <0 = use all remaining VRAM after dense+KV+scratch
+     int cpu_threads = 0;                // 0 = auto
+--- a/vendor/strata-nemochonk-ab/src-pre/engine/src/nemochonk/nc_main.cpp
++++ b/vendor/strata-nemochonk-ab/src-pre/engine/src/nemochonk/nc_main.cpp
+@@ -124,6 +124,7 @@
+         "  --split B              Block split index for 2-GPU pipeline (default: auto=21)\n"
+         "  --ctx N                Max KV context length (default: 8192)\n"
+         "  --chunk N              Prefill chunk size (default: 0 = auto 256..4096)\n"
++        "  --pcie-frac F|auto     Share of cold host-RAM experts streamed over PCIe to the GPU (0..1, default 1 = all; auto = by chunk size); opens cold staging by itself on a slow link\n"
+         "  --vram-experts-gb F    Cap VRAM expert cache per GPU in GiB (-1 = auto fill)\n"
+         "  --vram-reserve-gb F    VRAM headroom per GPU in GiB (default: 0.375)\n"
+         "  --elastic 0|1          Enable CUDA VMM elastic KV <-> experts VRAM borrowing (default: 0)\n"
+@@ -595,6 +596,7 @@
+         else if (a == "--split") opts.split_block = std::atoi(nx().c_str());
+         else if (a == "--ctx") opts.max_ctx = std::atoi(nx().c_str());
+         else if (a == "--chunk") opts.max_chunk = std::max(0, std::atoi(nx().c_str()));
++        else if (a == "--pcie-frac") { const std::string v = nx(); if (v == "auto") opts.pcie_frac = -1.0; else { double f = std::atof(v.c_str()); opts.pcie_frac = f < 0.0 ? 0.0 : (f > 1.0 ? 1.0 : f); } }
+         else if (a == "--vram-experts-gb") opts.vram_experts_cap_gib = std::atof(nx().c_str());
+         else if (a == "--vram-reserve-gb") opts.vram_reserve_gib = std::atof(nx().c_str());
+         else if (a == "--elastic") {

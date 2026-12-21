@@ -1,0 +1,185 @@
+diff --git a/engine/src/nemochonk/nc_main.cpp b/engine/src/nemochonk/nc_main.cpp
+index cc0f02c..5c30027 100644
+--- a/engine/src/nemochonk/nc_main.cpp
++++ b/engine/src/nemochonk/nc_main.cpp
+@@ -155,6 +155,9 @@ void print_usage() {
+         "  --score-tokens FILE    Teacher-forced scoring: feed these token ids (comma/space separated) as ground\n"
+         "                         truth and emit the engine top-1 at every scored position (quality gate)\n"
+         "  --score-out FILE       Write `<k> <position> 1 0 <argmax>` window-hash rows (qwen4-strata-kld.py --hashes)\n"
++        "  --score-logits FILE    Also dump full-vocab fp32 logits per scored position (binary: int32 [vocab, rows]\n"
++        "                         header + rows*vocab float32; read by qwen4-strata-kld.py compare without --hashes).\n"
++        "                         Requires default --score-first (n_ids/2); written atomically via .tmp + rename\n"
+         "  --score-first N        First scored position (default: n_ids/2, llama.cpp --kl-divergence-base convention)\n"
+         "  --score-top N          Token ids emitted per position (default: 1)\n"
+         "  --bench                Run official pp/tg benchmark sweep\n"
+@@ -548,7 +551,7 @@ int run_serve(NcEngine& eng, const NcEngineOpts& opts) {
+ int main(int argc, char** argv) {
+     NcEngineOpts opts;
+     std::string chat_msg, system_msg, prompt_txt, ids_csv, image_path;
+-    std::string score_tokens_path, score_out_path;
++    std::string score_tokens_path, score_out_path, score_logits_path;
+     int score_first = -1;
+     int score_top = 1;
+     std::string reasoning_effort = "low";
+@@ -635,6 +638,7 @@ int main(int argc, char** argv) {
+         else if (a == "--dump-taps") opts.dump_taps_dir = nx();
+         else if (a == "--score-tokens") score_tokens_path = nx();
+         else if (a == "--score-out") score_out_path = nx();
++        else if (a == "--score-logits") score_logits_path = nx();
+         else if (a == "--score-first") score_first = std::atoi(nx().c_str());
+         else if (a == "--score-top") score_top = std::max(1, std::atoi(nx().c_str()));
+         else if (a == "--pp") pp_csv = nx();
+@@ -783,6 +787,18 @@ int main(int argc, char** argv) {
+                          first, n_sid - 2, n_sid);
+             return 2;
+         }
++        // K3: the binary logits header stores only [vocab, rows]; compare --follow always maps
++        // row k to position (n_ctx//2) + k using the reference's first. A non-default score_first
++        // would silently misalign candidate rows against reference positions, so refuse it when
++        // --score-logits is active. The text --score-out path is unaffected.
++        if (!score_logits_path.empty() && first != n_sid / 2) {
++            std::fprintf(stderr,
++                         "ERROR: --score-logits requires the default --score-first (n_ids/2 = %d); got %d. "
++                         "The binary logits format does not store score_first and compare --follow "
++                         "assumes the reference default. Omit --score-first or drop --score-logits.\n",
++                         n_sid / 2, first);
++            return 2;
++        }
+         if (n_sid > opts.max_ctx) {
+             std::fprintf(stderr, "ERROR: --score-tokens has %d ids but --ctx is %d\n", n_sid, opts.max_ctx);
+             return 2;
+@@ -793,11 +809,55 @@ int main(int argc, char** argv) {
+             return 2;
+         }
+ 
++        // Optional full-vocab fp32 logits dump, one row per scored position, streamed sequentially.
++        // Format matches qwen4-strata-kld.py read_dump(): int32 [n_vocab, n_rows] header, then
++        // n_rows * n_vocab float32 logits (row-major). The logits are the same fp32 values the
++        // argmax is computed from (already copied to host by forward_tokens); this adds no VRAM
++        // and no host allocation beyond the ofstream buffer. Rows are in scored-position order
++        // (first..n_sid-2), so compare --follow maps row k to position first + k.
++        //
++        // K1 hardening: write to a .tmp sibling and atomically rename only after flush+close+
++        // size verification succeed. Partial output is removed on every failure path.
++        std::ofstream lfs;
++        std::string lfs_tmp_path;
++        const int n_score_rows = n_sid - 1 - first;  // positions first..n_sid-2 inclusive
++        const int32_t header_vocab = eng.config().vocab_size;
++        if (!score_logits_path.empty()) {
++            lfs_tmp_path = score_logits_path + ".tmp";
++            lfs.open(lfs_tmp_path, std::ios::binary | std::ios::trunc);
++            if (!lfs) {
++                std::fprintf(stderr, "ERROR: cannot write --score-logits %s\n", lfs_tmp_path.c_str());
++                return 2;
++            }
++            const int32_t hdr[2] = {header_vocab, n_score_rows};
++            lfs.write(reinterpret_cast<const char*>(hdr), sizeof(hdr));
++            if (!lfs) {
++                std::fprintf(stderr, "ERROR: cannot write --score-logits header to %s\n", lfs_tmp_path.c_str());
++                lfs.close();
++                std::remove(lfs_tmp_path.c_str());
++                return 2;
++            }
++        }
++
+         std::vector<float> slogits;
+         int greedy = 0;
+         auto score_emit = [&](int k, int pos) {
+             const int v = (int)slogits.size();
+             if (v <= 0) return false;
++            if (lfs.is_open()) {
++                // K1: per-row vocab must match the header; a mid-run change would corrupt the matrix.
++                if (v != header_vocab) {
++                    std::fprintf(stderr, "ERROR: vocab changed mid-run: row %d (pos %d) has %d, header says %d\n",
++                                 k, pos, v, header_vocab);
++                    return false;
++                }
++                lfs.write(reinterpret_cast<const char*>(slogits.data()), (std::streamsize)v * sizeof(float));
++                if (!lfs) {
++                    std::fprintf(stderr, "ERROR: logits write failed at row %d (pos %d) -> %s\n",
++                                 k, pos, lfs_tmp_path.c_str());
++                    return false;
++                }
++            }
+             const int want = std::min(score_top, v);
+             if (want <= 1) {
+                 int best = 0;
+@@ -819,29 +879,78 @@ int main(int argc, char** argv) {
+             return true;
+         };
+ 
++        // K1: remove partial logits output on every failure path below.
++        auto cleanup_logits_tmp = [&]() {
++            if (lfs.is_open()) { lfs.close(); }
++            if (!lfs_tmp_path.empty()) { std::remove(lfs_tmp_path.c_str()); }
++        };
++
+         eng.reset_state();
+         eng.reset_stats();
+         const auto t_s0 = std::chrono::steady_clock::now();
+         if (!eng.forward_tokens(sids.data(), first + 1, true, &slogits, &greedy, err)) {
+             std::fprintf(stderr, "ERROR in score prefill: %s\n", err.c_str());
++            cleanup_logits_tmp();
+             return 1;
+         }
+         int rows = 0;
+         if (!score_emit(rows++, first)) {
+             std::fprintf(stderr, "ERROR: score prefill produced no logits\n");
++            cleanup_logits_tmp();
+             return 1;
+         }
+         for (int p = first + 1; p <= n_sid - 2; ++p) {
+             if (!eng.forward_tokens(&sids[(size_t)p], 1, true, &slogits, &greedy, err)) {
+                 std::fprintf(stderr, "ERROR in score step %d: %s\n", p, err.c_str());
++                cleanup_logits_tmp();
+                 return 1;
+             }
+             if (!score_emit(rows++, p)) {
+                 std::fprintf(stderr, "ERROR: score step %d produced no logits\n", p);
++                cleanup_logits_tmp();
+                 return 1;
+             }
+         }
+         sofs.flush();
++        if (lfs.is_open()) {
++            // K1: verify row count, flush, close, verify actual file size, then atomic rename.
++            if (rows != n_score_rows) {
++                std::fprintf(stderr, "ERROR: score wrote %d rows but header declares %d -> %s\n",
++                             rows, n_score_rows, lfs_tmp_path.c_str());
++                cleanup_logits_tmp();
++                return 1;
++            }
++            lfs.flush();
++            if (!lfs) {
++                std::fprintf(stderr, "ERROR: logits flush failed -> %s\n", lfs_tmp_path.c_str());
++                cleanup_logits_tmp();
++                return 1;
++            }
++            lfs.close();
++            if (lfs.fail()) {
++                std::fprintf(stderr, "ERROR: logits close failed -> %s\n", lfs_tmp_path.c_str());
++                std::remove(lfs_tmp_path.c_str());
++                return 1;
++            }
++            const long long expected_bytes = 8LL + (long long)n_score_rows * (long long)header_vocab * 4LL;
++            std::ifstream chk(lfs_tmp_path, std::ios::binary | std::ios::ate);
++            const long long actual_bytes = chk ? (long long)chk.tellg() : -1;
++            if (chk) chk.close();
++            if (actual_bytes != expected_bytes) {
++                std::fprintf(stderr, "ERROR: logits file size %lld != expected %lld -> %s\n",
++                             actual_bytes, expected_bytes, lfs_tmp_path.c_str());
++                std::remove(lfs_tmp_path.c_str());
++                return 1;
++            }
++            if (std::rename(lfs_tmp_path.c_str(), score_logits_path.c_str()) != 0) {
++                std::fprintf(stderr, "ERROR: cannot rename %s -> %s: %s\n",
++                             lfs_tmp_path.c_str(), score_logits_path.c_str(), std::strerror(errno));
++                std::remove(lfs_tmp_path.c_str());
++                return 1;
++            }
++            std::fprintf(stderr, "[nc] score logits: %d rows x %d vocab fp32 (%lld bytes) -> %s\n",
++                         rows, header_vocab, expected_bytes, score_logits_path.c_str());
++        }
+         const double s_s = std::chrono::duration<double>(std::chrono::steady_clock::now() - t_s0).count();
+         std::fprintf(stderr, "[nc] score: %d positions (%d..%d) in %.2fs (%.2f pos/s) -> %s\n",
+                      rows, first, n_sid - 2, s_s, (double)rows / std::max(s_s, 1e-9), score_out_path.c_str());

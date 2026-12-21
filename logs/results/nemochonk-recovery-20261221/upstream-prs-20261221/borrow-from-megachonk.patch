@@ -1,0 +1,46 @@
+diff --git a/src/llama-context.cpp b/src/llama-context.cpp
+index 210e12f..703130d 100644
+--- a/src/llama-context.cpp
++++ b/src/llama-context.cpp
+@@ -1044,9 +1044,10 @@ void llama_context::sched_reserve() {
+     // only the main decoder uses the borrowed layers
+     // without allocations nothing is borrowed, the cache only tells what it would borrow (see llama_get_moe_cache_borrow_size)
+     std::vector<std::pair<ggml_backend_t, size_t>> borrow_need;
++    const char * borrow_env = getenv("LLAMA_MOE_CACHE_BORROW");
++    const bool borrow_force = borrow_env && strcmp(borrow_env, "1") == 0;
+     if (sched_created && !sched_child && moe_cache && memory && cparams.ctx_type == LLAMA_CONTEXT_TYPE_DEFAULT && !cparams.training) {
+-        const char * borrow = getenv("LLAMA_MOE_CACHE_BORROW");
+-        if (borrow && strcmp(borrow, "0") == 0) {
++        if (borrow_env && strcmp(borrow_env, "0") == 0) {
+             LLAMA_LOG_INFO("%s: LLAMA_MOE_CACHE_BORROW=0 (disabled)\n", __func__);
+         } else {
+             borrow_need = moe_cache_borrow_reserve(mctx.get());
+@@ -1095,13 +1096,13 @@ void llama_context::sched_reserve() {
+     }
+ 
+     // the margin covers the small graphs that need more than the measured one, and the alignment and padding of the banks
+-    if (n_splits_pp > 1 && !borrow_need.empty()) {
++    if (!borrow_force && n_splits_pp > 1 && !borrow_need.empty()) {
+         LLAMA_LOG_INFO("%s: skipping MoE cache borrowing because pp graph has splits = %d > 1\n", __func__, n_splits_pp);
+     } else {
+         for (const auto & [backend, need] : borrow_need) {
+             const size_t ib     = std::find(backend_ptrs.begin(), backend_ptrs.end(), backend) - backend_ptrs.begin();
+             const size_t have   = model.no_alloc() ? backend_buf_exp_size[ib] : ggml_backend_sched_get_buffer_size(sched.get(), backend);
+-            const size_t margin = moe_borrow_margin(need);
++            const size_t margin = borrow_force ? need/4 : moe_borrow_margin(need);
+             size_t avail = 0, total = 0;
+             if (!model.no_alloc()) {
+                 ggml_backend_dev_memory(ggml_backend_get_device(backend), &avail, &total);
+@@ -3501,7 +3502,11 @@ void llama_context::sched_graph_realloc(ggml_backend_sched_t sched, ggml_cgraph
+     auto * lctx = static_cast<llama_context *>(user_data);
+ 
+     // Any graph reallocation can move or overwrite compute-buffer slots aliased by borrowed MoE banks.
+-    if (lctx != nullptr && lctx->moe_cache != nullptr) {
++    // When LLAMA_MOE_CACHE_BORROW=1, rely on borrow_prepare()'s (buffer, data, buf_size) check instead
++    // of wiping borrowed banks on every routine KV-pad graph re-layout (matches upstream llama.cpp).
++    const char * borrow_env = getenv("LLAMA_MOE_CACHE_BORROW");
++    const bool borrow_force = borrow_env && strcmp(borrow_env, "1") == 0;
++    if (!borrow_force && lctx != nullptr && lctx->moe_cache != nullptr) {
+         lctx->moe_cache->borrow_invalidate();
+     }
+ 

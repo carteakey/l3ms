@@ -1,0 +1,266 @@
+diff --git a/bench-models/nemochonk-kld.sh b/bench-models/nemochonk-kld.sh
+index 2e99710..4b1c340 100755
+--- a/bench-models/nemochonk-kld.sh
++++ b/bench-models/nemochonk-kld.sh
+@@ -15,10 +15,13 @@
+ # own Tekken tokenizer and the ids are read back out of the base file, so the corpus text is
+ # tokenizer-independent and the Qwen4 corpus is reused as-is (logs/results/qwen4-kld-20261209/corpus.txt).
+ #
+-# What the candidate can and cannot prove: the engine exposes no full-vocab logits dump over a path that
+-# survives batching, so it is scored on top-1 agreement (metric "top1-only (window hashes)", the same
+-# shape the Qwen4 gate uses), NOT on KLD. Mean KLD is produced for the reference and the floor only, so this
+-# gate must never be reported as a candidate-KLD pass; that needs a full-vocab candidate logits path first.
++# What the candidate can and cannot prove: with GATE_KLD=1 (default) and an engine binary carrying the
++# --score-logits patch (nemocuda-logits-v2.patch), the candidate emits full-vocab fp32 logits per scored
++# position and compare --follow --strict produces a true KLD/top-1/PPL row (metric "llama-perplexity
++# --kl-divergence"). With GATE_KLD=0 or an engine binary without --score-logits, the gate falls back to
++# top-1 agreement only (metric "top1-only (window hashes)", the same shape the Qwen4 gate uses), NOT on
++# KLD. Mean KLD is always produced for the reference and the floor. A candidate-KLD pass requires
++# GATE_KLD=1 and the patched engine binary; do not report one from a top-1-only row.
+ #
+ # Rows: $D/kld.jsonl, read by src/quality_results.rs (profile/date/top1_agree/floor/reference).
+ # Usage:
+@@ -101,6 +104,9 @@ for a in "$@"; do
+ done
+ CHUNKS="${POS[0]:-${CHUNKS:-8}}"
+ N_CTX="${N_CTX:-1024}"
++# GATE_KLD=1 (default): candidate emits --score-logits and compare uses --follow --strict for a true
++# KLD/top-1/PPL row. GATE_KLD=0: legacy top-1-only path (--score-out + compare --hashes).
++GATE_KLD="${GATE_KLD:-1}"
+ 
+ # ---- inputs --------------------------------------------------------------------------------------
+ MODEL="${NEMO_MODEL:-/mnt/media/models/NemoChonk-Nano-95B-A7B-Preview-MXFP4_MOE-00001-of-00002.gguf}"
+@@ -284,12 +290,24 @@ if [ "$DRY" = 1 ]; then
+   fi
+   say "-- 4. candidate, teacher-forced on those ids, one process per chunk --"
+   for c in $(seq 0 $((CHUNKS - 1))); do
+-    say "  (cd $(dirname "$CAND_BIN") && ${LAUNCH_PREFIX[*]} $CAND_BIN --model $MODEL ${CAND_ARGS[*]} \\"
+-    say "     --score-tokens $TOKDIR/chunk$c.tok --score-out $D/strata-c$c.hashes) > $D/strata-c$c.log 2>&1"
++    if [ "$GATE_KLD" = 1 ]; then
++      say "  (cd $(dirname "$CAND_BIN") && ${LAUNCH_PREFIX[*]} $CAND_BIN --model $MODEL ${CAND_ARGS[*]} \\"
++      say "     --score-tokens $TOKDIR/chunk$c.tok --score-out $D/strata-c$c.hashes \\"
++      say "     --score-logits $D/strata-c$c.logits) > $D/strata-c$c.log 2>&1"
++    else
++      say "  (cd $(dirname "$CAND_BIN") && ${LAUNCH_PREFIX[*]} $CAND_BIN --model $MODEL ${CAND_ARGS[*]} \\"
++      say "     --score-tokens $TOKDIR/chunk$c.tok --score-out $D/strata-c$c.hashes) > $D/strata-c$c.log 2>&1"
++    fi
+   done
+-  say "-- 5. score: top-1 agreement vs the reference, plus reference/floor in the same row --"
+-  say "  $PY $REPO/bench-models/qwen4-strata-kld.py compare $BASE $D/strata-c*.hashes --hashes \\"
+-  say "     --label strata-nemochonk --reference 'llama.cpp f16, same GGUF' --floor \$FLOOR --out $D/kld.jsonl"
++  if [ "$GATE_KLD" = 1 ]; then
++    say "-- 5. score: KLD + top-1 vs the reference (full-vocab logits, strict chunk/row validation) --"
++    say "  $PY $REPO/bench-models/qwen4-strata-kld.py compare $BASE $D/strata-c*.logits --follow --strict \\"
++    say "     --label strata-nemochonk --reference 'llama.cpp f16, same GGUF' --floor \$FLOOR --out $D/kld.jsonl"
++  else
++    say "-- 5. score: top-1 agreement vs the reference, plus reference/floor in the same row --"
++    say "  $PY $REPO/bench-models/qwen4-strata-kld.py compare $BASE $D/strata-c*.hashes --hashes \\"
++    say "     --label strata-nemochonk --reference 'llama.cpp f16, same GGUF' --floor \$FLOOR --out $D/kld.jsonl"
++  fi
+   say ""
+   say "(no model was loaded; nothing was written)"
+   exit 0
+@@ -389,7 +407,7 @@ fi
+   for f in "$REPO"/logs/results/nemochonk-20261218/*.patch "$REPO"/logs/results/nemochonk-20261218/*/*.patch; do
+     [ -e "$f" ] && printf 'patch_sha256_16 %s %s\n' "$(sha256sum "$f" | cut -c1-16)" "${f#"$REPO"/}"
+   done
+-  printf 'score_flags_in_binary: %s\n' "$(strings "$CAND_BIN" 2>/dev/null | grep -c 'score-tokens\|score-out')"
++  printf 'score_flags_in_binary: %s\n' "$(strings "$CAND_BIN" 2>/dev/null | grep -c 'score-tokens\|score-out\|score-logits')"
+   printf 'label: %s\n' "${LABEL:-default}"
+   # Candidate source identity. Claim a revision only when CAND_SRC *is* a checkout root: `git -C` happily walks
+   # up, so a plain copy of the sources inside this repo would otherwise report the l3ms HEAD as if it were the
+@@ -503,11 +521,21 @@ say "      floor: top-1 ${FLOOR_PCT:-?}%  KLD ${FLOOR_KLD:-?}"
+ # ---- 4. candidate ------------------------------------------------------------------------------
+ DUMPS=()
+ for c in $(seq 0 $((CHUNKS - 1))); do
+-  out="$D/strata-c$c.hashes"
+-  say "[4/5] candidate chunk $c -> $out"
+-  ( cd "$(dirname "$CAND_BIN")" && "${LAUNCH_PREFIX[@]}" "$CAND_BIN" --model "$MODEL" \
+-      "${CAND_ARGS[@]}" --score-tokens "$TOKDIR/chunk$c.tok" --score-out "$out" ) \
+-      >"$D/strata-c$c.log" 2>&1 || { say "chunk $c failed (see $D/strata-c$c.log)"; tail -20 "$D/strata-c$c.log"; exit 1; }
++  if [ "$GATE_KLD" = 1 ]; then
++    out="$D/strata-c$c.logits"
++    hash_out="$D/strata-c$c.hashes"
++    say "[4/5] candidate chunk $c -> $out (+ $hash_out)"
++    ( cd "$(dirname "$CAND_BIN")" && "${LAUNCH_PREFIX[@]}" "$CAND_BIN" --model "$MODEL" \
++        "${CAND_ARGS[@]}" --score-tokens "$TOKDIR/chunk$c.tok" --score-out "$hash_out" \
++        --score-logits "$out" ) \
++        >"$D/strata-c$c.log" 2>&1 || { say "chunk $c failed (see $D/strata-c$c.log)"; tail -20 "$D/strata-c$c.log"; exit 1; }
++  else
++    out="$D/strata-c$c.hashes"
++    say "[4/5] candidate chunk $c -> $out"
++    ( cd "$(dirname "$CAND_BIN")" && "${LAUNCH_PREFIX[@]}" "$CAND_BIN" --model "$MODEL" \
++        "${CAND_ARGS[@]}" --score-tokens "$TOKDIR/chunk$c.tok" --score-out "$out" ) \
++        >"$D/strata-c$c.log" 2>&1 || { say "chunk $c failed (see $D/strata-c$c.log)"; tail -20 "$D/strata-c$c.log"; exit 1; }
++  fi
+   DUMPS+=("$out")
+ done
+ 
+@@ -516,9 +544,15 @@ say "[5/5] scoring against the reference"
+ EXTRA=()
+ ENGINE_BUILD="$(bench_engine_build "$CAND_BIN" 2>/dev/null || true)"
+ [ -n "$ENGINE_BUILD" ] && EXTRA+=(--engine-build "$ENGINE_BUILD")
+-"$PY" "$REPO/bench-models/qwen4-strata-kld.py" compare "$BASE" "${DUMPS[@]}" --hashes \
+-  --label "${LABEL:-strata-nemochonk}" --reference "llama.cpp f16, same GGUF" --floor "$FLOOR" \
+-  ${PROFILE:+--profile "$PROFILE"} --out "$D/kld.jsonl" "${EXTRA[@]}"
++if [ "$GATE_KLD" = 1 ]; then
++  "$PY" "$REPO/bench-models/qwen4-strata-kld.py" compare "$BASE" "${DUMPS[@]}" --follow --strict \
++    --label "${LABEL:-strata-nemochonk}" --reference "llama.cpp f16, same GGUF" --floor "$FLOOR" \
++    ${PROFILE:+--profile "$PROFILE"} --out "$D/kld.jsonl" "${EXTRA[@]}"
++else
++  "$PY" "$REPO/bench-models/qwen4-strata-kld.py" compare "$BASE" "${DUMPS[@]}" --hashes \
++    --label "${LABEL:-strata-nemochonk}" --reference "llama.cpp f16, same GGUF" --floor "$FLOOR" \
++    ${PROFILE:+--profile "$PROFILE"} --out "$D/kld.jsonl" "${EXTRA[@]}"
++fi
+ 
+ # ---- 5b. paired (McNemar) counts against a control arm -------------------------------------------
+ # A row on its own can only say "this arm's agreement is 97.5%". The promotion question is "does this arm differ
+@@ -576,12 +610,16 @@ PAIREDEOF
+   fi
+   if [ "$merged" = 0 ]; then
+     ctl_dumps=()
+-    for f in "$PAIRED_WITH"/strata-c*.hashes; do [ -e "$f" ] && ctl_dumps+=("$f"); done
++    if [ "$GATE_KLD" = 1 ]; then
++      for f in "$PAIRED_WITH"/strata-c*.logits; do [ -e "$f" ] && ctl_dumps+=("$f"); done
++    else
++      for f in "$PAIRED_WITH"/strata-c*.hashes; do [ -e "$f" ] && ctl_dumps+=("$f"); done
++    fi
+     if [ -z "$PAIRED_TOOL" ] || [ ! -f "$PAIRED_TOOL" ]; then
+       say "     no per-position rows and no producer at ${PAIRED_TOOL:-<unset>}: row stays unpaired"
+       printf 'paired_with: unavailable (no per-position rows, no producer)\n' >>"$D/harness.txt"
+     elif [ "${#ctl_dumps[@]}" -eq 0 ]; then
+-      say "     no per-position rows and $PAIRED_WITH has no strata-c*.hashes: row stays unpaired"
++      say "     no per-position rows and $PAIRED_WITH has no strata-c*.$([ "$GATE_KLD" = 1 ] && echo logits || echo hashes): row stays unpaired"
+       printf 'paired_with: unavailable (no per-position rows, no control dumps)\n' >>"$D/harness.txt"
+     elif "$PY" "$PAIRED_TOOL" --base "$BASE" --control "${ctl_dumps[@]}" --arm "${DUMPS[@]}" \
+            --json "$D/paired.json" >"$D/paired.log" 2>&1; then
+@@ -615,7 +653,7 @@ PAIREDEOF
+ fi
+ 
+ # README.md in the shape the rest of logs/results uses; the numbers come from the row just written.
+-"$PY" - "$D" "$FLOOR_PCT" "$FLOOR_KLD" "$CHUNKS" "$N_CTX" <<'PYEOF'
++"$PY" - "$D" "$FLOOR_PCT" "$FLOOR_KLD" "$CHUNKS" "$N_CTX" "$GATE_KLD" <<'PYEOF'
+ import json, sys, datetime
+ def paired_lines(row, se):
+     b = row.get("discordant_b")
+@@ -650,10 +688,33 @@ def paired_lines(row, se):
+     ]
+ 
+ 
+-d, floor_pct, floor_kld, chunks, n_ctx = sys.argv[1:6]
++d, floor_pct, floor_kld, chunks, n_ctx, gate_kld = sys.argv[1:7]
++gate_kld = gate_kld == "1"
+ row = json.loads(open(f"{d}/kld.jsonl").read().strip().splitlines()[-1])
+ pct = 100.0 * row["top1_agree"]
+ se = 100.0 * (max(row["top1_agree"] * (1.0 - row["top1_agree"]), 1e-12) / max(row["positions"], 1)) ** 0.5
++if gate_kld:
++    kld_mean = row.get("kld_mean")
++    kld_p99 = row.get("kld_p99")
++    kld_max = row.get("kld_max")
++    ppl = row.get("ppl")
++    metric = row.get("metric", "unknown")
++    candidate_kld_cell = f"{kld_mean:.6f}" if kld_mean is not None else "n/a"
++    table_extra = ""
++    explain = [
++        f"The candidate is scored on full-vocab KLD + top-1 + PPL via `--score-logits` + `compare --follow --strict`.",
++        f"`metric` in `kld.jsonl` is `{metric}`.",
++        f"Candidate KLD: mean={kld_mean:.6f}, p99={kld_p99:.6f}, max={kld_max:.6f}; PPL={ppl:.4f}.",
++        f"Reference floor KLD: {float(floor_kld):.6f}. The q8_0-KV yardstick is KLD well under 0.013.",
++    ]
++else:
++    candidate_kld_cell = "n/a (top-1 only)"
++    metric = row.get("metric", "unknown")
++    explain = [
++        "The candidate is scored on top-1, not KLD: the native engine has no path that dumps full-vocab",
++        "logits for a batched teacher-forced pass, so `metric` in `kld.jsonl` is",
++        f"`{metric}` (same shape as the Qwen4 gate).",
++    ]
+ lines = [
+     f"# Does Strata native preserve NemoChonk Nano? ({datetime.date.today().isoformat()})",
+     "",
+@@ -665,11 +726,9 @@ lines = [
+     "| Arm | Top-1 agree | Positions | Mean KLD |",
+     "|---|---|---|---|",
+     f"| llama.cpp f16, rerun (noise floor) | {float(floor_pct):.1f}% | {(int(n_ctx)//2 - 1)*int(chunks)} | {float(floor_kld):.4f} |",
+-    f"| **{row['label']}** | **{pct:.1f}%** | {row['positions']} | n/a (top-1 only) |",
++    f"| **{row['label']}** | **{pct:.1f}%** | {row['positions']} | {candidate_kld_cell} |",
+     "",
+-    "The candidate is scored on top-1, not KLD: the native engine has no path that dumps full-vocab",
+-    "logits for a batched teacher-forced pass, so `metric` in `kld.jsonl` is",
+-    f"`{row['metric']}` (same shape as the Qwen4 gate).",
++    *explain,
+     # Revision 2 of the arm plan asks for a PAIRED comparison (b/c discordant counts + McNemar), because the two
+     # rows score the same token ids and independent bands overstate the noise. The compare tool does not emit
+     # paired counts yet, so this prints whichever of the two the row actually supports and never dresses an
+diff --git a/bench-models/qwen4-strata-kld.py b/bench-models/qwen4-strata-kld.py
+index 71fff35..83528f1 100644
+--- a/bench-models/qwen4-strata-kld.py
++++ b/bench-models/qwen4-strata-kld.py
+@@ -41,15 +41,26 @@ def base_chunk(f, nv, n_vocab, n_scored):
+     return logp
+ 
+ 
+-def read_dump(path, n_vocab):
++def read_dump(path, n_vocab, expected_rows=None):
+     # engine/src/program/generate.cpp: int32 [n_vocab, n_rows], then n_rows float32 rows. Written only
+     # from the per-token path: a batched --prefill leaves the file empty.
++    # K2 hardening: verify the actual file size matches the declared header exactly, rejecting
++    # truncated files, extra trailing data, and declared-size lies before memmapping.
++    import os
++    fsize = os.path.getsize(path)
+     h = np.fromfile(path, dtype=np.int32, count=2)
+     if h.size < 2 or h[1] == 0:
+         sys.exit(f"{path}: no rows (the prompt went through batched prefill, not the per-token path)")
+     if h[0] != n_vocab:
+         sys.exit(f"{path}: vocab {h[0]}, reference vocab {n_vocab}")
+-    return np.memmap(path, dtype=np.float32, mode="r", offset=8, shape=(int(h[1]), int(h[0])))
++    rows, vocab = int(h[1]), int(h[0])
++    expected_bytes = 8 + rows * vocab * 4
++    if fsize != expected_bytes:
++        sys.exit(f"{path}: file size {fsize} != header-declared {expected_bytes} "
++                 f"(8 + {rows}*{vocab}*4); truncated or extra data")
++    if expected_rows is not None and rows != expected_rows:
++        sys.exit(f"{path}: declared rows {rows} != expected {expected_rows}")
++    return np.memmap(path, dtype=np.float32, mode="r", offset=8, shape=(rows, vocab))
+ 
+ 
+ def log_softmax(x):
+@@ -147,6 +158,9 @@ def main():
+     c.add_argument("--hashes", action="store_true", help="the dumps are --window-hashes files (top-1 only)")
+     c.add_argument("--follow", action="store_true",
+                    help="dumps from --spec-follow: row k is position n_ctx/2 + k (qwen4-strata-kld.sh)")
++    c.add_argument("--strict", action="store_true",
++                   help="gate mode: require exactly n_chunk dump files, each with exactly n_scored rows "
++                        "and exact byte length (K2: reject incomplete chunk sets and declared-size lies)")
+     c.add_argument("--label", default="strata"); c.add_argument("--env", default="")
+     c.add_argument("--profile", default="", help="the llama-swap profile this arm IS (only the served arm): the TUI shows it")
+     c.add_argument("--reference", default="llama.cpp f16, same GGUF")
+@@ -186,6 +200,10 @@ def main():
+         print(f"n_ctx={n_ctx} n_vocab={n_vocab} n_chunk={n_chunk} scored/chunk={n_scored}")
+         return
+ 
++    # K2: in strict (gate) mode, require exactly n_chunk files — a missing chunk must not silently
++    # produce a row over the remaining positions while carrying the whole-base token digest.
++    if a.strict and len(a.dumps) != n_chunk:
++        sys.exit(f"strict: {len(a.dumps)} dumps for {n_chunk} chunks (need exactly {n_chunk})")
+     if len(a.dumps) > n_chunk:
+         sys.exit(f"{len(a.dumps)} dumps for {n_chunk} chunks")
+     if a.hashes:
+@@ -239,7 +257,8 @@ def main():
+     klds, top1, p_top, nll = [], [], [], []
+     for ci, path in enumerate(a.dumps):
+         ref = base_chunk(f, nv, n_vocab, n_scored)
+-        dump = read_dump(path, n_vocab)
++        # K2: in strict mode, require exactly n_scored rows per file.
++        dump = read_dump(path, n_vocab, expected_rows=n_scored if a.strict else None)
+         # row k holds position k*stride; with stride > 1 the last row is the final input position
+         if a.follow:
+             pos = [first + k for k in range(dump.shape[0])]
+@@ -262,6 +281,7 @@ def main():
+     k = np.array(klds)
+     res = {"label": a.label, "profile": a.profile, "date": __import__("datetime").date.today().isoformat(),
+            "reference": a.reference, "floor": a.floor, "env": a.env, "positions": int(k.size), "chunks": len(a.dumps), "n_ctx": n_ctx,
++           "metric": "llama-perplexity --kl-divergence",
+            "kld_mean": float(k.mean()), "kld_median": float(np.median(k)),
+            "kld_p99": float(np.percentile(k, 99)), "kld_max": float(k.max()),
+            "top1_agree": float(np.mean(top1)), "p_ref_top_mean": float(np.mean(p_top)),

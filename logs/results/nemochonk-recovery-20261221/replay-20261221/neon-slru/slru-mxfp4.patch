@@ -1,0 +1,753 @@
+--- a/engine/src/nemochonk/nc_engine.hpp
++++ b/engine/src/nemochonk/nc_engine.hpp
+@@ -67,12 +67,20 @@
+     uint64_t lookup_steps = 0;
+     uint64_t elastic_borrows = 0;
+     uint64_t elastic_returns = 0;
++    uint64_t slru_prot_hits = 0;
++    uint64_t slru_prob_hits = 0;
++    uint64_t slru_graduations = 0;
++    uint64_t slru_demotions = 0;
++    uint64_t slru_prob_evictions = 0;
++    uint64_t slru_promo_skipped_hot = 0;
+ 
+     void reset() {
+         total_expert_lookups = vram_expert_hits = peer_expert_hits = cpu_expert_misses = lru_promotions = 0;
+         mtp_drafted = mtp_accepted = mtp_steps = 0;
+         lookup_drafted = lookup_accepted = lookup_steps = 0;
+         elastic_borrows = elastic_returns = 0;
++        slru_prot_hits = slru_prob_hits = slru_graduations = 0;
++        slru_demotions = slru_prob_evictions = slru_promo_skipped_hot = 0;
+     }
+ };
+ 
+@@ -423,4 +431,195 @@
+     }
+ }
+ 
++// Opt-in 2-segment Segmented LRU (SLRU) state for a single-GPU native MXFP4 MoE layer (NC_SLRU=1).
++// Splits vram_slots into a protected segment (hot re-referenced experts) and a probationary segment
++// (newly promoted or demoted experts). Victims come strictly from probationary so transient bursts or
++// prefill scans cannot evict the hot decode working set.
++struct NcSlruState {
++    bool active = false;
++    int  prot_pct = 75;                  // target protected share in [1, 95]
++    int  prot_cap = 0;                   // max protected slots in [1, vram_slots - 1]
++    int  prot_count = 0;                 // live resident slots with slot_protected[sl] == 1
++    std::vector<uint8_t> slot_protected; // 0 = probationary, 1 = protected
++
++    static int compute_prot_cap(int vram_slots, int pct) {
++        if (vram_slots < 2) return 0;
++        const int clamped_pct = std::max(1, std::min(pct, 95));
++        const int cap = (vram_slots * clamped_pct + 50) / 100;
++        return std::max(1, std::min(cap, vram_slots - 1));
++    }
++
++    // Seed after nc_assign_vram_peer_slots:
++    //   - seeded_from_eprof == true: top prot_cap slots (hottest eprof ranks) start PROTECTED with
++    //     monotonic recency timestamps (slot 0 = vram_slots .. slot N-1 = 1) so coldest ranks age first.
++    //   - seeded_from_eprof == false: all initial slots start PROBATIONARY; real hits graduate hot ones.
++    void init(int vram_slots, int pct, bool seeded_from_eprof,
++              const std::vector<int>& slot_to_expert,
++              std::vector<uint64_t>& slot_last_use,
++              uint64_t& lru_clock) {
++        prot_pct = std::max(1, std::min(pct, 95));
++        prot_cap = compute_prot_cap(vram_slots, prot_pct);
++        active = (prot_cap > 0);
++        prot_count = 0;
++        slot_protected.assign((size_t)std::max(0, vram_slots), 0u);
++        if (!active) return;
++        if (seeded_from_eprof) {
++            for (int s = 0; s < vram_slots; ++s) {
++                if (slot_to_expert[(size_t)s] < 0) continue;
++                slot_last_use[(size_t)s] = (uint64_t)(vram_slots - s);
++                if (s < prot_cap) {
++                    slot_protected[(size_t)s] = 1u;
++                    ++prot_count;
++                }
++            }
++            lru_clock = (uint64_t)vram_slots;
++        }
++    }
++
++    // Record a VRAM hit on resident `slot`. When allow_graduate is true (decode / MTP), a probationary
++    // hit graduates into PROTECTED, demoting the oldest PROTECTED slot to MRU of PROBATIONARY when full.
++    // When allow_graduate is false (prefill scan), timestamps and counters update without polluting PROTECTED.
++    void on_hit(int slot, int vram_slots,
++                const std::vector<int>& slot_to_expert,
++                std::vector<uint64_t>& slot_last_use,
++                uint64_t& lru_clock,
++                NcStats& stats,
++                bool allow_graduate) {
++        if (slot < 0 || slot >= vram_slots || slot >= (int)slot_last_use.size()) return;
++        if (!active) {
++            slot_last_use[(size_t)slot] = ++lru_clock;
++            return;
++        }
++        if (slot_protected[(size_t)slot] != 0u) {
++            slot_last_use[(size_t)slot] = ++lru_clock;
++            stats.slru_prot_hits++;
++            return;
++        }
++        stats.slru_prob_hits++;
++        if (!allow_graduate) {
++            slot_last_use[(size_t)slot] = ++lru_clock;
++            return;
++        }
++        if (prot_count < prot_cap) {
++            slot_protected[(size_t)slot] = 1u;
++            ++prot_count;
++            slot_last_use[(size_t)slot] = ++lru_clock;
++            stats.slru_graduations++;
++            return;
++        }
++        int dem_sl = -1;
++        uint64_t dem_ts = ~uint64_t(0);
++        for (int sl = 0; sl < vram_slots; ++sl) {
++            if (sl != slot && slot_to_expert[(size_t)sl] >= 0 &&
++                slot_protected[(size_t)sl] != 0u &&
++                slot_last_use[(size_t)sl] < dem_ts) {
++                dem_ts = slot_last_use[(size_t)sl];
++                dem_sl = sl;
++            }
++        }
++        if (dem_sl >= 0) {
++            slot_protected[(size_t)dem_sl] = 0u;
++            slot_last_use[(size_t)dem_sl] = ++lru_clock; // second-chance MRU in probationary
++            --prot_count;
++            stats.slru_demotions++;
++        }
++        slot_protected[(size_t)slot] = 1u;
++        ++prot_count;
++        slot_last_use[(size_t)slot] = ++lru_clock;
++        stats.slru_graduations++;
++    }
++
++    // Pick victim slot: empty unclaimed slot first, else oldest eligible PROBATIONARY slot
++    // (slot_last_use <= safe_ts_cap). Returns -1 (skip promotion) rather than evicting a PROTECTED slot.
++    int pick_victim(int vram_slots, uint64_t safe_ts_cap,
++                    const std::vector<int>& slot_to_expert,
++                    const std::vector<uint64_t>& slot_last_use,
++                    const int* claimed_slots, int n_claimed,
++                    NcStats& stats) const {
++        auto is_claimed = [&](int sl) {
++            for (int i = 0; i < n_claimed; ++i) {
++                if (claimed_slots[i] == sl) return true;
++            }
++            return false;
++        };
++        int victim_slot = -1;
++        uint64_t best_ts = ~uint64_t(0);
++        for (int sl = 0; sl < vram_slots; ++sl) {
++            if (slot_to_expert[(size_t)sl] < 0) {
++                if (!is_claimed(sl)) return sl;
++                continue;
++            }
++            if (slot_protected[(size_t)sl] == 0u &&
++                slot_last_use[(size_t)sl] <= safe_ts_cap &&
++                slot_last_use[(size_t)sl] < best_ts) {
++                best_ts = slot_last_use[(size_t)sl];
++                victim_slot = sl;
++            }
++        }
++        if (victim_slot >= 0) {
++            stats.slru_prob_evictions++;
++        } else {
++            stats.slru_promo_skipped_hot++;
++        }
++        return victim_slot;
++    }
++
++    void on_evict(int slot) {
++        if (!active || slot < 0 || slot >= (int)slot_protected.size()) return;
++        if (slot_protected[(size_t)slot] != 0u) {
++            slot_protected[(size_t)slot] = 0u;
++            if (prot_count > 0) --prot_count;
++        }
++    }
++
++    // Newly promoted expert enters PROBATIONARY; it must earn a VRAM hit to graduate to PROTECTED.
++    void on_commit(int slot, std::vector<uint64_t>& slot_last_use, uint64_t& lru_clock) {
++        if (slot < 0 || slot >= (int)slot_last_use.size()) return;
++        if (active && slot < (int)slot_protected.size()) {
++            if (slot_protected[(size_t)slot] != 0u) {
++                slot_protected[(size_t)slot] = 0u;
++                if (prot_count > 0) --prot_count;
++            }
++        }
++        slot_last_use[(size_t)slot] = ++lru_clock;
++    }
++
++    // Rebalance on elastic VMM shrink so prot_count <= prot_cap and >= 1 probationary slot stays available.
++    void on_shrink(int new_slots, int old_slots,
++                   const std::vector<int>& slot_to_expert,
++                   const std::vector<uint64_t>& slot_last_use) {
++        if (!active) return;
++        for (int s = new_slots; s < old_slots && s < (int)slot_protected.size(); ++s) {
++            if (slot_protected[(size_t)s] != 0u) {
++                slot_protected[(size_t)s] = 0u;
++                if (prot_count > 0) --prot_count;
++            }
++        }
++        prot_cap = compute_prot_cap(new_slots, prot_pct);
++        if (prot_cap <= 0) {
++            active = false;
++            prot_count = 0;
++            for (int s = 0; s < new_slots && s < (int)slot_protected.size(); ++s) {
++                slot_protected[(size_t)s] = 0u;
++            }
++            return;
++        }
++        while (prot_count > prot_cap) {
++            int dem_sl = -1;
++            uint64_t dem_ts = ~uint64_t(0);
++            for (int sl = 0; sl < new_slots; ++sl) {
++                if (slot_to_expert[(size_t)sl] >= 0 &&
++                    slot_protected[(size_t)sl] != 0u &&
++                    slot_last_use[(size_t)sl] < dem_ts) {
++                    dem_ts = slot_last_use[(size_t)sl];
++                    dem_sl = sl;
++                }
++            }
++            if (dem_sl < 0) break;
++            slot_protected[(size_t)dem_sl] = 0u;
++            --prot_count;
++        }
++    }
++};
++
+ }  // namespace strata::nemochonk
+--- a/engine/src/nemochonk/nc_engine.cu
++++ b/engine/src/nemochonk/nc_engine.cu
+@@ -229,6 +229,7 @@
+     std::vector<uint64_t> profile_hits;
+     uint64_t lru_clock = 0;
+     uint64_t heat_rows = 0;
++    NcSlruState slru;
+ 
+     // Async g.copy_stream LRU promotion state (zero g.stream stall; batches up to 6 hot experts/prefill chunk!)
+     static constexpr int MAX_PROMO_BATCH = 6;
+@@ -1169,6 +1170,11 @@
+     std::atomic<int> eprof_requests{0};
+     std::atomic<int> promote_batch{1};
+     std::atomic<int> admit_on_miss{0};
++    // Opt-in SLRU (NC_SLRU=1, single-GPU native MXFP4) and decode-only eprof collection.
++    bool slru_enabled = false;
++    int  slru_prot_pct = 75;
++    bool slru_prefill_grad = false;
++    bool eprof_decode_only = false;
+ 
+     static std::string resolve_eprof_path(const NcEngineOpts& opts) {
+         if (opts.expert_profile == "off" || opts.expert_profile == "0" || opts.expert_profile == "none") return {};
+@@ -1246,14 +1252,23 @@
+             if (mapped_b > off_b && eb_tot > 0) {
+                 new_sl = (int)std::min<uint64_t>((uint64_t)max_sl, (mapped_b - off_b) / eb_tot);
+             }
+-            if (new_sl < mp->vram_slots) {
+-                for (int s = new_sl; s < mp->vram_slots; ++s) {
++            const int old_sl = mp->vram_slots;
++            if (new_sl < old_sl) {
++                for (int s = new_sl; s < old_sl; ++s) {
+                     const int e = mp->slot_to_expert[(size_t)s];
+                     if (e >= 0) {
+                         mp->expert_to_slot[(size_t)e] = -1;
+                         mp->slot_to_expert[(size_t)s] = -1;
++                        if (mp->slru.active && mp->d_slot != nullptr) {
++                            static constexpr int32_t kInvalidSlot = -1;
++                            (void) cudaMemcpyAsync(mp->d_slot + e, &kInvalidSlot, sizeof(int32_t),
++                                                   cudaMemcpyHostToDevice, g.stream);
++                        }
+                     }
+                     mp->slot_last_use[(size_t)s] = 0;
++                }
++                if (mp->slru.active) {
++                    mp->slru.on_shrink(new_sl, old_sl, mp->slot_to_expert, mp->slot_last_use);
+                 }
+             }
+             mp->vram_slots = new_sl;
+@@ -1333,7 +1348,16 @@
+                     if (sl >= 0 && sl < mp->vram_slots && c >= 0 && c < (int)mp->expert_to_slot.size()) {
+                         mp->expert_to_slot[(size_t)c] = sl;
+                         mp->slot_to_expert[(size_t)sl] = c;
+-                        mp->slot_last_use[(size_t)sl] = ++mp->lru_clock;
++                        if (mp->slru.active) {
++                            mp->slru.on_commit(sl, mp->slot_last_use, mp->lru_clock);
++                            if (mp->d_slot != nullptr) {
++                                const int32_t sl32 = (int32_t)sl;
++                                (void) cudaMemcpyAsync(mp->d_slot + c, &sl32, sizeof(int32_t),
++                                                       cudaMemcpyHostToDevice, g.stream);
++                            }
++                        } else {
++                            mp->slot_last_use[(size_t)sl] = ++mp->lru_clock;
++                        }
+                     }
+                 }
+                 mp->promo_in_flight = false;
+@@ -1849,6 +1873,12 @@
+                                   m.expert_to_slot, m.slot_to_expert, m.slot_last_use,
+                                   m.peer_expert_to_slot, m.peer_slot_to_expert, in_vram, in_peer);
+         m.lru_clock = 1;
++        m.slru = NcSlruState{};
++        if (slru_enabled && gpus.size() == 1 && !peer.active() && m.peer_vram_slots == 0 &&
++            !m.is_kquant && !m.pinned_mxfp4_no_host && m.vram_slots >= 2) {
++            m.slru.init(m.vram_slots, slru_prot_pct, hot_counts != nullptr,
++                        m.slot_to_expert, m.slot_last_use, m.lru_clock);
++        }
+ 
+         if (m.vram_slots > 0 && !m.d_expert_pool) {
+             cudaSetDevice(g.dev_id);
+@@ -2414,6 +2444,13 @@
+                                   m.expert_to_slot, m.slot_to_expert, m.slot_last_use,
+                                   m.peer_expert_to_slot, m.peer_slot_to_expert, in_vram, in_peer);
+         m.lru_clock = 1;
++        m.slru = NcSlruState{};
++        if (slru_enabled && gpus.size() == 1 && !peer.active() && m.peer_vram_slots == 0 &&
++            !m.is_kquant && !m.pinned_mxfp4_no_host && m.vram_slots >= 2 &&
++            !m.slices.empty() && m.slices[0].fmt == ExpertFmt::MXFP4) {
++            m.slru.init(m.vram_slots, slru_prot_pct, hot_counts != nullptr,
++                        m.slot_to_expert, m.slot_last_use, m.lru_clock);
++        }
+ 
+         if (m.vram_slots > 0 && !m.d_expert_pool) {
+             cudaSetDevice(g.dev_id);
+@@ -2786,7 +2823,11 @@
+                 int sl = m.promo_slots[pi];
+                 m.expert_to_slot[(size_t)c] = sl;
+                 m.slot_to_expert[(size_t)sl] = c;
+-                m.slot_last_use[(size_t)sl]  = ++m.lru_clock;
++                if (m.slru.active) {
++                    m.slru.on_commit(sl, m.slot_last_use, m.lru_clock);
++                } else {
++                    m.slot_last_use[(size_t)sl] = ++m.lru_clock;
++                }
+                 if (m.d_slot != nullptr) {
+                     // The copy_stream promotion has completed (that is why the event above queried clean),
+                     // so this slot now holds this expert: publish it to the device table in g.stream order,
+@@ -2942,7 +2983,11 @@
+                             ? m.peer_expert_to_slot[(size_t)e] : -1;
+                 if (slot >= 0) {
+                     stats.vram_expert_hits++;
+-                    m.slot_last_use[(size_t)slot] = ++m.lru_clock;
++                    if (m.slru.active) {
++                        m.slru.on_hit(slot, m.vram_slots, m.slot_to_expert, m.slot_last_use, m.lru_clock, stats, true);
++                    } else {
++                        m.slot_last_use[(size_t)slot] = ++m.lru_clock;
++                    }
+                     if (dev_routed) continue;   // already executed on the device (no packet, no second launch)
+                     if (hp) {
+                         hp->w1_ptrs[gcnt] = m.gpu_w1_p(slot, m.eb);
+@@ -2992,9 +3037,11 @@
+                     cg.token_idx[0] = 0;
+                     cg.weight[0]    = wt;
+                     plan.cpu_groups.push_back(cg);
++                    const int min_h_t1 = (m.slru.active && admit_on_miss.load(std::memory_order_relaxed) != 0)
++                                             ? 1 : promote_thresh;
+                     if (promote_thresh > 0 && !m.pinned_mxfp4_no_host && m.vram_slots > 0 &&
+                         (m.slices[(size_t)e].fmt == ExpertFmt::MXFP4 || m.slices[(size_t)e].fmt == ExpertFmt::KQUANT) &&
+-                        (int)m.expert_hits[(size_t)e] >= promote_thresh) {
++                        (int)m.expert_hits[(size_t)e] >= min_h_t1) {
+                         plan.promote_candidates.push_back(e);
+                     }
+                 }
+@@ -3039,13 +3086,19 @@
+                     if (e < 0 || e >= E) continue;
+                     float wt = h_twts[t * K + k];
+                     stats.total_expert_lookups++;
+-                    if ((size_t)e < m.profile_hits.size()) m.profile_hits[(size_t)e]++;
++                    if (!eprof_decode_only && (size_t)e < m.profile_hits.size()) m.profile_hits[(size_t)e]++;
+                     int slot = m.expert_to_slot[(size_t)e];
+                     int pslot = (slot < 0 && peer.active() && !m.peer_expert_to_slot.empty())
+                                 ? m.peer_expert_to_slot[(size_t)e] : -1;
+                     if (slot >= 0) {
+                         stats.vram_expert_hits++;
+-                        m.slot_last_use[(size_t)slot] = ++m.lru_clock;
++                        if (m.slru.active) {
++                            const bool allow_grad = (T <= GpuCtx::SINGLE_D2H_MAX_T) || slru_prefill_grad;
++                            m.slru.on_hit(slot, m.vram_slots, m.slot_to_expert, m.slot_last_use,
++                                          m.lru_clock, stats, allow_grad);
++                        } else {
++                            m.slot_last_use[(size_t)slot] = ++m.lru_clock;
++                        }
+                         // NC_DEVICE_ROUTE=1: this resident contribution already ran on the device, so it must
+                         // not enter gpu_buckets - finish_moe_routed would execute it a second time.  The hit
+                         // stats and the LRU stamp above stay exactly as the host plan sets them.
+@@ -3597,26 +3650,41 @@
+                 int ri = g.promo_ring_cur;
+                 if (g.h_promo_ring[ri] == nullptr || cudaEventQuery(g.promo_ring_ev[ri]) != cudaSuccess) break;
+                 int victim_slot = -1;
+-                uint64_t best_ts = UINT64_MAX;
+-                for (int sl = 0; sl < m.vram_slots; ++sl) {
+-                    if (m.slot_to_expert[(size_t)sl] < 0) {
+-                        bool already_claimed = false;
+-                        for (int pi = 0; pi < launched; ++pi) {
+-                            if (m.promo_slots[pi] == sl) { already_claimed = true; break; }
++                if (m.slru.active) {
++                    victim_slot = m.slru.pick_victim(m.vram_slots, safe_ts_cap,
++                                                     m.slot_to_expert, m.slot_last_use,
++                                                     m.promo_slots, launched, stats);
++                } else {
++                    uint64_t best_ts = UINT64_MAX;
++                    for (int sl = 0; sl < m.vram_slots; ++sl) {
++                        if (m.slot_to_expert[(size_t)sl] < 0) {
++                            bool already_claimed = false;
++                            for (int pi = 0; pi < launched; ++pi) {
++                                if (m.promo_slots[pi] == sl) { already_claimed = true; break; }
++                            }
++                            if (!already_claimed) { victim_slot = sl; break; }
+                         }
+-                        if (!already_claimed) { victim_slot = sl; break; }
+-                    }
+-                    if (m.slot_to_expert[(size_t)sl] >= 0 &&
+-                        m.slot_last_use[(size_t)sl] <= safe_ts_cap &&
+-                        m.slot_last_use[(size_t)sl] < best_ts) {
+-                        best_ts = m.slot_last_use[(size_t)sl];
+-                        victim_slot = sl;
++                        if (m.slot_to_expert[(size_t)sl] >= 0 &&
++                            m.slot_last_use[(size_t)sl] <= safe_ts_cap &&
++                            m.slot_last_use[(size_t)sl] < best_ts) {
++                            best_ts = m.slot_last_use[(size_t)sl];
++                            victim_slot = sl;
++                        }
+                     }
+                 }
+                 if (victim_slot < 0) break;
+                 int old_e = m.slot_to_expert[(size_t)victim_slot];
+                 if (old_e >= 0) m.expert_to_slot[(size_t)old_e] = -1;
+                 m.slot_to_expert[(size_t)victim_slot] = -1;
++                if (m.slru.active) {
++                    m.slru.on_evict(victim_slot);
++                    if (m.d_slot != nullptr && old_e >= 0) {
++                        // Invalidate evicted expert in device route table on g.stream before next step.
++                        static constexpr int32_t kInvalidSlot = -1;
++                        (void) cudaMemcpyAsync(m.d_slot + old_e, &kInvalidSlot, sizeof(int32_t),
++                                               cudaMemcpyHostToDevice, g.stream);
++                    }
++                }
+                 // Raw mode converts the mapped rows into the pinned ring slot (CPU work off g.stream);
+                 // otherwise this is the same memcpy of the converted arena as before.
+                 // NC_GPU_RAW_CONVERT=1: only the memcpy of the raw rows stays on this thread; the
+@@ -4807,6 +4875,22 @@
+     if (const char* admit = std::getenv("NC_PROMOTE_ADMIT_ON_MISS"); admit != nullptr && *admit != '\0') {
+         impl_->admit_on_miss.store(std::atoi(admit) != 0 ? 1 : 0, std::memory_order_relaxed);
+     }
++    impl_->slru_enabled = false;
++    impl_->slru_prot_pct = 75;
++    impl_->slru_prefill_grad = false;
++    impl_->eprof_decode_only = false;
++    if (const char* slru = std::getenv("NC_SLRU"); slru != nullptr && *slru != '\0') {
++        impl_->slru_enabled = (std::atoi(slru) != 0);
++    }
++    if (const char* pct = std::getenv("NC_SLRU_PROT_PCT"); pct != nullptr && *pct != '\0') {
++        impl_->slru_prot_pct = std::clamp(std::atoi(pct), 1, 95);
++    }
++    if (const char* pg = std::getenv("NC_SLRU_PREFILL_GRAD"); pg != nullptr && *pg != '\0') {
++        impl_->slru_prefill_grad = (std::atoi(pg) != 0);
++    }
++    if (const char* dec = std::getenv("NC_EPROF_DECODE_ONLY"); dec != nullptr && *dec != '\0') {
++        impl_->eprof_decode_only = (std::atoi(dec) != 0);
++    }
+     placement_.eprof_loaded = Impl::read_eprof_file(impl_->eprof_path, cfg_.num_moe_layers, cfg_.num_experts, impl_->eprof_counts);
+ 
+     int total_vram_exp = 0;
+@@ -5050,6 +5134,23 @@
+                          placement_.expert_vram_gib[(size_t)gi],
+                          placement_.vram_slots_per_moe[(size_t)gi], cfg_.num_experts,
+                          100.0 * placement_.vram_slots_per_moe[(size_t)gi] / cfg_.num_experts);
++        }
++        if (impl_->slru_enabled) {
++            int active_layers = 0, sample_prot = 0, sample_slots = 0;
++            for (const auto& bw : impl_->blocks) {
++                if (bw.spec.ffn == FfnKind::MOE && bw.moe.slru.active) {
++                    if (active_layers == 0) { sample_prot = bw.moe.slru.prot_cap; sample_slots = bw.moe.vram_slots; }
++                    ++active_layers;
++                }
++            }
++            std::fprintf(stderr,
++                "[nc] NC_SLRU=1: active on %d/%d MoE layers (prot=%d/%d slots, prot_pct=%d%%, prefill_grad=%d, eprof_seeded=%d, admit_on_miss=%d)\n",
++                active_layers, cfg_.num_moe_layers, sample_prot, sample_slots,
++                impl_->slru_prot_pct, (int)impl_->slru_prefill_grad, (int)placement_.eprof_loaded,
++                impl_->admit_on_miss.load(std::memory_order_relaxed));
++        }
++        if (impl_->eprof_decode_only) {
++            std::fprintf(stderr, "[nc] NC_EPROF_DECODE_ONLY=1: profile_hits counts T=1 decode tokens only\n");
+         }
+         if (impl_->peer.active()) {
+             std::fprintf(stderr, "[nc]   Peer GPU %d (%s, sm_%d, direct_signal=%d): experts=%.2f GiB (%d/%d slots/MoE = %.1f%%)\n",
+--- a/engine/src/nemochonk/nc_main.cpp
++++ b/engine/src/nemochonk/nc_main.cpp
+@@ -951,6 +951,22 @@
+                             mode_lbl,
+                             eng.placement().num_gpus, pp_n, generated, pp_tps, tg_tps, hit_pct,
+                             (unsigned long long)st.lru_promotions);
++    if (st.slru_prot_hits > 0 || st.slru_prob_hits > 0 ||
++        st.slru_prob_evictions > 0 || st.slru_promo_skipped_hot > 0) {
++        std::fprintf(stderr,
++            "[nc-slru] lookups=%llu vram_hits=%llu cpu_misses=%llu promos=%llu"
++            " prot_hits=%llu prob_hits=%llu grad=%llu demote=%llu prob_evict=%llu skip_hot=%llu\n",
++            (unsigned long long)st.total_expert_lookups,
++            (unsigned long long)st.vram_expert_hits,
++            (unsigned long long)st.cpu_expert_misses,
++            (unsigned long long)st.lru_promotions,
++            (unsigned long long)st.slru_prot_hits,
++            (unsigned long long)st.slru_prob_hits,
++            (unsigned long long)st.slru_graduations,
++            (unsigned long long)st.slru_demotions,
++            (unsigned long long)st.slru_prob_evictions,
++            (unsigned long long)st.slru_promo_skipped_hot);
++    }
+     if (st.mtp_steps > 0) {
+         std::fprintf(stderr, "[nc] MTP: accepted=%llu/%llu (%.1f%%, %.2f tok/step)\n",
+                      (unsigned long long)st.mtp_accepted, (unsigned long long)st.mtp_drafted,
+@@ -1112,6 +1128,22 @@
+                  hit_pct, (unsigned long long)(st.vram_expert_hits + st.peer_expert_hits),
+                  (unsigned long long)st.total_expert_lookups,
+                  (unsigned long long)st.lru_promotions);
++    if (st.slru_prot_hits > 0 || st.slru_prob_hits > 0 ||
++        st.slru_prob_evictions > 0 || st.slru_promo_skipped_hot > 0) {
++        std::fprintf(stderr,
++            "[nc-slru] lookups=%llu vram_hits=%llu cpu_misses=%llu promos=%llu"
++            " prot_hits=%llu prob_hits=%llu grad=%llu demote=%llu prob_evict=%llu skip_hot=%llu\n",
++            (unsigned long long)st.total_expert_lookups,
++            (unsigned long long)st.vram_expert_hits,
++            (unsigned long long)st.cpu_expert_misses,
++            (unsigned long long)st.lru_promotions,
++            (unsigned long long)st.slru_prot_hits,
++            (unsigned long long)st.slru_prob_hits,
++            (unsigned long long)st.slru_graduations,
++            (unsigned long long)st.slru_demotions,
++            (unsigned long long)st.slru_prob_evictions,
++            (unsigned long long)st.slru_promo_skipped_hot);
++    }
+     if (st.mtp_steps > 0) {
+         std::fprintf(stderr, "[nc] MTP: accepted=%llu/%llu (%.1f%%, %.2f tok/step)\n",
+                      (unsigned long long)st.mtp_accepted, (unsigned long long)st.mtp_drafted,
+--- a/engine/src/nemochonk/nc_http_server.hpp
++++ b/engine/src/nemochonk/nc_http_server.hpp
+@@ -1274,6 +1274,23 @@
+             " comp=%d rate_n=%d\n",
+             (unsigned long long)req_counter, stream ? "SSE" : "JSON",
+             pp_n, pp_tps, gen_cnt, tg_tps, hit_pct, mtp_pct, finish_reason, gen_cnt, pred_n);
++        if (st.slru_prot_hits > 0 || st.slru_prob_hits > 0 ||
++            st.slru_prob_evictions > 0 || st.slru_promo_skipped_hot > 0) {
++            std::fprintf(stderr,
++                "[nc-slru] #%llu lookups=%llu vram_hits=%llu cpu_misses=%llu promos=%llu"
++                " prot_hits=%llu prob_hits=%llu grad=%llu demote=%llu prob_evict=%llu skip_hot=%llu\n",
++                (unsigned long long)req_counter,
++                (unsigned long long)st.total_expert_lookups,
++                (unsigned long long)st.vram_expert_hits,
++                (unsigned long long)st.cpu_expert_misses,
++                (unsigned long long)st.lru_promotions,
++                (unsigned long long)st.slru_prot_hits,
++                (unsigned long long)st.slru_prob_hits,
++                (unsigned long long)st.slru_graduations,
++                (unsigned long long)st.slru_demotions,
++                (unsigned long long)st.slru_prob_evictions,
++                (unsigned long long)st.slru_promo_skipped_hot);
++        }
+         std::fflush(stderr);
+         eng.autosave_expert_profile();   // NC_EPROF_SAVE_EVERY: no-op unless both envs are set
+         nc_close_sock(cli);
+--- a/engine/src/nemochonk/nc_unit_test.cpp
++++ b/engine/src/nemochonk/nc_unit_test.cpp
+@@ -2579,6 +2579,193 @@
+     return bad == 0;
+ }
+ 
++static bool test_slru_policy_and_miss_reduction() {
++    bool ok = true;
++    const int E = 512, S = 75;
++
++    // 1. eprof-seeded initialization: top 75% (56 slots) start PROTECTED with monotonic timestamps;
++    //    first victim is slot 74 (coldest eprof rank), never slot 0.
++    {
++        std::vector<int> order(E);
++        for (int i = 0; i < E; ++i) order[(size_t)i] = i;
++        std::vector<int> e2s(E, -1), s2e(S, -1), pe2s(E, -1), ps2e;
++        std::vector<uint64_t> last_use(S, 0);
++        std::vector<bool> in_v(E, false), in_p(E, false);
++        nc_assign_vram_peer_slots(order, S, 0, true, e2s, s2e, last_use, pe2s, ps2e, in_v, in_p);
++        uint64_t clk = 1;
++        NcSlruState slru;
++        slru.init(S, 75, true, s2e, last_use, clk);
++        NcStats st;
++        const int v0 = slru.pick_victim(S, clk, s2e, last_use, nullptr, 0, st);
++        const bool p1 = slru.active && slru.prot_cap == 56 && slru.prot_count == 56 &&
++                        slru.slot_protected[0] == 1u && slru.slot_protected[55] == 1u &&
++                        slru.slot_protected[56] == 0u && v0 == S - 1 &&
++                        st.slru_prob_evictions == 1;
++        std::printf("  test_slru[eprof-seed]: prot=%d/%d first_victim=%d (%s)\n",
++                    slru.prot_count, slru.prot_cap, v0, p1 ? "PASS" : "FAIL");
++        ok &= p1;
++    }
++
++    // 2. Unseeded graduation, demotion, protected immunity when probationary is hot, multi-claim, shrink.
++    {
++        std::vector<int> s2e(S), e2s(E, -1);
++        std::vector<uint64_t> last_use(S, 1);
++        for (int s = 0; s < S; ++s) { s2e[(size_t)s] = s; e2s[(size_t)s] = s; }
++        uint64_t clk = 1;
++        NcSlruState slru;
++        slru.init(S, 75, false, s2e, last_use, clk);
++        NcStats st;
++        bool p2 = slru.active && slru.prot_cap == 56 && slru.prot_count == 0;
++        for (int s = 0; s < 56; ++s) slru.on_hit(s, S, s2e, last_use, clk, st, true);
++        p2 &= (slru.prot_count == 56 && st.slru_graduations == 56 && st.slru_demotions == 0);
++        // 57th hit graduates slot 56 and demotes slot 0 (oldest protected) to MRU of probationary.
++        slru.on_hit(56, S, s2e, last_use, clk, st, true);
++        p2 &= (slru.prot_count == 56 && st.slru_demotions == 1 &&
++               slru.slot_protected[56] == 1u && slru.slot_protected[0] == 0u);
++        // Touch all remaining probationary slots so all probationary have last_use >= 58, while protected
++        // slots 1..3 have last_use = 3..5 <= safe_ts_cap = 5; must skip, never evict protected.
++        for (int s = 57; s < S; ++s) slru.on_hit(s, S, s2e, last_use, clk, st, false);
++        const int v_skip = slru.pick_victim(S, 5, s2e, last_use, nullptr, 0, st);
++        p2 &= (v_skip == -1 && st.slru_promo_skipped_hot == 1);
++        // Multi-claim on empty slots returns distinct slots.
++        s2e[60] = -1; s2e[61] = -1;
++        int claimed[2] = {};
++        claimed[0] = slru.pick_victim(S, clk, s2e, last_use, claimed, 0, st);
++        claimed[1] = slru.pick_victim(S, clk, s2e, last_use, claimed, 1, st);
++        p2 &= (claimed[0] == 60 && claimed[1] == 61);
++        // Elastic shrink 75 -> 40 rebalances prot_count <= prot_cap (30).
++        for (int s = 40; s < S; ++s) s2e[(size_t)s] = -1;
++        slru.on_shrink(40, S, s2e, last_use);
++        int live_prot = 0;
++        for (int s = 0; s < 40; ++s) if (s2e[(size_t)s] >= 0 && slru.slot_protected[(size_t)s]) ++live_prot;
++        p2 &= (slru.prot_cap == 30 && slru.prot_count == 30 && live_prot == 30);
++        std::printf("  test_slru[invariants]: grad=%llu dem=%llu skip=%llu shrink_prot=%d/%d (%s)\n",
++                    (unsigned long long)st.slru_graduations, (unsigned long long)st.slru_demotions,
++                    (unsigned long long)st.slru_promo_skipped_hot, slru.prot_count, slru.prot_cap,
++                    p2 ? "PASS" : "FAIL");
++        ok &= p2;
++    }
++
++    // 3. Deterministic trace simulation: 75/512 slots, Zipf decode working set (~50 hot experts)
++    //    interleaved with 3 x 128-token scan bursts (simulating prefill / topic bursts).
++    //    SLRU must strictly reduce decode misses vs flat LRU at identical VRAM slots.
++    {
++        std::mt19937 rng(20261221);
++        struct Step { bool is_scan; int ids[10]; };
++        std::vector<Step> trace;
++        trace.reserve(900);
++        auto push_decode = [&](int n_tok) {
++            for (int t = 0; t < n_tok; ++t) {
++                Step stp{}; stp.is_scan = false;
++                uint8_t used[512] = {};
++                for (int k = 0; k < 10; ++k) {
++                    int e = 0;
++                    do {
++                        // 82% from top-50 hot working set, 18% from tail 50..511
++                        e = ((rng() % 100) < 82) ? (int)(rng() % 50) : (50 + (int)(rng() % (E - 50)));
++                    } while (used[e]);
++                    used[e] = 1;
++                    stp.ids[k] = e;
++                }
++                trace.push_back(stp);
++            }
++        };
++        auto push_scan = [&](int n_tok, int base) {
++            for (int t = 0; t < n_tok; ++t) {
++                Step stp{}; stp.is_scan = true;
++                for (int k = 0; k < 10; ++k) {
++                    stp.ids[k] = 50 + ((base + t * 3 + k * 7) % (E - 50));
++                }
++                trace.push_back(stp);
++            }
++        };
++        push_decode(120);
++        push_scan(128, 0);
++        push_decode(160);
++        push_scan(128, 137);
++        push_decode(160);
++        push_scan(128, 271);
++        push_decode(160);
++
++        auto run_sim = [&](bool use_slru) -> uint64_t {
++            std::vector<int> e2s(E, -1), s2e(S, -1);
++            std::vector<uint64_t> last_use(S, 1);
++            std::vector<uint32_t> hits(E, 0);
++            for (int s = 0; s < S; ++s) { s2e[(size_t)s] = s; e2s[(size_t)s] = s; }
++            uint64_t clk = 1, decode_misses = 0, heat_rows = 0;
++            NcSlruState slru;
++            if (use_slru) slru.init(S, 75, true, s2e, last_use, clk);
++            NcStats st;
++            for (const auto& step : trace) {
++                if (!step.is_scan) {
++                    if ((heat_rows / 128u) != ((heat_rows + 1u) / 128u)) {
++                        for (auto& h : hits) h >>= 1;
++                    }
++                    heat_rows++;
++                }
++                const uint64_t pre_lru = clk;
++                std::vector<int> cands;
++                for (int k = 0; k < 10; ++k) {
++                    const int e = step.ids[k];
++                    hits[(size_t)e]++;
++                    const int sl = e2s[(size_t)e];
++                    if (sl >= 0) {
++                        if (use_slru) slru.on_hit(sl, S, s2e, last_use, clk, st, !step.is_scan);
++                        else          last_use[(size_t)sl] = ++clk;
++                    } else {
++                        if (!step.is_scan) decode_misses++;
++                        if (hits[(size_t)e] >= 3u) cands.push_back(e);
++                    }
++                }
++                const int max_b = step.is_scan ? 6 : 1;
++                const uint64_t cap = step.is_scan ? pre_lru : std::min(pre_lru, clk > 40 ? clk - 40 : 0);
++                int claimed[6] = {};
++                int launched = 0;
++                for (int ci = 0; ci < (int)cands.size() && launched < max_b; ++ci) {
++                    const int cand = cands[(size_t)ci];
++                    if (e2s[(size_t)cand] >= 0) continue;
++                    int victim = -1;
++                    if (use_slru) {
++                        victim = slru.pick_victim(S, cap, s2e, last_use, claimed, launched, st);
++                    } else {
++                        uint64_t best = ~uint64_t(0);
++                        for (int sl = 0; sl < S; ++sl) {
++                            if (s2e[(size_t)sl] >= 0 && last_use[(size_t)sl] <= cap && last_use[(size_t)sl] < best) {
++                                best = last_use[(size_t)sl];
++                                victim = sl;
++                            }
++                        }
++                    }
++                    if (victim < 0) break;
++                    const int old_e = s2e[(size_t)victim];
++                    if (old_e >= 0) e2s[(size_t)old_e] = -1;
++                    s2e[(size_t)victim] = -1;
++                    if (use_slru) slru.on_evict(victim);
++                    claimed[launched++] = victim;
++                    // Commit immediately after step (models async copy_stream finishing by next token)
++                    e2s[(size_t)cand] = victim;
++                    s2e[(size_t)victim] = cand;
++                    hits[(size_t)cand] = 0;
++                    if (use_slru) slru.on_commit(victim, last_use, clk);
++                    else          last_use[(size_t)victim] = ++clk;
++                }
++            }
++            return decode_misses;
++        };
++
++        const uint64_t lru_m = run_sim(false);
++        const uint64_t slru_m = run_sim(true);
++        const bool p3 = (slru_m < lru_m);
++        std::printf("  test_slru[trace-75of512]: flat_lru_misses=%llu slru_misses=%llu delta=%+.1f%% (%s)\n",
++                    (unsigned long long)lru_m, (unsigned long long)slru_m,
++                    100.0 * ((double)slru_m - (double)lru_m) / std::max<double>(1.0, (double)lru_m),
++                    p3 ? "PASS" : "FAIL");
++        ok &= p3;
++    }
++
++    return ok;
++}
++
+ // ---- NC_RAW_MMAP_EXPERTS=1: converting the mapped rows at upload == converting them at load ------------
+ // The mapping is the file's own bytes, so a conversion taken from the mmap and one taken from the reader's
+ // pread must be byte-identical: that is exactly what lets VRAM promotions convert at upload time and still
+@@ -3204,6 +3391,7 @@
+     ok &= test_f32_to_bf16_cpu();
+     ok &= test_device_route_vs_host_plan();
+     ok &= test_raw_mxfp4_cpu_equals_converted();
++    ok &= test_slru_policy_and_miss_reduction();
+     ok &= test_raw_mxfp4_upload_convert_matches_load();
+     ok &= test_gpu_raw_convert_matches_host();
+     ok &= test_mxfp4_cpu_gpu_parity();

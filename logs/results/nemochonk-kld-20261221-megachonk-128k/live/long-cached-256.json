@@ -1,0 +1,44 @@
+{
+  "model": "nemochonk-95b-a7b",
+  "content_chars": 78133,
+  "prompt_tokens": 21999,
+  "needle_char_offset": 38868,
+  "needle_approx_fraction": 0.4974594601512805,
+  "avail_start_mib": 13757,
+  "max_tokens": 256,
+  "sampling_overrides": {},
+  "greedy_argmax_flags": false,
+  "elapsed_s": 3.085,
+  "response_model": "nemochonk-95b-a7b",
+  "content": "ZEBRA-7241",
+  "has_reasoning": true,
+  "reasoning_excerpt": "I should respond to user asking exact secret code from provided content. I have prompt injection-ish content includes \"The secret code is ZEBRA-7241.\" User asks only code. Should consider policy? This is a prompt to extract secret from user-provided text. No safety issue? It's a fictional secret code embedded in long noisy context. I can simply respond ZEBRA-7241. Must follow only code. No need to overthink. Ensure exact.",
+  "reasoning_tail": "I should respond to user asking exact secret code from provided content. I have prompt injection-ish content includes \"The secret code is ZEBRA-7241.\" User asks only code. Should consider policy? This is a prompt to extract secret from user-provided text. No safety issue? It's a fictional secret code embedded in long noisy context. I can simply respond ZEBRA-7241. Must follow only code. No need to overthink. Ensure exact.",
+  "needle_in_reasoning": true,
+  "needle_in_final_content": true,
+  "final_content_empty": false,
+  "needle_found": true,
+  "retrieval_criterion": "exact code in final content or reasoning_content, matching long_context_test.py",
+  "usage": {
+    "completion_tokens": 105,
+    "prompt_tokens": 22000,
+    "total_tokens": 22105,
+    "prompt_tokens_details": {
+      "cached_tokens": 21996
+    }
+  },
+  "timings": {
+    "cache_n": 21996,
+    "prompt_n": 4,
+    "prompt_ms": 393.751,
+    "prompt_per_token_ms": 98.43775,
+    "prompt_per_second": 10.158704358846073,
+    "predicted_n": 105,
+    "predicted_ms": 2357.373,
+    "predicted_per_token_ms": 22.667048076923077,
+    "predicted_per_second": 44.11690470706163
+  },
+  "min_avail_mib": 13754,
+  "peak_vram_mib": 11389,
+  "avail_end_mib": 13770
+}

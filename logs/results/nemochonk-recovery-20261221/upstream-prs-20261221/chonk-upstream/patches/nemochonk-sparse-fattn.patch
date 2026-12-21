@@ -1,0 +1,53 @@
+diff --git a/src/llama-graph.cpp b/src/llama-graph.cpp
+index 4275792..8719014 100644
+--- a/src/llama-graph.cpp
++++ b/src/llama-graph.cpp
+@@ -3735,7 +3735,8 @@ ggml_tensor * llm_graph_context::build_attn(
+         ggml_tensor * v_mla, // TODO: remove
+             float     kq_scale,
+             int       il,
+-        ggml_tensor * mask) const {
++        ggml_tensor * mask,
++            int64_t   n_kv_max) const {
+     GGML_ASSERT(v_mla == nullptr);
+ 
+     if (inp->self_k_rot[il]) {
+@@ -3781,9 +3782,9 @@ ggml_tensor * llm_graph_context::build_attn(
+     }
+ 
+     auto * kq_mask = mask ? mask : inp->self_attn_mask.raw;
+-    const auto & kv_rows = inp->self_attn_mask.rows;
++    auto * kv_rows = mask ? nullptr : inp->self_attn_mask.rows;
+ 
+-    ggml_tensor * cur = build_attn_mha(q, k, v, kq_mask, kv_rows, kq_b, nullptr, sinks, v_mla, 0, kq_scale, il,
++    ggml_tensor * cur = build_attn_mha(q, k, v, kq_mask, kv_rows, kq_b, nullptr, sinks, v_mla, n_kv_max, kq_scale, il,
+             mctx_cur->get_k_scale(il), mctx_cur->get_v_scale(il));
+     cb(cur, "kqv_out", il);
+ 
+diff --git a/src/llama-graph.h b/src/llama-graph.h
+index 23560cd..96ec8db 100644
+--- a/src/llama-graph.h
++++ b/src/llama-graph.h
+@@ -1430,7 +1430,8 @@ struct llm_graph_context {
+             ggml_tensor * v_mla, // [n_embd_head_v_mla, n_embd_head_v, n_head_v] // TODO: remove
+                   float   kq_scale,
+                     int   il,
+-            ggml_tensor * mask = nullptr) const;
++            ggml_tensor * mask = nullptr,
++                int64_t   n_kv_max = 0) const;
+ 
+     llm_graph_input_attn_k  * build_attn_inp_k() const;
+ 
+diff --git a/src/models/nemochonk.cpp b/src/models/nemochonk.cpp
+index d8bc45a..538ec07 100644
+--- a/src/models/nemochonk.cpp
++++ b/src/models/nemochonk.cpp
+@@ -430,7 +430,7 @@ ggml_tensor * llama_model_nemochonk::graph::build_mqa(llm_graph_input_mem_hybrid
+     auto * k = ggml_reshape_3d(ctx0, build_lora_mm(l.wk, x), n_embd_head_k, hparams.n_head_kv(il), n_tokens);
+     auto * v = ggml_reshape_3d(ctx0, build_lora_mm(l.wv, x), n_embd_head_v, hparams.n_head_kv(il), n_tokens);
+     auto * mask = model.mtp_hot ? nullptr : build_indexer_mask(inp, x, il);
+-    return build_attn(inp->get_attn(), l.wo, nullptr, q, k, v, nullptr, nullptr, nullptr, 1.0f/sqrtf(n_embd_head_k), il, mask);
++    return build_attn(inp->get_attn(), l.wo, nullptr, q, k, v, nullptr, nullptr, nullptr, 1.0f/sqrtf(n_embd_head_k), il, mask, mask ? hparams.indexer_top_k : 0);
+ }
+ 
+ ggml_tensor * llama_model_nemochonk::graph::build_moe(ggml_tensor * x, ggml_tensor * routed, int il,

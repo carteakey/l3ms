@@ -1,0 +1,9 @@
+Dec 21 13:49:50 yeti-cachy sh[1842933]: [INFO] Request 127.0.0.1 "POST /v1/chat/completions HTTP/1.1" 200 1553 "Python-urllib/3.14" 1m15.145780038s
+Dec 21 13:49:59 yeti-cachy sh[1842933]: [megachonk] forced partial CUDA_Host pin: layers=24/28 reserve=6144 MiB (MemAvailable check overridden)
+Dec 21 13:49:59 yeti-cachy sh[1842933]: [megachonk] load-mode=auto avail=53978 MiB reserve=6144 MiB pin-layers=24
+Dec 21 13:49:59 yeti-cachy sh[1842933]: 0.00.481.202 I [chonk-partial-pin] avail=53550.6 MiB reserve=6144.0 MiB order=front cap=24 -> pinning 24/28 MoE layers (~39168.0 MiB) into CUDA_Host, keeping 4 mmap
+Dec 21 13:50:06 yeti-cachy sh[1842933]: 0.07.119.564 I [chonk-partial-pin] allocated 24/24 requested MoE layers (39168.0 MiB) in CUDA_Host
+Dec 21 13:50:28 yeti-cachy sh[1842933]: 0.29.222.892 I llama_context: n_ctx                 = 131072
+Dec 21 13:50:28 yeti-cachy sh[1842933]: 0.29.222.892 I llama_context: n_ubatch              = 512
+Dec 21 13:50:29 yeti-cachy sh[1842933]: 0.30.357.481 I slot   load_model: id  0 | task -1 | new slot, n_ctx = 131072
+Dec 21 13:50:30 yeti-cachy sh[1842933]: [INFO] <nemochonk-95b-a7b> Health check passed on http://127.0.0.1:8089/health

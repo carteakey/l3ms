@@ -2,7 +2,7 @@
  "engine": "strata",
  "build": "polystrata-lean-strata",
  "binary": "vendor/polystrata-lean/build/strata",
- "rev": "be488820fd",
+ "rev": "d0dfb7d299",
  "flags": [
   {
    "flags": [

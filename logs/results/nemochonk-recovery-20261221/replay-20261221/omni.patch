@@ -1,0 +1,3422 @@
+diff --git a/engine/src/nemochonk/nc_cpu_mxfp4.cpp b/engine/src/nemochonk/nc_cpu_mxfp4.cpp
+index 73cad5d..9c3bd22 100644
+--- a/engine/src/nemochonk/nc_cpu_mxfp4.cpp
++++ b/engine/src/nemochonk/nc_cpu_mxfp4.cpp
+@@ -4,14 +4,16 @@
+ #include <algorithm>
+ #include <chrono>
+ #include <cmath>
++#include <cstdio>
++#include <cstdlib>
+ #include <cstring>
+ 
+ #if defined(__linux__)
++#include <pthread.h>
+ #include <sched.h>
+ #include <unistd.h>
+ 
+ #include <cerrno>
+-#include <cstdio>
+ #include <set>
+ #include <string>
+ #endif
+@@ -164,13 +166,36 @@ static float mxfp4_dot_f32_scalar(const uint8_t* packed_row, const uint8_t* scal
+     return total;
+ }
+ 
++// Raw GGUF MXFP4 row: 17 bytes per 32 weights - byte 0 the UE8M0 scale, then low nibble j = weight j and
++// high nibble j = weight j + 16.  This is the scalar reference for NC_RAW_MMAP_EXPERTS on a CPU without
++// AVX2 (the engine refuses to start raw mode there, so it is the safety net, not the serving path).
++static float mxfp4_dot_f32_raw_scalar(const uint8_t* row, const float* x, int K) noexcept {
++    const int n_blocks = K >> 5;
++    float total = 0.0f;
++    for (int b = 0; b < n_blocks; ++b) {
++        const uint8_t* blk = row + (size_t)b * 17u;
++        const float sc = e8m0_to_f32(blk[0]);
++        if (sc == 0.0f) continue;
++        float bacc = 0.0f;
++        const float* xb = x + (b << 5);
++        for (int j = 0; j < 16; ++j) {
++            const uint8_t byte = blk[1 + j];
++            bacc += kE2M1Lut[byte & 0x0F] * xb[j] + kE2M1Lut[byte >> 4] * xb[j + 16];
++        }
++        total += bacc * sc;
++    }
++    return total;
++}
++
+ float mxfp4_dot_f32_avx2(const uint8_t* packed_row, const uint8_t* scale_row,
+                          const float* x, int K) noexcept {
+ #if defined(NC_HAVE_AVX2_TU)
+     if (nc_cpu_has_avx2()) {
++        // scale_row == nullptr means a raw GGUF row; the AVX2 impl handles both layouts itself.
+         return nc_mxfp4_dot_f32_avx2_impl(packed_row, scale_row, x, K);
+     }
+ #endif
++    if (scale_row == nullptr) return mxfp4_dot_f32_raw_scalar(packed_row, x, K);   // raw GGUF row
+ #if defined(__aarch64__) || defined(_M_ARM64)
+     return mxfp4_dot_f32_neon(packed_row, scale_row, x, K);
+ #else
+@@ -191,9 +216,11 @@ static inline void mxfp4_gemv_4rows(
+ #else
+     (void)use_avx2;
+ #endif
++    // scale_base == nullptr (raw GGUF rows) must not be offset: the scale rides inside each row.
+     for (int r = 0; r < 4; ++r) {
+         out4[r] = mxfp4_dot_f32_avx2(packed_base + (size_t)r * packed_stride,
+-                                     scale_base + (size_t)r * scale_stride, x, K);
++                                     scale_base != nullptr ? (scale_base + (size_t)r * scale_stride) : nullptr,
++                                     x, K);
+     }
+ }
+ 
+@@ -900,6 +927,75 @@ int nc_auto_cpu_threads() {
+     return std::max(1, hc > 4 ? hc - 2 : hc);   // previous default (non-Linux, or the mask could not be read)
+ }
+ 
++namespace {
++
++// NC_CPU_SPIN_US=<n>: how long a parked worker spins before it sleeps (default unset = the historical
++// 2,000 x pause then yield-until-5 ms ladder). 0 = park immediately. On this box the cold-expert job
++// per MoE layer is ~0.3 ms of AVX2 work (cpupool/poolbench.cpp), so the ladder's fixed costs matter
++// only when the gap between layers grows; a bounded spin keeps short gaps free without burning cores.
++int env_int(const char* name, int fallback) {
++    const char* v = std::getenv(name);
++    if (v == nullptr || *v == '\0') return fallback;
++    return std::atoi(v);
++}
++
++#if defined(__linux__)
++void pin_current_thread(int cpu) {
++    cpu_set_t set;
++    CPU_ZERO(&set);
++    CPU_SET(cpu, &set);
++    (void)pthread_setaffinity_np(pthread_self(), sizeof(set), &set);
++}
++
++// One logical CPU per physical core, SMT cores (P-cores) first: a pool worker that shares a core with
++// the engine thread or another worker loses more to contention than migration costs.
++std::vector<int> one_cpu_per_core(const std::vector<int>& cpus) {
++    struct Core { int cpu; int siblings; };
++    std::vector<Core> cores;
++    std::vector<int> owner;
++    for (int cpu : cpus) {
++        int core_id = -1;
++        {
++            char path[96];
++            std::snprintf(path, sizeof(path), "/sys/devices/system/cpu/cpu%d/topology/core_id", cpu);
++            std::FILE* f = std::fopen(path, "r");
++            if (f != nullptr) {
++                if (std::fscanf(f, "%d", &core_id) != 1) core_id = -1;
++                std::fclose(f);
++            }
++        }
++        if (core_id < 0) core_id = cpu;
++        int siblings = 1;
++        {
++            char path[112];
++            std::snprintf(path, sizeof(path),
++                          "/sys/devices/system/cpu/cpu%d/topology/thread_siblings_list", cpu);
++            std::FILE* f = std::fopen(path, "r");
++            if (f != nullptr) {
++                int a = 0, b = 0;
++                if (std::fscanf(f, "%d-%d", &a, &b) == 2 && b > a) siblings = b - a + 1;
++                std::fclose(f);
++            }
++        }
++        bool seen = false;
++        for (size_t i = 0; i < owner.size(); ++i) {
++            if (owner[i] == core_id) { seen = true; break; }
++        }
++        if (seen) continue;
++        owner.push_back(core_id);
++        cores.push_back({cpu, siblings});
++    }
++    std::stable_sort(cores.begin(), cores.end(),
++                     [](const Core& a, const Core& b) { return a.siblings > b.siblings; });
++    std::vector<int> out;
++    out.reserve(cores.size());
++    for (const Core& c : cores) out.push_back(c.cpu);
++    return out;
++}
++#endif
++
++}  // namespace
++
+ CpuMxfp4Pool::CpuMxfp4Pool(int num_threads) {
+     use_avx2_ = nc_cpu_has_avx2();
+     if (num_threads <= 0) {
+@@ -907,11 +1003,36 @@ CpuMxfp4Pool::CpuMxfp4Pool(int num_threads) {
+     } else {
+         num_threads_ = std::max(1, num_threads);
+     }
++    spin_us_ = env_int("NC_CPU_SPIN_US", -1);
++    pin_ = env_int("NC_CPU_PIN", 0);
++    probe_ = env_int("NC_CPU_PROBE", 0) != 0;
++    threads_decode_ = num_threads_;
++    threads_prefill_ = num_threads_;
++    cur_active_ = num_threads_;
++    std::vector<int> pin_cpus;
++#if defined(__linux__)
++    if (pin_) pin_cpus = one_cpu_per_core(affinity_cpus());
++#endif
+     workers_.reserve(static_cast<size_t>(num_threads_ - 1));
+     for (int t = 1; t < num_threads_; ++t) {
+-        workers_.emplace_back([this, t]() { worker_loop(t); });
++        int cpu_id = -1;
++        if (!pin_cpus.empty()) {
++            const size_t n = pin_cpus.size();
++            const size_t slot = (size_t)(t - 1) % n;
++            cpu_id = pin_cpus[(slot + 1) % n];
++        }
++        workers_.emplace_back([this, t, cpu_id]() {
++            // pin_cpus is ordered P-cores first; slot 0 stays free for the engine/caller thread,
++            // so workers take slots 1.. and wrap. Only the worker's own affinity changes here.
++            if (cpu_id >= 0) pin_current_thread(cpu_id);
++            worker_loop(t);
++        });
+     }
+-    async_thread_ = std::thread([this]() { async_loop(); });
++    const int async_cpu = pin_cpus.empty() ? -1 : pin_cpus[0];
++    async_thread_ = std::thread([this, async_cpu]() {
++        if (async_cpu >= 0) pin_current_thread(async_cpu);
++        async_loop();
++    });
+ }
+ 
+ CpuMxfp4Pool::~CpuMxfp4Pool() {
+@@ -937,10 +1058,24 @@ void CpuMxfp4Pool::async_loop() {
+         uint64_t cur = async_epoch_.load(std::memory_order_acquire);
+         if (cur == seen) {
+             bool woke = false;
+-            for (int spin = 0; spin < 2000; ++spin) {
+-                cur = async_epoch_.load(std::memory_order_acquire);
+-                if (cur != seen) { woke = true; break; }
+-                cpu_relax();
++            if (spin_us_ >= 0) {
++                const auto spin_start = std::chrono::steady_clock::now();
++                const auto budget = std::chrono::microseconds(spin_us_);
++                for (;;) {
++                    for (int spin = 0; spin < 256; ++spin) {
++                        cur = async_epoch_.load(std::memory_order_acquire);
++                        if (cur != seen) { woke = true; break; }
++                        cpu_relax();
++                    }
++                    if (woke || spin_us_ == 0) break;
++                    if (std::chrono::steady_clock::now() - spin_start >= budget) break;
++                }
++            } else {
++                for (int spin = 0; spin < 2000; ++spin) {
++                    cur = async_epoch_.load(std::memory_order_acquire);
++                    if (cur != seen) { woke = true; break; }
++                    cpu_relax();
++                }
+             }
+             if (!woke && !stop_.load(std::memory_order_acquire)) {
+                 const auto yield_start = std::chrono::steady_clock::now();
+@@ -1009,16 +1144,40 @@ void CpuMxfp4Pool::wait_groups_async() {
+     }
+ }
+ 
++CpuPoolProbe CpuMxfp4Pool::take_probe() const {
++    CpuPoolProbe out;
++    const uint64_t d = probe_dispatch_ns_.load(std::memory_order_relaxed);
++    const uint64_t f = probe_first_ns_.load(std::memory_order_relaxed);
++    if (d == 0 || f < d) return out;
++    out.valid = true;
++    out.first_arrive_us = static_cast<double>(f - d) / 1000.0;
++    return out;
++}
++
+ void CpuMxfp4Pool::worker_loop(int tid) {
+     uint64_t seen = 0;
+     while (true) {
+         uint64_t cur = epoch_.load(std::memory_order_acquire);
+         if (cur == seen) {
+             bool woke = false;
+-            for (int spin = 0; spin < 2000; ++spin) {
+-                cur = epoch_.load(std::memory_order_acquire);
+-                if (cur != seen) { woke = true; break; }
+-                cpu_relax();
++            if (spin_us_ >= 0) {
++                const auto spin_start = std::chrono::steady_clock::now();
++                const auto budget = std::chrono::microseconds(spin_us_);
++                for (;;) {
++                    for (int spin = 0; spin < 256; ++spin) {
++                        cur = epoch_.load(std::memory_order_acquire);
++                        if (cur != seen) { woke = true; break; }
++                        cpu_relax();
++                    }
++                    if (woke || spin_us_ == 0) break;
++                    if (std::chrono::steady_clock::now() - spin_start >= budget) break;
++                }
++            } else {
++                for (int spin = 0; spin < 2000; ++spin) {
++                    cur = epoch_.load(std::memory_order_acquire);
++                    if (cur != seen) { woke = true; break; }
++                    cpu_relax();
++                }
+             }
+             if (!woke && !stop_.load(std::memory_order_acquire)) {
+                 const auto yield_start = std::chrono::steady_clock::now();
+@@ -1048,6 +1207,27 @@ void CpuMxfp4Pool::worker_loop(int tid) {
+         }
+         seen = cur;
+         if (stop_.load(std::memory_order_acquire)) break;
++        if (tid >= cur_active_) {
++            // Outside this dispatch's budget.  Park on the condition variable instead of spinning or
++            // returning to the spin ladder: a yielded-but-awake worker still burns a core, which is how
++            // the first attempt at this cost decode 50% (6 surplus threads spinning under a 10-token pass).
++            // The predicate is re-checked under the lock, so a dispatch that already bumped epoch_ wakes
++            // us straight through to the next iteration rather than sleeping through it.
++            std::unique_lock<std::mutex> lk(worker_mu_);
++            sleeping_workers_.fetch_add(1, std::memory_order_seq_cst);
++            worker_cv_.wait(lk, [&]() {
++                return epoch_.load(std::memory_order_seq_cst) != seen ||
++                       stop_.load(std::memory_order_seq_cst);
++            });
++            sleeping_workers_.fetch_sub(1, std::memory_order_relaxed);
++            continue;
++        }
++        if (probe_ && probe_first_ns_.load(std::memory_order_relaxed) == 0) {
++            probe_first_ns_.store(static_cast<uint64_t>(
++                std::chrono::duration_cast<std::chrono::nanoseconds>(
++                    std::chrono::steady_clock::now().time_since_epoch()).count()),
++                std::memory_order_relaxed);
++        }
+         run_single_range(tid);
+         done_count_.fetch_add(1, std::memory_order_release);
+     }
+@@ -1062,6 +1242,10 @@ void CpuMxfp4Pool::run_single_range(int tid) {
+     const size_t w1_sstride = static_cast<size_t>(H >> 5);
+     const size_t w2_pstride = static_cast<size_t>(I >> 1);
+     const size_t w2_sstride = static_cast<size_t>(I >> 5);
++    // NC_RAW_MMAP_EXPERTS=1: a null scale plane means the rows are raw GGUF (17 B per 32 weights, the UE8M0
++    // scale in byte 0 of each block), so the row stride is 17 K/32 and there is no scale plane to index.
++    const size_t w1_raw_pstride = static_cast<size_t>(H >> 5) * 17u;
++    const size_t w2_raw_pstride = static_cast<size_t>(I >> 5) * 17u;
+     const size_t q8_per_H = static_cast<size_t>(H >> 6);
+     const size_t q8_per_I = static_cast<size_t>(I >> 6);
+ 
+@@ -1085,13 +1269,16 @@ void CpuMxfp4Pool::run_single_range(int tid) {
+                 if (cnt == 1) {
+                     const float* x = cur_latent_all_ + static_cast<size_t>(grp.token_idx[0]) * H;
+                     float* dst = inter_buf_.data() + static_cast<size_t>(ioff) * I;
++                    const bool raw_w1 = (grp.w1_scale == nullptr);
++                    const size_t w1p = raw_w1 ? w1_raw_pstride : w1_pstride;
++                    const size_t w1s = raw_w1 ? 0u : w1_sstride;
+                     int r = r0;
+                     for (; r + 3 < r1; r += 4) {
+                         float o4[4];
+                         mxfp4_gemv_4rows(
+                             use_avx2_,
+-                            grp.w1_packed + static_cast<size_t>(r) * w1_pstride, w1_pstride,
+-                            grp.w1_scale  + static_cast<size_t>(r) * w1_sstride, w1_sstride,
++                            grp.w1_packed + static_cast<size_t>(r) * w1p, w1p,
++                            raw_w1 ? nullptr : (grp.w1_scale + static_cast<size_t>(r) * w1s), w1s,
+                             x, H, o4);
+                         dst[r + 0] = clamped_relu2_scalar(o4[0], cur_clamp_);
+                         dst[r + 1] = clamped_relu2_scalar(o4[1], cur_clamp_);
+@@ -1100,19 +1287,22 @@ void CpuMxfp4Pool::run_single_range(int tid) {
+                     }
+                     for (; r < r1; ++r) {
+                         dst[r] = clamped_relu2_scalar(
+-                            mxfp4_dot_f32_avx2(grp.w1_packed + static_cast<size_t>(r) * w1_pstride,
+-                                               grp.w1_scale  + static_cast<size_t>(r) * w1_sstride, x, H),
++                            mxfp4_dot_f32_avx2(grp.w1_packed + static_cast<size_t>(r) * w1p,
++                                               raw_w1 ? nullptr : (grp.w1_scale + static_cast<size_t>(r) * w1s),
++                                               x, H),
+                             cur_clamp_);
+                     }
+                 } else {
+                     const float* x_ptrs[8];
+                     for (int m = 0; m < cnt; ++m) x_ptrs[m] = cur_latent_all_ + static_cast<size_t>(grp.token_idx[m]) * H;
+                     float om[8];
++                    const bool raw_w1m = (grp.w1_scale == nullptr);
++                    const size_t w1pm = raw_w1m ? w1_raw_pstride : w1_pstride;
+                     for (int r = r0; r < r1; ++r) {
+                         mxfp4_row_multi_tok(
+                             use_avx2_,
+-                            grp.w1_packed + static_cast<size_t>(r) * w1_pstride,
+-                            grp.w1_scale  + static_cast<size_t>(r) * w1_sstride,
++                            grp.w1_packed + static_cast<size_t>(r) * w1pm,
++                            raw_w1m ? nullptr : (grp.w1_scale + static_cast<size_t>(r) * w1_sstride),
+                             x_ptrs, cnt, H, om);
+                         for (int m = 0; m < cnt; ++m) {
+                             inter_buf_[static_cast<size_t>(ioff + m) * I + r] = clamped_relu2_scalar(om[m], cur_clamp_);
+@@ -1214,13 +1404,16 @@ void CpuMxfp4Pool::run_single_range(int tid) {
+                     const float* x = inter_buf_.data() + static_cast<size_t>(ioff) * I;
+                     float* dst = my_out + static_cast<size_t>(grp.token_idx[0]) * H;
+                     const float wt = grp.weight[0];
++                    const bool raw_w2 = (grp.w2_scale == nullptr);
++                    const size_t w2p = raw_w2 ? w2_raw_pstride : w2_pstride;
++                    const size_t w2s = raw_w2 ? 0u : w2_sstride;
+                     int r = r0;
+                     for (; r + 3 < r1; r += 4) {
+                         float o4[4];
+                         mxfp4_gemv_4rows(
+                             use_avx2_,
+-                            grp.w2_packed + static_cast<size_t>(r) * w2_pstride, w2_pstride,
+-                            grp.w2_scale  + static_cast<size_t>(r) * w2_sstride, w2_sstride,
++                            grp.w2_packed + static_cast<size_t>(r) * w2p, w2p,
++                            raw_w2 ? nullptr : (grp.w2_scale + static_cast<size_t>(r) * w2s), w2s,
+                             x, I, o4);
+                         dst[r + 0] += o4[0] * wt;
+                         dst[r + 1] += o4[1] * wt;
+@@ -1229,18 +1422,20 @@ void CpuMxfp4Pool::run_single_range(int tid) {
+                     }
+                     for (; r < r1; ++r) {
+                         dst[r] += mxfp4_dot_f32_avx2(
+-                            grp.w2_packed + static_cast<size_t>(r) * w2_pstride,
+-                            grp.w2_scale  + static_cast<size_t>(r) * w2_sstride, x, I) * wt;
++                            grp.w2_packed + static_cast<size_t>(r) * w2p,
++                            raw_w2 ? nullptr : (grp.w2_scale + static_cast<size_t>(r) * w2s), x, I) * wt;
+                     }
+                 } else {
+                     const float* x_ptrs[8];
+                     for (int m = 0; m < cnt; ++m) x_ptrs[m] = inter_buf_.data() + static_cast<size_t>(ioff + m) * I;
+                     float om[8];
++                    const bool raw_w2m = (grp.w2_scale == nullptr);
++                    const size_t w2pm = raw_w2m ? w2_raw_pstride : w2_pstride;
+                     for (int r = r0; r < r1; ++r) {
+                         mxfp4_row_multi_tok(
+                             use_avx2_,
+-                            grp.w2_packed + static_cast<size_t>(r) * w2_pstride,
+-                            grp.w2_scale  + static_cast<size_t>(r) * w2_sstride,
++                            grp.w2_packed + static_cast<size_t>(r) * w2pm,
++                            raw_w2m ? nullptr : (grp.w2_scale + static_cast<size_t>(r) * w2_sstride),
+                             x_ptrs, cnt, I, om);
+                         for (int m = 0; m < cnt; ++m) {
+                             my_out[static_cast<size_t>(grp.token_idx[m]) * H + r] += om[m] * grp.weight[m];
+@@ -1301,9 +1496,17 @@ void CpuMxfp4Pool::run_single_range(int tid) {
+     }
+ }
+ 
++void CpuMxfp4Pool::set_thread_budgets(int decode_threads, int prefill_threads) {
++    const auto clamp = [&](int v) { return std::max(1, std::min(v, num_threads_)); };
++    threads_decode_ = clamp(decode_threads > 0 ? decode_threads : num_threads_);
++    threads_prefill_ = clamp(prefill_threads > 0 ? prefill_threads : threads_decode_);
++}
++
+ void CpuMxfp4Pool::run_groups(const CpuExpertGroup* groups, int n_groups,
+                               const float* latent_in_all, float* out_accum, int n_tokens,
+                               int latent_dim, int inter_dim, float clamp_scale) {
++    // >= 32 tokens is this engine's own prefill threshold (cold_min_t / T>=32 paths).
++    cur_active_ = (n_tokens >= 32) ? threads_prefill_ : threads_decode_;
+     if (n_groups <= 0) return;
+     cur_groups_ = groups;
+     cur_n_groups_ = n_groups;
+@@ -1352,6 +1555,14 @@ void CpuMxfp4Pool::run_groups(const CpuExpertGroup* groups, int n_groups,
+     const size_t need_tls = static_cast<size_t>(num_threads_) * static_cast<size_t>(n_tokens) * static_cast<size_t>(latent_dim);
+     if (tls_out_.size() < need_tls) tls_out_.resize(need_tls);
+ 
++    if (probe_) {
++        probe_dispatch_ns_.store(static_cast<uint64_t>(
++            std::chrono::duration_cast<std::chrono::nanoseconds>(
++                std::chrono::steady_clock::now().time_since_epoch()).count()),
++            std::memory_order_relaxed);
++        probe_first_ns_.store(0, std::memory_order_relaxed);
++    }
++
+     auto run_phase = [&](int ph) {
+         phase_.store(ph, std::memory_order_relaxed);
+         next_work_.store(0, std::memory_order_relaxed);
+@@ -1364,14 +1575,14 @@ void CpuMxfp4Pool::run_groups(const CpuExpertGroup* groups, int n_groups,
+             }
+         }
+         run_single_range(0);
+-        while (done_count_.load(std::memory_order_acquire) < num_threads_ - 1) {
++        while (done_count_.load(std::memory_order_acquire) < cur_active_ - 1) {
+             cpu_relax();
+         }
+     };
+ 
+     run_phase(0);
+     if (has_kq_groups_) {
+-        if (total_toks >= 4 && num_threads_ > 1) {
++        if (total_toks >= 4 && cur_active_ > 1) {
+             run_phase(2);
+         } else {
+             const size_t kq_per_I = static_cast<size_t>(inter_dim >> 5);
+@@ -1384,10 +1595,10 @@ void CpuMxfp4Pool::run_groups(const CpuExpertGroup* groups, int n_groups,
+     run_phase(1);
+ 
+     const size_t out_elems = static_cast<size_t>(n_tokens) * static_cast<size_t>(latent_dim);
+-    if (out_elems >= 4096 && num_threads_ > 1) {
++    if (out_elems >= 4096 && cur_active_ > 1) {
+         run_phase(3);
+     } else {
+-        for (int t = 0; t < num_threads_; ++t) {
++        for (int t = 0; t < cur_active_; ++t) {
+             const float* src = tls_out_.data() + static_cast<size_t>(t) * out_elems;
+             for (size_t i = 0; i < out_elems; ++i) out_accum[i] += src[i];
+         }
+diff --git a/engine/src/nemochonk/nc_cpu_mxfp4.hpp b/engine/src/nemochonk/nc_cpu_mxfp4.hpp
+index f9b67b9..46abb25 100644
+--- a/engine/src/nemochonk/nc_cpu_mxfp4.hpp
++++ b/engine/src/nemochonk/nc_cpu_mxfp4.hpp
+@@ -33,10 +33,16 @@ struct CpuExpertGroup {
+     ExpertFmt fmt = ExpertFmt::MXFP4;
+     NcQuantType w1_qtype = NcQuantType::MXFP4_OCP;
+     NcQuantType w2_qtype = NcQuantType::MXFP4_OCP;
++    // MXFP4 rows come in two layouts, told apart by the scale pointer:
++    //   * split/OCP (scale != null): 16 B of pair-interleaved nibbles per 32 weights, row stride K/2, the
++    //     UE8M0 scale of each block in a parallel plane (row stride K/32);
++    //   * raw GGUF (scale == null, NC_RAW_MMAP_EXPERTS=1): the GGUF's own 17 B per 32 weights - byte 0 the
++    //     UE8M0 scale, low nibble j = weight j, high nibble j = weight j + 16 - so the row stride is 17*K/32
++    //     and the block's scale rides inside the row.  Only the AVX2 kernels decode this layout.
+     const uint8_t* w1_packed = nullptr;  // MXFP4 w1, K-quant w1, or S_K w1 bytes
+-    const uint8_t* w1_scale  = nullptr;  // MXFP4 w1 UE8M0 scales (null for K-quant / S_K)
++    const uint8_t* w1_scale  = nullptr;  // MXFP4 w1 UE8M0 scales (null for K-quant / S_K / raw GGUF rows)
+     const uint8_t* w2_packed = nullptr;  // MXFP4 w2, K-quant w2, or S_K w2 bytes
+-    const uint8_t* w2_scale  = nullptr;  // MXFP4 w2 UE8M0 scales (null for K-quant / S_K)
++    const uint8_t* w2_scale  = nullptr;  // MXFP4 w2 UE8M0 scales (null for K-quant / S_K / raw GGUF rows)
+     int count = 0;                       // 1..8 tokens hitting this expert
+     int token_idx[8] = {};
+     float weight[8]  = {};
+@@ -64,6 +70,13 @@ int nc_usable_cpu_count();
+ // so this must not oversubscribe the CPUs counted by nc_usable_cpu_count(). Always >= 1.
+ int nc_auto_cpu_threads();
+ 
++// Opt-in per-layer timing for the cold-expert pool (NC_CPU_PROBE=1). The probe only records two
++// timestamps per dispatch; with the gate off nothing is written and the code path is unchanged.
++struct CpuPoolProbe {
++    bool   valid = false;
++    double first_arrive_us = 0.0;   // dispatch -> first worker entering the job
++};
++
+ // Runtime-dispatched K-quant CPU activation quantizer & dot products (used by CpuMxfp4Pool & unit tests)
+ void nc_quant_f32_to_q8_1_cpu(const float* x, NcCpuActQ8_1* out, int K) noexcept;
+ void nc_f32_to_bf16_cpu(const float* src, uint16_t* dst, size_t n) noexcept;
+@@ -81,6 +94,15 @@ public:
+ 
+     int num_threads() const { return num_threads_; }
+ 
++    // Per-dispatch thread budget.  A cold-expert batch of >= 32 tokens (prefill) can use every core,
++    // including E-cores, while single-token decode is faster on fewer threads; the pool is sized for
++    // the larger of the two and idle workers simply do not take work or touch the barrier.
++    void set_thread_budgets(int decode_threads, int prefill_threads);
++
++    // Opt-in diagnostics; see NC_CPU_PROBE in nc_cpu_mxfp4.cpp.
++    void set_probe(bool on) { probe_ = on; }
++    CpuPoolProbe take_probe() const;
++
+     // Fast grouped execution (1..8 tokens per expert read): supports MXFP4 + K-quants + S4_K + S3_K + S2_K!
+     void run_groups(const CpuExpertGroup* groups, int n_groups,
+                     const float* latent_in_all, float* out_accum, int n_tokens,
+@@ -103,6 +125,16 @@ private:
+     void run_single_range(int tid);
+ 
+     int num_threads_ = 1;
++    int threads_decode_ = 1;      // budget for a decode-sized dispatch (< 32 tokens)
++    int threads_prefill_ = 1;     // budget for a batch/prefill dispatch (>= 32 tokens)
++    int cur_active_ = 1;          // snapshot of the budget for the dispatch in flight
++    // Optional latency knobs. spin_us_ < 0 keeps the historical spin-yield-park ladder; pin_ and
++    // probe_ default off, so an unset environment reproduces the previous behaviour exactly.
++    int  spin_us_ = -1;
++    int  pin_ = 0;
++    bool probe_ = false;
++    std::atomic<uint64_t> probe_dispatch_ns_{0};
++    std::atomic<uint64_t> probe_first_ns_{0};
+     bool use_avx2_ = false;
+     std::vector<std::thread> workers_;
+     std::atomic<bool> stop_{false};
+diff --git a/engine/src/nemochonk/nc_cpu_mxfp4_avx2.cpp b/engine/src/nemochonk/nc_cpu_mxfp4_avx2.cpp
+index bc35c1e..692c5fb 100644
+--- a/engine/src/nemochonk/nc_cpu_mxfp4_avx2.cpp
++++ b/engine/src/nemochonk/nc_cpu_mxfp4_avx2.cpp
+@@ -84,9 +84,51 @@ inline void get_scale_min_k4_avx2(int j, const uint8_t* q, uint8_t& d, uint8_t&
+ }  // namespace
+ #endif
+ 
+-float nc_mxfp4_dot_f32_avx2_impl(const uint8_t* packed_row, const uint8_t* scale_row,
+-                                 const float* x, int K) noexcept {
+ #if defined(__AVX2__) && (defined(__FMA__) || defined(_MSC_VER))
++namespace {
++
++// ---- MXFP4's two row layouts -----------------------------------------------------------------------
++// Split (the engine's own expert arena): the 16 payload bytes of block b at pr + (b << 4), its UE8M0
++// scale in scale_row[b], and the two nibble planes pair-interleaved (unpacklo/unpackhi of lo, hi).
++//
++// Raw GGUF (scale_row == nullptr): ggml's own block_mxfp4 block, 17 bytes per 32 weights - the UE8M0
++// scale in byte 0 and the 16 payload bytes after it - so low nibble j is weight j and high nibble j is
++// weight j + 16.  The two planes are then already in weight order (low = 0..15, high = 16..31) and are
++// laid side by side instead of interleaved.  Only the byte offsets, where the scale comes from and that
++// one shuffle change; the arithmetic below is the split path's, unchanged.
++//
++// `Raw` is a compile-time choice, so the split path compiles to the code it had, byte for byte.
++template <bool Raw>
++inline uint8_t mxfp4_block_scale(const uint8_t* pr, int b, const uint8_t* scale_row) noexcept {
++    return Raw ? pr[(size_t) b * 17u] : scale_row[b];
++}
++
++template <bool Raw>
++inline const uint8_t* mxfp4_block_payload(const uint8_t* pr, int b) noexcept {
++    return Raw ? pr + 1 + (size_t) b * 17u : pr + (b << 4);
++}
++
++// The block's 32 codes as two 16 x int8 planes in weight order: q0 = weights 0..15, q1 = weights 16..31.
++template <bool Raw>
++inline void mxfp4_block_codes(const uint8_t* pr, int b, __m128i lut_2x, __m128i mask_lo,
++                              __m128i& q0, __m128i& q1) noexcept {
++    const __m128i raw = _mm_loadu_si128(reinterpret_cast<const __m128i*>(mxfp4_block_payload<Raw>(pr, b)));
++    const __m128i lo = _mm_shuffle_epi8(lut_2x, _mm_and_si128(raw, mask_lo));
++    const __m128i hi = _mm_shuffle_epi8(lut_2x, _mm_and_si128(_mm_srli_epi16(raw, 4), mask_lo));
++    if (Raw) {
++        q0 = lo;   // low nibbles: weights 0..15
++        q1 = hi;   // high nibbles: weights 16..31
++    } else {
++        q0 = _mm_unpacklo_epi8(lo, hi);
++        q1 = _mm_unpackhi_epi8(lo, hi);
++    }
++}
++
++// Single row: one x vector times one row of 32-weight blocks.  Split and raw share every instruction;
++// the reduction and the FMA order are the split path's own.
++template <bool Raw>
++inline float mxfp4_dot_impl(const uint8_t* packed_row, const uint8_t* scale_row,
++                            const float* x, int K) noexcept {
+     const int n_blocks = K >> 5;
+     const __m128i lut_2x = _mm_setr_epi8(
+         0, 1, 2, 3, 4, 6, 8, 12,
+@@ -95,18 +137,12 @@ float nc_mxfp4_dot_f32_avx2_impl(const uint8_t* packed_row, const uint8_t* scale
+     __m256 total_acc = _mm256_setzero_ps();
+ 
+     for (int b = 0; b < n_blocks; ++b) {
+-        const uint8_t e = scale_row[b];
++        const uint8_t e = mxfp4_block_scale<Raw>(packed_row, b, scale_row);
+         if (e == 0) continue;
+-        const float half_scale = 0.5f * e8m0_to_f32_avx2(e);
+-        const __m256 vscale = _mm256_set1_ps(half_scale);
++        const __m256 vscale = _mm256_set1_ps(0.5f * e8m0_to_f32_avx2(e));
+ 
+-        const __m128i raw = _mm_loadu_si128(reinterpret_cast<const __m128i*>(packed_row + (b << 4)));
+-        const __m128i lo_idx = _mm_and_si128(raw, mask_lo);
+-        const __m128i hi_idx = _mm_and_si128(_mm_srli_epi16(raw, 4), mask_lo);
+-        const __m128i lo_q = _mm_shuffle_epi8(lut_2x, lo_idx);
+-        const __m128i hi_q = _mm_shuffle_epi8(lut_2x, hi_idx);
+-        const __m128i q0 = _mm_unpacklo_epi8(lo_q, hi_q);
+-        const __m128i q1 = _mm_unpackhi_epi8(lo_q, hi_q);
++        __m128i q0, q1;
++        mxfp4_block_codes<Raw>(packed_row, b, lut_2x, mask_lo, q0, q1);
+ 
+         const float* xb = x + (b << 5);
+         __m256 blk_acc = _mm256_mul_ps(_mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(q0)), _mm256_loadu_ps(xb + 0));
+@@ -116,16 +152,15 @@ float nc_mxfp4_dot_f32_avx2_impl(const uint8_t* packed_row, const uint8_t* scale
+         total_acc = _mm256_fmadd_ps(blk_acc, vscale, total_acc);
+     }
+     return hsum256_ps_avx2(total_acc);
+-#else
+-    (void)packed_row; (void)scale_row; (void)x; (void)K;
+-    return 0.0f;
+-#endif
+ }
+ 
+-void nc_mxfp4_gemv_4rows_avx2_impl(const uint8_t* packed_base, size_t packed_stride,
+-                                   const uint8_t* scale_base,  size_t scale_stride,
+-                                   const float* x, int K, float out4[4]) noexcept {
+-#if defined(__AVX2__) && (defined(__FMA__) || defined(_MSC_VER))
++// Four rows against one x vector.  Raw: packed_stride is a whole raw row (17 bytes per 32 weights), so
++// the four row pointers still walk by it and each row carries its own scales - scale_base is neither
++// read nor offset.  Scale pointers stay null in the raw instantiation.
++template <bool Raw>
++inline void mxfp4_gemv_4rows_impl(const uint8_t* packed_base, size_t packed_stride,
++                                  const uint8_t* scale_base,  size_t scale_stride,
++                                  const float* x, int K, float out4[4]) noexcept {
+     const int n_blocks = K >> 5;
+     const __m128i lut_2x = _mm_setr_epi8(
+         0, 1, 2, 3, 4, 6, 8, 12,
+@@ -135,39 +170,38 @@ void nc_mxfp4_gemv_4rows_avx2_impl(const uint8_t* packed_base, size_t packed_str
+     __m256 acc0 = _mm256_setzero_ps(), acc1 = _mm256_setzero_ps();
+     __m256 acc2 = _mm256_setzero_ps(), acc3 = _mm256_setzero_ps();
+     const uint8_t* p0 = packed_base, *p1 = p0 + packed_stride, *p2 = p1 + packed_stride, *p3 = p2 + packed_stride;
+-    const uint8_t* s0 = scale_base,  *s1 = s0 + scale_stride,  *s2 = s1 + scale_stride,  *s3 = s2 + scale_stride;
++    const uint8_t* s0 = nullptr, *s1 = nullptr, *s2 = nullptr, *s3 = nullptr;
++    if (!Raw) {
++        s0 = scale_base; s1 = s0 + scale_stride; s2 = s1 + scale_stride; s3 = s2 + scale_stride;
++    }
+ 
+     for (int b = 0; b < n_blocks; ++b) {
+         const float* xb = x + (b << 5);
+         const __m256 x0 = _mm256_loadu_ps(xb + 0),  x1 = _mm256_loadu_ps(xb + 8);
+         const __m256 x2 = _mm256_loadu_ps(xb + 16), x3 = _mm256_loadu_ps(xb + 24);
+-        auto do_row = [&](const uint8_t* pr, uint8_t e, __m256& acc) {
++        auto do_row = [&](const uint8_t* pr, const uint8_t* sr, __m256& acc) {
++            const uint8_t e = mxfp4_block_scale<Raw>(pr, b, sr);
+             if (e == 0) return;
+             const __m256 vs = _mm256_set1_ps(0.5f * e8m0_to_f32_avx2(e));
+-            const __m128i raw = _mm_loadu_si128(reinterpret_cast<const __m128i*>(pr + (b << 4)));
+-            const __m128i lo = _mm_shuffle_epi8(lut_2x, _mm_and_si128(raw, mask_lo));
+-            const __m128i hi = _mm_shuffle_epi8(lut_2x, _mm_and_si128(_mm_srli_epi16(raw, 4), mask_lo));
+-            const __m128i q0 = _mm_unpacklo_epi8(lo, hi), q1 = _mm_unpackhi_epi8(lo, hi);
++            __m128i q0, q1;
++            mxfp4_block_codes<Raw>(pr, b, lut_2x, mask_lo, q0, q1);
+             __m256 ba = _mm256_mul_ps(_mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(q0)), x0);
+             ba = _mm256_fmadd_ps(_mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(_mm_srli_si128(q0, 8))), x1, ba);
+             ba = _mm256_fmadd_ps(_mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(q1)), x2, ba);
+             ba = _mm256_fmadd_ps(_mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(_mm_srli_si128(q1, 8))), x3, ba);
+             acc = _mm256_fmadd_ps(ba, vs, acc);
+         };
+-        do_row(p0, s0[b], acc0); do_row(p1, s1[b], acc1);
+-        do_row(p2, s2[b], acc2); do_row(p3, s3[b], acc3);
++        do_row(p0, s0, acc0); do_row(p1, s1, acc1);
++        do_row(p2, s2, acc2); do_row(p3, s3, acc3);
+     }
+     out4[0] = hsum256_ps_avx2(acc0); out4[1] = hsum256_ps_avx2(acc1);
+     out4[2] = hsum256_ps_avx2(acc2); out4[3] = hsum256_ps_avx2(acc3);
+-#else
+-    (void)packed_base; (void)packed_stride; (void)scale_base; (void)scale_stride; (void)x; (void)K;
+-    out4[0] = out4[1] = out4[2] = out4[3] = 0.0f;
+-#endif
+ }
+ 
+-void nc_mxfp4_row_multi_tok_avx2_impl(const uint8_t* packed_row, const uint8_t* scale_row,
+-                                      const float* const* x_ptrs, int cnt, int K, float* out_m) noexcept {
+-#if defined(__AVX2__) && (defined(__FMA__) || defined(_MSC_VER))
++// One row against up to 8 token activations: the block's weights are scaled once and dotted with each.
++template <bool Raw>
++inline void mxfp4_row_multi_tok_impl(const uint8_t* packed_row, const uint8_t* scale_row,
++                                     const float* const* x_ptrs, int cnt, int K, float* out_m) noexcept {
+     const int n_blocks = K >> 5;
+     const __m128i lut_2x = _mm_setr_epi8(
+         0, 1, 2, 3, 4, 6, 8, 12,
+@@ -178,14 +212,12 @@ void nc_mxfp4_row_multi_tok_avx2_impl(const uint8_t* packed_row, const uint8_t*
+     for (int m = 0; m < cnt; ++m) acc[m] = _mm256_setzero_ps();
+ 
+     for (int b = 0; b < n_blocks; ++b) {
+-        const uint8_t e = scale_row[b];
++        const uint8_t e = mxfp4_block_scale<Raw>(packed_row, b, scale_row);
+         if (e == 0) continue;
+         const __m256 vs = _mm256_set1_ps(0.5f * e8m0_to_f32_avx2(e));
+-        const __m128i raw = _mm_loadu_si128(reinterpret_cast<const __m128i*>(packed_row + (b << 4)));
+-        const __m128i lo = _mm_shuffle_epi8(lut_2x, _mm_and_si128(raw, mask_lo));
+-        const __m128i hi = _mm_shuffle_epi8(lut_2x, _mm_and_si128(_mm_srli_epi16(raw, 4), mask_lo));
+-        const __m128i q0 = _mm_unpacklo_epi8(lo, hi);
+-        const __m128i q1 = _mm_unpackhi_epi8(lo, hi);
++
++        __m128i q0, q1;
++        mxfp4_block_codes<Raw>(packed_row, b, lut_2x, mask_lo, q0, q1);
+ 
+         const __m256 w0 = _mm256_mul_ps(_mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(q0)), vs);
+         const __m256 w1 = _mm256_mul_ps(_mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(_mm_srli_si128(q0, 8))), vs);
+@@ -204,6 +236,46 @@ void nc_mxfp4_row_multi_tok_avx2_impl(const uint8_t* packed_row, const uint8_t*
+         }
+     }
+     for (int m = 0; m < cnt; ++m) out_m[m] = hsum256_ps_avx2(acc[m]);
++}
++
++}  // namespace
++#endif
++
++// One null-scale check per call, outside every loop: it costs the split path nothing (the compiler knows
++// `Raw` at each instantiation) and it is what selects raw GGUF rows.
++float nc_mxfp4_dot_f32_avx2_impl(const uint8_t* packed_row, const uint8_t* scale_row,
++                                 const float* x, int K) noexcept {
++#if defined(__AVX2__) && (defined(__FMA__) || defined(_MSC_VER))
++    return scale_row != nullptr ? mxfp4_dot_impl<false>(packed_row, scale_row, x, K)
++                                : mxfp4_dot_impl<true>(packed_row, nullptr, x, K);
++#else
++    (void)packed_row; (void)scale_row; (void)x; (void)K;
++    return 0.0f;
++#endif
++}
++
++void nc_mxfp4_gemv_4rows_avx2_impl(const uint8_t* packed_base, size_t packed_stride,
++                                   const uint8_t* scale_base,  size_t scale_stride,
++                                   const float* x, int K, float out4[4]) noexcept {
++#if defined(__AVX2__) && (defined(__FMA__) || defined(_MSC_VER))
++    // Raw: packed_stride is the row's byte count, and the scales are inside each row.
++    if (scale_base != nullptr)
++        mxfp4_gemv_4rows_impl<false>(packed_base, packed_stride, scale_base, scale_stride, x, K, out4);
++    else
++        mxfp4_gemv_4rows_impl<true>(packed_base, packed_stride, nullptr, 0, x, K, out4);
++#else
++    (void)packed_base; (void)packed_stride; (void)scale_base; (void)scale_stride; (void)x; (void)K;
++    out4[0] = out4[1] = out4[2] = out4[3] = 0.0f;
++#endif
++}
++
++void nc_mxfp4_row_multi_tok_avx2_impl(const uint8_t* packed_row, const uint8_t* scale_row,
++                                      const float* const* x_ptrs, int cnt, int K, float* out_m) noexcept {
++#if defined(__AVX2__) && (defined(__FMA__) || defined(_MSC_VER))
++    if (scale_row != nullptr)
++        mxfp4_row_multi_tok_impl<false>(packed_row, scale_row, x_ptrs, cnt, K, out_m);
++    else
++        mxfp4_row_multi_tok_impl<true>(packed_row, nullptr, x_ptrs, cnt, K, out_m);
+ #else
+     (void)packed_row; (void)scale_row; (void)x_ptrs; (void)K;
+     for (int m = 0; m < cnt; ++m) out_m[m] = 0.0f;
+diff --git a/engine/src/nemochonk/nc_engine.cu b/engine/src/nemochonk/nc_engine.cu
+index 4c98eae..0fe6cd7 100644
+--- a/engine/src/nemochonk/nc_engine.cu
++++ b/engine/src/nemochonk/nc_engine.cu
+@@ -17,6 +17,55 @@
+ #include <numeric>
+ #include <random>
+ #include <thread>
++#include <unordered_map>
++#include <unordered_set>
++#ifdef __linux__
++#include <sys/mman.h>
++#include <sys/stat.h>
++#include <fcntl.h>
++#include <unistd.h>
++#include <cstdlib>
++#include <cerrno>
++#endif
++
++// NC_DECODE_PCIE_FRAC=<0.0..1.0> (opt-in, default 0 = today's behaviour): give single-token decode the
++// second cold-expert lane.  The staged PCIe lane exists (pinned ring -> async H2D on copy_stream -> the
++// existing grouped MXFP4 expert kernels) but `use_pcie_cold` gates it to T >= cold_stage_min_t (32, or 512
++// on a mid-bandwidth link), so every decode miss is computed on the CPU AVX2 pool while that lane idles.
++// With this share a layer that misses M >= 2 experts sends floor(M * frac) of them, the M busiest by
++// expert_hits, over PCIe and leaves the rest on the CPU pool, so both lanes run at once beside the GPU's
++// resident experts.  It is Strata's `--pcie-frac` + STRATA_ADAPT_FETCH pick (engine/src/program/
++// generate.cpp:1202,1204 and engine/src/core/expert_source.cpp:5729-5760), and it is exact: an expert is
++// computed by the same kernels from the same bytes, only the lane (and so the order in which the per-expert
++// partial sums reach the fp32 accumulator) changes; wave 1 verified the CPU AVX2 MXFP4 dots bitwise
++// against the reference (672/672).  Do not compare token text against a frac=0 run at 0 tolerance.
++static float nc_decode_pcie_frac() {
++    static const float frac = [] {
++        const char* v = std::getenv("NC_DECODE_PCIE_FRAC");
++        if (v == nullptr || v[0] == '\0') return 0.0f;
++        const double f = std::atof(v);
++        if (!(f > 0.0)) return 0.0f;
++        return (float) (f > 1.0 ? 1.0 : f);
++    }();
++    return frac;
++}
++
++// STRATA_NC_GDP_WY_MIN_T=<tokens> (opt-in, default 32 = today's behaviour): the prompt length at which
++// the GDP recurrence switches from the register-resident warp scan (nc_gdp_recurrence ->
++// k_gdp_recurrence_warp128x8, the same kernel decode uses) to the chunked WY-materialisation prefill
++// kernel (nc_gdp_wy_prefill), which spends gdp_wy_bytes of scratch per layer to walk the recurrence
++// blockwise.  Upstream made this a knob in 2800c85 with a per-arch default (sm >= 90 -> 512, else 2048);
++// our tree hardcoded T >= 32, i.e. WY for every real prefill chunk, so the register path has never been
++// measured on Ada at prefill lengths.  Higher = more register path, 99999 = never WY.
++static int nc_gdp_wy_min_t() {
++    static const int min_t = [] {
++        const char* v = std::getenv("STRATA_NC_GDP_WY_MIN_T");
++        if (v == nullptr || v[0] == '\0') return 32;
++        const long t = std::atol(v);
++        return (int) (t < 0 ? 0 : (t > 99999 ? 99999 : t));
++    }();
++    return min_t;
++}
+ 
+ namespace strata::nemochonk {
+ 
+@@ -139,16 +188,34 @@ struct MoeLayerWeights {
+     const NcGgufDir* gguf_src = nullptr;
+ 
+     // Variable-size contiguous host RAM arena holding experts (MXFP4, K-quant, or S4_K/S3_K/S2_K)
+-    std::unique_ptr<uint8_t[]> host_arena;
++    std::shared_ptr<uint8_t[]> host_arena;
+     size_t host_arena_bytes = 0;
+     std::string ckpt_prefix;
+     std::vector<HostExpertSlice> slices; // size 512
+     bool pinned_mxfp4_no_host = false;
+ 
++    // NC_RAW_MMAP_EXPERTS=1 (MXFP4 layers): CPU-resident experts read straight from the read-only GGUF
++    // mmap.  raw_w1/raw_w2 are the tensor's row block for expert 0 (17 B per 32 weights, the UE8M0 scale
++    // in byte 0 of each block), so host_arena stays empty for this layer: no converted repack is built and
++    // nothing is written to the NC_SPILL_DIR file.
++    bool raw_mmap_experts = false;
++    const uint8_t* raw_w1 = nullptr;
++    const uint8_t* raw_w2 = nullptr;
++    size_t raw_w1_bytes = 0;   // GGUF bytes of one expert's w1 rows (= eb.raw_w1)
++    size_t raw_w2_bytes = 0;   // ... and of w2 (= eb.raw_w2)
++
+     // GPU VRAM resident pool for MXFP4 or K-quant experts (each slot = m.eb.total() bytes)
+     uint8_t* d_expert_pool = nullptr;
+     int vram_slots = 0;
+ 
++    // NC_DEVICE_ROUTE=1 (T = 1 decode): the expert->slot table lives on the device too, so the resident
++    // experts are routed and run without the host seeing the ids.  -1 = not resident (a CPU miss).
++    // d_route_* is this layer's per-k scratch (slot, token, weight).
++    int32_t* d_slot = nullptr;
++    int32_t* d_route_slot = nullptr;
++    int32_t* d_route_tok = nullptr;
++    float*   d_route_wt = nullptr;
++
+     // Asymmetric Peer GPU VRAM resident pool (when --peer-device >= 0; permanently pinned, no host RAM copy)
+     uint8_t* d_peer_expert_pool = nullptr;
+     int peer_vram_slots = 0;
+@@ -171,10 +238,22 @@ struct MoeLayerWeights {
+     int  promo_slots[MAX_PROMO_BATCH] = {};
+     cudaEvent_t promo_ev = nullptr;
+ 
+-    const uint8_t* host_w1_p(int e) const { return host_arena.get() + slices[(size_t)e].w1_off; }
+-    const uint8_t* host_w1_s(int e) const { return slices[(size_t)e].fmt == ExpertFmt::MXFP4 ? (host_arena.get() + slices[(size_t)e].s1_off) : nullptr; }
+-    const uint8_t* host_w2_p(int e) const { return host_arena.get() + slices[(size_t)e].w2_off; }
+-    const uint8_t* host_w2_s(int e) const { return slices[(size_t)e].fmt == ExpertFmt::MXFP4 ? (host_arena.get() + slices[(size_t)e].s2_off) : nullptr; }
++    // In raw mode the pointer is the expert's own GGUF row block and the scale plane is null (the UE8M0
++    // byte rides in byte 0 of every 17-byte block), which is the contract the CPU MXFP4 dot already takes.
++    const uint8_t* host_w1_p(int e) const {
++        return raw_mmap_experts ? (raw_w1 + (size_t)e * raw_w1_bytes) : (host_arena.get() + slices[(size_t)e].w1_off);
++    }
++    const uint8_t* host_w1_s(int e) const {
++        if (raw_mmap_experts) return nullptr;
++        return slices[(size_t)e].fmt == ExpertFmt::MXFP4 ? (host_arena.get() + slices[(size_t)e].s1_off) : nullptr;
++    }
++    const uint8_t* host_w2_p(int e) const {
++        return raw_mmap_experts ? (raw_w2 + (size_t)e * raw_w2_bytes) : (host_arena.get() + slices[(size_t)e].w2_off);
++    }
++    const uint8_t* host_w2_s(int e) const {
++        if (raw_mmap_experts) return nullptr;
++        return slices[(size_t)e].fmt == ExpertFmt::MXFP4 ? (host_arena.get() + slices[(size_t)e].s2_off) : nullptr;
++    }
+ 
+     uint8_t* gpu_slot_base(int slot, const ExpertBytes& eb) const { return d_expert_pool + (size_t)slot * eb.total(); }
+     const uint8_t* gpu_w1_p(int slot, const ExpertBytes& eb) const { return gpu_slot_base(slot, eb); }
+@@ -390,6 +469,15 @@ struct GpuCtx {
+     GpuGroupPacket* h_group_pkt = nullptr;
+     int             group_pkt_cur = 0;
+     cudaEvent_t     ev_router = nullptr;
++
++    // --cuda-graph (PR #47): one executable graph per (block, T, GDP-history, q8) decode / verify segment;
++    // keys whose capture failed run eagerly from then on.
++    std::unordered_map<uint64_t, cudaGraphExec_t> seg_graphs;
++    std::unordered_set<uint64_t> seg_graph_bad;
++    // MTP verify rollback descriptors of this GPU's GDP blocks (built on the first rollback)
++    NcRollbackDesc* d_rb_desc = nullptr;
++    int    n_rb_desc = 0;
++    size_t rb_max_bytes = 0;
+     cudaEvent_t     ev_h2d_groups = nullptr;
+     bool            h2d_groups_pending = false;
+     float*         h_latent_cpu_ring[CPU_OUT_RING] = {};
+@@ -475,6 +563,12 @@ struct GpuCtx {
+             if (h_latent_cpu_ring[i]) { cudaFreeHost(h_latent_cpu_ring[i]); h_latent_cpu_ring[i] = nullptr; }
+             cpu_ring_busy[i] = false;
+         }
++        for (auto& kv : seg_graphs) if (kv.second) cudaGraphExecDestroy(kv.second);
++        seg_graphs.clear();
++        seg_graph_bad.clear();
++        if (d_rb_desc) { cudaFree(d_rb_desc); d_rb_desc = nullptr; }
++        n_rb_desc = 0;
++        rb_max_bytes = 0;
+         if (ev_router) { cudaEventDestroy(ev_router); ev_router = nullptr; }
+         if (ev_h2d_groups) { cudaEventDestroy(ev_h2d_groups); ev_h2d_groups = nullptr; }
+         h2d_groups_pending = false;
+@@ -600,6 +694,398 @@ struct PeerCtx {
+ };
+ 
+ struct NcEngine::Impl {
++    size_t gguf_heap_bytes = 0;
++
++    // ---- NC_DECODE_GRAPHS=1: CUDA graphs for the token-invariant decode chains -------------------
++    // Only chains whose kernel parameters never change from token to token are captured, so no node
++    // parameter has to be rewritten and no host read is needed between nodes:
++    //   * GDP mixer half : attn wide_read -> run_gdp_mixer -> attn wide_write
++    //     (gated linear attention: neither the convolution nor the recurrence takes a position)
++    //   * DENSE ffn half : ffn wide_read -> w1 -> clamped_relu2 -> w2 -> ffn wide_write
++    //   * LM head        : kquant GEMV -> argmax p1 -> argmax p2
++    // Deliberately excluded, because they read per-token host state or the device router output:
++    // the DSA mixer (k_kv_cache_append / k_mqa_attention take cur_pos_, max_kv and n_splits), the
++    // MoE router + dispatch (host reads expert ids every layer) and end-of-token sampling.
++    // A cached graph is replayed unchanged; outputs stay bitwise identical because the captured
++    // stream contains exactly the launches that would otherwise have been enqueued.
++    struct DecodeGraph {
++        cudaGraphExec_t exec = nullptr;
++        cudaGraph_t graph = nullptr;
++        bool warmed = false;    // one plain launch first: module load and lazy init must not be captured
++        bool off = false;       // capture failed once; never retry this chain
++        int token_cap = -1;     // T the graph was captured for
++    };
++    bool decode_graphs_inited = false;
++    bool decode_graphs_on = false;
++    std::vector<DecodeGraph> gdp_mixer_graphs;   // [gdp_idx]
++    std::vector<DecodeGraph> dense_ffn_graphs;   // [block_idx]
++    DecodeGraph lm_head_graph;
++
++    // Idempotent; off by default, so the engine behaves exactly as before unless asked.
++    void decode_graphs_init(const NcConfig& cfg) {
++        if (decode_graphs_inited) return;
++        decode_graphs_inited = true;
++        const char* v = std::getenv("NC_DECODE_GRAPHS");
++        decode_graphs_on = (v != nullptr && *v != '\0' && std::strcmp(v, "0") != 0);
++        if (!decode_graphs_on) return;
++        gdp_mixer_graphs.assign((size_t)std::max(1, cfg.num_gdp_layers), DecodeGraph{});
++        dense_ffn_graphs.assign((size_t)std::max(1, (int)cfg.blocks.size()), DecodeGraph{});
++        std::fprintf(stderr,
++                     "[nc] NC_DECODE_GRAPHS=1: decoding graphs enabled for the %d GDP mixer chains, "
++                     "%d dense ffn chains and the LM head (T=1 only)\n",
++                     cfg.num_gdp_layers, cfg.num_dense_layers);
++    }
++
++    // Replay `body` through a cached graph. Call 1 runs it plain (warm-up: kernel module load and
++    // any lazy one-time init must happen outside a capture), call 2 captures and replays, later
++    // calls replay. If capture fails the chain is disabled and the work is executed normally,
++    // because launches enqueued during a capture are never executed.
++    template <typename Fn>
++    void decode_graph_run(DecodeGraph& dg, cudaStream_t stream, int T, Fn&& body) {
++        if (!decode_graphs_on || dg.off) { body(); return; }
++        if (dg.exec != nullptr && dg.token_cap == T) {
++            if (cudaGraphLaunch(dg.exec, stream) == cudaSuccess) return;
++            dg.off = true;
++            body();
++            return;
++        }
++        if (!dg.warmed) { dg.warmed = true; body(); return; }
++        if (cudaStreamBeginCapture(stream, cudaStreamCaptureModeThreadLocal) != cudaSuccess) {
++            dg.off = true;
++            body();
++            return;
++        }
++        body();
++        cudaGraph_t graph = nullptr;
++        if (cudaStreamEndCapture(stream, &graph) != cudaSuccess || graph == nullptr) {
++            if (graph != nullptr) cudaGraphDestroy(graph);
++            (void)cudaGetLastError();
++            dg.off = true;
++            body();                        // the capture swallowed the work: run it for real
++            return;
++        }
++        cudaGraphExec_t exec = nullptr;
++        if (cudaGraphInstantiate(&exec, graph, nullptr, nullptr, 0) != cudaSuccess || exec == nullptr) {
++            cudaGraphDestroy(graph);
++            dg.off = true;
++            body();
++            return;
++        }
++        if (dg.exec != nullptr) cudaGraphExecDestroy(dg.exec);
++        if (dg.graph != nullptr) cudaGraphDestroy(dg.graph);
++        dg.graph = graph;
++        dg.exec = exec;
++        dg.token_cap = T;
++        if (cudaGraphLaunch(dg.exec, stream) != cudaSuccess) {
++            dg.off = true;
++            body();
++        }
++    }
++
++    // Only T=1 decode takes these chains: prefill chunks reuse the same buffers with a different
++    // geometry, and the DSA half is not capturable at all.
++    // T = 1 only, and never while --cuda-graph is on: that path already captures the same GDP / dense work for
++    // T <= 6, and capturing it twice would nest graphs and double the launch count instead of halving it.
++    bool decode_graph_want(int chunk) const { return decode_graphs_on && chunk == 1 && !seg_graphs_on; }
++
++    // Converted experts use a different layout from GGUF. Let Linux reclaim
++    // cold pages beyond the heap budget without swapping them into zram.
++    bool alloc_gguf_arena(MoeLayerWeights& m, size_t bytes, std::string& err) {
++#ifdef __linux__
++        const char* dir = std::getenv("NC_SPILL_DIR");
++        if (dir && *dir && gguf_heap_bytes + bytes > (10ULL << 30)) {
++            int fd = ::open(dir, O_TMPFILE | O_RDWR | O_CLOEXEC, 0600);
++            if (fd < 0) {
++                err = std::string("NC_SPILL_DIR open: ") + std::strerror(errno);
++                return false;
++            }
++            int rc = ::posix_fallocate(fd, 0, bytes);
++            void* p = rc ? MAP_FAILED : ::mmap(nullptr, bytes, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
++            if (p == MAP_FAILED && !rc) rc = errno;
++            ::close(fd);
++            if (rc) {
++                err = std::string("NC_SPILL_DIR allocation: ") + std::strerror(rc);
++                return false;
++            }
++            m.host_arena.reset(static_cast<uint8_t*>(p), [bytes](uint8_t* ptr) { ::munmap(ptr, bytes); });
++            std::fprintf(stderr, "[nc] file-backed GGUF experts: %zu MiB\n", bytes >> 20);
++            return true;
++        }
++#endif
++        m.host_arena.reset(new uint8_t[bytes]);
++        gguf_heap_bytes += bytes;
++        return true;
++    }
++
++    // NC_DEVICE_ROUTE=1: a small-T decode step runs the resident experts from a device-resident slot table
++    // right after top-k, so the GPU no longer idles through the host's D2H wait and dispatch plan.
++    bool device_route = false;
++
++    /// Whether this layer takes the device-routed path: 1..NC_DEVROUTE_MAX_T decode tokens, MXFP4 experts in
++    /// VRAM, one GPU (the peer split keeps the host packet path), and the device table the loader allocated.
++    /// T * K is bounded by NC_DEVROUTE_MAX_TK because the per-step slot tables are a fixed-size device array.
++    bool device_route_layer(const MoeLayerWeights& m, int T, int K) const {
++        return device_route && T >= 1 && T <= NC_DEVROUTE_MAX_T && K > 0 &&
++               T * K <= NC_DEVROUTE_MAX_TK && !m.is_kquant && m.vram_slots > 0 && !peer.active() &&
++               m.d_slot != nullptr && m.d_route_slot != nullptr && m.d_route_tok != nullptr &&
++               m.d_route_wt != nullptr && m.d_expert_pool != nullptr && !m.slices.empty() &&
++               m.slices[0].fmt == ExpertFmt::MXFP4;
++    }
++
++    // ---- NC_RAW_MMAP_EXPERTS=1: raw GGUF rows, no converted host repack ------------------------------
++    bool raw_mmap_experts = false;
++    std::vector<std::shared_ptr<void>> raw_maps_;   // one whole-shard PROT_READ map per GGUF shard
++    std::vector<uint64_t> raw_map_bytes_;
++
++    /// Map every GGUF shard read-only.  Virtual only: a page faults in when a CPU expert first reads it,
++    /// which is the model drive's page cache back, not a second copy of the weights.
++    bool map_gguf_raw(std::string& err) {
++#ifdef __linux__
++        const auto& paths = gguf.shard_paths();
++        raw_maps_.assign(paths.size(), nullptr);
++        raw_map_bytes_.assign(paths.size(), 0);
++        for (size_t si = 0; si < paths.size(); ++si) {
++            const int fd = ::open(paths[si].c_str(), O_RDONLY | O_CLOEXEC);
++            if (fd < 0) { err = "NC_RAW_MMAP_EXPERTS open " + paths[si] + ": " + std::strerror(errno); return false; }
++            struct stat st{};
++            if (::fstat(fd, &st) != 0) {
++                const int e = errno;
++                ::close(fd);
++                err = "NC_RAW_MMAP_EXPERTS fstat " + paths[si] + ": " + std::strerror(e);
++                return false;
++            }
++            const uint64_t bytes = (uint64_t) st.st_size;
++            void* p = ::mmap(nullptr, (size_t) bytes, PROT_READ, MAP_SHARED, fd, 0);
++            ::close(fd);   // the mapping keeps its own reference
++            if (p == MAP_FAILED) { err = "NC_RAW_MMAP_EXPERTS mmap " + paths[si] + ": " + std::strerror(errno); return false; }
++            raw_maps_[si].reset(p, [bytes](void* q) { ::munmap(q, (size_t) bytes); });
++            raw_map_bytes_[si] = bytes;
++        }
++        return true;
++#else
++        err = "NC_RAW_MMAP_EXPERTS needs POSIX mmap and is not implemented on Windows";
++        return false;
++#endif
++    }
++
++    /// The mapped address of a tensor's row block, `byte_off` bytes into the tensor, with `need` bytes readable.
++    const uint8_t* raw_tensor_ptr(const std::string& name, uint64_t byte_off, size_t need, std::string& err) const {
++        const GgufTensorInfo* ti = gguf.find(name);
++        if (ti == nullptr) { err = "NC_RAW_MMAP_EXPERTS: the GGUF has no tensor " + name; return nullptr; }
++        const size_t si = (size_t) ti->shard_idx;
++        if (si >= raw_maps_.size() || !raw_maps_[si]) { err = "NC_RAW_MMAP_EXPERTS: shard not mapped for " + name; return nullptr; }
++        const uint64_t off = ti->file_offset + byte_off;
++        if (off > raw_map_bytes_[si] || (uint64_t) need > raw_map_bytes_[si] - off) {
++            err = "NC_RAW_MMAP_EXPERTS: " + name + " rows run past the mapped shard";
++            return nullptr;
++        }
++        return static_cast<const uint8_t*>(raw_maps_[si].get()) + off;
++    }
++
++    // ---- NC_EVICT_DENSE_CACHE=1: drop the shard page cache the host will never read again ---------------
++    /// With NC_RAW_MMAP_EXPERTS=1 the CPU experts read the mapped shards directly, but the loader still
++    /// preads every dense/attention/embedding tensor and converts the initial VRAM-resident experts, so
++    /// those shard pages stay resident and compete with the CPU-resident experts for RAM.  This advises the
++    /// kernel to drop exactly the ranges that are now dead: every non-routed tensor, plus the expert slices
++    /// this placement put in VRAM.  The CPU-resident expert ranges are never advised - they are the ones the
++    /// AVX2 pool reads - and ranges are page-aligned inward so a merge can never reach into a neighbour.
++    /// posix_fadvise only forgets clean pages: zero arithmetic change, zero effect on any weight.
++    void evict_dense_page_cache() {
++#ifdef __linux__
++        const char* v = std::getenv("NC_EVICT_DENSE_CACHE");
++        if (v == nullptr || *v == '\0' || std::strcmp(v, "0") == 0) return;
++        if (!raw_mmap_experts) {
++            std::fprintf(stderr, "[nc] NC_EVICT_DENSE_CACHE=1 ignored: it needs NC_RAW_MMAP_EXPERTS=1\n");
++            return;
++        }
++        struct Rng { uint64_t off = 0, len = 0; };
++        std::vector<std::string> routed;                      // the expert tensors: only their VRAM slices go
++        for (const auto& bw : blocks) {
++            if (!bw.moe.raw_mmap_experts) continue;
++            routed.push_back(bw.moe.gguf_up_exps);
++            routed.push_back(bw.moe.gguf_down_exps);
++        }
++        if (mtp.moe.raw_mmap_experts) {
++            routed.push_back(mtp.moe.gguf_up_exps);
++            routed.push_back(mtp.moe.gguf_down_exps);
++        }
++        const auto& paths = gguf.shard_paths();
++        std::vector<std::vector<Rng>> per_shard(paths.size());
++        size_t dense_tensors = 0;
++        for (const auto& kv : gguf.tensors()) {
++            bool is_routed = false;
++            for (const auto& n : routed) {
++                if (kv.first == n) { is_routed = true; break; }
++            }
++            if (is_routed) continue;
++            const GgufTensorInfo& ti = kv.second;
++            const size_t si = (size_t) ti.shard_idx;
++            if (si < per_shard.size() && ti.nbytes > 0) {
++                per_shard[si].push_back({ti.file_offset, ti.nbytes});
++                ++dense_tensors;
++            }
++        }
++        for (const auto& bw : blocks) {
++            const MoeLayerWeights& m = bw.moe;
++            if (!m.raw_mmap_experts) continue;
++            const GgufTensorInfo* t1 = gguf.find(m.gguf_up_exps);
++            const GgufTensorInfo* t2 = gguf.find(m.gguf_down_exps);
++            for (int s = 0; s < m.vram_slots && s < (int) m.slot_to_expert.size(); ++s) {
++                const int e = m.slot_to_expert[(size_t)s];
++                if (e < 0) continue;
++                if (t1 != nullptr && (size_t) t1->shard_idx < per_shard.size())
++                    per_shard[(size_t) t1->shard_idx].push_back(
++                        {t1->file_offset + (uint64_t) e * m.raw_w1_bytes, m.raw_w1_bytes});
++                if (t2 != nullptr && (size_t) t2->shard_idx < per_shard.size())
++                    per_shard[(size_t) t2->shard_idx].push_back(
++                        {t2->file_offset + (uint64_t) e * m.raw_w2_bytes, m.raw_w2_bytes});
++            }
++        }
++        uint64_t advised = 0;
++        for (size_t si = 0; si < per_shard.size(); ++si) {
++            auto& r = per_shard[si];
++            if (r.empty()) continue;
++            std::sort(r.begin(), r.end(), [](const Rng& a, const Rng& b) { return a.off < b.off; });
++            const int fd = ::open(paths[si].c_str(), O_RDONLY | O_CLOEXEC);
++            if (fd < 0) {
++                std::fprintf(stderr, "[nc] NC_EVICT_DENSE_CACHE: open %s: %s\n", paths[si].c_str(), std::strerror(errno));
++                continue;
++            }
++            for (size_t i = 0; i < r.size(); ++i) {
++                uint64_t a = r[i].off, b = r[i].off + r[i].len;
++                while (i + 1 < r.size() && r[i + 1].off <= b) {                 // merge overlapping/adjacent
++                    b = std::max(b, r[i + 1].off + r[i + 1].len);
++                    ++i;
++                }
++                const uint64_t pa = (a + 4095ull) & ~(uint64_t) 4095ull;        // inward: never a neighbour page
++                const uint64_t pb = b & ~(uint64_t) 4095ull;
++                if (pb <= pa) continue;
++                const int rc = ::posix_fadvise(fd, (off_t) pa, (off_t) (pb - pa), POSIX_FADV_DONTNEED);
++                if (rc == 0) advised += pb - pa;
++                else std::fprintf(stderr, "[nc] NC_EVICT_DENSE_CACHE: fadvise %s @%llu: %s\n",
++                                  paths[si].c_str(), (unsigned long long) pa, std::strerror(rc));
++            }
++            ::close(fd);
++        }
++        std::fprintf(stderr, "[nc] NC_EVICT_DENSE_CACHE=1: advised %.2f GiB of dead shard page cache "
++                             "(%zu non-routed tensors + the VRAM-resident expert slices, %zu routed tensors "
++                             "skipped)\n",
++                     (double) advised / (1024.0 * 1024.0 * 1024.0), dense_tensors, routed.size());
++#else
++        const char* v = std::getenv("NC_EVICT_DENSE_CACHE");
++        if (v != nullptr && *v != '\0' && std::strcmp(v, "0") != 0)
++            std::fprintf(stderr, "[nc] NC_EVICT_DENSE_CACHE=1 is Linux-only; ignored on this platform\n");
++#endif
++    }
++
++    // ---- NC_GPU_RAW_CONVERT=1: convert raw GGUF MXFP4 rows into the split OCP layout on the GPU --------
++    // stage_expert_bytes() nibble-shuffles 3.19 MiB per expert on the calling (dispatch) thread, which
++    // measured 2.50 ms/expert and dragged decode from 35.6 t/s to 15.3 t/s during LRU promotion bursts.
++    // With this on, the CPU only memcpys the mapped rows into pinned memory and one kernel on
++    // copy_stream does the permutation, so the dispatch thread never converts.
++    bool gpu_raw_convert = false;
++    bool gpu_raw_convert_checked = false;
++    uint8_t* d_raw_stage = nullptr;    // device mirror of one expert's raw bytes
++    // The host side is a ring, not one buffer: a pinned H2D is still in flight when the next expert is
++    // staged (the cold PCIe lane stages several experts per layer, and the LRU promotion path stages up to
++    // MAX_PROMO_BATCH in the same step), and the driver reads the pinned pages when the copy engine gets to
++    // them, not when the copy is enqueued.  One buffer let a later expert overwrite the bytes of an earlier
++    // one (silent expert corruption).  A slot is handed out again only after its own copy has completed.
++    static constexpr int RAW_STAGE_RING = 8;
++    uint8_t* h_raw_stage = nullptr;    // RAW_STAGE_RING pinned slots of raw_stage_bytes
++    cudaEvent_t raw_stage_ev[RAW_STAGE_RING] = {};
++    bool        raw_stage_armed[RAW_STAGE_RING] = {};
++    int         raw_stage_cur = 0;
++    int         raw_stage_dev = -1;    // the device d_raw_stage belongs to (for teardown)
++    size_t   raw_stage_bytes = 0;
++
++    /// Lazily read NC_GPU_RAW_CONVERT and allocate the staging pair.  False when the mode is off or
++    /// unusable for this layer, in which case every caller keeps the existing CPU path.
++    bool gpu_raw_convert_ensure(const MoeLayerWeights& m) {
++        // A later layer of another geometry must not reuse this staging pair: fall back to the CPU converter
++        // for that layer instead of reading past the end of the ring slot.
++        if (gpu_raw_convert_checked) {
++            return d_raw_stage != nullptr && m.raw_mmap_experts && !m.is_kquant &&
++                   raw_stage_bytes == m.raw_w1_bytes + m.raw_w2_bytes;
++        }
++        gpu_raw_convert_checked = true;
++        const char* v = std::getenv("NC_GPU_RAW_CONVERT");
++        gpu_raw_convert = (v != nullptr && *v != '\0' && std::strcmp(v, "0") != 0);
++        if (!gpu_raw_convert) return false;
++        if (!m.raw_mmap_experts || m.is_kquant || m.raw_w1 == nullptr || m.raw_w2 == nullptr) {
++            gpu_raw_convert = false;
++            return false;
++        }
++        raw_stage_bytes = m.raw_w1_bytes + m.raw_w2_bytes;
++        (void) cudaGetDevice(&raw_stage_dev);
++        bool ok = (raw_stage_bytes != 0 &&
++                   cudaMalloc(&d_raw_stage, raw_stage_bytes) == cudaSuccess &&
++                   cudaMallocHost(&h_raw_stage, (size_t)RAW_STAGE_RING * raw_stage_bytes) == cudaSuccess);
++        for (int i = 0; ok && i < RAW_STAGE_RING; ++i) {
++            ok = cudaEventCreateWithFlags(&raw_stage_ev[i], cudaEventDisableTiming) == cudaSuccess;
++        }
++        if (!ok) {
++            for (int i = 0; i < RAW_STAGE_RING; ++i) {
++                if (raw_stage_ev[i]) { cudaEventDestroy(raw_stage_ev[i]); raw_stage_ev[i] = nullptr; }
++            }
++            if (d_raw_stage) { cudaFree(d_raw_stage); d_raw_stage = nullptr; }
++            if (h_raw_stage) { cudaFreeHost(h_raw_stage); h_raw_stage = nullptr; }
++            gpu_raw_convert = false;
++            std::fprintf(stderr, "[nc] NC_GPU_RAW_CONVERT=1: staging allocation failed, keeping the CPU converter\n");
++            return false;
++        }
++        std::fprintf(stderr,
++                     "[nc] NC_GPU_RAW_CONVERT=1: %d x %zu KiB raw staging ring, MXFP4 conversion runs on copy_stream\n",
++                     RAW_STAGE_RING, raw_stage_bytes >> 10);
++        return true;
++    }
++
++    /// One expert's mapped raw rows -> `dst_split` (eb.total() layout), asynchronous on `stream`: the host
++    /// only memcpys into a free ring slot, then the H2D and the nibble permutation follow on the stream, so
++    /// the dispatch thread never converts and consecutive experts cannot overwrite each other's bytes.
++    void upload_expert_raw_async(const MoeLayerWeights& m, int e, const NcConfig& cfg, uint8_t* dst_split,
++                                 cudaStream_t stream) {
++        const int i = raw_stage_cur;
++        raw_stage_cur = (raw_stage_cur + 1) % RAW_STAGE_RING;
++        if (raw_stage_armed[i]) {
++            (void) cudaEventSynchronize(raw_stage_ev[i]);   // its H2D has read the slot: safe to reuse
++            raw_stage_armed[i] = false;
++        }
++        uint8_t* slot = h_raw_stage + (size_t)i * raw_stage_bytes;
++        std::memcpy(slot, m.raw_w1 + (size_t)e * m.raw_w1_bytes, m.raw_w1_bytes);
++        std::memcpy(slot + m.raw_w1_bytes, m.raw_w2 + (size_t)e * m.raw_w2_bytes, m.raw_w2_bytes);
++        cudaMemcpyAsync(d_raw_stage, slot, raw_stage_bytes, cudaMemcpyHostToDevice, stream);
++        nc_convert_mxfp4_raw_to_ocp_gpu(
++            d_raw_stage, d_raw_stage + m.raw_w1_bytes,
++            dst_split, dst_split + m.eb.w1_packed,
++            dst_split + m.eb.w1_packed + m.eb.w1_scale,
++            dst_split + m.eb.w1_packed + m.eb.w1_scale + m.eb.w2_packed,
++            cfg.expert_hidden_dim, cfg.expert_latent_dim,
++            cfg.expert_latent_dim, cfg.expert_hidden_dim, stream);
++        if (raw_stage_ev[i] != nullptr) {
++            (void) cudaEventRecord(raw_stage_ev[i], stream);
++            raw_stage_armed[i] = true;
++        }
++    }
++
++    /// Raw GGUF expert rows -> the split OCP layout a GPU slot holds, in `dst` (eb.total() bytes).  The same
++    /// two calls the load-time converter makes (gguf_read_one_expert), from the mmap instead of a pread.
++    void convert_raw_expert(const MoeLayerWeights& m, int e, const NcConfig& cfg, uint8_t* dst) const {
++        const size_t w1p = m.eb.w1_packed, w1s = m.eb.w1_scale, w2p = m.eb.w2_packed;
++        nc_dq::convert_mxfp4_blk_to_ocp(m.raw_w1 + (size_t) e * m.raw_w1_bytes, dst, dst + w1p,
++                                        cfg.expert_hidden_dim, cfg.expert_latent_dim);
++        nc_dq::convert_mxfp4_blk_to_ocp(m.raw_w2 + (size_t) e * m.raw_w2_bytes, dst + w1p + w1s,
++                                        dst + w1p + w1s + w2p,
++                                        cfg.expert_latent_dim, cfg.expert_hidden_dim);
++    }
++
++    /// One expert into a pinned staging buffer in the layout a GPU slot holds: converted from the raw rows in
++    /// raw mode, a plain memcpy of the converted arena otherwise.
++    void stage_expert_bytes(const MoeLayerWeights& m, int e, const NcConfig& cfg, uint8_t* dst) const {
++        if (m.raw_mmap_experts) convert_raw_expert(m, e, cfg, dst);
++        else std::memcpy(dst, m.host_w1_p(e), m.eb.total());
++    }
++
+     SafetensorsDir st;
+     NcGgufDir gguf;
+     NcGgufDir mtp_gguf;
+@@ -625,6 +1111,47 @@ struct NcEngine::Impl {
+     std::vector<bool> p2p_pair; // p2p_pair[gi] = true if GPU gi-1 <-> GPU gi supports peer access
+     bool taps_dumped = false;
+     bool record_gdp_hist = false;
++    bool seg_graphs_on = false;     // --cuda-graph / STRATA_NC_CUDA_GRAPH
++    bool capturing = false;         // a segment is being captured on the current GPU's stream
++    bool defer_final_sync = false;  // MTP verify: forward_tokens leaves the last stream sync to the caller
++
++    // Run `body` (work enqueued on g.stream only, no host waits) as a CUDA graph keyed by `key`: captured on first
++    // use, replayed after. A capture that fails (an op that cannot be captured) marks the key and runs eagerly.
++    // False only when a graph launch fails: the segment did not run and the caller must stop.
++    template <class F>
++    bool run_segment(GpuCtx& g, uint64_t key, F&& body, std::string& err) {
++        auto it = g.seg_graphs.find(key);
++        if (it == g.seg_graphs.end()) {
++            if (g.seg_graph_bad.count(key)) { body(); return true; }
++            cudaGraph_t graph = nullptr;
++            cudaGraphExec_t exec = nullptr;
++            cudaError_t e = cudaStreamBeginCapture(g.stream, cudaStreamCaptureModeThreadLocal);
++            if (e == cudaSuccess) {
++                capturing = true;
++                body();
++                capturing = false;
++                e = cudaStreamEndCapture(g.stream, &graph);
++            }
++            if (e == cudaSuccess && graph != nullptr) e = cudaGraphInstantiateWithFlags(&exec, graph, 0);   // CUDA 11.8+
++            if (graph) cudaGraphDestroy(graph);
++            if (e != cudaSuccess || exec == nullptr) {
++                cudaGetLastError();
++                if (exec) cudaGraphExecDestroy(exec);
++                g.seg_graph_bad.insert(key);
++                std::fprintf(stderr, "[nc] --cuda-graph: segment %llx not capturable (%s), runs without a graph\n",
++                             (unsigned long long)key, cudaGetErrorString(e));
++                body();
++                return true;
++            }
++            it = g.seg_graphs.emplace(key, exec).first;
++        }
++        const cudaError_t le = cudaGraphLaunch(it->second, g.stream);
++        if (le != cudaSuccess) {
++            err = std::string("--cuda-graph: segment launch failed: ") + cudaGetErrorString(le);
++            return false;
++        }
++        return true;
++    }
+     std::vector<float> h_spec_logits;      // one verify row of logits for MTP speculative sampling
+     int fp8_linear_count = 0;
+     int kquant_linear_count = 0;
+@@ -632,6 +1159,14 @@ struct NcEngine::Impl {
+     int sk_expert_count = 0;
+     std::string eprof_path;
+     std::vector<uint64_t> eprof_counts; // [num_moe_layers * num_experts]
++    // NC_EPROF_SAVE=<path>: where to flush the hit histogram; NC_EPROF_SAVE_EVERY=<n>: autosave period.
++    // NC_PROMOTE_BATCH=<1..6>: candidates promoted per layer per step at T=1 (default 1).
++    // NC_PROMOTE_ADMIT_ON_MISS=1: treat the promote threshold as 1, i.e. admit on the first miss.
++    std::string eprof_save_path;
++    int  eprof_save_every = 0;
++    std::atomic<int> eprof_requests{0};
++    std::atomic<int> promote_batch{1};
++    std::atomic<int> admit_on_miss{0};
+ 
+     static std::string resolve_eprof_path(const NcEngineOpts& opts) {
+         if (opts.expert_profile == "off" || opts.expert_profile == "0" || opts.expert_profile == "none") return {};
+@@ -1816,6 +2351,12 @@ struct NcEngine::Impl {
+ 
+     bool gguf_read_one_expert(const MoeLayerWeights& m, int e, const NcConfig& cfg,
+                               uint8_t* dst, std::string& err) const {
++        // NC_RAW_MMAP_EXPERTS=1: this expert's MXFP4 rows are already mapped, so convert them in place -
++        // the same two nc_dq::convert_mxfp4_blk_to_ocp calls as below, without the pread and the temp rows.
++        if (m.raw_mmap_experts && !m.is_kquant) {
++            convert_raw_expert(m, e, cfg, dst);
++            return true;
++        }
+         const NcGgufDir& src = m.gguf_src ? *m.gguf_src : gguf;
+         if (m.is_kquant) {
+             if (!src.read_slice(m.gguf_up_exps, (uint64_t)e * m.eb.raw_w1, dst, m.eb.raw_w1, err)) return false;
+@@ -1855,9 +2396,15 @@ struct NcEngine::Impl {
+         m.peer_expert_to_slot.assign((size_t)E, -1);
+         m.peer_slot_to_expert.assign((size_t)m.peer_vram_slots, -1);
+ 
+-        const bool skip_host_for_vram = (g.elastic_exp_vmm.chunks() == 0) &&
++        // NC_RAW_MMAP_EXPERTS=1 (trunk MXFP4 layers): no converted host repack at all.  CPU-resident experts keep
++        // pointing into the GGUF mmap, VRAM-resident ones are converted at upload time into the staging buffer.
++        // Unlike a full-VRAM placement, every expert still has a host backing store in the mmap, so keep
++        // pinned_mxfp4_no_host tied only to no_dynamic_host so LRU promotions stay active.
++        const bool raw_cpu = raw_mmap_experts && !m.is_kquant && (m.gguf_src == nullptr || m.gguf_src == &gguf);
++        const bool no_dynamic_host = (g.elastic_exp_vmm.chunks() == 0) &&
+             ((m.vram_slots + m.peer_vram_slots >= E) || (promote_thresh <= 0));
+-        m.pinned_mxfp4_no_host = skip_host_for_vram;
++        const bool skip_host_for_vram = raw_cpu || no_dynamic_host;
++        m.pinned_mxfp4_no_host = no_dynamic_host;
+ 
+         std::vector<bool> in_vram((size_t)E, false);
+         std::vector<bool> in_peer((size_t)E, false);
+@@ -1880,7 +2427,7 @@ struct NcEngine::Impl {
+         size_t cur_off = 0;
+         for (int e = 0; e < E; ++e) {
+             auto& sl = m.slices[(size_t)e];
+-            if (in_peer[(size_t)e] || (in_vram[(size_t)e] && skip_host_for_vram)) {
++            if (raw_cpu || in_peer[(size_t)e] || (in_vram[(size_t)e] && skip_host_for_vram)) {
+                 sl.w1_off = sl.s1_off = sl.w2_off = sl.s2_off = 0;
+                 continue;
+             }
+@@ -1891,7 +2438,25 @@ struct NcEngine::Impl {
+             cur_off = (cur_off + m.eb.total() + 63u) & ~size_t(63);
+         }
+         m.host_arena_bytes = cur_off;
+-        if (cur_off > 0) m.host_arena.reset(new uint8_t[cur_off]);
++        if (raw_cpu) {
++            m.raw_w1_bytes = m.eb.raw_w1;
++            m.raw_w2_bytes = m.eb.raw_w2;
++            const uint8_t* r1 = raw_tensor_ptr(m.gguf_up_exps, 0, m.raw_w1_bytes * (size_t)E, err);
++            if (r1 == nullptr) return false;
++            const uint8_t* r2 = raw_tensor_ptr(m.gguf_down_exps, 0, m.raw_w2_bytes * (size_t)E, err);
++            if (r2 == nullptr) return false;
++            m.raw_w1 = r1;
++            m.raw_w2 = r2;
++            m.raw_mmap_experts = true;
++            static bool raw_logged = false;
++            if (!raw_logged) {
++                raw_logged = true;
++                std::fprintf(stderr,
++                             "[nc] raw mmap experts: %d CPU-resident experts x %zu B read from the mapped GGUF "
++                             "(no converted repack, no spill)\n", E, m.raw_w1_bytes + m.raw_w2_bytes);
++            }
++        }
++        if (cur_off > 0 && !alloc_gguf_arena(m, cur_off, err)) return false;
+ 
+         const int n_thr = std::min(16, nc_usable_cpu_count());   // the affinity mask, not every online CPU
+         if (cur_off > 0) {
+@@ -1944,6 +2509,28 @@ struct NcEngine::Impl {
+                 }
+             }
+         }
++        // NC_DEVICE_ROUTE=1: the device table the routing kernel reads, seeded from this placement.
++        if (device_route && !m.is_kquant && m.vram_slots > 0) {
++            cudaSetDevice(g.dev_id);
++            if (m.d_slot == nullptr &&
++                cudaMalloc(reinterpret_cast<void**>(&m.d_slot), (size_t)E * sizeof(int32_t)) != cudaSuccess) {
++                err = "NC_DEVICE_ROUTE: cudaMalloc(d_slot) failed";
++                return false;
++            }
++            if (m.d_route_slot == nullptr) {
++                // Sized for the widest device-routed step: NC_DEVROUTE_MAX_T tokens x K top-k each.
++                const bool okb = cudaMalloc(reinterpret_cast<void**>(&m.d_route_slot), NC_DEVROUTE_MAX_TK * sizeof(int32_t)) == cudaSuccess &&
++                                 cudaMalloc(reinterpret_cast<void**>(&m.d_route_tok),  NC_DEVROUTE_MAX_TK * sizeof(int32_t)) == cudaSuccess &&
++                                 cudaMalloc(reinterpret_cast<void**>(&m.d_route_wt),   NC_DEVROUTE_MAX_TK * sizeof(float))   == cudaSuccess;
++                if (!okb) { err = "NC_DEVICE_ROUTE: cudaMalloc(d_route_*) failed"; return false; }
++            }
++            std::vector<int32_t> host_slots((size_t)E, -1);
++            for (int s = 0; s < m.vram_slots; ++s) {
++                const int e = m.slot_to_expert[(size_t)s];
++                if (e >= 0 && e < E) host_slots[(size_t)e] = s;
++            }
++            NC_CUDA_CHECK(cudaMemcpy(m.d_slot, host_slots.data(), (size_t)E * sizeof(int32_t), cudaMemcpyHostToDevice));
++        }
+         if (m.peer_vram_slots > 0 && peer_p && peer_p->active()) {
+             cudaSetDevice(peer_p->dev_id);
+             constexpr int BATCH = 16;
+@@ -2132,7 +2719,7 @@ struct NcEngine::Impl {
+                                rec ? st.k_conv_hist : nullptr,
+                                rec ? st.v_conv_hist : nullptr);
+ 
+-        const bool use_wy = (T >= 32 && !rec && g.d_gdp_wy != nullptr &&
++        const bool use_wy = (T >= nc_gdp_wy_min_t() && !rec && g.d_gdp_wy != nullptr &&
+                              cfg.gdp_qk_head_dim == 128 && cfg.gdp_v_head_dim == 64 &&
+                              cfg.gdp_num_householder == 3);
+         if (!use_wy ||
+@@ -2187,14 +2774,10 @@ struct NcEngine::Impl {
+     }
+ 
+     // Phase 1 (100% async, ZERO host sync!): queue router + latent down_proj + D2H copies + ev_router
+-    void queue_moe_router(GpuCtx& g, MoeLayerWeights& m, const NcConfig& cfg,
+-                          const __nv_bfloat16* shortcut_in, int T,
+-                          const uint8_t* shortcut_q8 = nullptr) {
+-        const int L = cfg.expert_latent_dim;
+-        const int E = cfg.num_experts;
+-        const int K = cfg.num_experts_per_tok;
+-
+-        // Commit completed async copy_stream LRU promotion batch (non-blocking poll, zero g.stream stall!)
++    // Commit completed async copy_stream LRU promotion batch (non-blocking poll, zero g.stream stall!).
++    // Host-side only, so --cuda-graph runs it before the graph launch instead of inside the capture (a capture
++    // may not query events, and a replay would skip host code).
++    void commit_moe_promotions(GpuCtx& g, MoeLayerWeights& m) {
+         if (m.promo_in_flight && m.promo_ev != nullptr && cudaEventQuery(m.promo_ev) == cudaSuccess) {
+             for (int pi = 0; pi < m.promo_count; ++pi) {
+                 int c = m.promo_cands[pi];
+@@ -2202,10 +2785,30 @@ struct NcEngine::Impl {
+                 m.expert_to_slot[(size_t)c] = sl;
+                 m.slot_to_expert[(size_t)sl] = c;
+                 m.slot_last_use[(size_t)sl]  = ++m.lru_clock;
++                if (m.d_slot != nullptr) {
++                    // The copy_stream promotion has completed (that is why the event above queried clean),
++                    // so this slot now holds this expert: publish it to the device table in g.stream order,
++                    // before any kernel of this step can read it.
++                    const int32_t sl32 = (int32_t) sl;
++                    (void) cudaMemcpyAsync(m.d_slot + c, &sl32, sizeof(int32_t),
++                                           cudaMemcpyHostToDevice, g.stream);
++                }
+             }
+             m.promo_in_flight = false;
+             m.promo_count = 0;
+         }
++    }
++
++    // Phase 1 (100% async, ZERO host sync!): queue router + latent down_proj + D2H copies + ev_router
++    void queue_moe_router(GpuCtx& g, MoeLayerWeights& m, const NcConfig& cfg,
++                          const __nv_bfloat16* shortcut_in, int T,
++                          const uint8_t* shortcut_q8 = nullptr) {
++        const int L = cfg.expert_latent_dim;
++        const int E = cfg.num_experts;
++        const int K = cfg.num_experts_per_tok;
++
++        // Host-side; the --cuda-graph caller commits before the graph launch (see commit_moe_promotions).
++        if (!capturing) commit_moe_promotions(g, m);
+ 
+         const bool single_d2h = (T <= GpuCtx::SINGLE_D2H_MAX_T && K <= GpuTaskPacket::MAX_K && g.d_router_d2h != nullptr);
+         const size_t ids_b = single_d2h ? single_d2h_ids_bytes(T, K) : 0u;
+@@ -2229,8 +2832,25 @@ struct NcEngine::Impl {
+             cudaMemcpyAsync(g.h_topk_wts, g.d_topk_wts, (size_t)T * K * sizeof(float), cudaMemcpyDeviceToHost, g.stream);
+             cudaMemcpyAsync(g.h_latent_in, g.d_latent_in_f32, (size_t)T * L * sizeof(float), cudaMemcpyDeviceToHost, g.stream);
+         }
+-        cudaEventRecord(g.ev_router, g.stream);
++        // Inside a --cuda-graph capture the event must be an external node, or the host wait after the launch
++        // would not see it.
++        cudaEventRecordWithFlags(g.ev_router, g.stream, capturing ? cudaEventRecordExternal : cudaEventRecordDefault);
+         cudaMemsetAsync(g.d_latent_accum, 0, (size_t)T * L * sizeof(float), g.stream);
++        // NC_DEVICE_ROUTE=1 (1 <= T <= NC_DEVROUTE_MAX_T): run the resident experts now, from the device slot
++        // table.  The host still waits for its own copy of the ids below (the CPU misses need them), but the
++        // GPU is already executing the resident experts instead of idling through that wait and the plan.
++        if (device_route_layer(m, T, K)) {
++            nc_mxfp4_experts_gpu_devroute(
++                g.d_latent_in, d_tids, d_twts, m.d_slot, E,
++                m.d_expert_pool, (unsigned long long) m.eb.total(),
++                (unsigned long long) 0,
++                (unsigned long long) m.eb.w1_packed,
++                (unsigned long long) (m.eb.w1_packed + m.eb.w1_scale),
++                (unsigned long long) (m.eb.w1_packed + m.eb.w1_scale + m.eb.w2_packed),
++                g.d_moe_inter, g.d_latent_accum,
++                m.d_route_slot, m.d_route_tok, m.d_route_wt,
++                T, K, L, cfg.expert_hidden_dim, cfg.clamp_scale, g.stream);
++        }
+     }
+ 
+     // Queue shared FFN (independent of router output; runs on GPU while CPU syncs ev_router!)
+@@ -2254,6 +2874,10 @@ struct NcEngine::Impl {
+ 
+         cudaEventSynchronize(g.ev_router);
+ 
++        // NC_DEVICE_ROUTE=1: the resident experts were launched right after top-k, so this plan only has to
++        // carry the CPU misses (and the promotion bookkeeping, which still reads the same D2H'd ids).
++        const bool dev_routed = device_route_layer(m, T, K);
++
+         plan.cpu_groups.clear();
+         plan.cold_pcie.clear();
+         plan.promote_candidates.clear();
+@@ -2317,6 +2941,7 @@ struct NcEngine::Impl {
+                 if (slot >= 0) {
+                     stats.vram_expert_hits++;
+                     m.slot_last_use[(size_t)slot] = ++m.lru_clock;
++                    if (dev_routed) continue;   // already executed on the device (no packet, no second launch)
+                     if (hp) {
+                         hp->w1_ptrs[gcnt] = m.gpu_w1_p(slot, m.eb);
+                         hp->s1_ptrs[gcnt] = m.gpu_w1_s(slot, m.eb);
+@@ -2419,6 +3044,10 @@ struct NcEngine::Impl {
+                     if (slot >= 0) {
+                         stats.vram_expert_hits++;
+                         m.slot_last_use[(size_t)slot] = ++m.lru_clock;
++                        // NC_DEVICE_ROUTE=1: this resident contribution already ran on the device, so it must
++                        // not enter gpu_buckets - finish_moe_routed would execute it a second time.  The hit
++                        // stats and the LRU stamp above stay exactly as the host plan sets them.
++                        if (dev_routed) continue;
+                         gpu_buckets[(size_t)e].push_back({t, wt});
+                     } else if (pslot >= 0) {
+                         stats.peer_expert_hits++;
+@@ -2434,10 +3063,12 @@ struct NcEngine::Impl {
+                 }
+             }
+             if (promote_thresh > 0 && !m.pinned_mxfp4_no_host && m.vram_slots > 0) {
+-                const int max_cands = (T >= 32) ? MoeLayerWeights::MAX_PROMO_BATCH : 1;
++                const int max_cands = (T >= 32) ? MoeLayerWeights::MAX_PROMO_BATCH
++                                                : promote_batch.load(std::memory_order_relaxed);
+                 std::vector<std::pair<uint32_t, int>> hot;
+                 hot.reserve(32);
+-                const uint32_t min_h = (uint32_t)promote_thresh;
++                const uint32_t min_h = admit_on_miss.load(std::memory_order_relaxed) != 0
++                                            ? 1u : (uint32_t)promote_thresh;
+                 for (int e = 0; e < E; ++e) {
+                     if (!cpu_buckets[(size_t)e].empty() && m.expert_to_slot[(size_t)e] < 0 &&
+                         (m.peer_expert_to_slot.empty() || m.peer_expert_to_slot[(size_t)e] < 0) &&
+@@ -2487,8 +3118,34 @@ struct NcEngine::Impl {
+ 
+             int tok_off = 0, grp_cnt = 0;
+             int p_tok_off = 0, p_grp_cnt = 0;
++            // NC_DECODE_PCIE_FRAC: for a single-token step the layer's M >= 2 cold misses are ranked by
++            // expert_hits and the top floor(M * frac) take the PCIe lane; the other M - k stay on the CPU
++            // AVX2 pool.  Empty flag = every cold miss over PCIe, exactly as before (T >= cold_stage_min_t).
++            const float decode_pcie_frac = nc_decode_pcie_frac();
++            std::vector<uint8_t> decode_pcie_flag;
++            if (decode_pcie_frac > 0.0f && T < 32 && !m.expert_hits.empty()) {
++                std::vector<std::pair<uint32_t, int>> misses;
++                misses.reserve(32);
++                for (int e = 0; e < E; ++e) {
++                    if (!cpu_buckets[(size_t)e].empty() && m.expert_to_slot[(size_t)e] < 0 &&
++                        (m.peer_expert_to_slot.empty() || m.peer_expert_to_slot[(size_t)e] < 0) &&
++                        (m.slices[(size_t)e].fmt == ExpertFmt::MXFP4 || m.slices[(size_t)e].fmt == ExpertFmt::KQUANT)) {
++                        misses.push_back({m.expert_hits[(size_t)e], e});
++                    }
++                }
++                const int m_misses = (int)misses.size();
++                const int k_lane = (m_misses >= 2) ? (int)(decode_pcie_frac * (float)m_misses) : 0;
++                if (k_lane > 0) {
++                    const size_t keep = std::min<size_t>((size_t)k_lane, misses.size() - 1u);
++                    std::partial_sort(misses.begin(), misses.begin() + (ptrdiff_t)keep, misses.end(),
++                                      [](const auto& a, const auto& b) { return a.first > b.first; });
++                    decode_pcie_flag.assign((size_t)E, 0);
++                    for (size_t i = 0; i < keep; ++i) decode_pcie_flag[(size_t)misses[i].second] = 1;
++                }
++            }
+             const bool use_pcie_cold =
+-                (T >= g.cold_stage_min_t) && g.cold_stage_slots > 0 && g.sm_version >= 80 &&
++                (T >= g.cold_stage_min_t || (decode_pcie_frac > 0.0f && T < 32)) &&
++                g.cold_stage_slots > 0 && g.sm_version >= 80 &&
+                 !m.pinned_mxfp4_no_host && !m.slices.empty() &&
+                 (m.slices[0].fmt == ExpertFmt::MXFP4 || m.slices[0].fmt == ExpertFmt::KQUANT);
+             for (int e = 0; e < E; ++e) {
+@@ -2536,7 +3193,8 @@ struct NcEngine::Impl {
+                 }
+                 auto& cb = cpu_buckets[(size_t)e];
+                 if (!cb.empty()) {
+-                    if (use_pcie_cold && (m.slices[(size_t)e].fmt == ExpertFmt::MXFP4 || m.slices[(size_t)e].fmt == ExpertFmt::KQUANT)) {
++                    if (use_pcie_cold && (decode_pcie_flag.empty() || decode_pcie_flag[(size_t)e] != 0) &&
++                        (m.slices[(size_t)e].fmt == ExpertFmt::MXFP4 || m.slices[(size_t)e].fmt == ExpertFmt::KQUANT)) {
+                         plan.cold_pcie.push_back({e, std::move(cb)});
+                     } else {
+                         for (size_t i = 0; i < cb.size(); i += 8) {
+@@ -2772,11 +3430,21 @@ struct NcEngine::Impl {
+                 int c_grps = 0, c_toks = 0;
+                 uint8_t* h_stage_base = g.h_cold_stage[buf];
+                 uint8_t* d_stage_base = g.d_cold_stage[buf];
++                // NC_GPU_RAW_CONVERT=1: each expert's mapped rows go over as raw bytes and are permuted
++                // straight into its staged slot on copy_stream; the bulk host->device copy of the
++                // already-converted arena is skipped in that mode.
++                const bool cold_gpu_convert = gpu_raw_convert_ensure(m);
+                 for (int si = 0; si < n_exp; ++si) {
+                     const int e = plan.cold_pcie[(size_t)(base + si)].first;
+                     const auto& toks = plan.cold_pcie[(size_t)(base + si)].second;
+                     const size_t off = (size_t)si * m.eb.total();
+-                    std::memcpy(h_stage_base + off, m.host_w1_p(e), m.eb.total());
++                    // Raw mode converts the mapped rows here, at upload time: the staged buffer is in the
++                    // split layout the CUDA kernels read, byte for byte what the loader would have built.
++                    if (cold_gpu_convert) {
++                        upload_expert_raw_async(m, e, cfg, d_stage_base + off, g.copy_stream);
++                    } else {
++                        stage_expert_bytes(m, e, cfg, h_stage_base + off);
++                    }
+                     const uint8_t* dw1_p = d_stage_base + off;
+                     const uint8_t* dw1_s = dw1_p + m.eb.w1_packed;
+                     const uint8_t* dw2_p = dw1_s + m.eb.w1_scale;
+@@ -2798,8 +3466,10 @@ struct NcEngine::Impl {
+                         c_toks += c;
+                     }
+                 }
+-                cudaMemcpyAsync(g.d_cold_stage[buf], g.h_cold_stage[buf], (size_t)n_exp * m.eb.total(),
+-                                cudaMemcpyHostToDevice, g.copy_stream);
++                if (!cold_gpu_convert) {
++                    cudaMemcpyAsync(g.d_cold_stage[buf], g.h_cold_stage[buf], (size_t)n_exp * m.eb.total(),
++                                    cudaMemcpyHostToDevice, g.copy_stream);
++                }
+                 cudaMemcpyAsync(g.d_cold_groups[buf], g.h_cold_groups[buf], (size_t)c_grps * sizeof(GpuExpertGroup),
+                                 cudaMemcpyHostToDevice, g.copy_stream);
+                 cudaMemcpyAsync(g.d_cold_tok[buf], g.h_cold_tok[buf], (size_t)c_toks * sizeof(int32_t),
+@@ -2869,7 +3539,9 @@ struct NcEngine::Impl {
+ 
+         // Async non-blocking LRU promotion batch over pinned ring + g.copy_stream (zero g.stream compute stall!)
+         if (!plan.promote_candidates.empty() && m.vram_slots > 0 && !m.promo_in_flight && m.promo_ev != nullptr) {
+-            const int max_b = (T >= 32) ? std::min<int>((int)plan.promote_candidates.size(), MoeLayerWeights::MAX_PROMO_BATCH) : 1;
++            const int max_b = (T >= 32) ? std::min<int>((int)plan.promote_candidates.size(), MoeLayerWeights::MAX_PROMO_BATCH)
++                                        : std::min<int>((int)plan.promote_candidates.size(),
++                                                        promote_batch.load(std::memory_order_relaxed));
+             const uint64_t safe_ts_cap = (T >= 32) ? plan.pre_chunk_lru
+                                                    : std::min(plan.pre_chunk_lru, m.lru_clock > 40 ? (m.lru_clock - 40) : 0);
+             int launched = 0;
+@@ -2899,10 +3571,18 @@ struct NcEngine::Impl {
+                 int old_e = m.slot_to_expert[(size_t)victim_slot];
+                 if (old_e >= 0) m.expert_to_slot[(size_t)old_e] = -1;
+                 m.slot_to_expert[(size_t)victim_slot] = -1;
+-                std::memcpy(g.h_promo_ring[ri], m.host_w1_p(cand), m.eb.total());
+-                cudaMemcpyAsync(m.gpu_slot_base(victim_slot, m.eb),
+-                                g.h_promo_ring[ri], m.eb.total(),
+-                                cudaMemcpyHostToDevice, g.copy_stream);
++                // Raw mode converts the mapped rows into the pinned ring slot (CPU work off g.stream);
++                // otherwise this is the same memcpy of the converted arena as before.
++                // NC_GPU_RAW_CONVERT=1: only the memcpy of the raw rows stays on this thread; the
++                // nibble permutation runs as one kernel on copy_stream while decode keeps going.
++                if (gpu_raw_convert_ensure(m)) {
++                    upload_expert_raw_async(m, cand, cfg, m.gpu_slot_base(victim_slot, m.eb), g.copy_stream);
++                } else {
++                    stage_expert_bytes(m, cand, cfg, g.h_promo_ring[ri]);
++                    cudaMemcpyAsync(m.gpu_slot_base(victim_slot, m.eb),
++                                    g.h_promo_ring[ri], m.eb.total(),
++                                    cudaMemcpyHostToDevice, g.copy_stream);
++                }
+                 cudaEventRecord(g.promo_ring_ev[ri], g.copy_stream);
+                 g.promo_ring_cur = (ri + 1) % GpuCtx::PROMO_RING;
+                 m.promo_cands[launched] = cand;
+@@ -2974,43 +3654,71 @@ struct NcEngine::Impl {
+ NcEngine::NcEngine() : impl_(std::make_unique<Impl>()) {}
+ NcEngine::~NcEngine() { unload(); }
+ 
+-void NcEngine::unload() {
++void NcEngine::flush_expert_profile() {
+     if (!impl_) return;
+-    if (!impl_->eprof_path.empty() && cfg_.num_moe_layers > 0 && cfg_.num_experts > 0) {
+-        std::vector<uint64_t> merged((size_t)cfg_.num_moe_layers * cfg_.num_experts, 0);
+-        Impl::read_eprof_file(impl_->eprof_path, cfg_.num_moe_layers, cfg_.num_experts, merged);
+-        bool any_new = false;
+-        int moe_idx = 0;
+-        for (const auto& bw : impl_->blocks) {
+-            if (bw.spec.ffn != FfnKind::MOE) continue;
+-            if (moe_idx < cfg_.num_moe_layers && bw.moe.profile_hits.size() == (size_t)cfg_.num_experts) {
+-                for (int e = 0; e < cfg_.num_experts; ++e) {
+-                    const uint64_t h = bw.moe.profile_hits[(size_t)e];
+-                    if (h > 0) any_new = true;
+-                    uint64_t& dst = merged[(size_t)moe_idx * cfg_.num_experts + e];
+-                    dst = (dst * 7u) / 8u + h;
+-                }
++    const std::string& path = !impl_->eprof_save_path.empty() ? impl_->eprof_save_path : impl_->eprof_path;
++    if (path.empty() || cfg_.num_moe_layers <= 0 || cfg_.num_experts <= 0) return;
++    std::vector<uint64_t> merged((size_t)cfg_.num_moe_layers * cfg_.num_experts, 0);
++    Impl::read_eprof_file(path, cfg_.num_moe_layers, cfg_.num_experts, merged);
++    bool any_new = false;
++    int moe_idx = 0;
++    for (auto& bw : impl_->blocks) {
++        if (bw.spec.ffn != FfnKind::MOE) continue;
++        if (moe_idx < cfg_.num_moe_layers && bw.moe.profile_hits.size() == (size_t)cfg_.num_experts) {
++            for (int e = 0; e < cfg_.num_experts; ++e) {
++                const uint64_t h = bw.moe.profile_hits[(size_t)e];
++                if (h > 0) any_new = true;
++                uint64_t& dst = merged[(size_t)moe_idx * cfg_.num_experts + e];
++                dst = (dst * 7u) / 8u + h;
++                // Consumed: a second flush (signal after autosave, or unload after both) must not
++                // apply the same counts twice.
++                bw.moe.profile_hits[(size_t)e] = 0;
+             }
+-            moe_idx++;
+         }
+-        if (any_new) Impl::write_eprof_file(impl_->eprof_path, cfg_.num_moe_layers, cfg_.num_experts, merged);
++        moe_idx++;
++    }
++    if (any_new) {
++        Impl::write_eprof_file(path, cfg_.num_moe_layers, cfg_.num_experts, merged);
++        std::fprintf(stderr, "[nc] eprof: flushed %d x %d hit counts to %s\n",
++                     cfg_.num_moe_layers, cfg_.num_experts, path.c_str());
+     }
++}
++
++void NcEngine::autosave_expert_profile() {
++    if (!impl_ || impl_->eprof_save_every <= 0 || impl_->eprof_save_path.empty()) return;
++    if (impl_->eprof_requests.fetch_add(1, std::memory_order_relaxed) + 1 < impl_->eprof_save_every) return;
++    impl_->eprof_requests.store(0, std::memory_order_relaxed);
++    flush_expert_profile();
++}
++
++void NcEngine::unload() {
++    if (!impl_) return;
++    flush_expert_profile();
+     impl_->eprof_path.clear();
+     impl_->eprof_counts.clear();
+     for (auto& g : impl_->gpus) {
+         if (g.copy_stream) { cudaSetDevice(g.dev_id); cudaStreamSynchronize(g.copy_stream); }
+     }
+     for (auto& bw : impl_->blocks) {
+-        if (bw.moe.promo_ev) {
++        if (bw.moe.promo_ev || bw.moe.d_slot || bw.moe.d_route_slot) {
+             cudaSetDevice(impl_->gpus[(size_t)bw.gpu_slot].dev_id);
+-            cudaEventDestroy(bw.moe.promo_ev);
+-            bw.moe.promo_ev = nullptr;
++            if (bw.moe.promo_ev) {
++                cudaEventDestroy(bw.moe.promo_ev);
++                bw.moe.promo_ev = nullptr;
++            }
++            if (bw.moe.d_slot) { cudaFree(bw.moe.d_slot); bw.moe.d_slot = nullptr; }
++            if (bw.moe.d_route_slot) { cudaFree(bw.moe.d_route_slot); bw.moe.d_route_slot = nullptr; }
++            if (bw.moe.d_route_tok) { cudaFree(bw.moe.d_route_tok); bw.moe.d_route_tok = nullptr; }
++            if (bw.moe.d_route_wt) { cudaFree(bw.moe.d_route_wt); bw.moe.d_route_wt = nullptr; }
+         }
+     }
+-    if (impl_->mtp.moe.promo_ev) {
++    if (impl_->mtp.moe.promo_ev || impl_->mtp.moe.d_slot || impl_->mtp.moe.d_route_slot) {
+         cudaSetDevice(impl_->gpus[(size_t)impl_->mtp.gpu_slot].dev_id);
+-        cudaEventDestroy(impl_->mtp.moe.promo_ev);
+-        impl_->mtp.moe.promo_ev = nullptr;
++        if (impl_->mtp.moe.promo_ev) { cudaEventDestroy(impl_->mtp.moe.promo_ev); impl_->mtp.moe.promo_ev = nullptr; }
++        if (impl_->mtp.moe.d_slot) { cudaFree(impl_->mtp.moe.d_slot); impl_->mtp.moe.d_slot = nullptr; }
++        if (impl_->mtp.moe.d_route_slot) { cudaFree(impl_->mtp.moe.d_route_slot); impl_->mtp.moe.d_route_slot = nullptr; }
++        if (impl_->mtp.moe.d_route_tok) { cudaFree(impl_->mtp.moe.d_route_tok); impl_->mtp.moe.d_route_tok = nullptr; }
++        if (impl_->mtp.moe.d_route_wt) { cudaFree(impl_->mtp.moe.d_route_wt); impl_->mtp.moe.d_route_wt = nullptr; }
+     }
+     if (impl_->peer.active()) impl_->peer.free_all(impl_->gpus.empty() ? 0 : impl_->gpus[0].dev_id);
+     for (auto& g : impl_->gpus) g.free_all();
+@@ -3021,6 +3729,14 @@ void NcEngine::unload() {
+     impl_->mtp = MtpWeights{};
+     impl_->tok_emb_raw.reset();
+     impl_->tok_emb_f32_tmp.clear();
++    if (impl_->h_raw_stage || impl_->d_raw_stage) {
++        if (impl_->raw_stage_dev >= 0) (void) cudaSetDevice(impl_->raw_stage_dev);
++        for (int i = 0; i < Impl::RAW_STAGE_RING; ++i) {
++            if (impl_->raw_stage_ev[i]) { cudaEventDestroy(impl_->raw_stage_ev[i]); impl_->raw_stage_ev[i] = nullptr; }
++        }
++        if (impl_->h_raw_stage) { cudaFreeHost(impl_->h_raw_stage); impl_->h_raw_stage = nullptr; }
++        if (impl_->d_raw_stage) { cudaFree(impl_->d_raw_stage); impl_->d_raw_stage = nullptr; }
++    }
+     if (impl_->h_emb_stage) { cudaFreeHost(impl_->h_emb_stage); impl_->h_emb_stage = nullptr; }
+     if (impl_->h_streams_bridge) { cudaFreeHost(impl_->h_streams_bridge); impl_->h_streams_bridge = nullptr; }
+     impl_->cpu_pool.reset();
+@@ -3093,14 +3809,140 @@ NcHostLink nc_probe_host_link(int dev) {
+     return r;
+ }
+ 
++// STRATA_NC_EVICT_SHARD_CACHE=1 (opt-in, Linux): the loader streams every tensor out of the GGUF shards with
++// pread() and converts it into VRAM or the host expert store, so once load() returns the shards' clean
++// page-cache pages are bytes nothing will read again - yet they still hold RAM that the NC_SPILL_DIR expert
++// store and its page faults want.  The 2026-12-18 trace on this box read 16.25 GiB from disk during the first
++// request and 1.3-4 GiB during every later one, with 26 GiB of swap already in use.  This sweeps the shards
++// once, after placement, with posix_fadvise(POSIX_FADV_DONTNEED): clean unreferenced pages only, dirty and
++// mapped ones stay.  It is Strata's STRATA_EVICT_VRAM_PAGE_CACHE (engine/src/program/generate.cpp:14362) and
++// 0-ULP: no VRAM contents and no arithmetic change, and a dropped page is simply re-read if anything needs it.
++// A raw-mmap expert store (NC_RAW_MMAP_EXPERTS) reads expert rows straight out of these shards, so the sweep
++// refuses to run there.
++static void nc_evict_shard_page_cache(const std::vector<std::string>& shards, bool quiet) {
++#if defined(__linux__)
++    if (shards.empty()) return;
++    if (const char* raw = std::getenv("NC_RAW_MMAP_EXPERTS");
++        raw != nullptr && raw[0] != '\0' && std::strcmp(raw, "0") != 0) {
++        if (!quiet) {
++            std::fprintf(stderr, "[nc]   shard page-cache eviction skipped: the raw-mmap expert store reads the shards\n");
++        }
++        return;
++    }
++    size_t covered = 0;
++    int swept = 0;
++    for (const auto& path : shards) {
++        const int fd = ::open(path.c_str(), O_RDONLY | O_CLOEXEC);
++        if (fd < 0) continue;
++        struct stat st {};
++        if (::fstat(fd, &st) == 0 && S_ISREG(st.st_mode) && ::posix_fadvise(fd, 0, 0, POSIX_FADV_DONTNEED) == 0) {
++            covered += (size_t) st.st_size;
++            ++swept;
++        }
++        ::close(fd);
++    }
++    if (!quiet && swept > 0) {
++        std::fprintf(stderr, "[nc]   dropped the GGUF shard page cache (%d shard(s), up to %.2f GiB reclaimable)\n",
++                     swept, (double) covered / (1024.0 * 1024.0 * 1024.0));
++    }
++#else
++    (void) shards;
++    (void) quiet;
++#endif
++}
++
++// NC_VRAM_TRIM=1 (opt-in): take back the VRAM that is neither weights nor KV so that slots_per_layer grows.
++// The expert pool is sized as (free_b - reserve_b) / sum(eb) at the sizing loop below, so every +89.25 MiB
++// from this switch is exactly +1 expert slot on each of the 28 MoE layers (+28 experts = +0.20 pp of this
++// model's 14,336, and +0.9 t/s at the measured hit-rate slope).  Three switches, all 0-ULP (nothing here
++// changes a value, a layout or a kernel - only where memory comes from):
++//   1. cudaDeviceSetLimit(cudaLimitStackSize, 256) before the first allocation: Strata's
++//      STRATA_CUDA_STACK_BYTES (engine/src/program/generate.cpp:6137).  It frees the per-thread CUDA ABI
++//      stack reservation on every SM, which on sm_89 at 2048 threads/SM is worth ~64-72 MiB.
++//   2. the per-GPU safety reserve falls from 0.375 GiB to 0.125 GiB, but only while it is still the
++//      default (an explicit --vram-reserve-gb is honoured): 256 MiB that becomes expert slots instead of
++//      idling as headroom.  Nothing else allocates after the pool but the opportunistic dense bf16 prefill
++//      cache, which keeps its own 256 MiB floor and simply caches less.
++//   3. the cold-expert PCIe staging ring targets 16 MiB instead of 32 MiB (5 slots instead of 10, two
++//      buffers): 32 MiB back when the staged lane is armed, and only the number of experts one staging
++//      round can hold changes, never which bytes a kernel reads.
++static bool nc_vram_trim_on() {
++    static const bool on = [] {
++        const char* v = std::getenv("NC_VRAM_TRIM");
++        return v != nullptr && v[0] != '\0' && std::strcmp(v, "0") != 0;
++    }();
++    return on;
++}
++
++// The per-GPU reserve the expert pool may not touch: the option, unless NC_VRAM_TRIM lowered the default.
++static double nc_effective_reserve_gib(double opt_reserve_gib) {
++    constexpr double kDefaultReserveGib = 0.375;   // NcEngineOpts::vram_reserve_gib
++    constexpr double kTrimmedReserveGib = 0.125;
++    if (!nc_vram_trim_on()) return opt_reserve_gib;
++    return (opt_reserve_gib == kDefaultReserveGib) ? kTrimmedReserveGib : opt_reserve_gib;
++}
++
+ bool NcEngine::load(const NcEngineOpts& opts, std::string& err) {
+     unload();
+     opts_ = opts;
++    {
++        const char* eg = std::getenv("STRATA_NC_CUDA_GRAPH");   // used only when --cuda-graph is not given
++        impl_->seg_graphs_on = opts.cuda_graph >= 0 ? opts.cuda_graph != 0 : (eg != nullptr && std::atoi(eg) != 0);
++        if (impl_->seg_graphs_on) std::fprintf(stderr, "[nc] --cuda-graph: GDP decode / verify segments run as CUDA graphs\n");
++    }
++    // NC_VRAM_TRIM: lower the per-thread CUDA ABI stack before the first allocation, so what it frees
++    // reaches the expert pool below instead of being reserved for the life of the context.
++    if (nc_vram_trim_on() && !opts.gpu_ids.empty()) {
++        if (cudaSetDevice(opts.gpu_ids[0]) == cudaSuccess) {
++            size_t free_before = 0, total_b = 0;
++            if (cudaMemGetInfo(&free_before, &total_b) == cudaSuccess) {
++                size_t prev_limit = 0;
++                (void) cudaDeviceGetLimit(&prev_limit, cudaLimitStackSize);
++                if (cudaDeviceSetLimit(cudaLimitStackSize, 256) == cudaSuccess) {
++                    size_t free_after = 0;
++                    if (cudaMemGetInfo(&free_after, &total_b) == cudaSuccess && !opts.quiet) {
++                        std::fprintf(stderr, "[nc]   NC_VRAM_TRIM: CUDA stack %zu -> 256 B on every SM, %+.1f MiB free VRAM\n",
++                                     prev_limit,
++                                     ((double) free_after - (double) free_before) / (1024.0 * 1024.0));
++                    }
++                } else {
++                    (void) cudaGetLastError();
++                }
++            }
++        }
++        (void) cudaGetLastError();
++    }
+     auto t0 = std::chrono::steady_clock::now();
+ 
+     impl_->is_gguf = NcGgufDir::is_gguf_path(opts.model_dir);
+     if (impl_->is_gguf) {
+         if (!impl_->gguf.open(opts.model_dir, err)) return false;
++        // NC_RAW_MMAP_EXPERTS=1 (opt-in): CPU-resident experts read the GGUF's own MXFP4 rows through a
++        // read-only map instead of a converted host repack.  A raw row keeps its UE8M0 scale inside the
++        // 17-byte block, so the CPU path takes a null scale pointer: only the AVX2 kernels decode that,
++        // hence the refusal here rather than a wrong answer later.
++        if (const char* v = std::getenv("NC_RAW_MMAP_EXPERTS"); v != nullptr && *v != '\0' && std::strcmp(v, "0") != 0) {
++            if (!nc_cpu_has_avx2()) {
++                err = "NC_RAW_MMAP_EXPERTS=1 needs the AVX2 CPU MXFP4 kernels (a raw GGUF row carries its "
++                      "scale inside the block, which only the AVX2 path decodes); this CPU reports no AVX2. "
++                      "Set NC_RAW_MMAP_EXPERTS=0 to use the converted host repack.";
++                return false;
++            }
++            if (!impl_->map_gguf_raw(err)) return false;
++            impl_->raw_mmap_experts = true;
++            std::fprintf(stderr, "[nc] NC_RAW_MMAP_EXPERTS=1: %zu GGUF shard(s) mapped read-only\n",
++                         impl_->raw_maps_.size());
++        }
++        if (const char* v = std::getenv("NC_DEVICE_ROUTE"); v != nullptr && *v != '\0' && std::strcmp(v, "0") != 0) {
++            impl_->device_route = true;
++            std::fprintf(stderr, "[nc] NC_DEVICE_ROUTE=1: resident experts are routed on the device for "
++                                 "1 <= T <= %d decode token(s)\n", NC_DEVROUTE_MAX_T);
++        }
++        if (nc_gdp_wy_min_t() != 32) {
++            std::fprintf(stderr, "[nc]   STRATA_NC_GDP_WY_MIN_T=%d: GDP recurrence uses the chunked WY prefill "
++                                 "kernel for T >= %d, the register warp scan below that\n",
++                         nc_gdp_wy_min_t(), nc_gdp_wy_min_t());
++        }
+         if (!parse_nc_config_from_gguf(impl_->gguf, cfg_, err)) return false;
+     } else {
+         if (!parse_nc_config(opts.model_dir + "/params.json", cfg_, err)) return false;
+@@ -3664,6 +4506,9 @@ bool NcEngine::load(const NcEngineOpts& opts, std::string& err) {
+         placement_.dense_gib[(size_t)(n_gpus - 1)] += (double)used_b / (1024.0 * 1024.0 * 1024.0);
+     }
+ 
++    // (NC_EVICT_DENSE_CACHE=1 is advised at the very END of load(): the routed set this needs is only known
++    // once the expert placement below has run.)
++
+     // Allocate reusable FP8/K-quant prefill dequant scratch (sm_80+), Turing sm_75 FP16-TC scratch, or Pascal sm_61 FP32-SIMT scratch + promo ring
+     for (int gi = 0; gi < n_gpus; ++gi) {
+         auto& g = impl_->gpus[(size_t)gi];
+@@ -3723,8 +4568,12 @@ bool NcEngine::load(const NcEngineOpts& opts, std::string& err) {
+         }
+         const char* pcie_cold_env = std::getenv("STRATA_PCIE_COLD_PREFILL");
+         const int pcie_cold_mode = pcie_cold_env ? std::atoi(pcie_cold_env) : -1; // -1=auto, 0=off, 1=force
+-        bool enable_cold_stage = false;
+-        int cold_min_t = 32;
++        // NC_DECODE_PCIE_FRAC also has to make the staging ring exist: the probe below only arms it for T >=
++        // 32, and only at >= 22 GB/s with <= 12 CPU threads (auto is 13 on a 12600K).  The probe may still
++        // raise cold_min_t for prefill; the dispatch test reads the fraction itself, so decode stays routed.
++        const float decode_pcie_frac = nc_decode_pcie_frac();
++        bool enable_cold_stage = (decode_pcie_frac > 0.0f);
++        int cold_min_t = (decode_pcie_frac > 0.0f) ? 1 : 32;
+         if (Tmax >= 32 && g.sm_version >= 80 && impl_->max_eb_total > 0 && !impl_->blocks.empty()) {
+             if (pcie_cold_mode > 0) {
+                 enable_cold_stage = true;
+@@ -3739,7 +4588,10 @@ bool NcEngine::load(const NcEngineOpts& opts, std::string& err) {
+                     cudaEvent_t pe0 = nullptr, pe1 = nullptr;
+                     cudaEventCreate(&pe0);
+                     cudaEventCreate(&pe1);
+-                    cudaMemcpyAsync(d_pr, h_pr, PROBE_B, cudaMemcpyHostToDevice, g.copy_stream);
++                    // Let the idle Ada link reach Gen4 before timing the transfers.
++                    for (int warm = 0; warm < 256; ++warm) {
++                        NC_CUDA_CHECK(cudaMemcpyAsync(d_pr, h_pr, PROBE_B, cudaMemcpyHostToDevice, g.copy_stream));
++                    }
+                     cudaEventRecord(pe0, g.copy_stream);
+                     cudaMemcpyAsync(d_pr, h_pr, PROBE_B, cudaMemcpyHostToDevice, g.copy_stream);
+                     cudaMemcpyAsync(d_pr, h_pr, PROBE_B, cudaMemcpyHostToDevice, g.copy_stream);
+@@ -3766,7 +4618,8 @@ bool NcEngine::load(const NcEngineOpts& opts, std::string& err) {
+             }
+         }
+         if (enable_cold_stage) {
+-            const int cslots = std::clamp((int)((32ULL << 20) / impl_->max_eb_total), 4, 32);
++            const size_t cold_stage_target = nc_vram_trim_on() ? (16ULL << 20) : (32ULL << 20);
++            const int cslots = std::clamp((int)(cold_stage_target / impl_->max_eb_total), 4, 32);
+             const size_t max_tk = (size_t)Tmax * (size_t)cfg_.num_experts_per_tok;
+             bool ok_cold = true;
+             for (int bi = 0; bi < GpuCtx::COLD_STAGE_BUFS && ok_cold; ++bi) {
+@@ -3890,6 +4743,18 @@ bool NcEngine::load(const NcEngineOpts& opts, std::string& err) {
+     }
+ 
+     impl_->eprof_path = Impl::resolve_eprof_path(opts);
++    if (const char* save = std::getenv("NC_EPROF_SAVE"); save != nullptr && *save != '\0') {
++        impl_->eprof_save_path = save;
++        const char* every = std::getenv("NC_EPROF_SAVE_EVERY");
++        impl_->eprof_save_every = (every != nullptr) ? std::max(0, std::atoi(every)) : 0;
++    }
++    if (const char* batch = std::getenv("NC_PROMOTE_BATCH"); batch != nullptr && *batch != '\0') {
++        impl_->promote_batch.store(std::clamp(std::atoi(batch), 1, MoeLayerWeights::MAX_PROMO_BATCH),
++                                   std::memory_order_relaxed);
++    }
++    if (const char* admit = std::getenv("NC_PROMOTE_ADMIT_ON_MISS"); admit != nullptr && *admit != '\0') {
++        impl_->admit_on_miss.store(std::atoi(admit) != 0 ? 1 : 0, std::memory_order_relaxed);
++    }
+     placement_.eprof_loaded = Impl::read_eprof_file(impl_->eprof_path, cfg_.num_moe_layers, cfg_.num_experts, impl_->eprof_counts);
+ 
+     int total_vram_exp = 0;
+@@ -3916,7 +4781,7 @@ bool NcEngine::load(const NcEngineOpts& opts, std::string& err) {
+         }
+         if (impl_->mtp.loaded && impl_->mtp.gpu_slot == gi) gpu_moes.push_back({&impl_->mtp.moe, -1});
+ 
+-        size_t reserve_b = (size_t)(opts.vram_reserve_gib * 1024.0 * 1024.0 * 1024.0);
++        size_t reserve_b = (size_t)(nc_effective_reserve_gib(opts.vram_reserve_gib) * 1024.0 * 1024.0 * 1024.0);
+         size_t avail_b = (free_b > reserve_b) ? (free_b - reserve_b) : 0;
+         if (opts.vram_experts_cap_gib >= 0.0) {
+             size_t cap_b = (size_t)(opts.vram_experts_cap_gib * 1024.0 * 1024.0 * 1024.0);
+@@ -3933,14 +4798,55 @@ bool NcEngine::load(const NcEngineOpts& opts, std::string& err) {
+             if (sum_eb > 0) slots_per_layer = (int)(avail_b / sum_eb);
+             slots_per_layer = std::min(slots_per_layer, cfg_.num_experts);
+         }
++
++        // NC_MTP_VRAM_SLOTS=<n>: --mtp adds the draft head's MoE to gpu_moes, so its slots come out of the
++        // same per-layer split as the trunk (75 -> 69/512 across 28 trunk layers on a 12 GB card).  <n> caps
++        // the head at n slots and hands every byte that frees back to the trunk layers, which buy 6 slots per
++        // trunk layer for the head's 6.  Unset / negative keeps the single shared split, unchanged.
++        std::vector<int> moe_slots(gpu_moes.size(), slots_per_layer);
++        int mtp_slot_cap = -1;
++        if (const char* mv = std::getenv("NC_MTP_VRAM_SLOTS"); mv != nullptr && *mv != '\0') {
++            mtp_slot_cap = std::atoi(mv);
++        }
++        if (mtp_slot_cap >= 0 && slots_per_layer > 0) {
++            int mtp_slots_new = -1;
++            size_t freed_b = 0, trunk_eb = 0;
++            int trunk_n = 0;
++            for (size_t i = 0; i < gpu_moes.size(); ++i) {
++                MoeLayerWeights* mp = gpu_moes[i].first;
++                if (gpu_moes[i].second < 0) {                       // the MTP draft head (block index -1)
++                    const int capped = std::min(slots_per_layer, mtp_slot_cap);
++                    moe_slots[i]    = capped;
++                    mtp_slots_new   = capped;
++                    freed_b        += (size_t)(slots_per_layer - capped) * mp->eb.total();
++                } else {
++                    trunk_eb += mp->eb.total();
++                    ++trunk_n;
++                }
++            }
++            int extra = 0;
++            if (trunk_n > 0 && trunk_eb > 0) extra = (int)(freed_b / trunk_eb);
++            if (extra > 0) {
++                for (size_t i = 0; i < gpu_moes.size(); ++i) {
++                    if (gpu_moes[i].second < 0) continue;
++                    moe_slots[i] = std::min(cfg_.num_experts, slots_per_layer + extra);
++                }
++            }
++            if (mtp_slots_new >= 0) {
++                std::fprintf(stderr, "[nc] NC_MTP_VRAM_SLOTS=%d: MTP head %d slot(s)/MoE, %d trunk layer(s) "
++                                     "at %d slot(s)/MoE (shared split was %d); %.2f GiB handed to the trunk\n",
++                             mtp_slot_cap, mtp_slots_new, trunk_n, slots_per_layer + extra, slots_per_layer,
++                             (double) extra * (double) trunk_eb / (1024.0 * 1024.0 * 1024.0));
++            }
++        }
+         if (opts.elastic && !gpu_moes.empty() && slots_per_layer > 0) {
+             size_t total_exp_bytes = 0;
+-            for (auto& pr : gpu_moes) {
+-                MoeLayerWeights* mp = pr.first;
++            for (size_t i = 0; i < gpu_moes.size(); ++i) {
++                MoeLayerWeights* mp = gpu_moes[i].first;
+                 g.elastic_moes.push_back(mp);
+                 g.elastic_moe_off.push_back(total_exp_bytes);
+-                g.elastic_moe_max_slots.push_back(slots_per_layer);
+-                total_exp_bytes += (size_t)slots_per_layer * mp->eb.total();
++                g.elastic_moe_max_slots.push_back(moe_slots[i]);
++                total_exp_bytes += (size_t)moe_slots[i] * mp->eb.total();
+             }
+             if (!g.elastic_exp_vmm.reserve(g.dev_id, total_exp_bytes) ||
+                 !g.elastic_exp_vmm.map_range(0, g.elastic_exp_vmm.chunks(), [&]() {
+@@ -3953,18 +4859,24 @@ bool NcEngine::load(const NcEngineOpts& opts, std::string& err) {
+                 g.elastic_moes[i]->d_expert_pool = g.elastic_exp_vmm.base() + g.elastic_moe_off[i];
+             }
+         }
+-        placement_.vram_slots_per_moe[(size_t)gi] = slots_per_layer;
+-        for (auto& pr : gpu_moes) {
+-            MoeLayerWeights* mp = pr.first;
+-            const int mi = pr.second;
++        // The reported figure is a trunk layer's: it is what the per-layer % in the load summary means, and
++        // the MTP head no longer shares it when NC_MTP_VRAM_SLOTS moves slots between them.
++        int report_slots = slots_per_layer;
++        for (size_t i = 0; i < gpu_moes.size(); ++i) {
++            if (gpu_moes[i].second >= 0) { report_slots = moe_slots[i]; break; }
++        }
++        placement_.vram_slots_per_moe[(size_t)gi] = report_slots;
++        for (size_t i = 0; i < gpu_moes.size(); ++i) {
++            MoeLayerWeights* mp = gpu_moes[i].first;
++            const int mi = gpu_moes[i].second;
+             const uint64_t* hot_ptr = (placement_.eprof_loaded && mi >= 0 && mi < cfg_.num_moe_layers)
+                 ? (impl_->eprof_counts.data() + (size_t)mi * cfg_.num_experts) : nullptr;
+             const bool use_gguf_exp = (mp->gguf_src != nullptr);
+             PeerCtx* peer_arg = (gi == 0 && impl_->peer.active()) ? &impl_->peer : nullptr;
+             int peer_sl_arg   = (gi == 0 && impl_->peer.active()) ? peer_slots_per_layer : 0;
+             bool ok = use_gguf_exp
+-                ? impl_->gguf_load_moe_experts_placed(g, *mp, cfg_, slots_per_layer, opts.promote_thresh, err, peer_arg, peer_sl_arg, hot_ptr)
+-                : impl_->load_moe_experts_placed(g, *mp, cfg_, slots_per_layer, opts.promote_thresh, err, peer_arg, peer_sl_arg, hot_ptr);
++                ? impl_->gguf_load_moe_experts_placed(g, *mp, cfg_, moe_slots[i], opts.promote_thresh, err, peer_arg, peer_sl_arg, hot_ptr)
++                : impl_->load_moe_experts_placed(g, *mp, cfg_, moe_slots[i], opts.promote_thresh, err, peer_arg, peer_sl_arg, hot_ptr);
+             if (!ok) return false;
+             if (opts.promote_thresh > 0 && !mp->pinned_mxfp4_no_host) {
+                 NC_CUDA_CHECK(cudaEventCreateWithFlags(&mp->promo_ev, cudaEventDisableTiming));
+@@ -4036,7 +4948,21 @@ bool NcEngine::load(const NcEngineOpts& opts, std::string& err) {
+         }
+     }
+ 
+-    impl_->cpu_pool = std::make_unique<CpuMxfp4Pool>(opts.cpu_threads);
++    // Prefill wants every core (the 6 E-cores are worth ~7.6% on a batched cold-expert pass) while
++    // single-token decode is faster on the P-cores alone.  Size the pool for the larger budget and let
++    // each dispatch pick; NC_CPU_THREADS_PREFILL unset reproduces the old single-budget behaviour.
++    int prefill_threads = opts.cpu_threads;
++    if (const char* pf = std::getenv("NC_CPU_THREADS_PREFILL")) {
++        const int v = std::atoi(pf);
++        if (v > 0) prefill_threads = v;
++    }
++    impl_->cpu_pool = std::make_unique<CpuMxfp4Pool>(std::max(opts.cpu_threads, prefill_threads));
++    impl_->cpu_pool->set_thread_budgets(opts.cpu_threads, prefill_threads);
++    if (prefill_threads != opts.cpu_threads) {
++        std::fprintf(stderr, "[nc] NC_CPU_THREADS_PREFILL=%d: batches >= 32 tokens use %d cold-expert "
++                             "threads, decode keeps %d\n",
++                     prefill_threads, prefill_threads, opts.cpu_threads);
++    }
+     if (opts.lookup_min_match > 0) {
+         const int min_m = std::max(3, opts.lookup_min_match);
+         impl_->suffix_drafter = std::make_unique<strata::spec::SuffixDrafter>(
+@@ -4085,6 +5011,19 @@ bool NcEngine::load(const NcEngineOpts& opts, std::string& err) {
+                      100.0 * (total_vram_exp + total_peer_exp) / total_moe_exp,
+                      total_peer_exp, placement_.expert_ram_gib);
+     }
++    if (const char* ev = std::getenv("STRATA_NC_EVICT_SHARD_CACHE");
++        ev != nullptr && ev[0] != '\0' && std::strcmp(ev, "0") != 0) {
++        nc_evict_shard_page_cache(impl_->gguf.shard_paths(), opts.quiet);
++    }
++
++    // NC_EVICT_DENSE_CACHE=1: every weight is placed now, so the shard pages the host will never read again
++    // (dense/attention/embedding tensors + the expert slices that went to VRAM) can leave the page cache and
++    // give their RAM back to the CPU-resident experts.  This has to run AFTER the expert placement loop:
++    // bw.moe.raw_mmap_experts is only set by gguf_load_moe_experts_placed(), so advising earlier left the
++    // routed set empty and dropped the page cache of every CPU-resident expert (all 1,048 tensors, 49.70 GiB)
++    // instead of the ~11.6 GiB that is actually dead.
++    impl_->evict_dense_page_cache();
++
+     return true;
+ }
+ 
+@@ -4401,6 +5340,7 @@ bool NcEngine::forward_input_impl(const int* token_ids, const uint16_t* emb_bf16
+     }
+ 
+     const bool do_dump = !opts_.dump_taps_dir.empty() && !impl_->taps_dumped;
++    impl_->decode_graphs_init(cfg_);   // NC_DECODE_GRAPHS=1; no-op unless set
+     int done = 0;
+     while (done < T) {
+         int chunk = std::min(T - done, opts_.max_chunk);
+@@ -4472,49 +5412,97 @@ bool NcEngine::forward_input_impl(const int* token_ids, const uint16_t* emb_bf16
+ 
+                 const bool pb = cfg_.is_gguf;
+                 const bool dec_q8 = (chunk <= 6 && impl_->is_gguf);
+-                if (spec.ffn == FfnKind::MOE) {
+-                    uint8_t* sc_q8 = (dec_q8 && (nc_qtype_is_kquant(bw.moe.gate.qtype) || nc_qtype_is_kquant(bw.moe.down_proj.qtype)))
+-                                     ? g.d_act_q8 : nullptr;
+-                    nc_wide_read_rmsnorm(g.d_streams, bw.moe.d_shortcut_read_logit,
+-                                         bw.moe.shortcut_pre_norm, g.d_shortcut,
+-                                         chunk, H, R, cfg_.norm_eps, g.stream, pb, sc_q8);
+-                    impl_->queue_moe_router(g, bw.moe, cfg_, g.d_shortcut, chunk, sc_q8);
+-                }
++                // Everything up to the host wait on ev_router: router, mixer, wide write and the dense / shared FFN.
++                auto pre_dispatch = [&]() {
++                    if (spec.ffn == FfnKind::MOE) {
++                        uint8_t* sc_q8 = (dec_q8 && (nc_qtype_is_kquant(bw.moe.gate.qtype) || nc_qtype_is_kquant(bw.moe.down_proj.qtype)))
++                                         ? g.d_act_q8 : nullptr;
++                        nc_wide_read_rmsnorm(g.d_streams, bw.moe.d_shortcut_read_logit,
++                                             bw.moe.shortcut_pre_norm, g.d_shortcut,
++                                             chunk, H, R, cfg_.norm_eps, g.stream, pb, sc_q8);
++                        impl_->queue_moe_router(g, bw.moe, cfg_, g.d_shortcut, chunk, sc_q8);
++                    }
+ 
+-                uint8_t* attn_q8 = dec_q8 ? g.d_act_q8 : nullptr;
+-                nc_wide_read_rmsnorm(g.d_streams, bw.attn_conn.d_read_logit,
+-                                     bw.attn_norm, g.d_normed,
+-                                     chunk, H, R, cfg_.norm_eps, g.stream, pb, attn_q8);
+-                if (spec.mixer == MixerKind::GDP) {
+-                    impl_->run_gdp_mixer(g, bw.gdp, impl_->gdp_states[(size_t)spec.gdp_idx],
+-                                         cfg_, g.d_normed, g.d_mixer_out, chunk, attn_q8);
++                    uint8_t* attn_q8 = dec_q8 ? g.d_act_q8 : nullptr;
++                    // NC_DECODE_GRAPHS=1: the GDP attention half is position-free, so read + mixer +
++                    // write are captured once per gdp_idx and replayed. The DSA half keeps the plain
++                    // path: it takes cur_pos_ and max_kv. Disabled while --cuda-graph owns GDP blocks
++                    // (seg_graphs_on), so the same work is never captured twice.
++                    const bool gdp_graphed = impl_->decode_graph_want(chunk) && spec.mixer == MixerKind::GDP;
++                    if (!gdp_graphed) {
++                        nc_wide_read_rmsnorm(g.d_streams, bw.attn_conn.d_read_logit,
++                                             bw.attn_norm, g.d_normed,
++                                             chunk, H, R, cfg_.norm_eps, g.stream, pb, attn_q8);
++                    }
++                    if (spec.mixer == MixerKind::GDP) {
++                        if (gdp_graphed) {
++                            impl_->decode_graph_run(impl_->gdp_mixer_graphs[(size_t)spec.gdp_idx], g.stream, chunk,
++                                                    [&] {
++                                nc_wide_read_rmsnorm(g.d_streams, bw.attn_conn.d_read_logit,
++                                                     bw.attn_norm, g.d_normed,
++                                                     chunk, H, R, cfg_.norm_eps, g.stream, pb, attn_q8);
++                                impl_->run_gdp_mixer(g, bw.gdp, impl_->gdp_states[(size_t)spec.gdp_idx],
++                                                     cfg_, g.d_normed, g.d_mixer_out, chunk, attn_q8);
++                                nc_wide_write(g.d_streams, g.d_mixer_out, nullptr,
++                                              bw.attn_conn.d_write_logit, bw.attn_conn.d_ret_logit,
++                                              cfg_.wide_max_forget, chunk, H, R, g.stream, pb);
++                            });
++                        } else {
++                            impl_->run_gdp_mixer(g, bw.gdp, impl_->gdp_states[(size_t)spec.gdp_idx],
++                                                 cfg_, g.d_normed, g.d_mixer_out, chunk, attn_q8);
++                        }
++                    } else {
++                        impl_->run_dsa_mixer(g, bw.dsa, impl_->dsa_caches[(size_t)spec.dsa_idx],
++                                             cfg_, g.d_normed, g.d_mixer_out, cur_pos_, chunk, attn_q8);
++                    }
++
++                    if (!gdp_graphed) {
++                        nc_wide_write(g.d_streams, g.d_mixer_out, nullptr,
++                                      bw.attn_conn.d_write_logit, bw.attn_conn.d_ret_logit,
++                                      cfg_.wide_max_forget, chunk, H, R, g.stream, pb);
++                    }
++
++                    if (spec.ffn == FfnKind::DENSE) {
++                        uint8_t* ffn_q8 = (dec_q8 && nc_qtype_is_kquant(bw.dense.w1.qtype)) ? g.d_act_q8 : nullptr;
++                        uint8_t* dinter_q8 = (dec_q8 && nc_qtype_is_kquant(bw.dense.w2.qtype)) ? g.d_act_q8 : nullptr;
++                        auto dense_body = [&] {
++                            nc_wide_read_rmsnorm(g.d_streams, bw.ffn_conn.d_read_logit,
++                                                 bw.ffn_norm, g.d_ffn_in,
++                                                 chunk, H, R, cfg_.norm_eps, g.stream, pb, ffn_q8);
++                            nc_linear(g.cublas, g.d_ffn_in, bw.dense.w1, g.d_dense_inter, chunk, g.d_fp8_deq, g.stream, ffn_q8, g.d_act_q8, g.fp8_deq_elems);
++                            nc_clamped_relu2_inplace(g.d_dense_inter, (int64_t)chunk * cfg_.hidden_dim, cfg_.clamp_scale, g.stream, dinter_q8, cfg_.hidden_dim);
++                            nc_linear(g.cublas, g.d_dense_inter, bw.dense.w2, g.d_ffn_out, chunk, g.d_fp8_deq, g.stream, dinter_q8, g.d_act_q8, g.fp8_deq_elems);
++                            nc_wide_write(g.d_streams, g.d_ffn_out, nullptr,
++                                          bw.ffn_conn.d_write_logit, bw.ffn_conn.d_ret_logit,
++                                          cfg_.wide_max_forget, chunk, H, R, g.stream, pb);
++                        };
++                        // NC_DECODE_GRAPHS=1: this half is position-free, captured once per block.
++                        if (impl_->decode_graph_want(chunk)) {
++                            impl_->decode_graph_run(impl_->dense_ffn_graphs[(size_t)b], g.stream, chunk, dense_body);
++                        } else {
++                            dense_body();
++                        }
++                    } else if (spec.ffn == FfnKind::MOE) {
++                        uint8_t* ffn_q8 = (dec_q8 && nc_qtype_is_kquant(bw.moe.shared_w1.qtype)) ? g.d_act_q8 : nullptr;
++                        nc_wide_read_rmsnorm(g.d_streams, bw.ffn_conn.d_read_logit,
++                                             bw.ffn_norm, g.d_ffn_in,
++                                             chunk, H, R, cfg_.norm_eps, g.stream, pb, ffn_q8);
++                        impl_->queue_moe_shared(g, bw.moe, cfg_, g.d_ffn_in, g.d_shared_out, chunk, ffn_q8);
++                    }
++                };
++                // --cuda-graph (PR #47): a GDP block does not depend on the position, so its whole pre-dispatch half is
++                // one graph launch instead of ~20 kernel launches, captured once per (block, T, GDP history, q8).
++                // It supersedes NC_DECODE_GRAPHS for GDP blocks (decode_graph_want is false while it is on).
++                if (impl_->seg_graphs_on && spec.mixer == MixerKind::GDP && chunk <= 6 && !do_dump) {
++                    const uint64_t key = (uint64_t)b | ((uint64_t)chunk << 16) |
++                                         ((uint64_t)(impl_->record_gdp_hist ? 1 : 0) << 24) | ((uint64_t)(dec_q8 ? 1 : 0) << 25);
++                    if (spec.ffn == FfnKind::MOE) impl_->commit_moe_promotions(g, bw.moe);
++                    if (!impl_->run_segment(g, key, pre_dispatch, err)) return false;
+                 } else {
+-                    impl_->run_dsa_mixer(g, bw.dsa, impl_->dsa_caches[(size_t)spec.dsa_idx],
+-                                         cfg_, g.d_normed, g.d_mixer_out, cur_pos_, chunk, attn_q8);
++                    pre_dispatch();
+                 }
+ 
+-                nc_wide_write(g.d_streams, g.d_mixer_out, nullptr,
+-                              bw.attn_conn.d_write_logit, bw.attn_conn.d_ret_logit,
+-                              cfg_.wide_max_forget, chunk, H, R, g.stream, pb);
+-
+-                if (spec.ffn == FfnKind::DENSE) {
+-                    uint8_t* ffn_q8 = (dec_q8 && nc_qtype_is_kquant(bw.dense.w1.qtype)) ? g.d_act_q8 : nullptr;
+-                    nc_wide_read_rmsnorm(g.d_streams, bw.ffn_conn.d_read_logit,
+-                                         bw.ffn_norm, g.d_ffn_in,
+-                                         chunk, H, R, cfg_.norm_eps, g.stream, pb, ffn_q8);
+-                    nc_linear(g.cublas, g.d_ffn_in, bw.dense.w1, g.d_dense_inter, chunk, g.d_fp8_deq, g.stream, ffn_q8, g.d_act_q8, g.fp8_deq_elems);
+-                    uint8_t* dinter_q8 = (dec_q8 && nc_qtype_is_kquant(bw.dense.w2.qtype)) ? g.d_act_q8 : nullptr;
+-                    nc_clamped_relu2_inplace(g.d_dense_inter, (int64_t)chunk * cfg_.hidden_dim, cfg_.clamp_scale, g.stream, dinter_q8, cfg_.hidden_dim);
+-                    nc_linear(g.cublas, g.d_dense_inter, bw.dense.w2, g.d_ffn_out, chunk, g.d_fp8_deq, g.stream, dinter_q8, g.d_act_q8, g.fp8_deq_elems);
+-                    nc_wide_write(g.d_streams, g.d_ffn_out, nullptr,
+-                                  bw.ffn_conn.d_write_logit, bw.ffn_conn.d_ret_logit,
+-                                  cfg_.wide_max_forget, chunk, H, R, g.stream, pb);
+-                } else if (spec.ffn == FfnKind::MOE) {
+-                    uint8_t* ffn_q8 = (dec_q8 && nc_qtype_is_kquant(bw.moe.shared_w1.qtype)) ? g.d_act_q8 : nullptr;
+-                    nc_wide_read_rmsnorm(g.d_streams, bw.ffn_conn.d_read_logit,
+-                                         bw.ffn_norm, g.d_ffn_in,
+-                                         chunk, H, R, cfg_.norm_eps, g.stream, pb, ffn_q8);
+-                    impl_->queue_moe_shared(g, bw.moe, cfg_, g.d_ffn_in, g.d_shared_out, chunk, ffn_q8);
++                if (spec.ffn == FfnKind::MOE) {
+                     impl_->sync_and_dispatch_moe(g, bw.moe, cfg_, chunk,
+                                                  opts_.shortcut_overlap, opts_.promote_thresh,
+                                                  stats_, moe_plan);
+@@ -4568,6 +5556,9 @@ bool NcEngine::forward_input_impl(const int* token_ids, const uint16_t* emb_bf16
+         }
+ 
+         if (is_last_chunk) {
++            // Set when the LM head and argmax ran inside a captured graph, so the argmax below is
++            // not repeated on the same logits.
++            bool lm_head_graphed = false;
+             if (do_dump) {
+                 impl_->dump_bf16_as_f32_device(n_gpus - 1, gl.d_final_h, (size_t)chunk * H,
+                                                opts_.dump_taps_dir + "/final_norm.bin");
+@@ -4575,7 +5566,20 @@ bool NcEngine::forward_input_impl(const int* token_ids, const uint16_t* emb_bf16
+             }
+ 
+             if (need_full_logits || out_greedy_id != nullptr) {
+-                nc_linear_f32(gl.cublas, last_h, gl.output_w, gl.d_logits, 1, gl.d_fp8_deq, gl.stream, (chunk == 1) ? head_q8 : nullptr, gl.d_act_q8, gl.fp8_deq_elems);
++                // NC_DECODE_GRAPHS=1: the greedy LM head + argmax pair takes no position and no host
++                // decision between nodes, so capture it once. The 4-byte D2H and the stream sync stay
++                // outside: a synchronising call is illegal inside a capture.
++                const bool lm_graphed = impl_->decode_graph_want(chunk) && out_greedy_id != nullptr &&
++                                        !need_full_logits && out_last_logits == nullptr;
++                if (lm_graphed) {
++                    impl_->decode_graph_run(impl_->lm_head_graph, gl.stream, chunk, [&] {
++                        nc_linear_f32(gl.cublas, last_h, gl.output_w, gl.d_logits, 1, gl.d_fp8_deq, gl.stream, head_q8, gl.d_act_q8, gl.fp8_deq_elems);
++                        nc_argmax_f32(gl.d_logits, cfg_.vocab_size, gl.d_argmax_id, gl.d_argmax_val, gl.stream);
++                    });
++                    lm_head_graphed = true;
++                } else {
++                    nc_linear_f32(gl.cublas, last_h, gl.output_w, gl.d_logits, 1, gl.d_fp8_deq, gl.stream, (chunk == 1) ? head_q8 : nullptr, gl.d_act_q8, gl.fp8_deq_elems);
++                }
+             }
+ 
+             if (need_full_logits && out_last_logits) {
+@@ -4593,10 +5597,12 @@ bool NcEngine::forward_input_impl(const int* token_ids, const uint16_t* emb_bf16
+                     *out_greedy_id = best;
+                 }
+             } else if (out_greedy_id) {
+-                nc_argmax_f32(gl.d_logits, cfg_.vocab_size, gl.d_argmax_id, gl.d_argmax_val, gl.stream);
++                if (!lm_head_graphed) {
++                    nc_argmax_f32(gl.d_logits, cfg_.vocab_size, gl.d_argmax_id, gl.d_argmax_val, gl.stream);
++                }
+                 NC_CUDA_CHECK(cudaMemcpyAsync(out_greedy_id, gl.d_argmax_id, sizeof(int32_t), cudaMemcpyDeviceToHost, gl.stream));
+                 NC_CUDA_CHECK(cudaStreamSynchronize(gl.stream));
+-            } else {
++            } else if (!impl_->defer_final_sync) {
+                 NC_CUDA_CHECK(cudaStreamSynchronize(gl.stream));
+             }
+         }
+@@ -4715,7 +5721,9 @@ bool NcEngine::step_mtp_impl(int last_token, int depth, const NcSamplingParams*
+     const int Vlen = (int)verify_in.size();
+ 
+     // Pass out_greedy_id=nullptr to skip redundant lm_head read inside forward_tokens!
++    impl_->defer_final_sync = true;   // the lm_head + argmax below go on the same stream and end in one sync
+     bool ok = forward_tokens(verify_in.data(), Vlen, false, nullptr, nullptr, err);
++    impl_->defer_final_sync = false;
+     impl_->record_gdp_hist = false;
+     m.loaded = old_mtp_flag;
+     if (!ok) return false;
+@@ -4731,8 +5739,9 @@ bool NcEngine::step_mtp_impl(int last_token, int depth, const NcSamplingParams*
+                           gl.d_argmax_id + i, gl.d_argmax_val + i, gl.stream);
+         }
+         std::vector<int> target_ids((size_t)Vlen);
+-        cudaMemcpyAsync(target_ids.data(), gl.d_argmax_id, (size_t)Vlen * sizeof(int32_t), cudaMemcpyDeviceToHost, gl.stream);
+-        cudaStreamSynchronize(gl.stream);
++        // Also the trunk's error check: forward_tokens left its final sync to this one (defer_final_sync).
++        NC_CUDA_CHECK(cudaMemcpyAsync(target_ids.data(), gl.d_argmax_id, (size_t)Vlen * sizeof(int32_t), cudaMemcpyDeviceToHost, gl.stream));
++        NC_CUDA_CHECK(cudaStreamSynchronize(gl.stream));
+ 
+         for (int d = 0; d < (int)draft_ids.size(); ++d) {
+             if (target_ids[(size_t)d] == draft_ids[(size_t)d]) {
+@@ -4791,22 +5800,43 @@ bool NcEngine::step_mtp_impl(int last_token, int depth, const NcSamplingParams*
+         }
+     }
+ 
+-    // 4. ZERO-REPLAY on-device GDP state rollback to exact index `accepted` (10 microseconds D2D!)
++    // 4. ZERO-REPLAY on-device GDP state rollback to exact index `accepted` (one copy kernel per GPU).
+     if (accepted < (int)draft_ids.size()) {
+         const size_t q_sz = (size_t)cfg_.gdp_q_dim() * 3;
+         const size_t k_sz = (size_t)cfg_.gdp_k_dim() * 3;
+         const size_t v_sz = (size_t)cfg_.gdp_v_dim() * 3;
+         const size_t s_sz = (size_t)cfg_.gdp_n_v_heads * cfg_.gdp_v_head_dim * cfg_.gdp_qk_head_dim;
+-        for (int b = 0; b < (int)impl_->blocks.size(); ++b) {
+-            const auto& bw = impl_->blocks[(size_t)b];
+-            if (bw.spec.mixer != MixerKind::GDP) continue;
+-            auto& g = impl_->gpus[(size_t)bw.gpu_slot];
+-            cudaSetDevice(g.dev_id);
+-            auto& gs = impl_->gdp_states[(size_t)bw.spec.gdp_idx];
+-            cudaMemcpyAsync(gs.q_conv, gs.q_conv_hist + (size_t)accepted * q_sz, q_sz * 2, cudaMemcpyDeviceToDevice, g.stream);
+-            cudaMemcpyAsync(gs.k_conv, gs.k_conv_hist + (size_t)accepted * k_sz, k_sz * 2, cudaMemcpyDeviceToDevice, g.stream);
+-            cudaMemcpyAsync(gs.v_conv, gs.v_conv_hist + (size_t)accepted * v_sz, v_sz * 2, cudaMemcpyDeviceToDevice, g.stream);
+-            cudaMemcpyAsync(gs.ssm,    gs.ssm_hist    + (size_t)accepted * s_sz, s_sz * 4, cudaMemcpyDeviceToDevice, g.stream);
++        // One rollback launch per GPU over all of its GDP blocks (was 4 cudaMemcpyAsync + cudaSetDevice per block).
++        for (int gi = 0; gi < (int)impl_->gpus.size(); ++gi) {
++            auto& g = impl_->gpus[(size_t)gi];
++            NC_CUDA_CHECK(cudaSetDevice(g.dev_id));
++            if (g.d_rb_desc == nullptr) {
++                std::vector<NcRollbackDesc> descs;
++                for (int b = 0; b < (int)impl_->blocks.size(); ++b) {
++                    const auto& bw = impl_->blocks[(size_t)b];
++                    if (bw.spec.mixer != MixerKind::GDP || bw.gpu_slot != gi) continue;
++                    auto& gs = impl_->gdp_states[(size_t)bw.spec.gdp_idx];
++                    descs.push_back({gs.q_conv, gs.q_conv_hist, (unsigned long long)(q_sz * 2)});
++                    descs.push_back({gs.k_conv, gs.k_conv_hist, (unsigned long long)(k_sz * 2)});
++                    descs.push_back({gs.v_conv, gs.v_conv_hist, (unsigned long long)(v_sz * 2)});
++                    descs.push_back({gs.ssm,    gs.ssm_hist,    (unsigned long long)(s_sz * 4)});
++                }
++                if (descs.empty()) continue;
++                NcRollbackDesc* d_tmp = nullptr;
++                cudaError_t de = cudaMalloc(&d_tmp, descs.size() * sizeof(NcRollbackDesc));
++                if (de == cudaSuccess)
++                    de = cudaMemcpy(d_tmp, descs.data(), descs.size() * sizeof(NcRollbackDesc), cudaMemcpyHostToDevice);
++                if (de != cudaSuccess) {
++                    if (d_tmp) cudaFree(d_tmp);
++                    err = std::string("MTP rollback descriptors: ") + cudaGetErrorString(de);
++                    return false;
++                }
++                g.d_rb_desc = d_tmp;                    // published only once complete
++                g.n_rb_desc = (int)descs.size();
++                g.rb_max_bytes = std::max({q_sz * 2, k_sz * 2, v_sz * 2, s_sz * 4});
++            }
++            nc_rollback_copy(g.d_rb_desc, g.n_rb_desc, accepted, g.rb_max_bytes, g.stream);
++            NC_CUDA_CHECK(cudaGetLastError());
+         }
+         cur_pos_ = saved_pos + accepted + 1;
+         active_tokens_.resize((size_t)cur_pos_);
+diff --git a/engine/src/nemochonk/nc_engine.hpp b/engine/src/nemochonk/nc_engine.hpp
+index dc49eb1..65f549d 100644
+--- a/engine/src/nemochonk/nc_engine.hpp
++++ b/engine/src/nemochonk/nc_engine.hpp
+@@ -38,6 +38,8 @@ struct NcEngineOpts {
+     bool load_mtp = false;              // load mtp_layers.0 + mtp_linear for speculative drafting
+     std::string mtp_dir;                // optional Safetensors dir supplying MTP head for GGUF models
+     int mtp_depth = 3;                  // 1..5 draft steps when load_mtp=true
++    int cuda_graph = -1;                // --cuda-graph 0|1, -1 = read STRATA_NC_CUDA_GRAPH (default off): replay each GDP block's
++                                        // decode / verify segment (T <= 6) as one CUDA graph instead of ~20 launches
+     bool mtp_adaptive = true;           // --mtp-adaptive 0|1: dynamically adapt draft depth to acceptance EMA
+     bool mtp_sample = true;             // also draft for temperature > 0 (exact speculative sampling, step_mtp_sample)
+     int lookup_min_match = 0;           // --lookup N: suffix-lookup min match (0 = off, 3 = recommended)
+@@ -270,6 +272,11 @@ public:
+ 
+     bool load(const NcEngineOpts& opts, std::string& err);
+     void unload();
++    // Flush the accumulated NCEPROF1 hit histogram (see NC_EPROF_SAVE in nc_engine.cu). Safe to call
++    // repeatedly: the per-layer counters are zeroed after each flush. Also called from unload().
++    void flush_expert_profile();
++    // Count one served request and flush when NC_EPROF_SAVE_EVERY has been reached (0 = never).
++    void autosave_expert_profile();
+ 
+     // Reset sequence state (KV caches, indexer K caches, GDP conv+ssm states, pos=0)
+     void reset_state();
+diff --git a/engine/src/nemochonk/nc_http_server.hpp b/engine/src/nemochonk/nc_http_server.hpp
+index 3a2a2c7..2915bbc 100644
+--- a/engine/src/nemochonk/nc_http_server.hpp
++++ b/engine/src/nemochonk/nc_http_server.hpp
+@@ -10,6 +10,7 @@
+ #include <cmath>
+ #include <cstdint>
+ #include <cstdio>
++#include <csignal>
+ #include <cstdlib>
+ #include <cstring>
+ #include <functional>
+@@ -1204,6 +1205,10 @@ inline int run_openai_http_server(NcEngine& eng,
+         double tg_ms = std::chrono::duration<double, std::milli>(t_tg1 - t_tg0).count();
+         const int pp_total_n = (int)prompt_ids.size();
+         const int pp_n = delta_n;
++        // Rate denominator: the decode window covers gen_cnt - 1 tokens, because the first token is
++        // sampled out of the prefill.  So completion_tokens (gen_cnt) and the rate denominator differ by
++        // one token by construction; both are reported (completion_tokens and predicted_n) so an arm
++        // ratio cancels it and nobody has to guess which one the t/s used.
+         const int pred_n = std::max(0, gen_cnt - 1);
+         const double pp_tps = (double)pp_n / std::max(pp_ms / 1000.0, 1e-9);
+         const double tg_tps = (double)pred_n / std::max(tg_ms / 1000.0, 1e-9);
+@@ -1265,10 +1270,12 @@ inline int run_openai_http_server(NcEngine& eng,
+         }
+ 
+         std::fprintf(stderr,
+-            "[nc-http] #%llu %s pp=%d (%.1f tok/s) tg=%d (%.2f tok/s) hit=%.1f%% mtp=%.1f%% finish=%s\n",
++            "[nc-http] #%llu %s pp=%d (%.1f tok/s) tg=%d (%.2f tok/s) hit=%.1f%% mtp=%.1f%% finish=%s"
++            " comp=%d rate_n=%d\n",
+             (unsigned long long)req_counter, stream ? "SSE" : "JSON",
+-            pp_n, pp_tps, gen_cnt, tg_tps, hit_pct, mtp_pct, finish_reason);
++            pp_n, pp_tps, gen_cnt, tg_tps, hit_pct, mtp_pct, finish_reason, gen_cnt, pred_n);
+         std::fflush(stderr);
++        eng.autosave_expert_profile();   // NC_EPROF_SAVE_EVERY: no-op unless both envs are set
+         nc_close_sock(cli);
+     }
+ 
+diff --git a/engine/src/nemochonk/nc_kernels.cu b/engine/src/nemochonk/nc_kernels.cu
+index a117ef2..2d50def 100644
+--- a/engine/src/nemochonk/nc_kernels.cu
++++ b/engine/src/nemochonk/nc_kernels.cu
+@@ -4465,4 +4465,247 @@ void nc_wait_flag_ge(const volatile uint32_t* d_flag_dev, uint32_t want_val, cud
+     k_wait_flag_ge<<<1, 1, 0, stream>>>(d_flag_dev, want_val, d_abort_dev, timeout_ns, d_timed_out);
+ }
+ 
++
++// ============================================================================
++// NC_DEVICE_ROUTE=1: device-resident expert routing for the small-T decode step
++//   The three kernels below are the SINGLE place the device reads the router: pick the slots, run the
++//   resident w1, then run the resident w2.  The w1/w2 math is the batched single-expert math of
++//   k_mxfp4_w1_act_batched / k_mxfp4_w2_accum_batched, unchanged (same dot32_mxfp4_bf16, same
++//   warp shuffle reduction, same clamped-relu2), so one (token, k, row) contribution is bitwise what the
++//   batched kernel produces.  What differs is only the accumulation: ascending (token, k) order in one block
++//   per output element instead of atomicAdd from one block per task, which makes the sum deterministic.
++//   Up to NC_DEVROUTE_MAX_T tokens share one step: the pick kernel flattens (token, k) into tk = t * K + k, so
++//   the slot table, the w1 blocks and the w2 accumulation all walk the same flat list, and token t's
++//   contribution lands on latent_accum[t * latent_dim + row].
++// ============================================================================
++
++__global__ void k_devroute_pick_slots(const int32_t* __restrict__ topk_ids,
++                                      const float* __restrict__ topk_wts,
++                                      const int32_t* __restrict__ slot_of, int E, int K, int n_tk,
++                                      int32_t* __restrict__ k_slot,
++                                      int32_t* __restrict__ k_tok,
++                                      float* __restrict__ k_wt) {
++    const int tk = threadIdx.x;
++    if (tk >= n_tk) return;
++    const int e = topk_ids[tk];                // the flat id index is tk: token tk / K, k = tk % K
++    int32_t s = -1;
++    if (e >= 0 && e < E && slot_of != nullptr) s = slot_of[e];
++    k_slot[tk] = s;
++    k_tok[tk]  = tk / K;
++    k_wt[tk]   = topk_wts[tk];
++}
++
++__global__ void __launch_bounds__(128, 4) k_mxfp4_devroute_w1(
++    const __nv_bfloat16* __restrict__ latent_in,
++    const int32_t* __restrict__ k_slot,
++    const int32_t* __restrict__ k_tok,
++    const uint8_t* __restrict__ pool, size_t expert_bytes,
++    size_t w1_packed_off, size_t w1_scale_off,
++    __nv_bfloat16* __restrict__ inter_out,
++    int inter_dim, int latent_dim, float clamp_scale, float inv_clamp) {
++
++    const int tk = blockIdx.y;
++    const int32_t slot = k_slot[tk];
++    if (slot < 0) return;                      // not resident: a CPU miss, handled by the host pool
++    const int sub_wid  = threadIdx.x >> 3;     // 0..15 (16 rows per 128-thread block)
++    const int sub_lane = threadIdx.x & 7;      // 0..7 (8 lanes/row = 128B coalesced line)
++    const int row      = blockIdx.x * 16 + sub_wid;
++    if (row >= inter_dim) return;
++
++    const int tok = k_tok[tk];
++    const int n_blocks = latent_dim >> 5;
++    const uint8_t* base = pool + (size_t)slot * expert_bytes;
++    const uint4* wp = reinterpret_cast<const uint4*>(base + w1_packed_off + (int64_t)row * (latent_dim >> 1));
++    const uint8_t* sp = base + w1_scale_off + (int64_t)row * n_blocks;
++    const uint4* xp = reinterpret_cast<const uint4*>(latent_in + (int64_t)tok * latent_dim);
++
++    float acc = 0.0f;
++    for (int blk = sub_lane; blk < n_blocks; blk += 8) {
++        uint4 wv = nc_ld_cs_u4(wp + blk);
++        float sc_half = 0.5f * d_e8m0_to_f32(__ldg(sp + blk));
++        acc += dot32_mxfp4_bf16(wv, sc_half, xp + (blk << 2));
++    }
++    acc += __shfl_xor_sync(0xFFFFFFFFu, acc, 4);
++    acc += __shfl_xor_sync(0xFFFFFFFFu, acc, 2);
++    acc += __shfl_xor_sync(0xFFFFFFFFu, acc, 1);
++    if (sub_lane == 0) {
++        inter_out[(int64_t)tk * inter_dim + row] =
++            nc_f32_to_bf16_dev(d_clamped_relu2(acc, clamp_scale, inv_clamp));
++    }
++}
++
++__global__ void __launch_bounds__(128, 4) k_mxfp4_devroute_w2(
++    const __nv_bfloat16* __restrict__ inter_in,
++    const int32_t* __restrict__ k_slot,
++    const int32_t* __restrict__ k_tok,
++    const float* __restrict__ k_wt,
++    const uint8_t* __restrict__ pool, size_t expert_bytes,
++    size_t w2_packed_off, size_t w2_scale_off,
++    float* __restrict__ latent_accum,
++    int latent_dim, int inter_dim, int n_tk) {
++
++    const int wid  = threadIdx.x >> 5;
++    const int lane = threadIdx.x & 31;
++    const int row  = blockIdx.x * 4 + wid;
++    if (row >= latent_dim) return;
++
++    const int n_blocks = inter_dim >> 5;
++    for (int tk = 0; tk < n_tk; ++tk) {        // ascending (token, k): deterministic, no atomics
++        const int32_t slot = k_slot[tk];
++        if (slot < 0) continue;                // uniform across the block
++        const uint8_t* base = pool + (size_t)slot * expert_bytes;
++        const uint4* wp = reinterpret_cast<const uint4*>(base + w2_packed_off + (int64_t)row * (inter_dim >> 1));
++        const uint8_t* sp = base + w2_scale_off + (int64_t)row * n_blocks;
++        const uint4* xp = reinterpret_cast<const uint4*>(inter_in + (int64_t)tk * inter_dim);
++
++        float acc = 0.0f;
++        for (int blk = lane; blk < n_blocks; blk += 32) {
++            uint4 wv = nc_ld_cs_u4(wp + blk);
++            float sc_half = 0.5f * d_e8m0_to_f32(__ldg(sp + blk));
++            acc += dot32_mxfp4_bf16(wv, sc_half, xp + (blk << 2));
++        }
++        acc = warp_reduce_sum(acc);
++        if (lane == 0) {
++            const int64_t off = (int64_t)k_tok[tk] * latent_dim + row;
++            latent_accum[off] = latent_accum[off] + acc * k_wt[tk];
++        }
++    }
++}
++
++void nc_mxfp4_experts_gpu_devroute(
++    const __nv_bfloat16* latent_in,
++    const int32_t* d_topk_ids, const float* d_topk_wts,
++    const int32_t* d_slot, int E,
++    const uint8_t* d_pool, unsigned long long expert_bytes,
++    unsigned long long w1_packed_off, unsigned long long w1_scale_off,
++    unsigned long long w2_packed_off, unsigned long long w2_scale_off,
++    __nv_bfloat16* inter_scratch, float* latent_accum,
++    int32_t* d_k_slot, int32_t* d_k_tok, float* d_k_wt,
++    int T, int K, int latent_dim, int inter_dim, float clamp_scale,
++    cudaStream_t stream) {
++    if (T < 1 || T > NC_DEVROUTE_MAX_T || K <= 0 || K > 32 || T * K > NC_DEVROUTE_MAX_TK) return;
++    if (latent_dim <= 0 || inter_dim <= 0) return;
++    if (d_slot == nullptr || d_pool == nullptr || inter_scratch == nullptr || latent_accum == nullptr) return;
++    const int n_tk = T * K;
++    k_devroute_pick_slots<<<1, NC_DEVROUTE_MAX_TK, 0, stream>>>(
++        d_topk_ids, d_topk_wts, d_slot, E, K, n_tk, d_k_slot, d_k_tok, d_k_wt);
++
++    dim3 g1((inter_dim + 15) / 16, n_tk);
++    k_mxfp4_devroute_w1<<<g1, 128, 0, stream>>>(
++        latent_in, d_k_slot, d_k_tok, d_pool, (size_t)expert_bytes,
++        (size_t)w1_packed_off, (size_t)w1_scale_off, inter_scratch,
++        inter_dim, latent_dim, clamp_scale, 1.0f / clamp_scale);
++
++    dim3 g2((latent_dim + 3) / 4);
++    k_mxfp4_devroute_w2<<<g2, 128, 0, stream>>>(
++        inter_scratch, d_k_slot, d_k_tok, d_k_wt, d_pool, (size_t)expert_bytes,
++        (size_t)w2_packed_off, (size_t)w2_scale_off, latent_accum,
++        latent_dim, inter_dim, n_tk);
++}
++
++// ============================================================================
++// NC_GPU_RAW_CONVERT=1: raw GGUF MXFP4 rows -> split OCP layout, on the GPU
++//   Raw GGUF type-39 block (17 B): [0] = UE8M0 scale, [1..16] = low nibbles w[0..15],
++//   high nibbles w[16..31].  Split OCP output is exactly what nc_dq::convert_mxfp4_blk_to_ocp
++//   (nc_gguf.hpp:720) builds: a packed plane with 16 B per 32 weights and a separate scale plane.
++//   nib[0..15] = low nibbles, nib[16..31] = high nibbles,
++//   packed[j]   = (nib[2j] & 0xF) | ((nib[2j+1] & 0xF) << 4)   for j = 0..15,
++//   scale[b]    = raw[0].
++//   Substituting the definition of nib[] gives, for the same pair of source bytes (a = data[2j],
++//   b = data[2j+1], data[k] = src[1+k]):
++//     packed[j]     = (a & 0xF) | ((b & 0xF) << 4)        j = 0..7
++//     packed[8 + j] = (a >> 4)  | ((b >> 4)  << 4)        j = 0..7
++//   so one thread converts one 32-weight block with a single 16 B load and a single 16 B store.
++// ============================================================================
++__global__ void k_convert_mxfp4_raw_to_ocp(
++    const uint8_t* __restrict__ raw_w1, uint8_t* __restrict__ p1, uint8_t* __restrict__ s1,
++    int64_t n1_blocks, int nb1,
++    const uint8_t* __restrict__ raw_w2, uint8_t* __restrict__ p2, uint8_t* __restrict__ s2,
++    int64_t n2_blocks, int nb2) {
++
++    const int64_t idx = (int64_t)blockIdx.x * blockDim.x + threadIdx.x;
++    if (idx >= n1_blocks + n2_blocks) return;
++    const bool second = (idx >= n1_blocks);
++    const int64_t li  = second ? (idx - n1_blocks) : idx;
++    const int nb      = second ? nb2 : nb1;
++    if (nb <= 0) return;
++    const int64_t r = li / nb;
++    const int64_t b = li - r * nb;
++
++    const uint8_t* src = (second ? raw_w2 : raw_w1) + (r * nb + b) * 17;
++    uint8_t* prow = (second ? p2 : p1) + (r * nb + b) * 16;
++    uint8_t* srow = (second ? s2 : s1) + (r * nb + b);
++
++    uint32_t out[4] = {0u, 0u, 0u, 0u};
++    #pragma unroll
++    for (int j = 0; j < 8; ++j) {
++        // Raw GGUF blocks have 17-byte stride, so src+1 is not 16-byte aligned; read bytes directly.
++        const uint32_t a = src[1 + 2 * j];
++        const uint32_t c = src[1 + 2 * j + 1];
++        const uint32_t lo = (a & 0x0Fu) | ((c & 0x0Fu) << 4);
++        const uint32_t hi = (a >> 4)    | ((c >> 4)    << 4);
++        if (j < 4) out[0] |= lo << (8 * j);
++        else       out[1] |= lo << (8 * (j - 4));
++        if (j < 4) out[2] |= hi << (8 * j);
++        else       out[3] |= hi << (8 * (j - 4));
++    }
++    if (((uintptr_t)prow & 15u) == 0) {
++        *reinterpret_cast<uint4*>(prow) = make_uint4(out[0], out[1], out[2], out[3]);
++    } else {
++        const uint32_t words[4] = {out[0], out[1], out[2], out[3]};
++        #pragma unroll
++        for (int q = 0; q < 4; ++q) {
++            prow[4 * q + 0] = (uint8_t)(words[q] & 0xFFu);
++            prow[4 * q + 1] = (uint8_t)((words[q] >> 8) & 0xFFu);
++            prow[4 * q + 2] = (uint8_t)((words[q] >> 16) & 0xFFu);
++            prow[4 * q + 3] = (uint8_t)((words[q] >> 24) & 0xFFu);
++        }
++    }
++    srow[0] = src[0];
++}
++
++void nc_convert_mxfp4_raw_to_ocp_gpu(
++    const uint8_t* d_raw_w1, const uint8_t* d_raw_w2,
++    uint8_t* d_w1_packed, uint8_t* d_w1_scale,
++    uint8_t* d_w2_packed, uint8_t* d_w2_scale,
++    int w1_rows, int w1_k, int w2_rows, int w2_k, cudaStream_t stream) {
++    const int nb1 = w1_k / 32;
++    const int nb2 = w2_k / 32;
++    if (nb1 <= 0 && nb2 <= 0) return;
++    const int64_t n1 = (nb1 > 0) ? (int64_t)w1_rows * nb1 : 0;
++    const int64_t n2 = (nb2 > 0) ? (int64_t)w2_rows * nb2 : 0;
++    if (n1 + n2 <= 0) return;
++    const int block = 256;
++    const int64_t total = n1 + n2;
++    const int grid = (int)((total + block - 1) / block);
++    k_convert_mxfp4_raw_to_ocp<<<grid, block, 0, stream>>>(
++        d_raw_w1, d_w1_packed, d_w1_scale, n1, nb1,
++        d_raw_w2, d_w2_packed, d_w2_scale, n2, nb2);
++}
++
++// MTP verify rollback (PR #47): one launch rolls every GDP state plane of a GPU back to history slot
++// `accepted`, instead of 4 cudaMemcpyAsync + cudaSetDevice per block (128 launches per rejected draft on
++// this model). Byte-exact: each descriptor is an independent plane copy.
++__global__ void k_rollback_copy(const NcRollbackDesc* __restrict__ desc, int accepted) {
++    const NcRollbackDesc r = desc[blockIdx.y];
++    const uint8_t* src = static_cast<const uint8_t*>(r.hist) + (size_t)accepted * r.bytes;
++    uint8_t* dst = static_cast<uint8_t*>(r.dst);
++    const size_t stride = (size_t)gridDim.x * blockDim.x;
++    const size_t tid = (size_t)blockIdx.x * blockDim.x + threadIdx.x;
++    if ((((uintptr_t)src | (uintptr_t)dst | (uintptr_t)r.bytes) & 15u) == 0) {
++        const uint4* s4 = reinterpret_cast<const uint4*>(src);
++        uint4* d4 = reinterpret_cast<uint4*>(dst);
++        for (size_t i = tid; i < r.bytes / 16; i += stride) d4[i] = s4[i];
++    } else {
++        for (size_t i = tid; i < r.bytes; i += stride) dst[i] = src[i];
++    }
++}
++
++void nc_rollback_copy(const NcRollbackDesc* d_desc, int n_desc, int accepted, size_t max_bytes, cudaStream_t stream) {
++    if (n_desc <= 0) return;
++    const size_t n16 = (max_bytes + 15) / 16;
++    const unsigned gx = (unsigned)std::max<size_t>(1, std::min<size_t>(64, (n16 + 255) / 256));
++    k_rollback_copy<<<dim3(gx, (unsigned)n_desc), 256, 0, stream>>>(d_desc, accepted);
++}
++
+ }  // namespace strata::nemochonk
+diff --git a/engine/src/nemochonk/nc_kernels.cuh b/engine/src/nemochonk/nc_kernels.cuh
+index 1f192e3..21446f9 100644
+--- a/engine/src/nemochonk/nc_kernels.cuh
++++ b/engine/src/nemochonk/nc_kernels.cuh
+@@ -359,9 +359,50 @@ void nc_peer_copy_and_signal(const float* src, float* dst_mapped, int n_floats,
+                              int* d_blocks_finished, uint32_t* d_flag_dev, uint32_t val,
+                              cudaStream_t stream);
+ 
++// MTP verify rollback (PR #47): every descriptor copies `bytes` from `hist + accepted * bytes` to `dst`
++// (one launch per GPU instead of four cudaMemcpyAsync per GDP block). Byte-exact.
++struct NcRollbackDesc {
++    void* dst;
++    const void* hist;
++    unsigned long long bytes;
++};
++void nc_rollback_copy(const NcRollbackDesc* d_desc, int n_desc, int accepted, size_t max_bytes, cudaStream_t stream);
++
+ void nc_wait_flag_ge(const volatile uint32_t* d_flag_dev, uint32_t want_val, cudaStream_t stream,
+                      const volatile uint32_t* d_abort_dev = nullptr,
+                      uint64_t timeout_ns = 5000000000ULL,
+                      uint32_t* d_timed_out = nullptr);
+ 
++
++// ---- NC_DEVICE_ROUTE=1: device-resident expert routing for the small-T decode step ----------------------
++// The device reads the router ids/weights and the layer's expert->slot table itself, so the resident experts
++// run without the host ever seeing the ids.  Slots come from the same table the host LRU keeps: an id whose
++// slot is -1 is simply skipped (it is a CPU miss).  Contributions are accumulated in ascending (token, k)
++// order, one element per block, so the result is deterministic (the host-plan path accumulates with atomicAdd).
++// One step routes at most NC_DEVROUTE_MAX_T tokens, so the per-step slot tables below are sized for the worst
++// case NC_DEVROUTE_MAX_T * K entries (K = the model's per-token top-k, 8 on these MoE tiers).
++constexpr int NC_DEVROUTE_MAX_T  = 6;
++constexpr int NC_DEVROUTE_MAX_TK = 64;
++void nc_mxfp4_experts_gpu_devroute(
++    const __nv_bfloat16* latent_in,
++    const int32_t* d_topk_ids, const float* d_topk_wts,
++    const int32_t* d_slot, int E,
++    const uint8_t* d_pool, unsigned long long expert_bytes,
++    unsigned long long w1_packed_off, unsigned long long w1_scale_off,
++    unsigned long long w2_packed_off, unsigned long long w2_scale_off,
++    __nv_bfloat16* inter_scratch, float* latent_accum,
++    int32_t* d_k_slot, int32_t* d_k_tok, float* d_k_wt,
++    int T, int K, int latent_dim, int inter_dim, float clamp_scale,
++    cudaStream_t stream);
++
++// ---- NC_GPU_RAW_CONVERT=1: raw GGUF MXFP4 -> split OCP, one launch, both expert matrices ----
++// Bitwise identical to nc_dq::convert_mxfp4_blk_to_ocp for the same bytes (unit tested in
++// nc_unit_test.cpp).  All pointers are device pointers; the W1/W2 raw blocks must be contiguous
++// rows of 17-byte blocks exactly as they sit in the GGUF file.
++void nc_convert_mxfp4_raw_to_ocp_gpu(
++    const uint8_t* d_raw_w1, const uint8_t* d_raw_w2,
++    uint8_t* d_w1_packed, uint8_t* d_w1_scale,
++    uint8_t* d_w2_packed, uint8_t* d_w2_scale,
++    int w1_rows, int w1_k, int w2_rows, int w2_k, cudaStream_t stream);
++
+ }  // namespace strata::nemochonk
+diff --git a/engine/src/nemochonk/nc_main.cpp b/engine/src/nemochonk/nc_main.cpp
+index 78ce01b..cc0f02c 100644
+--- a/engine/src/nemochonk/nc_main.cpp
++++ b/engine/src/nemochonk/nc_main.cpp
+@@ -8,6 +8,7 @@
+ #include <algorithm>
+ #include <atomic>
+ #include <cerrno>
++#include <csignal>
+ #include <chrono>
+ #include <climits>
+ #include <cmath>
+@@ -15,6 +16,9 @@
+ #include <cstdio>
+ #include <cstdlib>
+ #include <cstring>
++#if defined(__unix__) || defined(__APPLE__)
++#include <unistd.h>
++#endif
+ #include <deque>
+ #include <fstream>
+ #include <iostream>
+@@ -139,12 +143,20 @@ void print_usage() {
+         "  --mtp-gguf PATH        Alias for --mtp-dir when supplying an MTP GGUF file\n"
+         "  --mtp-depth K          MTP draft depth 1..5 (default: 3)\n"
+         "  --mtp-adaptive 0|1     Dynamically adapt MTP depth to acceptance EMA (default: 1)\n"
++        "  --cuda-graph 0|1       Decode / verify (T <= 6): replay each GDP block's segment as one CUDA graph instead of\n"
++        "                         ~20 kernel launches (default 0, or STRATA_NC_CUDA_GRAPH=1); a segment that cannot be\n"
++        "                         captured runs as before\n"
+         "  --mtp-sample 0|1       Use MTP drafts for --temp > 0 too, via exact speculative sampling (default: 1)\n"
+         "  --mmproj PATH          Pixtral GGUF vision projector (mmproj-q8_0.gguf)\n"
+         "  --image PATH           Image file to attach to --chat (requires --mmproj)\n"
+         "  --lookup N             N-gram / suffix lookup min match (0 = off, 3 = recommended)\n"
+         "  --lookup-max-t N       Max suffix lookup draft tokens 1..5 (default: 5)\n"
+         "  --dump-taps DIR        Dump FP32 layer taps & top-32 logits for parity verification\n"
++        "  --score-tokens FILE    Teacher-forced scoring: feed these token ids (comma/space separated) as ground\n"
++        "                         truth and emit the engine top-1 at every scored position (quality gate)\n"
++        "  --score-out FILE       Write `<k> <position> 1 0 <argmax>` window-hash rows (qwen4-strata-kld.py --hashes)\n"
++        "  --score-first N        First scored position (default: n_ids/2, llama.cpp --kl-divergence-base convention)\n"
++        "  --score-top N          Token ids emitted per position (default: 1)\n"
+         "  --bench                Run official pp/tg benchmark sweep\n"
+         "  --pp CSV               Prefill lengths for --bench (default: 512,2048)\n"
+         "  --tg N                 Decode tokens for --bench (default: 128)\n"
+@@ -536,6 +548,9 @@ int run_serve(NcEngine& eng, const NcEngineOpts& opts) {
+ int main(int argc, char** argv) {
+     NcEngineOpts opts;
+     std::string chat_msg, system_msg, prompt_txt, ids_csv, image_path;
++    std::string score_tokens_path, score_out_path;
++    int score_first = -1;
++    int score_top = 1;
+     std::string reasoning_effort = "low";
+     std::string pp_csv = "512,2048";
+     int gen_n = 128;
+@@ -611,12 +626,17 @@ int main(int argc, char** argv) {
+         else if (a == "--mtp-dir" || a == "--mtp-gguf") { opts.mtp_dir = nx(); opts.load_mtp = true; }
+         else if (a == "--mtp-depth") opts.mtp_depth = std::atoi(nx().c_str());
+         else if (a == "--mtp-adaptive") opts.mtp_adaptive = (std::atoi(nx().c_str()) != 0);
++        else if (a == "--cuda-graph") opts.cuda_graph = (std::atoi(nx().c_str()) != 0) ? 1 : 0;
+         else if (a == "--mtp-sample") opts.mtp_sample = (std::atoi(nx().c_str()) != 0);
+         else if (a == "--mmproj") opts.mmproj_path = nx();
+         else if (a == "--image") image_path = nx();
+         else if (a == "--lookup") opts.lookup_min_match = std::atoi(nx().c_str());
+         else if (a == "--lookup-max-t") opts.lookup_max_t = std::atoi(nx().c_str());
+         else if (a == "--dump-taps") opts.dump_taps_dir = nx();
++        else if (a == "--score-tokens") score_tokens_path = nx();
++        else if (a == "--score-out") score_out_path = nx();
++        else if (a == "--score-first") score_first = std::atoi(nx().c_str());
++        else if (a == "--score-top") score_top = std::max(1, std::atoi(nx().c_str()));
+         else if (a == "--pp") pp_csv = nx();
+         else if (a == "--tg") bench_tg = std::atoi(nx().c_str());
+         else if (a == "--repeats") bench_repeats = std::atoi(nx().c_str());
+@@ -691,6 +711,143 @@ int main(int argc, char** argv) {
+         return 1;
+     }
+ 
++    // NC_EPROF_SAVE=<path>: flush the NCEPROF1 hit histogram when the process is asked to stop.
++    // Without this a SIGTERM (what every harness uses to end a run) kills the process before the
++    // NcEngine destructor runs, so no .eprof is ever written from --port mode.
++    if (const char* save_path = std::getenv("NC_EPROF_SAVE"); save_path != nullptr && *save_path != '\0') {
++#if defined(__unix__) || defined(__APPLE__)
++        static int sig_pipe[2] = {-1, -1};
++        if (::pipe(sig_pipe) == 0) {
++            static NcEngine* g_eng = &eng;
++            static int* g_pipe = sig_pipe;
++            static const char* g_save = save_path;
++            auto handler = [](int) {
++                const char b = 1;
++                const ssize_t ignored = ::write(g_pipe[1], &b, 1);
++                (void)ignored;
++            };
++            struct sigaction sa {};
++            sa.sa_handler = handler;
++            sigemptyset(&sa.sa_mask);
++            sa.sa_flags = SA_RESTART;
++            ::sigaction(SIGINT, &sa, nullptr);
++            ::sigaction(SIGTERM, &sa, nullptr);
++            // Captureless: g_eng/g_pipe/g_save are function-local statics, so no lifetime question.
++            std::thread([]() {
++                char b = 0;
++                while (::read(g_pipe[0], &b, 1) == 1) {
++                    g_eng->flush_expert_profile();
++                    std::fprintf(stderr, "[nc] eprof: stopped on signal, profile at %s\n", g_save);
++                    // The handler runs while the engine may be mid-request; exit without unwinding.
++                    std::_Exit(0);
++                }
++            }).detach();
++        }
++#endif
++    }
++
++    // Teacher-forced scoring mode (quality gate, opt-in). Feeds the *reference's* token ids and emits the
++    // engine top-1 at every scored position as one-token window-hash rows, so
++    // bench-models/qwen4-strata-kld.py compare --hashes grades this engine with no new scorer.
++    // Rows are `<k> <position> 1 0 <argmax>`: k is a running row index, the third field is the window size
++    // (1 token, so every row is teacher-forced and the grader's "row after a rejected draft" rule never
++    // applies), the fourth is a reserved hash slot, and the argmax list starts at field 4.
++    // first..n-2 are scored: position p's row is the prediction after consuming tokens 0..p, the same
++    // convention llama.cpp's --kl-divergence-base uses (it scores n_ctx/2 .. n_ctx-2).
++    if (!score_tokens_path.empty()) {
++        if (score_out_path.empty()) {
++            std::fprintf(stderr, "ERROR: --score-tokens requires --score-out PATH\n");
++            return 2;
++        }
++        std::ifstream sfs(score_tokens_path);
++        if (!sfs) {
++            std::fprintf(stderr, "ERROR: cannot open --score-tokens %s\n", score_tokens_path.c_str());
++            return 2;
++        }
++        std::stringstream ss;
++        ss << sfs.rdbuf();
++        std::string raw = ss.str();
++        for (char& ch : raw) {
++            if (ch != '-' && (ch < '0' || ch > '9')) ch = ',';
++        }
++        const std::vector<int> sids = parse_csv_ints(raw);
++        const int n_sid = (int)sids.size();
++        if (n_sid < 8) {
++            std::fprintf(stderr, "ERROR: --score-tokens %s parsed %d ids, need at least 8\n",
++                         score_tokens_path.c_str(), n_sid);
++            return 2;
++        }
++        const int first = score_first >= 0 ? score_first : n_sid / 2;
++        if (first < 1 || first > n_sid - 2) {
++            std::fprintf(stderr, "ERROR: --score-first %d outside 1..%d for %d ids\n",
++                         first, n_sid - 2, n_sid);
++            return 2;
++        }
++        if (n_sid > opts.max_ctx) {
++            std::fprintf(stderr, "ERROR: --score-tokens has %d ids but --ctx is %d\n", n_sid, opts.max_ctx);
++            return 2;
++        }
++        std::ofstream sofs(score_out_path, std::ios::trunc);
++        if (!sofs) {
++            std::fprintf(stderr, "ERROR: cannot write --score-out %s\n", score_out_path.c_str());
++            return 2;
++        }
++
++        std::vector<float> slogits;
++        int greedy = 0;
++        auto score_emit = [&](int k, int pos) {
++            const int v = (int)slogits.size();
++            if (v <= 0) return false;
++            const int want = std::min(score_top, v);
++            if (want <= 1) {
++                int best = 0;
++                float bv = slogits[0];
++                for (int i = 1; i < v; ++i) {
++                    if (slogits[(size_t)i] > bv) { bv = slogits[(size_t)i]; best = i; }
++                }
++                sofs << k << ' ' << pos << " 1 0 " << best << '\n';
++            } else {
++                std::vector<std::pair<float, int>> top;
++                top.reserve((size_t)v);
++                for (int i = 0; i < v; ++i) top.push_back({slogits[(size_t)i], i});
++                std::partial_sort(top.begin(), top.begin() + want, top.end(),
++                                  [](const auto& a, const auto& b) { return a.first > b.first; });
++                sofs << k << ' ' << pos << " 1 0";
++                for (int i = 0; i < want; ++i) sofs << ' ' << top[(size_t)i].second;
++                sofs << '\n';
++            }
++            return true;
++        };
++
++        eng.reset_state();
++        eng.reset_stats();
++        const auto t_s0 = std::chrono::steady_clock::now();
++        if (!eng.forward_tokens(sids.data(), first + 1, true, &slogits, &greedy, err)) {
++            std::fprintf(stderr, "ERROR in score prefill: %s\n", err.c_str());
++            return 1;
++        }
++        int rows = 0;
++        if (!score_emit(rows++, first)) {
++            std::fprintf(stderr, "ERROR: score prefill produced no logits\n");
++            return 1;
++        }
++        for (int p = first + 1; p <= n_sid - 2; ++p) {
++            if (!eng.forward_tokens(&sids[(size_t)p], 1, true, &slogits, &greedy, err)) {
++                std::fprintf(stderr, "ERROR in score step %d: %s\n", p, err.c_str());
++                return 1;
++            }
++            if (!score_emit(rows++, p)) {
++                std::fprintf(stderr, "ERROR: score step %d produced no logits\n", p);
++                return 1;
++            }
++        }
++        sofs.flush();
++        const double s_s = std::chrono::duration<double>(std::chrono::steady_clock::now() - t_s0).count();
++        std::fprintf(stderr, "[nc] score: %d positions (%d..%d) in %.2fs (%.2f pos/s) -> %s\n",
++                     rows, first, n_sid - 2, s_s, (double)rows / std::max(s_s, 1e-9), score_out_path.c_str());
++        return 0;
++    }
++
+     if (do_serve) return run_serve(eng, opts);
+     if (http_port > 0) {
+         http_cfg.port = http_port;
+diff --git a/engine/src/nemochonk/nc_unit_test.cpp b/engine/src/nemochonk/nc_unit_test.cpp
+index eac2014..e84e947 100644
+--- a/engine/src/nemochonk/nc_unit_test.cpp
++++ b/engine/src/nemochonk/nc_unit_test.cpp
+@@ -17,6 +17,13 @@
+ #include <set>
+ #include <vector>
+ 
++#if defined(__linux__)
++#include <fcntl.h>
++#include <sys/mman.h>
++#include <sys/stat.h>
++#include <unistd.h>
++#endif
++
+ using namespace strata::nemochonk;
+ 
+ static inline uint16_t f32_to_bf16(float x) {
+@@ -2009,6 +2016,48 @@ static bool test_auto_cpu_threads() {
+ }
+ 
+ // --peer-auto decision (no GPU needed): 2x RTX 3090, M.2 PCIe 4.0 x4 (~6.5 GB/s) vs Thunderbolt PCIe 3.0 x4 (~2.6 GB/s).
++// MTP verify rollback (nc_rollback_copy): each descriptor gets exactly its history slot `accepted`, for aligned
++// (uint4 path) and misaligned / odd-sized (byte path) buffers, every accepted index of a 6-slot history.
++static bool test_rollback_copy() {
++    const size_t sizes[4] = {4096, 1536, 1000, 786432};   // aligned, aligned, odd, the Nano SSM state
++    const size_t offs[4]  = {0, 0, 3, 0};                  // the third one starts misaligned
++    const int slots = 6;
++    std::vector<uint8_t*> d_dst(4, nullptr), d_hist(4, nullptr);
++    std::vector<NcRollbackDesc> descs(4);
++    size_t max_b = 0;
++    bool ok = true;
++    for (int i = 0; i < 4; ++i) {
++        ok = ok && cudaMalloc(&d_dst[i], sizes[i] + 16) == cudaSuccess && cudaMalloc(&d_hist[i], sizes[i] * slots + 16) == cudaSuccess;
++        if (!ok) break;
++        std::vector<uint8_t> h(sizes[i] * slots);
++        for (size_t k = 0; k < h.size(); ++k) h[k] = (uint8_t)((k * 131u + (size_t)i * 17u) ^ (k >> 9));
++        cudaMemcpy(d_hist[i] + offs[i], h.data(), h.size(), cudaMemcpyHostToDevice);
++        cudaMemset(d_dst[i], 0xA5, sizes[i] + 16);
++        descs[(size_t)i] = {d_dst[i] + offs[i], d_hist[i] + offs[i], (unsigned long long)sizes[i]};
++        max_b = std::max(max_b, sizes[i]);
++    }
++    NcRollbackDesc* d_desc = nullptr;
++    ok = ok && cudaMalloc(&d_desc, sizeof(NcRollbackDesc) * 4) == cudaSuccess &&
++         cudaMemcpy(d_desc, descs.data(), sizeof(NcRollbackDesc) * 4, cudaMemcpyHostToDevice) == cudaSuccess;
++    for (int acc = 0; ok && acc < slots; ++acc) {
++        nc_rollback_copy(d_desc, 4, acc, max_b, 0);
++        ok = cudaDeviceSynchronize() == cudaSuccess;
++        for (int i = 0; ok && i < 4; ++i) {
++            std::vector<uint8_t> got(sizes[i] + 16), want(sizes[i]);
++            cudaMemcpy(got.data(), d_dst[i], got.size(), cudaMemcpyDeviceToHost);
++            cudaMemcpy(want.data(), d_hist[i] + offs[i] + (size_t)acc * sizes[i], sizes[i], cudaMemcpyDeviceToHost);
++            ok = std::equal(want.begin(), want.end(), got.begin() + (ptrdiff_t)offs[i]);
++            for (size_t k = 0; ok && k < offs[i]; ++k) ok = got[k] == 0xA5;                       // nothing before
++            for (size_t k = offs[i] + sizes[i]; ok && k < got.size(); ++k) ok = got[k] == 0xA5;   // nothing after
++        }
++    }
++    for (int i = 0; i < 4; ++i) { if (d_dst[i]) cudaFree(d_dst[i]); if (d_hist[i]) cudaFree(d_hist[i]); }
++    if (d_desc) cudaFree(d_desc);
++    std::printf("[PASS/CHECK] MTP rollback copy kernel (4 descriptors incl. misaligned/odd size, accepted 0..5): %s\n",
++                ok ? "OK" : "FAIL");
++    return ok;
++}
++
+ static bool test_peer_link_decision() {
+     auto link = [](double gbs, double us, size_t mem = 24ull << 30, int sm = 86) {
+         NcHostLink l; l.ok = true; l.h2d_gbs = gbs; l.d2h_small_us = us; l.total_mem = mem; l.sm_version = sm; return l;
+@@ -2326,6 +2375,261 @@ static bool test_tekken_consecutive_turns() {
+     return pass;
+ }
+ 
++// ---- NC_RAW_MMAP_EXPERTS=1: raw GGUF rows must give the split layout's answer, bit for bit --------------
++// A synthetic expert written in both layouts (raw 17 B blocks, and the split/OCP form the loader used to
++// build) must produce identical CPU expert output: same weights, same FMA order, same reduction.
++// ---- NC_DEVICE_ROUTE=1: device routing vs the host dispatch plan ---------------------------------------
++// The device path runs the resident experts from a device-resident slot table, accumulating in ascending k
++// order (deterministic, no atomics).  The host plan runs nc_mxfp4_experts_gpu_batched over the same resident
++// experts, which accumulates with atomicAdd, so with one resident expert the two must agree bitwise and with
++// several they must agree to float-association noise; a non-resident id must contribute nothing either way.
++static bool test_device_route_vs_host_plan() {
++    const int L = 64, I = 128;              // L % 32 == 0, I % 16 == 0, L % 4 == 0
++    const size_t nb1 = (size_t)(L / 32), nb2 = (size_t)(I / 32);
++    const size_t w1p = (size_t)I * (L / 2), w1s = (size_t)I * nb1;
++    const size_t w2p = (size_t)L * (I / 2), w2s = (size_t)L * nb2;
++    const size_t eb = w1p + w1s + w2p + w2s;
++    const int E = 8, NSLOT = 3;
++
++    std::mt19937 rng(9182);
++    std::vector<uint8_t> pool((size_t)NSLOT * eb);
++    for (auto& b : pool) b = (uint8_t)(rng() & 0xFF);
++    for (size_t e = 0; e < (size_t)NSLOT; ++e) {                    // live UE8M0 scales
++        uint8_t* base = pool.data() + e * eb;
++        for (size_t i = 0; i < w1s; ++i) base[w1p + i] = (uint8_t)(120 + (rng() % 6));
++        for (size_t i = 0; i < w2s; ++i) base[w1p + w1s + w2p + i] = (uint8_t)(120 + (rng() % 6));
++    }
++    std::normal_distribution<float> nd(0.0f, 0.25f);
++    const int VT_MAX = 4;                   // widest device-routed step exercised below
++    const int VT_MAX_TK = 16;               // VT_MAX * K(4) contributions in one step
++    std::vector<uint16_t> lat_bf((size_t)VT_MAX * L);   // one latent row per token
++    for (int i = 0; i < VT_MAX * L; ++i) lat_bf[(size_t)i] = f32_to_bf16(nd(rng));
++
++    // expert -> slot: 1 -> 0, 5 -> 1, 7 -> 2 (the rest are CPU misses)
++    std::vector<int32_t> h_slot((size_t)E, -1);
++    h_slot[1] = 0; h_slot[5] = 1; h_slot[7] = 2;
++
++    uint8_t* d_pool = nullptr;
++    int32_t* d_slot = nullptr;
++    float* d_accum = nullptr;
++    __nv_bfloat16* d_lat = nullptr; __nv_bfloat16* d_inter = nullptr;
++    bool ok = cudaMalloc((void**)&d_pool, pool.size()) == cudaSuccess
++           && cudaMalloc((void**)&d_slot, (size_t)E * sizeof(int32_t)) == cudaSuccess
++           && cudaMalloc((void**)&d_accum, (size_t)VT_MAX * L * sizeof(float)) == cudaSuccess
++           && cudaMalloc((void**)&d_lat, (size_t)VT_MAX * L * sizeof(__nv_bfloat16)) == cudaSuccess
++           && cudaMalloc((void**)&d_inter, (size_t)VT_MAX_TK * I * sizeof(__nv_bfloat16)) == cudaSuccess;
++    int32_t* d_k_slot = nullptr; int32_t* d_k_tok = nullptr; float* d_k_wt = nullptr;
++    ok = ok && cudaMalloc((void**)&d_k_slot, NC_DEVROUTE_MAX_TK * sizeof(int32_t)) == cudaSuccess
++            && cudaMalloc((void**)&d_k_tok,  NC_DEVROUTE_MAX_TK * sizeof(int32_t)) == cudaSuccess
++            && cudaMalloc((void**)&d_k_wt,   NC_DEVROUTE_MAX_TK * sizeof(float))   == cudaSuccess;
++    if (!ok) { std::printf("  test_device_route_vs_host_plan: cudaMalloc failed\n"); return false; }
++
++    ok = cudaMemcpy(d_pool, pool.data(), pool.size(), cudaMemcpyHostToDevice) == cudaSuccess
++      && cudaMemcpy(d_slot, h_slot.data(), h_slot.size() * sizeof(int32_t), cudaMemcpyHostToDevice) == cudaSuccess
++      && cudaMemcpy(d_lat, lat_bf.data(), lat_bf.size() * sizeof(__nv_bfloat16), cudaMemcpyHostToDevice) == cudaSuccess;
++    if (!ok) { std::printf("  test_device_route_vs_host_plan: cudaMemcpy(H2D) failed\n"); return false; }
++
++    bool pass = true;
++    // A: one resident id, so the device sum and the atomicAdd sum must agree bitwise.
++    // B: four k of one token - three residents + one miss, which may only diverge by association noise.
++    // C: T = 4 with the same resident/miss mix rotated per token, so a token index that read the wrong
++    //    latent row, or wrote its contribution onto another token's accumulator row, fails on that row only.
++    for (int variant = 0; variant < 3; ++variant) {
++        const int T = (variant == 2) ? 4 : 1;
++        const int K = (variant == 0) ? 1 : 4;
++        const int32_t ids_h[4] = {1, 2, 5, 7};
++        const float wts_h[4] = {0.5f, 0.25f, 0.75f, 0.125f};
++        std::vector<int32_t> ids((size_t)(T * K));
++        std::vector<float> wts((size_t)(T * K));
++        for (int t = 0; t < T; ++t) {
++            for (int k = 0; k < K; ++k) {
++                const int j = (k + 3 * t) & 3;              // T = 1 keeps the original k order
++                ids[(size_t)(t * K + k)] = ids_h[j];
++                wts[(size_t)(t * K + k)] = wts_h[j] * (1.0f + 0.25f * (float)t);
++            }
++        }
++        int32_t* d_ids2 = nullptr; float* d_wts2 = nullptr;
++        cudaMalloc((void**)&d_ids2, (size_t)(T * K) * sizeof(int32_t));
++        cudaMalloc((void**)&d_wts2, (size_t)(T * K) * sizeof(float));
++        cudaMemcpy(d_ids2, ids.data(), (size_t)(T * K) * sizeof(int32_t), cudaMemcpyHostToDevice);
++        cudaMemcpy(d_wts2, wts.data(), (size_t)(T * K) * sizeof(float), cudaMemcpyHostToDevice);
++
++        // (a) device route: one launch for the whole T-token step
++        cudaMemset(d_accum, 0, (size_t)(T * L) * sizeof(float));
++        nc_mxfp4_experts_gpu_devroute(
++            d_lat, d_ids2, d_wts2, d_slot, E, d_pool, (unsigned long long)eb,
++            0ull, (unsigned long long)w1p,
++            (unsigned long long)(w1p + w1s), (unsigned long long)(w1p + w1s + w2p),
++            d_inter, d_accum, d_k_slot, d_k_tok, d_k_wt,
++            T, K, L, I, 16.0f, 0);
++        std::vector<float> out_dev((size_t)(T * L), 0.0f);
++        cudaMemcpy(out_dev.data(), d_accum, (size_t)(T * L) * sizeof(float), cudaMemcpyDeviceToHost);
++        cudaDeviceSynchronize();
++
++        // (b) the host plan: the resident (token, k) pairs only, in (token, k) order, each carrying its own
++        // token index - exactly what nc_engine builds for T > 1
++        std::vector<int32_t> r_tok; std::vector<float> r_wts;
++        std::vector<const uint8_t*> h_w1, h_s1, h_w2, h_s2;
++        for (int tk = 0; tk < T * K; ++tk) {
++            const int32_t sl = h_slot[(size_t)ids[(size_t)tk]];
++            if (sl < 0) continue;
++            const uint8_t* base = reinterpret_cast<const uint8_t*>(pool.data()) + (size_t)sl * eb;
++            h_w1.push_back(base);
++            h_s1.push_back(base + w1p);
++            h_w2.push_back(base + w1p + w1s);
++            h_s2.push_back(base + w1p + w1s + w2p);
++            r_tok.push_back(tk / K);
++            r_wts.push_back(wts[(size_t)tk]);
++        }
++        const int nr = (int)r_tok.size();
++        const uint8_t** d_w1p = nullptr; const uint8_t** d_s1p = nullptr;
++        const uint8_t** d_w2p = nullptr; const uint8_t** d_s2p = nullptr;
++        cudaMalloc((void**)&d_w1p, (size_t)nr * sizeof(void*));
++        cudaMalloc((void**)&d_s1p, (size_t)nr * sizeof(void*));
++        cudaMalloc((void**)&d_w2p, (size_t)nr * sizeof(void*));
++        cudaMalloc((void**)&d_s2p, (size_t)nr * sizeof(void*));
++        cudaMemcpy(d_w1p, h_w1.data(), (size_t)nr * sizeof(void*), cudaMemcpyHostToDevice);
++        cudaMemcpy(d_s1p, h_s1.data(), (size_t)nr * sizeof(void*), cudaMemcpyHostToDevice);
++        cudaMemcpy(d_w2p, h_w2.data(), (size_t)nr * sizeof(void*), cudaMemcpyHostToDevice);
++        cudaMemcpy(d_s2p, h_s2.data(), (size_t)nr * sizeof(void*), cudaMemcpyHostToDevice);
++        int32_t* d_tok2 = nullptr; float* d_wts3 = nullptr;
++        cudaMalloc((void**)&d_tok2, (size_t)nr * sizeof(int32_t));
++        cudaMalloc((void**)&d_wts3, (size_t)nr * sizeof(float));
++        cudaMemcpy(d_tok2, r_tok.data(), (size_t)nr * sizeof(int32_t), cudaMemcpyHostToDevice);
++        cudaMemcpy(d_wts3, r_wts.data(), (size_t)nr * sizeof(float), cudaMemcpyHostToDevice);
++
++        cudaMemset(d_accum, 0, (size_t)(T * L) * sizeof(float));
++        nc_mxfp4_experts_gpu_batched(d_lat, d_w1p, d_s1p, d_w2p, d_s2p, d_tok2, d_wts3,
++                                     d_inter, d_accum, nr, L, I, 16.0f, 0);
++        std::vector<float> out_host((size_t)(T * L), 0.0f);
++        cudaMemcpy(out_host.data(), d_accum, (size_t)(T * L) * sizeof(float), cudaMemcpyDeviceToHost);
++        cudaDeviceSynchronize();
++
++        const int n_out = T * L;
++        double max_abs = 0.0, max_rel = 0.0;
++        int exact = 0;
++        for (int i = 0; i < n_out; ++i) {
++            const double a = (double) out_dev[(size_t)i], b = (double) out_host[(size_t)i];
++            if (std::memcmp(&out_dev[(size_t)i], &out_host[(size_t)i], sizeof(float)) == 0) ++exact;
++            max_abs = std::max(max_abs, std::fabs(a - b));
++            const double den = std::max(1e-12, std::fabs(a) + std::fabs(b));
++            max_rel = std::max(max_rel, std::fabs(a - b) / den);
++        }
++        const bool bitwise = (exact == n_out);
++        // A single deterministic sum has to match the atomicAdd sum bit for bit; more than one contribution
++        // per output element may only differ by float association.
++        const bool good = (variant == 0) ? bitwise : (max_rel <= 1e-5);
++        pass = pass && good;
++        std::printf("  test_device_route_vs_host_plan[%s]: T=%d K=%d resident=%d, %d/%d bitwise, "
++                    "max|d|=%.3e max rel=%.3e (%s)\n",
++                    variant == 0 ? "single" : (variant == 1 ? "mixed" : "T=4 mixed"),
++                    T, K, nr, exact, n_out, max_abs, max_rel,
++                    good ? (bitwise ? "bitwise equal" : "within 1e-5") : "FAIL");
++
++        cudaFree(d_w1p); cudaFree(d_s1p); cudaFree(d_w2p); cudaFree(d_s2p);
++        cudaFree(d_tok2); cudaFree(d_wts3); cudaFree(d_ids2); cudaFree(d_wts2);
++    }
++
++    cudaFree(d_k_slot); cudaFree(d_k_tok); cudaFree(d_k_wt);
++    cudaFree(d_pool); cudaFree(d_slot); cudaFree(d_accum); cudaFree(d_lat); cudaFree(d_inter);
++    return pass;
++}
++
++static bool test_raw_mxfp4_cpu_equals_converted() {
++    if (!nc_cpu_has_avx2()) {
++        std::printf("  test_raw_mxfp4_cpu_equals_converted: SKIP (no AVX2; raw rows are not decoded here)\n");
++        return true;
++    }
++    std::mt19937 rng(20261218);
++    const int T = 3, L = 64, I = 128;                     // both multiples of 32
++    const size_t nb1 = (size_t)(L / 32), nb2 = (size_t)(I / 32);
++    std::vector<uint8_t> raw1((size_t)I * nb1 * 17), raw2((size_t)L * nb2 * 17), raw1s((size_t)I * nb1), raw2s((size_t)L * nb2);
++    for (size_t i = 0; i < raw1.size(); ++i) raw1[i] = (uint8_t)(rng() & 0xFF);
++    for (size_t i = 0; i < raw2.size(); ++i) raw2[i] = (uint8_t)(rng() & 0xFF);
++    for (size_t i = 0; i < raw1s.size(); ++i) raw1s[i] = (uint8_t)(120 + (rng() % 8));   // 2^-7 .. 2^0
++    for (size_t i = 0; i < raw2s.size(); ++i) raw2s[i] = (uint8_t)(120 + (rng() % 8));
++
++    std::vector<uint8_t> ocp1p((size_t)I * (L / 2)), ocp1s(raw1s.size());
++    std::vector<uint8_t> ocp2p((size_t)L * (I / 2)), ocp2s(raw2s.size());
++    nc_dq::convert_mxfp4_blk_to_ocp(raw1.data(), ocp1p.data(), ocp1s.data(), I, L);
++    nc_dq::convert_mxfp4_blk_to_ocp(raw2.data(), ocp2p.data(), ocp2s.data(), L, I);
++
++    std::normal_distribution<float> nd(0.0f, 0.25f);
++    std::vector<float> lat((size_t)T * L);
++    for (auto& x : lat) x = nd(rng);
++
++    CpuMxfp4Pool pool(4);
++    std::vector<float> out_raw((size_t)T * L, 0.0f), out_ocp((size_t)T * L, 0.0f);
++    std::vector<CpuExpertTask> t_raw(T), t_ocp(T);
++    for (int t = 0; t < T; ++t) {
++        const float* x = lat.data() + (size_t)t * L;
++        const float w = 0.25f * (t + 1);
++        t_raw[t] = {raw1.data(), nullptr,  raw2.data(), nullptr,  x, w, t};   // scale null => raw GGUF
++        t_ocp[t] = {ocp1p.data(), ocp1s.data(), ocp2p.data(), ocp2s.data(), x, w, t};
++    }
++    pool.run_tasks(t_ocp.data(), T, out_ocp.data(), T, L, I, 16.0f);
++    pool.run_tasks(t_raw.data(), T, out_raw.data(), T, L, I, 16.0f);
++
++    int bad = 0;
++    for (size_t i = 0; i < out_ocp.size(); ++i) {
++        if (std::memcmp(&out_ocp[i], &out_raw[i], sizeof(float)) != 0) ++bad;
++    }
++    std::printf("  test_raw_mxfp4_cpu_equals_converted: %zu outputs, %d differ (%s)\n",
++                out_ocp.size(), bad, bad == 0 ? "bitwise equal" : "FAIL");
++    return bad == 0;
++}
++
++// ---- NC_RAW_MMAP_EXPERTS=1: converting the mapped rows at upload == converting them at load ------------
++// The mapping is the file's own bytes, so a conversion taken from the mmap and one taken from the reader's
++// pread must be byte-identical: that is exactly what lets VRAM promotions convert at upload time and still
++// hold what the loader would have built.
++static bool test_raw_mxfp4_upload_convert_matches_load() {
++#if defined(__linux__)
++    const int L = 64, I = 96;
++    const size_t w1_raw = (size_t)I * (size_t)(L / 32) * 17, w2_raw = (size_t)L * (size_t)(I / 32) * 17;
++    std::mt19937 rng(4242);
++    std::vector<uint8_t> raw(w1_raw + w2_raw);
++    for (auto& b : raw) b = (uint8_t)(rng() & 0xFF);
++    for (size_t i = 0; i < raw.size(); i += 17) raw[i] = (uint8_t)(120 + (rng() % 8));   // a live scale byte
++
++    char tmpl[] = "/tmp/nc_raw_expert_XXXXXX";
++    const int fd = ::mkstemp(tmpl);
++    if (fd < 0) { std::printf("  test_raw_mxfp4_upload_convert_matches_load: mkstemp failed\n"); return false; }
++    bool ok = true;
++    if (::write(fd, raw.data(), raw.size()) != (ssize_t)raw.size()) ok = false;
++    void* map = MAP_FAILED;
++    if (ok) map = ::mmap(nullptr, raw.size(), PROT_READ, MAP_PRIVATE, fd, 0);
++    if (ok && map == MAP_FAILED) ok = false;
++    std::vector<uint8_t> pread_buf(raw.size());
++    if (ok && ::pread(fd, pread_buf.data(), pread_buf.size(), 0) != (ssize_t)pread_buf.size()) ok = false;
++    if (ok) {
++        const uint8_t* mapped = static_cast<const uint8_t*>(map);
++        ok = std::memcmp(mapped, pread_buf.data(), raw.size()) == 0;   // mapping == file bytes
++
++        // Upload-time conversion (from the map) vs load-time conversion (from the reader's bytes).
++        std::vector<uint8_t> up_p1((size_t)I * (L / 2)), up_s1((size_t)I * (L / 32));
++        std::vector<uint8_t> up_p2((size_t)L * (I / 2)), up_s2((size_t)L * (I / 32));
++        std::vector<uint8_t> ld_p1(up_p1.size()), ld_s1(up_s1.size()), ld_p2(up_p2.size()), ld_s2(up_s2.size());
++        nc_dq::convert_mxfp4_blk_to_ocp(mapped, up_p1.data(), up_s1.data(), I, L);
++        nc_dq::convert_mxfp4_blk_to_ocp(mapped + w1_raw, up_p2.data(), up_s2.data(), L, I);
++        nc_dq::convert_mxfp4_blk_to_ocp(pread_buf.data(), ld_p1.data(), ld_s1.data(), I, L);
++        nc_dq::convert_mxfp4_blk_to_ocp(pread_buf.data() + w1_raw, ld_p2.data(), ld_s2.data(), L, I);
++        ok = ok && std::memcmp(up_p1.data(), ld_p1.data(), up_p1.size()) == 0
++                && std::memcmp(up_s1.data(), ld_s1.data(), up_s1.size()) == 0
++                && std::memcmp(up_p2.data(), ld_p2.data(), up_p2.size()) == 0
++                && std::memcmp(up_s2.data(), ld_s2.data(), up_s2.size()) == 0;
++    }
++    if (map != MAP_FAILED) ::munmap(map, raw.size());
++    ::close(fd);
++    ::unlink(tmpl);
++    std::printf("  test_raw_mxfp4_upload_convert_matches_load: %s\n", ok ? "bytewise equal" : "FAIL");
++    return ok;
++#else
++    std::printf("  test_raw_mxfp4_upload_convert_matches_load: SKIP (POSIX mmap only)\n");
++    return true;
++#endif
++}
++
+ static bool test_f32_to_bf16_cpu() {
+     std::mt19937 rng(777);
+     std::uniform_real_distribution<float> dist(-25.0f, 25.0f);
+@@ -2843,11 +3147,65 @@ static bool test_prefix_split_pos() {
+     return ok;
+ }
+ 
++static bool test_gpu_raw_convert_matches_host() {
++    // NC_GPU_RAW_CONVERT=1: k_convert_mxfp4_raw_to_ocp must produce bytewise what
++    // nc_dq::convert_mxfp4_blk_to_ocp (nc_gguf.hpp:720) produces for the same raw GGUF rows.
++    const int L = 768, I = 4096;                                   // NemoChonk expert shape
++    const size_t w1_raw = (size_t)I * (size_t)(L / 32) * 17;
++    const size_t w2_raw = (size_t)L * (size_t)(I / 32) * 17;
++    std::mt19937 rng(90210);
++    std::vector<uint8_t> raw(w1_raw + w2_raw);
++    for (auto& b : raw) b = (uint8_t)(rng() & 0xFF);
++    for (size_t i = 0; i < raw.size(); i += 17) raw[i] = (uint8_t)(120 + (rng() % 10));   // live scale byte
++
++    std::vector<uint8_t> ref_p1((size_t)I * (L / 2)), ref_s1((size_t)I * (L / 32));
++    std::vector<uint8_t> ref_p2((size_t)L * (I / 2)), ref_s2((size_t)L * (I / 32));
++    nc_dq::convert_mxfp4_blk_to_ocp(raw.data(), ref_p1.data(), ref_s1.data(), I, L);
++    nc_dq::convert_mxfp4_blk_to_ocp(raw.data() + w1_raw, ref_p2.data(), ref_s2.data(), L, I);
++
++    uint8_t *d_raw = nullptr, *d_p1 = nullptr, *d_s1 = nullptr, *d_p2 = nullptr, *d_s2 = nullptr;
++    bool ok = cudaMalloc(&d_raw, raw.size()) == cudaSuccess
++              && cudaMalloc(&d_p1, ref_p1.size()) == cudaSuccess
++              && cudaMalloc(&d_s1, ref_s1.size()) == cudaSuccess
++              && cudaMalloc(&d_p2, ref_p2.size()) == cudaSuccess
++              && cudaMalloc(&d_s2, ref_s2.size()) == cudaSuccess;
++    if (ok) ok = cudaMemcpy(d_raw, raw.data(), raw.size(), cudaMemcpyHostToDevice) == cudaSuccess;
++    if (ok) {
++        nc_convert_mxfp4_raw_to_ocp_gpu(d_raw, d_raw + w1_raw, d_p1, d_s1, d_p2, d_s2,
++                                        I, L, L, I, (cudaStream_t)0);
++        ok = cudaDeviceSynchronize() == cudaSuccess;
++    }
++    std::vector<uint8_t> got_p1(ref_p1.size()), got_s1(ref_s1.size());
++    std::vector<uint8_t> got_p2(ref_p2.size()), got_s2(ref_s2.size());
++    if (ok) ok = cudaMemcpy(got_p1.data(), d_p1, ref_p1.size(), cudaMemcpyDeviceToHost) == cudaSuccess
++                 && cudaMemcpy(got_s1.data(), d_s1, ref_s1.size(), cudaMemcpyDeviceToHost) == cudaSuccess
++                 && cudaMemcpy(got_p2.data(), d_p2, ref_p2.size(), cudaMemcpyDeviceToHost) == cudaSuccess
++                 && cudaMemcpy(got_s2.data(), d_s2, ref_s2.size(), cudaMemcpyDeviceToHost) == cudaSuccess;
++    if (ok) {
++        ok = std::memcmp(got_p1.data(), ref_p1.data(), ref_p1.size()) == 0
++             && std::memcmp(got_s1.data(), ref_s1.data(), ref_s1.size()) == 0
++             && std::memcmp(got_p2.data(), ref_p2.data(), ref_p2.size()) == 0
++             && std::memcmp(got_s2.data(), ref_s2.data(), ref_s2.size()) == 0;
++    }
++    if (d_raw) cudaFree(d_raw);
++    if (d_p1) cudaFree(d_p1);
++    if (d_s1) cudaFree(d_s1);
++    if (d_p2) cudaFree(d_p2);
++    if (d_s2) cudaFree(d_s2);
++    std::printf("  test_gpu_raw_convert_matches_host: %s (W1 %dx%d, W2 %dx%d, %.2f MiB raw)\n",
++                ok ? "bytewise equal" : "FAIL", I, L, L, I, raw.size() / 1048576.0);
++    return ok;
++}
++
+ int main() {
+     std::setvbuf(stdout, nullptr, _IONBF, 0);
+     bool ok = true;
+     ok &= test_auto_cpu_threads();
+     ok &= test_f32_to_bf16_cpu();
++    ok &= test_device_route_vs_host_plan();
++    ok &= test_raw_mxfp4_cpu_equals_converted();
++    ok &= test_raw_mxfp4_upload_convert_matches_load();
++    ok &= test_gpu_raw_convert_matches_host();
+     ok &= test_mxfp4_cpu_gpu_parity();
+     ok &= test_grouped_gpu_vs_cpu_mxfp4();
+     ok &= test_gdp_recurrence_parity();
+@@ -2881,6 +3239,7 @@ int main() {
+     ok &= test_tekken_consecutive_turns();
+     ok &= test_http_json_escape_utf8();
+     ok &= test_peer_link_decision();
++    ok &= test_rollback_copy();
+     ok &= test_prefix_split_pos();
+     std::printf("ALL UNIT TESTS: %s\n", ok ? "PASS" : "FAIL");
+     return ok ? 0 : 1;

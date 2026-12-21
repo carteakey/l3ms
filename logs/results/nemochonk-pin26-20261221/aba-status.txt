@@ -1,0 +1,7 @@
+=== starting control24-a with pin_layers=24 at 2026-12-21T18:59:03Z ===
+=== finished control24-a at 2026-12-21T19:01:51Z ===
+=== starting candidate26 with pin_layers=26 at 2026-12-21T19:01:51Z ===
+=== finished candidate26 at 2026-12-21T19:04:39Z ===
+=== starting control24-b with pin_layers=24 at 2026-12-21T19:04:39Z ===
+=== finished control24-b at 2026-12-21T19:07:27Z ===
+ABA complete; router intentionally remains down for gate evaluation

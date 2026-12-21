@@ -1,0 +1,4 @@
+=== starting fresh reference floor at 2026-12-21T19:15:47Z ===
+=== starting control24 with pin_layers=24 at 2026-12-21T19:17:13Z ===
+=== starting candidate26 with pin_layers=26 at 2026-12-21T19:18:10Z ===
+KLD diagnostic complete; router intentionally remains down for evaluation

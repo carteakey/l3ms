@@ -1,0 +1,21 @@
+{
+  "mode": "reference",
+  "name": "reference",
+  "binary": "/home/kchauhan/repos/l3ms/vendor/llama.cpp-master-next/build/bin/llama-perplexity",
+  "base": "/home/kchauhan/repos/l3ms/.local/nemochonk-recovery/context-128k-20261221/kld-4096/ref-nemo-f16.kld",
+  "ctx": 4096,
+  "chunks": 8,
+  "ubatch": 512,
+  "returncode": 0,
+  "seconds": 84.0,
+  "avail_start_mib": 54478,
+  "avail_end_mib": 54630,
+  "gpu_end": "75",
+  "swap_peak": "0",
+  "metrics": [
+    "0.26.529.478 I perplexity: saving all logits to /home/kchauhan/repos/l3ms/.local/nemochonk-recovery/context-128k-20261221/kld-4096/ref-nemo-f16.kld",
+    "0.26.545.612 I perplexity: calculating perplexity over 2 chunks, n_ctx=4096, batch_size=4096, n_seq=1",
+    "1.23.053.351 I Final estimate: PPL = 4.4826 +/- 0.18085"
+  ],
+  "log": "/home/kchauhan/repos/l3ms/.local/nemochonk-recovery/context-128k-20261221/kld-4096/reference.log"
+}

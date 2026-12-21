@@ -1,0 +1,412 @@
+--- a/engine/src/nemochonk/nc_kernels.cuh
++++ b/engine/src/nemochonk/nc_kernels.cuh
+@@ -395,6 +395,28 @@
+     int T, int K, int latent_dim, int inter_dim, float clamp_scale,
+     cudaStream_t stream);
+ 
++// Keep the device-side NC_DEVICE_ROUTE expert->slot table synchronized with host expert_to_slot in
++// `stream` order (all callers execute on the compute stream outside CUDA graph capture):
++//  - nc_devroute_invalidate_slot: writes -1 (0xFFFFFFFF) via cudaMemsetAsync (purely async on `stream`,
++//    no pageable host-buffer staging) on normal eviction and elastic VMM shrink.
++//  - nc_devroute_publish_slot: writes `slot` via cudaMemcpyAsync on `stream` once copy_stream has
++//    completed (promo_ev queried clean or drain_elastic_gpu synced copy_stream).
++static inline cudaError_t nc_devroute_invalidate_slot(
++    int32_t* d_slot, int E, int expert_id, cudaStream_t stream) {
++    if (d_slot == nullptr || expert_id < 0 || expert_id >= E) return cudaSuccess;
++    static_assert(~static_cast<uint32_t>(0) == static_cast<uint32_t>(int32_t(-1)),
++                  "two's complement int32_t required");
++    return cudaMemsetAsync(d_slot + expert_id, 0xFF, sizeof(int32_t), stream);
++}
++
++static inline cudaError_t nc_devroute_publish_slot(
++    int32_t* d_slot, int E, int expert_id, int slot, int vram_slots, cudaStream_t stream) {
++    if (d_slot == nullptr || expert_id < 0 || expert_id >= E) return cudaSuccess;
++    if (slot < 0 || slot >= vram_slots) return cudaSuccess;
++    const int32_t sl32 = static_cast<int32_t>(slot);
++    return cudaMemcpyAsync(d_slot + expert_id, &sl32, sizeof(int32_t), cudaMemcpyHostToDevice, stream);
++}
++
+ // ---- NC_GPU_RAW_CONVERT=1: raw GGUF MXFP4 -> split OCP, one launch, both expert matrices ----
+ // Bitwise identical to nc_dq::convert_mxfp4_blk_to_ocp for the same bytes (unit tested in
+ // nc_unit_test.cpp).  All pointers are device pointers; the W1/W2 raw blocks must be contiguous
+--- a/engine/src/nemochonk/nc_engine.cu
++++ b/engine/src/nemochonk/nc_engine.cu
+@@ -1228,11 +1228,14 @@
+                 new_sl = (int)std::min<uint64_t>((uint64_t)max_sl, (mapped_b - off_b) / eb_tot);
+             }
+             if (new_sl < mp->vram_slots) {
++                if (mp->d_slot != nullptr) cudaSetDevice(g.dev_id);
+                 for (int s = new_sl; s < mp->vram_slots; ++s) {
+                     const int e = mp->slot_to_expert[(size_t)s];
+                     if (e >= 0) {
+                         mp->expert_to_slot[(size_t)e] = -1;
+                         mp->slot_to_expert[(size_t)s] = -1;
++                        (void) nc_devroute_invalidate_slot(
++                            mp->d_slot, (int)mp->expert_to_slot.size(), e, g.stream);
+                     }
+                     mp->slot_last_use[(size_t)s] = 0;
+                 }
+@@ -1315,6 +1318,8 @@
+                         mp->expert_to_slot[(size_t)c] = sl;
+                         mp->slot_to_expert[(size_t)sl] = c;
+                         mp->slot_last_use[(size_t)sl] = ++mp->lru_clock;
++                        (void) nc_devroute_publish_slot(
++                            mp->d_slot, (int)mp->expert_to_slot.size(), c, sl, mp->vram_slots, g.stream);
+                     }
+                 }
+                 mp->promo_in_flight = false;
+@@ -2765,17 +2770,15 @@
+             for (int pi = 0; pi < m.promo_count; ++pi) {
+                 int c = m.promo_cands[pi];
+                 int sl = m.promo_slots[pi];
++                if (sl < 0 || sl >= m.vram_slots || c < 0 || c >= (int)m.expert_to_slot.size()) continue;
+                 m.expert_to_slot[(size_t)c] = sl;
+                 m.slot_to_expert[(size_t)sl] = c;
+                 m.slot_last_use[(size_t)sl]  = ++m.lru_clock;
+-                if (m.d_slot != nullptr) {
+-                    // The copy_stream promotion has completed (that is why the event above queried clean),
+-                    // so this slot now holds this expert: publish it to the device table in g.stream order,
+-                    // before any kernel of this step can read it.
+-                    const int32_t sl32 = (int32_t) sl;
+-                    (void) cudaMemcpyAsync(m.d_slot + c, &sl32, sizeof(int32_t),
+-                                           cudaMemcpyHostToDevice, g.stream);
+-                }
++                // The copy_stream promotion has completed (that is why the event above queried clean),
++                // so this slot now holds this expert: publish it to the device table in g.stream order,
++                // before any kernel of this step can read it.
++                (void) nc_devroute_publish_slot(
++                    m.d_slot, (int)m.expert_to_slot.size(), c, sl, m.vram_slots, g.stream);
+             }
+             m.promo_in_flight = false;
+             m.promo_count = 0;
+@@ -3552,7 +3555,13 @@
+                 }
+                 if (victim_slot < 0) break;
+                 int old_e = m.slot_to_expert[(size_t)victim_slot];
+-                if (old_e >= 0) m.expert_to_slot[(size_t)old_e] = -1;
++                if (old_e >= 0) {
++                    m.expert_to_slot[(size_t)old_e] = -1;
++                    // Invalidate old_e in the device routing table on g.stream before copy_stream
++                    // overwrites victim_slot and before the next step's router / CUDA graph replay.
++                    (void) nc_devroute_invalidate_slot(
++                        m.d_slot, (int)m.expert_to_slot.size(), old_e, g.stream);
++                }
+                 m.slot_to_expert[(size_t)victim_slot] = -1;
+                 // Raw mode converts the mapped rows into the pinned ring slot (CPU work off g.stream);
+                 // otherwise this is the same memcpy of the converted arena as before.
+@@ -5458,9 +5467,13 @@
+                 // one graph launch instead of ~20 kernel launches, captured once per (block, T, GDP history, q8).
+                 // It supersedes NC_DECODE_GRAPHS for GDP blocks (decode_graph_want is false while it is on).
+                 if (impl_->seg_graphs_on && spec.mixer == MixerKind::GDP && chunk <= 6 && !do_dump) {
++                    if (spec.ffn == FfnKind::MOE) impl_->commit_moe_promotions(g, bw.moe);
++                    const bool dev_r = (spec.ffn == FfnKind::MOE) &&
++                                       impl_->device_route_layer(bw.moe, chunk, cfg_.num_experts_per_tok);
+                     const uint64_t key = (uint64_t)b | ((uint64_t)chunk << 16) |
+-                                         ((uint64_t)(impl_->record_gdp_hist ? 1 : 0) << 24) | ((uint64_t)(dec_q8 ? 1 : 0) << 25);
+-                    if (spec.ffn == FfnKind::MOE) impl_->commit_moe_promotions(g, bw.moe);
++                                         ((uint64_t)(impl_->record_gdp_hist ? 1 : 0) << 24) |
++                                         ((uint64_t)(dec_q8 ? 1 : 0) << 25) |
++                                         ((uint64_t)(dev_r ? 1 : 0) << 26);
+                     if (!impl_->run_segment(g, key, pre_dispatch, err)) return false;
+                 } else {
+                     pre_dispatch();
+--- a/engine/src/nemochonk/nc_unit_test.cpp
++++ b/engine/src/nemochonk/nc_unit_test.cpp
+@@ -2535,6 +2535,289 @@
+     return pass;
+ }
+ 
++// ---- NC_DEVICE_ROUTE=1: GPU slot reuse, in-flight eviction, elastic drain/shrink, and CUDA graph replay ----
++// Regression test for stale d_slot entries across:
++//   1. initial resident routing via a captured CUDA graph;
++//   2. eviction + copy_stream overwrite BEFORE commit (both evicted old_e and un-committed cand must contribute 0);
++//   3. post-commit slot reuse (old_e remains 0, cand runs new weights in victim_slot, SAME CUDA graph replayed);
++//   4. elastic drain publish + tail shrink (tail slots invalidated and never read even when poisoned);
++//   5. back-to-back stream ordering with NO host sync between step N graph, eviction invalidation, and step N+1 graph.
++static bool test_device_route_slot_reuse_and_elastic() {
++    const int L = 64, I = 128;
++    const size_t nb1 = (size_t)(L / 32), nb2 = (size_t)(I / 32);
++    const size_t w1p = (size_t)I * (L / 2), w1s = (size_t)I * nb1;
++    const size_t w2p = (size_t)L * (I / 2), w2s = (size_t)L * nb2;
++    const size_t eb  = w1p + w1s + w2p + w2s;
++    const int E = 8, NSLOT = 3, T = 1, K = 3;
++
++    // Build 4 distinct synthetic MXFP4 experts (0..2 initially resident in slots 0..2; 3 is promotion candidate).
++    std::mt19937 rng(20261221);
++    std::vector<uint8_t> host_exps((size_t)4 * eb);
++    for (auto& b : host_exps) b = (uint8_t)(rng() & 0xFF);
++    for (size_t e = 0; e < 4; ++e) {
++        uint8_t* base = host_exps.data() + e * eb;
++        for (size_t i = 0; i < w1s; ++i) base[w1p + i] = (uint8_t)(122 + (rng() % 5));
++        for (size_t i = 0; i < w2s; ++i) base[w1p + w1s + w2p + i] = (uint8_t)(122 + (rng() % 5));
++    }
++    std::normal_distribution<float> nd(0.0f, 0.3f);
++    std::vector<uint16_t> lat_bf((size_t)L);
++    for (int i = 0; i < L; ++i) lat_bf[(size_t)i] = f32_to_bf16(nd(rng));
++
++    cudaStream_t compute_stream = nullptr, copy_stream = nullptr;
++    cudaEvent_t promo_ev = nullptr;
++    uint8_t* d_pool = nullptr;
++    uint8_t* d_ref_exp = nullptr;
++    int32_t* d_slot = nullptr;
++    int32_t* d_ids = nullptr;
++    float*   d_wts = nullptr;
++    float*   d_accum = nullptr;
++    float*   d_accum_snap = nullptr;
++    __nv_bfloat16* d_lat = nullptr;
++    __nv_bfloat16* d_inter = nullptr;
++    int32_t* d_k_slot = nullptr;
++    int32_t* d_k_tok  = nullptr;
++    float*   d_k_wt   = nullptr;
++    const uint8_t** d_w1p = nullptr;
++    const uint8_t** d_s1p = nullptr;
++    const uint8_t** d_w2p = nullptr;
++    const uint8_t** d_s2p = nullptr;
++    int32_t* d_ref_tok = nullptr;
++    float*   d_ref_wt  = nullptr;
++    cudaGraph_t graph = nullptr;
++    cudaGraphExec_t graph_exec = nullptr;
++
++    bool ok = cudaStreamCreateWithFlags(&compute_stream, cudaStreamNonBlocking) == cudaSuccess
++           && cudaStreamCreateWithFlags(&copy_stream, cudaStreamNonBlocking) == cudaSuccess
++           && cudaEventCreateWithFlags(&promo_ev, cudaEventDisableTiming) == cudaSuccess
++           && cudaMalloc((void**)&d_pool, (size_t)NSLOT * eb) == cudaSuccess
++           && cudaMalloc((void**)&d_ref_exp, eb) == cudaSuccess
++           && cudaMalloc((void**)&d_slot, (size_t)E * sizeof(int32_t)) == cudaSuccess
++           && cudaMalloc((void**)&d_ids, (size_t)K * sizeof(int32_t)) == cudaSuccess
++           && cudaMalloc((void**)&d_wts, (size_t)K * sizeof(float)) == cudaSuccess
++           && cudaMalloc((void**)&d_accum, (size_t)L * sizeof(float)) == cudaSuccess
++           && cudaMalloc((void**)&d_accum_snap, (size_t)L * sizeof(float)) == cudaSuccess
++           && cudaMalloc((void**)&d_lat, (size_t)L * sizeof(__nv_bfloat16)) == cudaSuccess
++           && cudaMalloc((void**)&d_inter, (size_t)NC_DEVROUTE_MAX_TK * I * sizeof(__nv_bfloat16)) == cudaSuccess
++           && cudaMalloc((void**)&d_k_slot, (size_t)NC_DEVROUTE_MAX_TK * sizeof(int32_t)) == cudaSuccess
++           && cudaMalloc((void**)&d_k_tok,  (size_t)NC_DEVROUTE_MAX_TK * sizeof(int32_t)) == cudaSuccess
++           && cudaMalloc((void**)&d_k_wt,   (size_t)NC_DEVROUTE_MAX_TK * sizeof(float)) == cudaSuccess
++           && cudaMalloc((void**)&d_w1p, sizeof(void*)) == cudaSuccess
++           && cudaMalloc((void**)&d_s1p, sizeof(void*)) == cudaSuccess
++           && cudaMalloc((void**)&d_w2p, sizeof(void*)) == cudaSuccess
++           && cudaMalloc((void**)&d_s2p, sizeof(void*)) == cudaSuccess
++           && cudaMalloc((void**)&d_ref_tok, sizeof(int32_t)) == cudaSuccess
++           && cudaMalloc((void**)&d_ref_wt,  sizeof(float)) == cudaSuccess;
++
++    auto cleanup = [&]() {
++        if (graph_exec) cudaGraphExecDestroy(graph_exec);
++        if (graph) cudaGraphDestroy(graph);
++        if (promo_ev) cudaEventDestroy(promo_ev);
++        if (copy_stream) cudaStreamDestroy(copy_stream);
++        if (compute_stream) cudaStreamDestroy(compute_stream);
++        if (d_ref_wt) cudaFree(d_ref_wt);
++        if (d_ref_tok) cudaFree(d_ref_tok);
++        if (d_s2p) cudaFree(d_s2p);
++        if (d_w2p) cudaFree(d_w2p);
++        if (d_s1p) cudaFree(d_s1p);
++        if (d_w1p) cudaFree(d_w1p);
++        if (d_k_wt) cudaFree(d_k_wt);
++        if (d_k_tok) cudaFree(d_k_tok);
++        if (d_k_slot) cudaFree(d_k_slot);
++        if (d_inter) cudaFree(d_inter);
++        if (d_lat) cudaFree(d_lat);
++        if (d_accum_snap) cudaFree(d_accum_snap);
++        if (d_accum) cudaFree(d_accum);
++        if (d_wts) cudaFree(d_wts);
++        if (d_ids) cudaFree(d_ids);
++        if (d_slot) cudaFree(d_slot);
++        if (d_ref_exp) cudaFree(d_ref_exp);
++        if (d_pool) cudaFree(d_pool);
++    };
++
++    if (!ok) {
++        std::printf("  test_device_route_slot_reuse_and_elastic: CUDA setup failed\n");
++        cleanup();
++        return false;
++    }
++
++    // Seed initial placement: expert 1 -> slot 0 (exp 0), 5 -> slot 1 (exp 1), 7 -> slot 2 (exp 2).
++    std::vector<int32_t> h_slot((size_t)E, -1);
++    h_slot[1] = 0; h_slot[5] = 1; h_slot[7] = 2;
++    ok = cudaMemcpy(d_pool, host_exps.data(), (size_t)NSLOT * eb, cudaMemcpyHostToDevice) == cudaSuccess
++      && cudaMemcpy(d_slot, h_slot.data(), (size_t)E * sizeof(int32_t), cudaMemcpyHostToDevice) == cudaSuccess
++      && cudaMemcpy(d_lat, lat_bf.data(), (size_t)L * sizeof(__nv_bfloat16), cudaMemcpyHostToDevice) == cudaSuccess;
++    if (!ok) {
++        std::printf("  test_device_route_slot_reuse_and_elastic: initial H2D failed\n");
++        cleanup();
++        return false;
++    }
++
++    // Exact single-expert reference via nc_mxfp4_experts_gpu_batched.
++    auto ref_expert = [&](int exp_idx, float wt) -> std::vector<float> {
++        const uint8_t* p1 = d_ref_exp;
++        const uint8_t* s1 = d_ref_exp + w1p;
++        const uint8_t* p2 = d_ref_exp + w1p + w1s;
++        const uint8_t* s2 = d_ref_exp + w1p + w1s + w2p;
++        const int32_t tok0 = 0;
++        cudaMemcpy(d_ref_exp, host_exps.data() + (size_t)exp_idx * eb, eb, cudaMemcpyHostToDevice);
++        cudaMemcpy(d_w1p, &p1, sizeof(void*), cudaMemcpyHostToDevice);
++        cudaMemcpy(d_s1p, &s1, sizeof(void*), cudaMemcpyHostToDevice);
++        cudaMemcpy(d_w2p, &p2, sizeof(void*), cudaMemcpyHostToDevice);
++        cudaMemcpy(d_s2p, &s2, sizeof(void*), cudaMemcpyHostToDevice);
++        cudaMemcpy(d_ref_tok, &tok0, sizeof(int32_t), cudaMemcpyHostToDevice);
++        cudaMemcpy(d_ref_wt,  &wt,   sizeof(float),   cudaMemcpyHostToDevice);
++        cudaMemset(d_accum, 0, (size_t)L * sizeof(float));
++        nc_mxfp4_experts_gpu_batched(d_lat, d_w1p, d_s1p, d_w2p, d_s2p, d_ref_tok, d_ref_wt,
++                                     d_inter, d_accum, 1, L, I, 16.0f, 0);
++        std::vector<float> out((size_t)L, 0.0f);
++        cudaMemcpy(out.data(), d_accum, (size_t)L * sizeof(float), cudaMemcpyDeviceToHost);
++        cudaDeviceSynchronize();
++        return out;
++    };
++
++    const std::vector<float> ref_e0 = ref_expert(0, 0.5f);
++    const std::vector<float> ref_e1 = ref_expert(1, 0.75f);
++    const std::vector<float> ref_e3 = ref_expert(3, 0.5f);
++
++    double diff_0_3 = 0.0;
++    for (int i = 0; i < L; ++i) diff_0_3 = std::max(diff_0_3, std::fabs((double)ref_e0[(size_t)i] - (double)ref_e3[(size_t)i]));
++    if (!(diff_0_3 > 1e-2)) {
++        std::printf("  test_device_route_slot_reuse_and_elastic: degenerate synthetic weights (diff=%.3e)\n", diff_0_3);
++        cleanup();
++        return false;
++    }
++
++    // Capture a single persistent CUDA graph (mirrors --cuda-graph seg_graphs_on) holding d_slot pointer.
++    cudaError_t ce = cudaStreamBeginCapture(compute_stream, cudaStreamCaptureModeThreadLocal);
++    if (ce == cudaSuccess) {
++        cudaMemsetAsync(d_accum, 0, (size_t)L * sizeof(float), compute_stream);
++        nc_mxfp4_experts_gpu_devroute(
++            d_lat, d_ids, d_wts, d_slot, E, d_pool, (unsigned long long)eb,
++            0ull, (unsigned long long)w1p,
++            (unsigned long long)(w1p + w1s), (unsigned long long)(w1p + w1s + w2p),
++            d_inter, d_accum, d_k_slot, d_k_tok, d_k_wt,
++            T, K, L, I, 16.0f, compute_stream);
++        ce = cudaStreamEndCapture(compute_stream, &graph);
++    }
++    if (ce == cudaSuccess && graph != nullptr) ce = cudaGraphInstantiateWithFlags(&graph_exec, graph, 0);
++    if (graph) { cudaGraphDestroy(graph); graph = nullptr; }
++    if (ce != cudaSuccess || graph_exec == nullptr) {
++        std::printf("  test_device_route_slot_reuse_and_elastic: CUDA graph capture failed (%s)\n",
++                    cudaGetErrorString(ce));
++        cleanup();
++        return false;
++    }
++
++    auto run_step = [&](bool use_graph, int32_t i0, float w0, int32_t i1, float w1, int32_t i2, float w2) -> std::vector<float> {
++        const int32_t h_ids[3] = {i0, i1, i2};
++        const float   h_wts[3] = {w0, w1, w2};
++        cudaMemcpyAsync(d_ids, h_ids, sizeof(h_ids), cudaMemcpyHostToDevice, compute_stream);
++        cudaMemcpyAsync(d_wts, h_wts, sizeof(h_wts), cudaMemcpyHostToDevice, compute_stream);
++        if (use_graph) {
++            cudaGraphLaunch(graph_exec, compute_stream);
++        } else {
++            cudaMemsetAsync(d_accum, 0, (size_t)L * sizeof(float), compute_stream);
++            nc_mxfp4_experts_gpu_devroute(
++                d_lat, d_ids, d_wts, d_slot, E, d_pool, (unsigned long long)eb,
++                0ull, (unsigned long long)w1p,
++                (unsigned long long)(w1p + w1s), (unsigned long long)(w1p + w1s + w2p),
++                d_inter, d_accum, d_k_slot, d_k_tok, d_k_wt,
++                T, K, L, I, 16.0f, compute_stream);
++        }
++        std::vector<float> out((size_t)L, 0.0f);
++        cudaMemcpyAsync(out.data(), d_accum, (size_t)L * sizeof(float), cudaMemcpyDeviceToHost, compute_stream);
++        cudaStreamSynchronize(compute_stream);
++        return out;
++    };
++    auto eq_bitwise = [&](const std::vector<float>& a, const std::vector<float>& b) -> bool {
++        return a.size() == b.size() && std::memcmp(a.data(), b.data(), a.size() * sizeof(float)) == 0;
++    };
++    auto eq_zero = [&](const std::vector<float>& a) -> bool {
++        const float z = 0.0f;
++        for (float v : a) {
++            if (std::memcmp(&v, &z, sizeof(float)) != 0) return false;
++        }
++        return true;
++    };
++    auto eq_sum = [&](const std::vector<float>& got, const std::vector<float>& a, const std::vector<float>& b) -> bool {
++        for (int i = 0; i < L; ++i) {
++            const double ref = (double)a[(size_t)i] + (double)b[(size_t)i];
++            const double g   = (double)got[(size_t)i];
++            const double den = std::max(1e-12, std::fabs(g) + std::fabs(ref));
++            if (std::fabs(g - ref) / den > 1e-5) return false;
++        }
++        return true;
++    };
++
++    // Phase 1: initial resident routing via captured graph (1 -> slot 0, 5 -> slot 1, 2 -> miss).
++    const auto p1_single = run_step(true, 1, 0.5f, 2, 0.25f, 2, 0.125f);
++    const auto p1_mixed  = run_step(true, 1, 0.5f, 2, 0.25f, 5, 0.75f);
++    const bool ok1 = eq_bitwise(p1_single, ref_e0) && eq_sum(p1_mixed, ref_e0, ref_e1);
++
++    // Phase 2: evict old_e=1 from slot 0 + overwrite slot 0 with cand=3 on copy_stream BEFORE commit.
++    // Both old_e=1 and un-committed cand=3 must contribute 0 on GPU (eager and replayed CUDA graph).
++    bool ok2 = nc_devroute_invalidate_slot(d_slot, E, 1, compute_stream) == cudaSuccess;
++    ok2 = ok2 && cudaMemcpyAsync(d_pool + 0 * eb, host_exps.data() + 3 * eb, eb,
++                                 cudaMemcpyHostToDevice, copy_stream) == cudaSuccess
++              && cudaEventRecord(promo_ev, copy_stream) == cudaSuccess
++              && cudaEventSynchronize(promo_ev) == cudaSuccess;
++    const auto p2_eager = run_step(false, 1, 0.5f, 3, 0.5f, 2, 0.25f);
++    const auto p2_graph = run_step(true,  1, 0.5f, 3, 0.5f, 2, 0.25f);
++    ok2 = ok2 && eq_zero(p2_eager) && eq_zero(p2_graph);
++
++    // Phase 3: commit cand=3 -> slot 0 via nc_devroute_publish_slot, replaying the SAME CUDA graph.
++    bool ok3 = nc_devroute_publish_slot(d_slot, E, 3, 0, NSLOT, compute_stream) == cudaSuccess;
++    const auto p3_old   = run_step(true, 1, 0.5f, 2, 0.25f, 2, 0.125f);
++    const auto p3_new   = run_step(true, 3, 0.5f, 2, 0.25f, 2, 0.125f);
++    const auto p3_mixed = run_step(true, 1, 0.5f, 3, 0.5f,  5, 0.75f);
++    ok3 = ok3 && eq_zero(p3_old) && eq_bitwise(p3_new, ref_e3) && !eq_bitwise(p3_new, ref_e0)
++              && eq_sum(p3_mixed, ref_e3, ref_e1);
++
++    // Phase 4: elastic drain publish (evict 5, promote 4 -> slot 1, sync streams, publish) +
++    // elastic tail shrink (vram_slots 3 -> 1, invalidate slots 1 & 2, poison tail bytes).
++    bool ok4 = nc_devroute_invalidate_slot(d_slot, E, 5, compute_stream) == cudaSuccess
++            && cudaMemcpyAsync(d_pool + 1 * eb, host_exps.data() + 0 * eb, eb,
++                               cudaMemcpyHostToDevice, copy_stream) == cudaSuccess
++            && cudaStreamSynchronize(compute_stream) == cudaSuccess
++            && cudaStreamSynchronize(copy_stream) == cudaSuccess
++            && nc_devroute_publish_slot(d_slot, E, 4, 1, NSLOT, compute_stream) == cudaSuccess;
++    const auto p4_drain = run_step(true, 4, 0.5f, 5, 0.75f, 2, 0.25f);
++    ok4 = ok4 && eq_bitwise(p4_drain, ref_e0);
++
++    ok4 = ok4 && nc_devroute_invalidate_slot(d_slot, E, 4, compute_stream) == cudaSuccess
++              && nc_devroute_invalidate_slot(d_slot, E, 7, compute_stream) == cudaSuccess
++              && cudaMemsetAsync(d_pool + 1 * eb, 0x7F, (size_t)(NSLOT - 1) * eb, compute_stream) == cudaSuccess
++              && nc_devroute_publish_slot(d_slot, E, 6, 1, /*vram_slots=*/1, compute_stream) == cudaSuccess;
++    const auto p4_tail = run_step(true, 4, 0.5f, 7, 0.25f, 6, 0.5f);
++    const auto p4_keep = run_step(true, 3, 0.5f, 4, 0.5f,  7, 0.25f);
++    ok4 = ok4 && eq_zero(p4_tail) && eq_bitwise(p4_keep, ref_e3);
++
++    // Phase 5: zero-host-sync FIFO stream ordering: Step N graph -> D2D snapshot -> invalidate -> Step N+1 graph.
++    const int32_t p5_ids[3] = {3, 2, 2};
++    const float   p5_wts[3] = {0.5f, 0.25f, 0.125f};
++    bool ok5 = cudaMemcpyAsync(d_ids, p5_ids, sizeof(p5_ids), cudaMemcpyHostToDevice, compute_stream) == cudaSuccess
++            && cudaMemcpyAsync(d_wts, p5_wts, sizeof(p5_wts), cudaMemcpyHostToDevice, compute_stream) == cudaSuccess
++            && cudaGraphLaunch(graph_exec, compute_stream) == cudaSuccess
++            && cudaMemcpyAsync(d_accum_snap, d_accum, (size_t)L * sizeof(float),
++                               cudaMemcpyDeviceToDevice, compute_stream) == cudaSuccess
++            && nc_devroute_invalidate_slot(d_slot, E, 3, compute_stream) == cudaSuccess
++            && cudaGraphLaunch(graph_exec, compute_stream) == cudaSuccess;
++    std::vector<float> p5_step_n((size_t)L, 0.0f), p5_step_n1((size_t)L, 0.0f);
++    ok5 = ok5 && cudaMemcpyAsync(p5_step_n.data(),  d_accum_snap, (size_t)L * sizeof(float),
++                                 cudaMemcpyDeviceToHost, compute_stream) == cudaSuccess
++              && cudaMemcpyAsync(p5_step_n1.data(), d_accum,      (size_t)L * sizeof(float),
++                                 cudaMemcpyDeviceToHost, compute_stream) == cudaSuccess
++              && cudaStreamSynchronize(compute_stream) == cudaSuccess;
++    ok5 = ok5 && eq_bitwise(p5_step_n, ref_e3) && eq_zero(p5_step_n1);
++
++    const bool pass = ok1 && ok2 && ok3 && ok4 && ok5;
++    std::printf("  test_device_route_slot_reuse_and_elastic: init=%s inflight=%s reuse=%s elastic=%s fifo=%s (%s)\n",
++                ok1 ? "ok" : "FAIL", ok2 ? "ok" : "FAIL", ok3 ? "ok" : "FAIL",
++                ok4 ? "ok" : "FAIL", ok5 ? "ok" : "FAIL", pass ? "PASS" : "FAIL");
++    cleanup();
++    return pass;
++}
++
+ static bool test_raw_mxfp4_cpu_equals_converted() {
+     if (!nc_cpu_has_avx2()) {
+         std::printf("  test_raw_mxfp4_cpu_equals_converted: SKIP (no AVX2; raw rows are not decoded here)\n");
+@@ -3203,6 +3486,7 @@
+     ok &= test_auto_cpu_threads();
+     ok &= test_f32_to_bf16_cpu();
+     ok &= test_device_route_vs_host_plan();
++    ok &= test_device_route_slot_reuse_and_elastic();
+     ok &= test_raw_mxfp4_cpu_equals_converted();
+     ok &= test_raw_mxfp4_upload_convert_matches_load();
+     ok &= test_gpu_raw_convert_matches_host();

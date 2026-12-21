@@ -1,0 +1,38 @@
+{
+  "model": "nemochonk-95b-a7b",
+  "content_chars": 78133,
+  "prompt_tokens": 21999,
+  "needle_char_offset": 38868,
+  "needle_approx_fraction": 0.4974594601512805,
+  "avail_start_mib": 13961,
+  "max_tokens": 64,
+  "sampling_overrides": {},
+  "greedy_argmax_flags": false,
+  "elapsed_s": 73.608,
+  "response_model": "nemochonk-95b-a7b",
+  "content": "",
+  "has_reasoning": true,
+  "needle_found": false,
+  "usage": {
+    "completion_tokens": 64,
+    "prompt_tokens": 22000,
+    "total_tokens": 22064,
+    "prompt_tokens_details": {
+      "cached_tokens": 14
+    }
+  },
+  "timings": {
+    "cache_n": 14,
+    "prompt_n": 21986,
+    "prompt_ms": 71773.164,
+    "prompt_per_token_ms": 3.2644939506958974,
+    "prompt_per_second": 306.32619177830867,
+    "predicted_n": 64,
+    "predicted_ms": 1587.245,
+    "predicted_per_token_ms": 25.194365079365078,
+    "predicted_per_second": 39.691414998944715
+  },
+  "min_avail_mib": 13784,
+  "peak_vram_mib": 11367,
+  "avail_end_mib": 13892
+}

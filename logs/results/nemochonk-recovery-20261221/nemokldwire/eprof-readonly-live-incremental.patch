@@ -1,0 +1,17 @@
+--- a/engine/src/nemochonk/nc_engine.cu
++++ b/engine/src/nemochonk/nc_engine.cu
+@@ -3693,7 +3693,13 @@
+ 
+ void NcEngine::unload() {
+     if (!impl_) return;
+-    flush_expert_profile();
++    // Opt-in measurement mode: calibration bytes must stay identical before and after the arm.
++    const char* eprof_readonly = std::getenv("NC_EPROF_READONLY");
++    if (eprof_readonly != nullptr && std::atoi(eprof_readonly) == 1) {
++        std::fprintf(stderr, "[nc] eprof: NC_EPROF_READONLY=1; unload flush skipped\n");
++    } else {
++        flush_expert_profile();
++    }
+     impl_->eprof_path.clear();
+     impl_->eprof_counts.clear();
+     for (auto& g : impl_->gpus) {

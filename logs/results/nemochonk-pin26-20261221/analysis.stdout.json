@@ -1,0 +1,241 @@
+{
+  "verdict": "NO_PROMOTION",
+  "checks": {
+    "all_smoke_exact": true,
+    "token_parity": true,
+    "steady_control_drift_under_5pct": true,
+    "pp_control_drift_under_5pct": true,
+    "candidate_beats_both_steady_controls": true,
+    "candidate_steady_gain_over_3pct": true,
+    "warm_probes_near_zero_reads": false,
+    "warm_control_drift_under_5pct": true,
+    "candidate_beats_both_warm_controls": true,
+    "candidate_warm_gain_over_3pct": true,
+    "no_pp_regression_over_3pct": true,
+    "candidate_ram_floor_6144": true,
+    "all_swap_zero": true,
+    "control_read_drift_under_20pct": false
+  },
+  "steady": {
+    "control_a": 43.31,
+    "candidate": 45.32,
+    "control_b": 43.17,
+    "control_mean": 43.24,
+    "control_drift_pct": 0.32377428307123163,
+    "candidate_delta_pct": 4.810360777058276,
+    "beats_both": true,
+    "control_samples": {
+      "a": [
+        40.4,
+        43.62,
+        44.67,
+        44.56
+      ],
+      "b": [
+        40.57,
+        43.39,
+        44.21,
+        44.51
+      ]
+    },
+    "candidate_samples": [
+      41.94,
+      46.57,
+      46.54,
+      46.22
+    ]
+  },
+  "warm_steady": {
+    "arms": {
+      "control24-a": {
+        "mean_tps": 44.61483007476981,
+        "samples_tps": [
+          44.6698177354805,
+          44.559842414059126
+        ],
+        "read_bytes": [
+          5263360,
+          1966080
+        ]
+      },
+      "candidate26": {
+        "mean_tps": 46.38046838642385,
+        "samples_tps": [
+          46.54075226138842,
+          46.22018451145928
+        ],
+        "read_bytes": [
+          43589632,
+          5181440
+        ]
+      },
+      "control24-b": {
+        "mean_tps": 44.36185238849956,
+        "samples_tps": [
+          44.213462133420755,
+          44.51024264357836
+        ],
+        "read_bytes": [
+          90861568,
+          10510336
+        ]
+      }
+    },
+    "control_mean": 44.488341231634685,
+    "control_drift_pct": 0.5686381628685434,
+    "candidate_delta_pct": 4.2530854205993895,
+    "beats_both": true,
+    "near_zero_threshold_bytes": 8388608
+  },
+  "prefill": {
+    "pp512_med": {
+      "control_a": 306.12,
+      "candidate": 315.46,
+      "control_b": 307.56,
+      "control_mean": 306.84000000000003,
+      "control_drift_pct": 0.46929996089166914,
+      "candidate_delta_pct": 2.8092817103376078,
+      "candidate_regression_over_3pct": false
+    },
+    "pp2048_med": {
+      "control_a": 298.98,
+      "candidate": 293.68,
+      "control_b": 297.41,
+      "control_mean": 298.19500000000005,
+      "control_drift_pct": 0.526501115042168,
+      "candidate_delta_pct": -1.5141098945321119,
+      "candidate_regression_over_3pct": false
+    },
+    "pp4096_med": {
+      "control_a": 312.49,
+      "candidate": 314.43,
+      "control_b": 307.28,
+      "control_mean": 309.885,
+      "control_drift_pct": 1.6812688578020996,
+      "candidate_delta_pct": 1.4666731206738115,
+      "candidate_regression_over_3pct": false
+    }
+  },
+  "parity": {
+    "pp512": {
+      "token_counts": {
+        "control24-a": [
+          509,
+          509,
+          509
+        ],
+        "candidate26": [
+          509,
+          509,
+          509
+        ],
+        "control24-b": [
+          509,
+          509,
+          509
+        ]
+      },
+      "identical": true
+    },
+    "pp2048": {
+      "token_counts": {
+        "control24-a": [
+          2191,
+          2191,
+          2191
+        ],
+        "candidate26": [
+          2191,
+          2191,
+          2191
+        ],
+        "control24-b": [
+          2191,
+          2191,
+          2191
+        ]
+      },
+      "identical": true
+    },
+    "pp4096": {
+      "token_counts": {
+        "control24-a": [
+          4325,
+          4325,
+          4325
+        ],
+        "candidate26": [
+          4325,
+          4325,
+          4325
+        ],
+        "control24-b": [
+          4325,
+          4325,
+          4325
+        ]
+      },
+      "identical": true
+    },
+    "steady": {
+      "predicted_token_counts": {
+        "control24-a": [
+          384,
+          384,
+          384,
+          384,
+          384,
+          384
+        ],
+        "candidate26": [
+          384,
+          384,
+          384,
+          384,
+          384,
+          384
+        ],
+        "control24-b": [
+          384,
+          384,
+          384,
+          384,
+          384,
+          384
+        ]
+      },
+      "identical": true
+    }
+  },
+  "resources": {
+    "control24-a": {
+      "startup_s": 27.58,
+      "avail_start_mib": 52955,
+      "min_ram_mib": 12880,
+      "peak_vram_mib": 11445,
+      "swap_peak": "0",
+      "post_load_read_bytes": 3773849600
+    },
+    "candidate26": {
+      "startup_s": 30.6,
+      "avail_start_mib": 53534,
+      "min_ram_mib": 9359,
+      "peak_vram_mib": 11439,
+      "swap_peak": "0",
+      "post_load_read_bytes": 4786368512
+    },
+    "control24-b": {
+      "startup_s": 25.53,
+      "avail_start_mib": 54295,
+      "min_ram_mib": 13368,
+      "peak_vram_mib": 11433,
+      "swap_peak": "0",
+      "post_load_read_bytes": 7528521728
+    }
+  },
+  "control_read_drift_pct": 66.4404312871643,
+  "notes": [
+    "Pin count intentionally changes expert residency; candidate read volume is part of the end-to-end mechanism, not an isolated kernel comparison.",
+    "PASS_TO_EXTENDED_GATES is not a serving promotion. A dedicated six-probe warm repeat, long-context retrieval, and teacher-forced KLD remain required."
+  ]
+}

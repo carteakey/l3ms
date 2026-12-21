@@ -1,0 +1,22 @@
+{"label": "q0", "cache_n": 0, "prompt_n": 29, "predicted_n": 19, "prompt_per_second": 23.78585512609784, "predicted_per_second": 31.81493605197853, "read_bytes": 1266958336, "answer": "Paris", "exact": true}
+{"label": "q1", "cache_n": 0, "prompt_n": 28, "predicted_n": 18, "prompt_per_second": 48.03230515609641, "predicted_per_second": 37.14426175779756, "read_bytes": 287825920, "answer": "45", "exact": true}
+{"label": "q2", "cache_n": 0, "prompt_n": 29, "predicted_n": 22, "prompt_per_second": 61.04749073762209, "predicted_per_second": 42.66714345506337, "read_bytes": 118345728, "answer": "Rome", "exact": true}
+{"label": "q3", "cache_n": 0, "prompt_n": 29, "predicted_n": 29, "prompt_per_second": 61.22341267746873, "predicted_per_second": 46.175513125389614, "read_bytes": 113360896, "answer": "Buenos d\u00edas", "exact": true}
+{"label": "q4", "cache_n": 0, "prompt_n": 31, "predicted_n": 14, "prompt_per_second": 60.76048608388867, "predicted_per_second": 46.70395798080827, "read_bytes": 83951616, "answer": "Mars", "exact": true}
+{"label": "q5", "cache_n": 0, "prompt_n": 28, "predicted_n": 16, "prompt_per_second": 61.00297607376131, "predicted_per_second": 45.20795660036166, "read_bytes": 43102208, "answer": "48", "exact": true}
+{"label": "q6", "cache_n": 0, "prompt_n": 29, "predicted_n": 15, "prompt_per_second": 59.864540993792666, "predicted_per_second": 45.83116453715434, "read_bytes": 67526656, "answer": "3", "exact": true}
+{"label": "steady0", "cache_n": 0, "prompt_n": 38, "predicted_n": 384, "prompt_per_second": 57.033507185471464, "predicted_per_second": 45.77074164495743, "read_bytes": 599339008}
+{"label": "steady1", "cache_n": 0, "prompt_n": 40, "predicted_n": 384, "prompt_per_second": 54.099307393617096, "predicted_per_second": 45.01414831115848, "read_bytes": 263544832}
+{"label": "steady2", "cache_n": 0, "prompt_n": 32, "predicted_n": 384, "prompt_per_second": 55.50775720906997, "predicted_per_second": 41.94273491600173, "read_bytes": 243245056}
+{"label": "steady3", "cache_n": 0, "prompt_n": 41, "predicted_n": 384, "prompt_per_second": 56.767519010196, "predicted_per_second": 46.5696639615731, "read_bytes": 123265024}
+{"label": "steady4", "cache_n": 0, "prompt_n": 38, "predicted_n": 384, "prompt_per_second": 56.72014281534907, "predicted_per_second": 46.54075226138842, "read_bytes": 43589632}
+{"label": "steady5", "cache_n": 0, "prompt_n": 40, "predicted_n": 384, "prompt_per_second": 58.640020641287265, "predicted_per_second": 46.22018451145928, "read_bytes": 5181440}
+{"label": "pp512-pass0", "cache_n": 0, "prompt_n": 509, "predicted_n": 16, "prompt_per_second": 273.35287439408575, "predicted_per_second": 37.761118131881965, "read_bytes": 269537280}
+{"label": "pp512-pass1", "cache_n": 0, "prompt_n": 509, "predicted_n": 16, "prompt_per_second": 315.4601503796677, "predicted_per_second": 44.020155361801656, "read_bytes": 1146880}
+{"label": "pp512-pass2", "cache_n": 0, "prompt_n": 509, "predicted_n": 16, "prompt_per_second": 320.19767960479174, "predicted_per_second": 47.05469009781102, "read_bytes": 0}
+{"label": "pp2048-pass0", "cache_n": 0, "prompt_n": 2191, "predicted_n": 16, "prompt_per_second": 293.4144983991434, "predicted_per_second": 39.17758415345076, "read_bytes": 212254720}
+{"label": "pp2048-pass1", "cache_n": 0, "prompt_n": 2191, "predicted_n": 16, "prompt_per_second": 305.35108615653013, "predicted_per_second": 45.35901661651975, "read_bytes": 4096}
+{"label": "pp2048-pass2", "cache_n": 0, "prompt_n": 2191, "predicted_n": 16, "prompt_per_second": 293.6822526916628, "predicted_per_second": 41.821522470704025, "read_bytes": 22339584}
+{"label": "pp4096-pass0", "cache_n": 0, "prompt_n": 4325, "predicted_n": 16, "prompt_per_second": 299.038947593096, "predicted_per_second": 36.62806882169945, "read_bytes": 788086784}
+{"label": "pp4096-pass1", "cache_n": 0, "prompt_n": 4325, "predicted_n": 16, "prompt_per_second": 314.42834999415857, "predicted_per_second": 44.67011122857696, "read_bytes": 230711296}
+{"label": "pp4096-pass2", "cache_n": 0, "prompt_n": 4325, "predicted_n": 16, "prompt_per_second": 319.5407715184481, "predicted_per_second": 44.93049252805909, "read_bytes": 3051520}

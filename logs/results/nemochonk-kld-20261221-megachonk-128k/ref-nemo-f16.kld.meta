@@ -1,0 +1,1 @@
+chunks=8 n_ctx=4096 ubatch=512 model=/mnt/media/models/NemoChonk-Nano-95B-A7B-Preview-MXFP4_MOE-00001-of-00002.gguf bytes=31282506496 corpus=/home/kchauhan/repos/l3ms/logs/results/qwen4-kld-20261209/corpus.txt sha256_16=d37db21bfd3a0f56 reference_bin=/home/kchauhan/repos/l3ms/vendor/llama.cpp-master-next/build/bin/llama-perplexity

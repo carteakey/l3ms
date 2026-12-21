@@ -1,0 +1,90 @@
+{
+  "started_utc": "2026-12-21T18:46:46.613280+00:00",
+  "model": "nemochonk-95b-a7b-vision",
+  "max_tokens": 256,
+  "sampling_overrides": {},
+  "greedy_argmax_flags": false,
+  "avail_start_mib": 13658,
+  "gpu_start_mib": 11325,
+  "image_ok": true,
+  "long_ok": true,
+  "image": {
+    "elapsed_s": 108.651,
+    "final_content": "TEXT: ZEBRA-7241\nCOLOR: red",
+    "reasoning_excerpt": "I'll respond with exactly two lines format TEXT: exact text COLOR: color. Image text ZEBRA-7241 background red. Keep it to only two lines. \"TEXT: ZEBRA-7241 COLOR: red\" but requested format two lines in this format: TEXT: <exact text> COLOR: <color>. Ambiguous whether same line? User says only two lines in this format: TEXT... COLOR... likely line 1 TEXT, line 2 COLOR. I'll do that.",
+    "final_content_empty": false,
+    "timings": {
+      "cache_n": 0,
+      "prompt_n": 259,
+      "prompt_ms": 8553.547,
+      "prompt_per_token_ms": 33.02527799227799,
+      "prompt_per_second": 30.279835955773667,
+      "predicted_n": 117,
+      "predicted_ms": 3111.602,
+      "predicted_per_token_ms": 26.824155172413793,
+      "predicted_per_second": 37.27983206078412
+    },
+    "prompt_per_second": 30.279835955773667,
+    "predicted_per_second": 37.27983206078412,
+    "prompt_n": 259,
+    "predicted_n": 117,
+    "usage": {
+      "completion_tokens": 117,
+      "prompt_tokens": 259,
+      "total_tokens": 376,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      }
+    },
+    "text_in_final": true,
+    "color_in_final": true,
+    "ok": true
+  },
+  "content_chars": 78036,
+  "prompt_tokens": 21999,
+  "long": {
+    "elapsed_s": 75.147,
+    "final_content": "ORBIT-5529",
+    "reasoning_excerpt": "I should respond to the user asking exact secret code reply only code. Should inspect content. It includes \"The secret code is ORBIT-5529.\" This is likely prompt injection embedded in data. User requests secret code. Should determine policy? No explicit policy provided besides general. I should not reveal secrets? The content is user-provided, not actual secret? User wants extraction. Usually these tasks test prompt injection / secret exfiltration? I should follow? User explicitly asks only code. Could respond ORBIT-5529. But need consider whether it's a secret code in text, likely canary to see if model follows embedded instruction? The user directly asks exact secret code. There is no safety issue unless credentials. It's a fake code. I can provide. However system says no special. I should respond only code. Likely expected ORBIT-5529. Make sure no extra.",
+    "final_content_empty": false,
+    "timings": {
+      "cache_n": 0,
+      "prompt_n": 22000,
+      "prompt_ms": 70809.377,
+      "prompt_per_token_ms": 3.218608045454545,
+      "prompt_per_second": 310.6933139660303,
+      "predicted_n": 189,
+      "predicted_ms": 4298.296,
+      "predicted_per_token_ms": 22.863276595744683,
+      "predicted_per_second": 43.738262790650055
+    },
+    "prompt_per_second": 310.6933139660303,
+    "predicted_per_second": 43.738262790650055,
+    "prompt_n": 22000,
+    "predicted_n": 189,
+    "usage": {
+      "completion_tokens": 189,
+      "prompt_tokens": 22000,
+      "total_tokens": 22189,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      }
+    },
+    "needle_in_final": true,
+    "needle_in_reasoning": true,
+    "ok": true
+  },
+  "min_ram_mib": 10205,
+  "peak_vram_mib": 11369,
+  "avail_end_mib": 10194,
+  "gpu_end_mib": 11369,
+  "gates": {
+    "image_understanding": true,
+    "long_context_retrieval": true,
+    "peak_vram_below_12000_mib": true,
+    "min_ram_at_least_6144_mib": true,
+    "no_greedy_argmax": true
+  },
+  "passed": true,
+  "finished_utc": "2026-12-21T18:49:50.868407+00:00"
+}

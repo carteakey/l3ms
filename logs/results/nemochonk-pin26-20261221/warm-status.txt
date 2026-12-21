@@ -1,0 +1,7 @@
+=== starting warm24-a with pin_layers=24 at 2026-12-21T19:07:39Z ===
+=== finished warm24-a at 2026-12-21T19:10:04Z ===
+=== starting warm26 with pin_layers=26 at 2026-12-21T19:10:04Z ===
+=== finished warm26 at 2026-12-21T19:12:25Z ===
+=== starting warm24-b with pin_layers=24 at 2026-12-21T19:12:25Z ===
+=== finished warm24-b at 2026-12-21T19:14:46Z ===
+Warm bracket complete; router intentionally remains down for gate evaluation

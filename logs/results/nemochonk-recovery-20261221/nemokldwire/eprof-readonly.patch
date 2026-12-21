@@ -1,0 +1,31 @@
+--- a/engine/src/nemochonk/nc_engine.cu
++++ b/engine/src/nemochonk/nc_engine.cu
+@@ -3678,3 +3678,9 @@
+     if (!impl_) return;
+-    flush_expert_profile();
++    // Opt-in measurement mode: calibration bytes must stay identical before and after the arm.
++    const char* eprof_readonly = std::getenv("NC_EPROF_READONLY");
++    if (eprof_readonly != nullptr && std::atoi(eprof_readonly) == 1) {
++        std::fprintf(stderr, "[nc] eprof: NC_EPROF_READONLY=1; unload flush skipped\n");
++    } else {
++        flush_expert_profile();
++    }
+     impl_->eprof_path.clear();
+--- a/engine/src/nemochonk/nc_http_server.hpp
++++ b/engine/src/nemochonk/nc_http_server.hpp
+@@ -1207,2 +1207,6 @@
+         const int pp_n = delta_n;
++        // Rate denominator: the decode window covers gen_cnt - 1 tokens, because the first token is
++        // sampled out of the prefill.  So completion_tokens (gen_cnt) and the rate denominator differ by
++        // one token by construction; both are reported (completion_tokens and predicted_n) so an arm
++        // ratio cancels it and nobody has to guess which one the t/s used.
+         const int pred_n = std::max(0, gen_cnt - 1);
+@@ -1268,5 +1272,6 @@
+         std::fprintf(stderr,
+-            "[nc-http] #%llu %s pp=%d (%.1f tok/s) tg=%d (%.2f tok/s) hit=%.1f%% mtp=%.1f%% finish=%s\n",
++            "[nc-http] #%llu %s pp=%d (%.1f tok/s) tg=%d (%.2f tok/s) hit=%.1f%% mtp=%.1f%% finish=%s"
++            " comp=%d rate_n=%d\n",
+             (unsigned long long)req_counter, stream ? "SSE" : "JSON",
+-            pp_n, pp_tps, gen_cnt, tg_tps, hit_pct, mtp_pct, finish_reason);
++            pp_n, pp_tps, gen_cnt, tg_tps, hit_pct, mtp_pct, finish_reason, gen_cnt, pred_n);
+         std::fflush(stderr);

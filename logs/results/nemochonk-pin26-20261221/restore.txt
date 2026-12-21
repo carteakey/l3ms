@@ -1,0 +1,45 @@
+restore_utc=2026-12-21T19:21:20Z
+wake nemochonk-95b-a7b: HTTP 200 (40.646098s)
+{"model": "nemochonk-95b-a7b", "content": "OK", "has_reasoning": true}
+router=active
+OK
+11311 MiB, 12282 MiB, 70 %
+--- recent profile evidence ---
+Dec 21 14:21:25 yeti-cachy sh[1885159]: 0.00.462.713 I [chonk-partial-pin] avail=53701.8 MiB reserve=6144.0 MiB order=front cap=24 -> pinning 24/28 MoE layers (~39168.0 MiB) into CUDA_Host, keeping 4 mmap
+Dec 21 14:21:41 yeti-cachy sh[1885159]: 0.16.289.660 I [chonk-partial-pin] allocated 24/24 requested MoE layers (39168.0 MiB) in CUDA_Host
+Dec 21 14:21:41 yeti-cachy sh[1885159]: 0.16.300.028 I load_tensors:    CUDA_Host model buffer size =  1632.00 MiB
+Dec 21 14:21:41 yeti-cachy sh[1885159]: 0.16.300.029 I load_tensors:    CUDA_Host model buffer size =  1632.00 MiB
+Dec 21 14:21:41 yeti-cachy sh[1885159]: 0.16.300.029 I load_tensors:    CUDA_Host model buffer size =  1632.00 MiB
+Dec 21 14:21:41 yeti-cachy sh[1885159]: 0.16.300.030 I load_tensors:    CUDA_Host model buffer size =  1632.00 MiB
+Dec 21 14:21:41 yeti-cachy sh[1885159]: 0.16.300.030 I load_tensors:    CUDA_Host model buffer size =  1632.00 MiB
+Dec 21 14:21:41 yeti-cachy sh[1885159]: 0.16.300.030 I load_tensors:    CUDA_Host model buffer size =  1632.00 MiB
+Dec 21 14:21:41 yeti-cachy sh[1885159]: 0.16.300.031 I load_tensors:    CUDA_Host model buffer size =  1632.00 MiB
+Dec 21 14:21:41 yeti-cachy sh[1885159]: 0.16.300.031 I load_tensors:    CUDA_Host model buffer size =  1632.00 MiB
+Dec 21 14:21:41 yeti-cachy sh[1885159]: 0.16.300.032 I load_tensors:    CUDA_Host model buffer size =  1632.00 MiB
+Dec 21 14:21:41 yeti-cachy sh[1885159]: 0.16.300.032 I load_tensors:    CUDA_Host model buffer size =  1632.00 MiB
+Dec 21 14:21:41 yeti-cachy sh[1885159]: 0.16.300.032 I load_tensors:    CUDA_Host model buffer size =  1632.00 MiB
+Dec 21 14:21:41 yeti-cachy sh[1885159]: 0.16.300.036 I load_tensors:    CUDA_Host model buffer size =  1632.00 MiB
+Dec 21 14:21:41 yeti-cachy sh[1885159]: 0.16.300.037 I load_tensors:    CUDA_Host model buffer size =  1632.00 MiB
+Dec 21 14:21:41 yeti-cachy sh[1885159]: 0.16.300.037 I load_tensors:    CUDA_Host model buffer size =  1632.00 MiB
+Dec 21 14:21:41 yeti-cachy sh[1885159]: 0.16.300.037 I load_tensors:    CUDA_Host model buffer size =  1632.00 MiB
+Dec 21 14:21:41 yeti-cachy sh[1885159]: 0.16.300.038 I load_tensors:    CUDA_Host model buffer size =  1632.00 MiB
+Dec 21 14:21:41 yeti-cachy sh[1885159]: 0.16.300.038 I load_tensors:    CUDA_Host model buffer size =  1632.00 MiB
+Dec 21 14:21:41 yeti-cachy sh[1885159]: 0.16.300.039 I load_tensors:    CUDA_Host model buffer size =  1632.00 MiB
+Dec 21 14:21:41 yeti-cachy sh[1885159]: 0.16.300.039 I load_tensors:    CUDA_Host model buffer size =  1632.00 MiB
+Dec 21 14:21:41 yeti-cachy sh[1885159]: 0.16.300.039 I load_tensors:    CUDA_Host model buffer size =  1632.00 MiB
+Dec 21 14:21:41 yeti-cachy sh[1885159]: 0.16.300.040 I load_tensors:    CUDA_Host model buffer size =  1632.00 MiB
+Dec 21 14:21:41 yeti-cachy sh[1885159]: 0.16.300.040 I load_tensors:    CUDA_Host model buffer size =  1632.00 MiB
+Dec 21 14:21:41 yeti-cachy sh[1885159]: 0.16.300.040 I load_tensors:    CUDA_Host model buffer size =  1632.00 MiB
+Dec 21 14:21:41 yeti-cachy sh[1885159]: 0.16.300.053 I load_tensors:    CUDA_Host model buffer size =  1632.00 MiB
+Dec 21 14:21:59 yeti-cachy sh[1885159]: 0.34.122.047 I llama_context:  CUDA_Host  output buffer size =     1.00 MiB
+Dec 21 14:22:00 yeti-cachy sh[1885159]: 0.34.883.337 I sched_reserve:  CUDA_Host compute buffer size =   158.02 MiB
+Dec 21 14:22:00 yeti-cachy sh[1885159]: 0.35.210.332 I slot   load_model: id  0 | task -1 | new slot, n_ctx = 131072
+Dec 21 14:22:00 yeti-cachy sh[1885159]: [INFO] <nemochonk-95b-a7b> Health check passed on http://127.0.0.1:8089/health
+final_check_utc=2026-12-21T19:23:14Z
+router=active
+OK
+{"model": "nemochonk-95b-a7b", "content": "OK", "has_reasoning": true}
+--- active inference processes ---
+363667, /usr/bin/kwin_wayland, 13 MiB
+1885706, /home/kchauhan/services/l3ms/vendor/llama.cpp-chonk/build/bin/llama-server, 11176 MiB
+1885706 /home/kchauhan/services/l3ms/vendor/llama.cpp-chonk/build/bin/llama-server --load-mode auto -m /mnt/media/models/NemoChonk-Nano-95B-A7B-Preview-MXFP4_MOE-00001-of-00002.gguf --alias nemochonk-95b-a7b -ngl 99 --fit off -fa on -ctk q8_0 -ctv q8_0 -c 131072 -np 1 -b 4096 -ub 512 --cache-ram 0 --cpu-moe -ot token_embd.weight=CPU --moe-cache-mib 4608 --moe-cache-cpu-share 0.00 --reasoning-effort low --no-warmup -lv 4 -t 10 -tb 16 --jinja --chat-template-file /home/kchauhan/services/l3ms/vendor/llama.cpp-chonk/models/templates/mistralai-NemoChonk.jinja --host 0.0.0.0 --port 8089

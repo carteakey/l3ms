@@ -1,0 +1,13 @@
+{
+  "serving_pin_layers": 24,
+  "candidate_pin_layers": 26,
+  "promotion": false,
+  "engine": "carteakey/megachonk@76a83626ab2398bd6254b1deda8966ebfb08fe6c",
+  "context": 131072,
+  "batch": 4096,
+  "ubatch": 512,
+  "moe_cache_mib": 4608,
+  "pin_reserve_mib": 6144,
+  "cache_direct_io": 0,
+  "reason": "Candidate 26 cleared the RAM and 4K KLD diagnostic gates, but its speed win was residency-confounded and below 3% against the warmer control. A repeatable greedy essay hash mismatch remains unexplained. Keep the existing 24-layer serving profile."
+}
