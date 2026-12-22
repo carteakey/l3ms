@@ -1,0 +1,177 @@
+From 3ed1bf6267a58edd4a29af70ebeb1b531bbf5930 Mon Sep 17 00:00:00 2001
+From: Kartikey Chauhan <kartikeychauhan27@gmail.com>
+Date: Mon, 21 Dec 2026 17:44:07 -0500
+Subject: [PATCH 2/2] cuda: fuse the clamped_relu2 chain into one kernel
+ (LLAMA_CHONK_FUSED_CLAMPED_RELU2=1)
+
+SCALE + TANH + SCALE + RELU + SQR already ran as two fused kernels
+(softcap, relu_sqr). With the switch on it runs as one, with the same F32
+operations and rounding points. Default off. Not run on a GPU.
+
+Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>
+---
+ ggml/src/ggml-cuda/fusion.cu   | 39 ++++++++++++++++++++++++++++++++++
+ ggml/src/ggml-cuda/softcap.cu  | 24 +++++++++++++++++++++
+ ggml/src/ggml-cuda/softcap.cuh |  3 +++
+ tests/test-backend-ops.cpp     | 38 +++++++++++++++++++++++++++++++++
+ 4 files changed, 104 insertions(+)
+
+diff --git a/ggml/src/ggml-cuda/fusion.cu b/ggml/src/ggml-cuda/fusion.cu
+index 4346eae..949e244 100644
+--- a/ggml/src/ggml-cuda/fusion.cu
++++ b/ggml/src/ggml-cuda/fusion.cu
+@@ -2904,6 +2904,41 @@ static int ggml_cuda_try_fuse_wide_mxfp4_act_q8_1(ggml_backend_cuda_context * cu
+     return 0;
+ }
+ 
++// fused SCALE + TANH + SCALE + RELU + SQR (NemoChonk clamped_relu2), otherwise run as a softcap kernel and a relu_sqr kernel
++static int ggml_cuda_try_fuse_clamped_relu2(ggml_backend_cuda_context * cuda_ctx, ggml_cgraph * cgraph, const int i) {
++    static const bool enabled = ggml_cuda_env_flag("LLAMA_CHONK_FUSED_CLAMPED_RELU2", false);
++    static constexpr ggml_op ops[] = { GGML_OP_SCALE, GGML_OP_UNARY, GGML_OP_SCALE, GGML_OP_UNARY, GGML_OP_SQR };
++    const int out_idx = i + 4;
++    if (!enabled || out_idx >= cgraph->n_nodes || !ggml_can_fuse_subgraph(cgraph, i, 5, ops, &out_idx, 1)) {
++        return 0;
++    }
++
++    ggml_tensor ** nodes = cgraph->nodes + i;
++    for (int j = 1; j < 5; ++j) {
++        if (nodes[j]->src[0] != nodes[j - 1]) {
++            return 0;
++        }
++    }
++
++    const ggml_tensor * x   = nodes[0]->src[0];
++    ggml_tensor       * dst = nodes[4];
++    if (x->type != GGML_TYPE_F32 || dst->type != GGML_TYPE_F32 ||
++        !ggml_is_contiguous(x) || !ggml_is_contiguous(dst) ||
++        ggml_get_unary_op(nodes[1]) != GGML_UNARY_OP_TANH ||
++        ggml_get_unary_op(nodes[3]) != GGML_UNARY_OP_RELU ||
++        ggml_get_op_params_f32(nodes[0], 1) != 0.0f || ggml_get_op_params_f32(nodes[2], 1) != 0.0f) {
++        return 0;
++    }
++
++    // the allocator does not know about the fusion: dst may reuse the memory of x, which is only safe in place
++    if (dst->data != x->data && ggml_cuda_tensors_overlap(dst, x)) {
++        return 0;
++    }
++
++    ggml_cuda_op_clamped_relu2(*cuda_ctx, dst, x, ggml_get_op_params_f32(nodes[0], 0), ggml_get_op_params_f32(nodes[2], 0));
++    return 4;
++}
++
+ #if defined(CHONK_SM120A_MXFP4_TC) && CHONK_SM120A_MXFP4_TC
+ static int try_sm120a_mxfp4_pair(ggml_backend_cuda_context & ctx, ggml_cgraph * graph, int i) {
+     auto ** nodes = graph->nodes + i;
+@@ -3579,6 +3614,10 @@ int ggml_cuda_try_fuse(ggml_backend_cuda_context * cuda_ctx, ggml_cgraph * cgrap
+         return n;
+     }
+ 
++    if (int n = ggml_cuda_try_fuse_clamped_relu2(cuda_ctx, cgraph, i)) {
++        return n;
++    }
++
+     if (ggml_cuda_can_fuse(cgraph, i, { GGML_OP_UNARY, GGML_OP_SQR }, { GGML_UNARY_OP_RELU })) {
+         ggml_cuda_op_relu_sqr(*cuda_ctx, node, cgraph->nodes[i + 1]);
+         return 1;
+diff --git a/ggml/src/ggml-cuda/softcap.cu b/ggml/src/ggml-cuda/softcap.cu
+index c1cdd02..1324cc2 100644
+--- a/ggml/src/ggml-cuda/softcap.cu
++++ b/ggml/src/ggml-cuda/softcap.cu
+@@ -37,3 +37,27 @@ void ggml_cuda_op_softcap(ggml_backend_cuda_context & ctx, ggml_tensor * dst, gg
+ 
+     softcap_f32_cuda(src0_d, dst_d, scale, softcap, ggml_nelements(src0), stream);
+ }
++
++static __global__ void clamped_relu2_f32(const float * x, float * dst, const float scale, const float softcap, const int k) {
++    ggml_cuda_pdl_lc();
++    const int i = blockDim.x*blockIdx.x + threadIdx.x;
++
++    if (i >= k) {
++        return;
++    }
++
++    ggml_cuda_pdl_sync();
++    // same F32 operations and rounding points as softcap_f32 followed by relu_sqr
++    const float r = fmaxf(tanhf(scale * x[i]) * softcap, 0.0f);
++    dst[i] = r * r;
++}
++
++void ggml_cuda_op_clamped_relu2(ggml_backend_cuda_context & ctx, ggml_tensor * dst, const ggml_tensor * src, const float scale, const float softcap) {
++    GGML_ASSERT(src->type == GGML_TYPE_F32);
++    GGML_ASSERT(dst->type == GGML_TYPE_F32);
++
++    const int k = ggml_nelements(src);
++    const int num_blocks = (k + CUDA_SOFTCAP_BLOCK_SIZE - 1) / CUDA_SOFTCAP_BLOCK_SIZE;
++    const ggml_cuda_kernel_launch_params launch_params = ggml_cuda_kernel_launch_params(num_blocks, CUDA_SOFTCAP_BLOCK_SIZE, 0, ctx.stream());
++    ggml_cuda_kernel_launch(clamped_relu2_f32, launch_params, (const float *) src->data, (float *) dst->data, scale, softcap, k);
++}
+diff --git a/ggml/src/ggml-cuda/softcap.cuh b/ggml/src/ggml-cuda/softcap.cuh
+index 6df14fa..981bd75 100644
+--- a/ggml/src/ggml-cuda/softcap.cuh
++++ b/ggml/src/ggml-cuda/softcap.cuh
+@@ -3,3 +3,6 @@
+ #define CUDA_SOFTCAP_BLOCK_SIZE 256
+ 
+ void ggml_cuda_op_softcap(ggml_backend_cuda_context & ctx, ggml_tensor * dst, ggml_tensor * src);
++
++// fused softcap + GGML_UNARY_OP_RELU + GGML_OP_SQR
++void ggml_cuda_op_clamped_relu2(ggml_backend_cuda_context & ctx, ggml_tensor * dst, const ggml_tensor * src, const float scale, const float softcap);
+diff --git a/tests/test-backend-ops.cpp b/tests/test-backend-ops.cpp
+index d417166..34c7c45 100644
+--- a/tests/test-backend-ops.cpp
++++ b/tests/test-backend-ops.cpp
+@@ -4605,6 +4605,40 @@ struct test_relu_sqr : public test_case {
+     }
+ };
+ 
++// softcap + RELU + SQR (fused clamped_relu2), optionally with an intermediate that has a second consumer
++struct test_clamped_relu2 : public test_case {
++    const std::array<int64_t, 4> ne;
++    const bool extra_use;
++
++    std::string op_desc(ggml_tensor * t) override {
++        GGML_UNUSED(t);
++        return "CLAMPED_RELU2";
++    }
++
++    bool run_whole_graph() override { return true; }
++
++    std::string vars() override {
++        return VARS_TO_STR2(ne, extra_use);
++    }
++
++    test_clamped_relu2(std::array<int64_t, 4> ne = {128, 2, 2, 2}, bool extra_use = false)
++        : ne(ne), extra_use(extra_use) {}
++
++    ggml_tensor * build_graph(ggml_context * ctx) override {
++        ggml_tensor * a = ggml_new_tensor(ctx, GGML_TYPE_F32, 4, ne.data());
++        ggml_set_name(a, "a");
++
++        ggml_tensor * capped = ggml_scale(ctx, ggml_tanh(ctx, ggml_scale(ctx, a, 1.0f / 16.0f)), 16.0f);
++        ggml_tensor * out = ggml_sqr(ctx, ggml_relu(ctx, capped));
++        if (extra_use) {
++            out = ggml_add(ctx, out, capped);
++        }
++        ggml_set_name(out, "out");
++
++        return out;
++    }
++};
++
+ // GGML_OP_UNARY(GELU|SILU|SIGMOID|SOFTPLUS) + GGML_OP_MUL (fused operation).
+ struct test_unary_mul : public test_case {
+     const ggml_unary_op op;
+@@ -13739,6 +13773,10 @@ static std::vector<std::unique_ptr<test_case>> make_test_cases_eval() {
+         test_cases.emplace_back(new test_relu_sqr(type, { 5, 7, 11, 13 }));
+     }
+ 
++    test_cases.emplace_back(new test_clamped_relu2({ 128, 2, 2, 2 }));
++    test_cases.emplace_back(new test_clamped_relu2({ 4096, 10, 7, 1 }));
++    test_cases.emplace_back(new test_clamped_relu2({ 4096, 10, 7, 1 }, true));
++
+     // fused unary + mul (gated activations that are not expressed as GGML_OP_GLU)
+     for (ggml_unary_op op : { GGML_UNARY_OP_GELU, GGML_UNARY_OP_SILU, GGML_UNARY_OP_RELU, GGML_UNARY_OP_SIGMOID, GGML_UNARY_OP_SOFTPLUS }) {
+         for (ggml_type type : { GGML_TYPE_F16, GGML_TYPE_F32, GGML_TYPE_BF16 }) {
+-- 
+2.56.1
+

@@ -1,0 +1,5 @@
+58c18f54f84b16ba579f217164358893323bfd9cdc7901b7ecc0e575128f06e9  0001-cuda-open-the-wide-MXFP4-few-row-MMQ-path-on-Ada-opt.patch
+4c98880637f6d03b4f0d47276901e4760447831094852eead341d65221db54db  0001-cuda-opt-in-knobs-to-A-B-per-query-sparse-attention-.patch
+d42c720d8c3843da91d79c61e80a5c473662458958a0d05756ca70b8ac22ea11  0001-p0-nemochonk-parser.patch
+3ab95d2e4ef3c47d1ac42d1f1421e45d4386651e7a82c63b261a92b3cee00ab1  0001-spec-opt-in-NemoChonk-MTP-draft-borrows-the-target-t.patch
+c8f76e2540867fb37fc678565eb423056475f0ec071894b223e58575d71e3eb4  0002-cuda-fuse-the-clamped_relu2-chain-into-one-kernel-LL.patch

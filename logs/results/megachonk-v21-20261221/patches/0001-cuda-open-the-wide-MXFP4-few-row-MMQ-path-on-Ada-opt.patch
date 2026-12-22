@@ -1,0 +1,54 @@
+From cc4ec7e994158c8c3f16076fc4770167980cfae8 Mon Sep 17 00:00:00 2001
+From: Kartikey Chauhan <kartikeychauhan27@gmail.com>
+Date: Mon, 21 Dec 2026 17:44:07 -0500
+Subject: [PATCH 1/2] cuda: open the wide MXFP4 few-row MMQ path on Ada (opt-in
+ via LLAMA_CHONK_WIDE_MXFP4=1)
+
+The path was restricted to sm_86. No new switch: it stays off unless
+LLAMA_CHONK_WIDE_MXFP4=1, and widths below LLAMA_CHONK_WIDE_MXFP4_MIN_W
+(default 8) are unchanged. Not run on a GPU.
+
+Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>
+---
+ ggml/src/ggml-cuda/common-context.cuh | 4 ++--
+ ggml/src/ggml-cuda/mmq-few.cu         | 2 +-
+ 2 files changed, 3 insertions(+), 3 deletions(-)
+
+diff --git a/ggml/src/ggml-cuda/common-context.cuh b/ggml/src/ggml-cuda/common-context.cuh
+index 66446fd..3bcd65a 100644
+--- a/ggml/src/ggml-cuda/common-context.cuh
++++ b/ggml/src/ggml-cuda/common-context.cuh
+@@ -168,7 +168,7 @@ struct ggml_cuda_internal_async;
+ // defined in mmid.cuh
+ struct ggml_cuda_mm_id_tile_spec;
+ 
+-// Opt-in SM 86 wide-verification MXFP4 kernel suite (Track 6).
++// Opt-in SM 86 / SM 89 wide-verification MXFP4 kernel suite (Track 6).
+ static inline bool ggml_cuda_wide_mxfp4_enabled() {
+     static const bool enabled = []() {
+         const char * env = std::getenv("LLAMA_CHONK_WIDE_MXFP4");
+@@ -445,7 +445,7 @@ struct ggml_backend_cuda_context {
+         convert_written.clear();
+     }
+ 
+-    // Opt-in fixed scratch for SM 86 wide-verification MXFP4 (graph-stable addresses, allocated once outside capture).
++    // Opt-in fixed scratch for SM 86 / SM 89 wide-verification MXFP4 (graph-stable addresses, allocated once outside capture).
+     struct wide_mxfp4_scratch {
+         enum ids_kind_t { WIDE_IDS_NONE = 0, WIDE_IDS_MMQ_FEW = 1, WIDE_IDS_MMQ = 2 };
+         enum act_kind_t { WIDE_ACT_NONE = 0, WIDE_ACT_MMVQ = 1, WIDE_ACT_MMQ = 2, WIDE_ACT_MMQ_FEW = 3 };
+diff --git a/ggml/src/ggml-cuda/mmq-few.cu b/ggml/src/ggml-cuda/mmq-few.cu
+index 4dbe6eb..7dd83fe 100644
+--- a/ggml/src/ggml-cuda/mmq-few.cu
++++ b/ggml/src/ggml-cuda/mmq-few.cu
+@@ -2052,7 +2052,7 @@ static int ggml_cuda_mmq_few_min_ncols(const ggml_type type, const int cc, const
+             return mmid_min_ov;
+         }
+         // Preserve the existing wide-verification policy outside the new profile.
+-        return has_ids && ggml_cuda_wide_mxfp4_enabled() && cc == GGML_CUDA_CC_AMPERE_GA10X
++        return has_ids && ggml_cuda_wide_mxfp4_enabled() && (cc == GGML_CUDA_CC_AMPERE_GA10X || cc == GGML_CUDA_CC_ADA_LOVELACE)
+             ? ggml_cuda_wide_mxfp4_min_w() : 0;
+     }
+     // NVFP4: only on Blackwell (cc 12.x), tuned on RTX 5090 and DGX Spark
+-- 
+2.56.1
+

@@ -1,0 +1,82 @@
+From db85131532b4be621cf78a300318e0a594713b0d Mon Sep 17 00:00:00 2001
+From: Kartikey Chauhan <kartikeychauhan27@gmail.com>
+Date: Mon, 21 Dec 2026 17:56:35 -0500
+Subject: [PATCH] cuda: opt-in knobs to A/B per-query sparse attention gather
+
+LLAMA_CHONK_SPARSE_NCOLS1=1 keeps the 1x8 sparse variant for large batches
+instead of the 8x8 union gather. LLAMA_CHONK_SPARSE_MIN_KV=N replaces the K/V
+length floor of the MMA sparse path. Both are unset by default, which leaves
+dispatch unchanged.
+
+Add DSA-shaped sparse flash attention cases (256/256, 16 Q heads per K/V head).
+
+Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>
+---
+ ggml/src/ggml-cuda/fattn.cu | 16 ++++++++++++++--
+ tests/test-backend-ops.cpp  | 10 ++++++++++
+ 2 files changed, 24 insertions(+), 2 deletions(-)
+
+diff --git a/ggml/src/ggml-cuda/fattn.cu b/ggml/src/ggml-cuda/fattn.cu
+index 57461bc..15ffb72 100644
+--- a/ggml/src/ggml-cuda/fattn.cu
++++ b/ggml/src/ggml-cuda/fattn.cu
+@@ -371,13 +371,19 @@ bool ggml_cuda_flash_attn_ext_mma_f16_shall_use_sparse(const int cc, const ggml_
+ 
+     const int32_t n_kv_max = ggml_get_op_params_i32(dst, 4);
+ 
++    // A/B knob, off by default: LLAMA_CHONK_SPARSE_MIN_KV=N replaces the K/V length floor below
++    static const int min_kv = [] {
++        const char * env = getenv("LLAMA_CHONK_SPARSE_MIN_KV");
++        return env ? atoi(env) : 0;
++    }();
++
+     // the dense kernel handles up to 64/ncols2 queries per K/V pass, the single-query gather has to beat that
+     const int64_t n_gather = (ncols1 == 1 ? std::min<int64_t>(Q->ne[1], 64/ncols2) : ncols1) * (int64_t) n_kv_max;
+ 
+     return ((GGML_CUDA_CC_IS_NVIDIA(cc) && turing_mma_available(cc)) || amd_mfma_available(cc)) && dst->src[5] == nullptr &&
+         mask != nullptr && n_kv_max > 0 && max_bias == 0.0f && logit_softcap == 0.0f &&
+         mask->ne[0] == K->ne[1] && mask->ne[1] >= Q->ne[1] && mask->ne[2] == 1 &&
+-        K->ne[1] >= std::max<int64_t>(4096, GGML_CUDA_CC_IS_NVIDIA(cc) ? 2*n_gather : 2LL*n_kv_max);
++        K->ne[1] >= (min_kv > 0 ? min_kv : std::max<int64_t>(4096, GGML_CUDA_CC_IS_NVIDIA(cc) ? 2*n_gather : 2LL*n_kv_max));
+ #endif // !defined(GGML_USE_MUSA)
+ }
+ 
+@@ -390,7 +396,13 @@ static void ggml_cuda_flash_attn_ext_mma_f16_switch_ncols1(ggml_backend_cuda_con
+     if constexpr (ggml_cuda_flash_attn_ext_mma_f16_may_use_sparse(DKQ, DV, 1, ncols2)) {
+         // a sparse variant at the full tile width gathers the union of its queries once, prefer it for large batches
+         constexpr bool has_wide_sparse = ggml_cuda_flash_attn_ext_mma_f16_may_use_sparse(DKQ, DV, 64/ncols2, ncols2);
+-        if (!(has_wide_sparse && Q->ne[1] > 32/ncols2) && ggml_cuda_flash_attn_ext_mma_f16_shall_use_sparse(cc, dst, 1, ncols2)) {
++        // A/B knob, off by default: LLAMA_CHONK_SPARSE_NCOLS1=1 gathers per query for large batches too
++        static const bool force_ncols1 = [] {
++            const char * env = getenv("LLAMA_CHONK_SPARSE_NCOLS1");
++            return env && atoi(env) == 1;
++        }();
++        const bool prefer_wide = has_wide_sparse && !force_ncols1 && Q->ne[1] > 32/ncols2;
++        if (!prefer_wide && ggml_cuda_flash_attn_ext_mma_f16_shall_use_sparse(cc, dst, 1, ncols2)) {
+             ggml_cuda_flash_attn_ext_mma_f16_case<DKQ, DV, 1, ncols2, type_K, type_V>(ctx, dst);
+             return;
+         }
+diff --git a/tests/test-backend-ops.cpp b/tests/test-backend-ops.cpp
+index d417166..e7337bd 100644
+--- a/tests/test-backend-ops.cpp
++++ b/tests/test-backend-ops.cpp
+@@ -17433,6 +17433,16 @@ static std::vector<std::unique_ptr<test_case>> make_test_cases_eval() {
+     test_cases.emplace_back(new test_flash_attn_ext(576, 512, 1, {32, 1}, 65536, 1, true, false, 0, 0, GGML_PREC_F32, GGML_TYPE_F16, GGML_TYPE_F16, {0, 1, 2, 3}, true, true,   512));
+     test_cases.emplace_back(new test_flash_attn_ext(256, 256, 2, {12, 2},  4096, 1, true, false, 0, 0, GGML_PREC_F32, GGML_TYPE_F16, GGML_TYPE_F16, {0, 1, 2, 3}, true, false,  256));
+ 
++    // DSA shape (256/256, 16 Q heads per K/V head, budget 2048): query groups with a partial last one,
++    // two streams, and K/V lengths on both sides of the sparse floor. Run again with
++    // LLAMA_CHONK_SPARSE_NCOLS1=1 and LLAMA_CHONK_SPARSE_MIN_KV=4096 to cover the per-query gather.
++    for (int64_t nq : {1, 5, 8, 67}) {
++        for (int64_t kv : {8192, 36864}) {
++            test_cases.emplace_back(new test_flash_attn_ext(256, 256, 1, {16, 1}, kv, nq, true, false, 0, 0, GGML_PREC_F32, GGML_TYPE_Q8_0, GGML_TYPE_Q8_0, {0, 1, 2, 3}, true, false, 2048));
++        }
++    }
++    test_cases.emplace_back(new test_flash_attn_ext(256, 256, 1, {16, 2}, 36864, 11, true, false, 0, 0, GGML_PREC_F32, GGML_TYPE_Q8_0, GGML_TYPE_Q8_0, {0, 1, 2, 3}, true, false, 2048));
++
+     // GCN sparse attention with independent masks for multiple query tokens.
+     for (int64_t nq : {2, 4, 8, 9, 16}) {
+         test_cases.emplace_back(new test_flash_attn_ext(256, 256, 2, {12, 1}, 16384, nq, true, false, 0, 0, GGML_PREC_F32, GGML_TYPE_F16, GGML_TYPE_F16, {0, 1, 2, 3}, true, false, 2048));
+-- 
+2.56.1
+

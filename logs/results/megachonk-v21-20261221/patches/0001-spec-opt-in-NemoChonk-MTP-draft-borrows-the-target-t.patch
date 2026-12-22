@@ -1,0 +1,288 @@
+From 41be8176a672d3db2b7547bc6e1253d484d1053d Mon Sep 17 00:00:00 2001
+From: Kartikey Chauhan <kartikeychauhan27@gmail.com>
+Date: Mon, 21 Dec 2026 17:57:11 -0500
+Subject: [PATCH] spec: opt-in NemoChonk MTP draft borrows the target
+ token_embd and output
+
+LLAMA_MTP_SHARE_TARGET_WEIGHTS=1 (default off) makes the draft use the target
+tensors through llama_model_params::share_weights_from. A tensor is shared only
+if shape and buffer type match, else the draft copy is loaded and a warning
+logged. --moe-cache-fit and --fit measure the draft against a no_alloc target,
+so the MoE cache is sized with the saving.
+
+Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>
+---
+ common/common.cpp          | 21 +++++++++++++++++++++
+ common/common.h            |  2 ++
+ common/fit.cpp             | 13 +++++++++++++
+ common/fit.h               |  6 ++++++
+ common/speculative.cpp     |  4 ++++
+ include/llama.h            |  5 +++++
+ src/llama-model-loader.cpp | 20 ++++++++++++++++++++
+ src/llama-model-loader.h   |  3 +++
+ src/llama-model.cpp        | 37 +++++++++++++++++++++++++++++++++++++
+ src/llama-model.h          |  3 +++
+ 10 files changed, 114 insertions(+)
+
+diff --git a/common/common.cpp b/common/common.cpp
+index d4d36e5..c98e1e4 100644
+--- a/common/common.cpp
++++ b/common/common.cpp
+@@ -1241,6 +1241,12 @@ common_gguf_info common_get_gguf_info(const std::string & fname) {
+     return info;
+ }
+ 
++bool common_mtp_share_weights(const common_params & params) {
++    const char * env = std::getenv("LLAMA_MTP_SHARE_TARGET_WEIGHTS");
++    return env != nullptr && strcmp(env, "1") == 0 && params.speculative.has_dft() &&
++        std::find(params.speculative.types.begin(), params.speculative.types.end(), COMMON_SPECULATIVE_TYPE_DRAFT_MTP) != params.speculative.types.end();
++}
++
+ void common_moe_cache_fit(common_params & params) {
+     if (!params.moe_cache_fit) {
+         return;
+@@ -1274,6 +1280,8 @@ void common_moe_cache_fit(common_params & params) {
+     // a context size that is not given: --fit gives each sequence the context that the model was trained with, see common_fit_params
+     // without --fit the sequences have it together, which is what a context of size 0 is measured with
+     uint32_t n_ctx_fit = 0; // not known before the first measurement
++    // the target model that a draft with shared weights is measured against, loaded without its data by the first measurement
++    llama_model_ptr share_src;
+     auto measure = [&](measurement & m) {
+         uint32_t n_gpu_layers = 0;
+         uint32_t n_skip       = 0;
+@@ -1299,6 +1307,12 @@ void common_moe_cache_fit(common_params & params) {
+                 common_params params_dft = common_base_params_to_speculative(params);
+                 auto mparams_dft = common_model_params_to_llama(params_dft);
+                 auto cparams_dft = common_context_params_to_llama(params_dft);
++                if (common_mtp_share_weights(params)) {
++                    if (!share_src) {
++                        share_src.reset(common_fit_load_no_alloc(paths, &mparams, log_level));
++                    }
++                    mparams_dft.share_weights_from = share_src.get();
++                }
+                 if (spec_mtp) {
+                     cparams_dft.ctx_type = LLAMA_CONTEXT_TYPE_MTP;
+                 }
+@@ -1733,6 +1747,13 @@ void common_fit_apply(common_params & params, llama_model_params & mparams, llam
+     }
+     cparams_dft.n_rs_seq = 0;
+ 
++    llama_model_ptr share_src;
++    if (common_mtp_share_weights(params)) {
++        share_src.reset(common_fit_load_no_alloc(params.model.get_paths(), &mparams,
++            params.verbosity >= LOG_LEVEL_DEBUG ? GGML_LOG_LEVEL_DEBUG : GGML_LOG_LEVEL_ERROR));
++        mparams_dft.share_weights_from = share_src.get();
++    }
++
+     const common_fit_extra_model extra = {
+         /*.paths_model    =*/ params_dft.model.get_paths(),
+         /*.mparams        =*/ &mparams_dft,
+diff --git a/common/common.h b/common/common.h
+index 3575888..ead88ad 100644
+--- a/common/common.h
++++ b/common/common.h
+@@ -1106,6 +1106,8 @@ struct llama_context_params common_context_params_to_llama(const common_params &
+ // --moe-cache-fit: pick the MoE cache params that the user did not set (experts in the CPU, cache size, load mode, threads, ubatch)
+ // from the free memory and the CPUs, no-op if params.moe_cache_fit is false
+ void common_moe_cache_fit(common_params & params);
++// LLAMA_MTP_SHARE_TARGET_WEIGHTS=1 with an MTP draft model: see llama_model_params::share_weights_from
++bool common_mtp_share_weights(const common_params & params);
+ 
+ // apply --fit to mparams and cparams, no-op if params.fit_params is false
+ void common_fit_apply(common_params & params, struct llama_model_params & mparams, struct llama_context_params & cparams);
+diff --git a/common/fit.cpp b/common/fit.cpp
+index 161a2e8..e5a80d4 100644
+--- a/common/fit.cpp
++++ b/common/fit.cpp
+@@ -55,6 +55,19 @@ private:
+     ggml_log_level min_level;
+ };
+ 
++llama_model * common_fit_load_no_alloc(
++        const std::vector<std::string> & paths_model,
++        const llama_model_params * mparams,
++        ggml_log_level log_level) {
++    common_fit_log_scope log_scope(log_level);
++
++    llama_model_params mparams_copy = *mparams;
++    mparams_copy.no_alloc  = true;
++    mparams_copy.load_mode = LLAMA_LOAD_MODE_NONE;
++
++    return common_model_load(paths_model, mparams_copy);
++}
++
+ static std::vector<llama_device_memory_data> common_get_device_memory_data_impl(
+         const std::vector<std::string> & paths_model,
+         const llama_model_params * mparams,
+diff --git a/common/fit.h b/common/fit.h
+index 5eef6e3..7c79b5d 100644
+--- a/common/fit.h
++++ b/common/fit.h
+@@ -49,6 +49,12 @@ void common_fit_print(
+ 
+ void common_memory_breakdown_print(const llama_context * ctx);
+ 
++// load a model with no_alloc, e.g. to measure an MTP draft that shares weights with it; nullptr on failure
++llama_model * common_fit_load_no_alloc(
++     const std::vector<std::string> & paths_model,
++           const llama_model_params * mparams,
++                     ggml_log_level   log_level);
++
+ // one row of the memory breakdown: a device, the host or another buffer type
+ struct common_memory_breakdown_row {
+     enum kind_t { DEVICE, HOST, BUFFER_TYPE };
+diff --git a/common/speculative.cpp b/common/speculative.cpp
+index f71edb2..48fe853 100644
+--- a/common/speculative.cpp
++++ b/common/speculative.cpp
+@@ -4093,6 +4093,10 @@ common_speculative_init_result::common_speculative_init_result(
+         model_path = params.speculative.draft.mparams.path;
+         LOG_INF("%s: loading draft model '%s'\n", __func__, model_path.c_str());
+ 
++        if (common_mtp_share_weights(params)) {
++            mparams.share_weights_from = model_tgt;
++        }
++
+         llama_model * model_dft = common_model_load(params.speculative.draft.mparams.get_paths(), mparams);
+         if (model_dft == NULL) {
+             LOG_ERR("%s: failed to load draft model, '%s'\n", __func__, model_path.c_str());
+diff --git a/include/llama.h b/include/llama.h
+index 2fed582..fda24f1 100644
+--- a/include/llama.h
++++ b/include/llama.h
+@@ -366,6 +366,11 @@ extern "C" {
+         bool no_host;         // bypass host buffer allowing extra buffers to be used
+         bool no_alloc;        // only load metadata and simulate memory allocations
+         bool load_mtp;        // whether to load MTP layers
++
++        // [EXPERIMENTAL] NemoChonk MTP draft: use the token embedding and output weights of this target model
++        // instead of loading the ones in the draft file. A tensor is only shared if its shape and buffer type match.
++        // The draft never frees them, but the target must outlive every decode of the draft. NULL to disable
++        const struct llama_model * share_weights_from;
+     };
+ 
+     struct llama_sampler_seq_config {
+diff --git a/src/llama-model-loader.cpp b/src/llama-model-loader.cpp
+index 093dcfc..eea489e 100644
+--- a/src/llama-model-loader.cpp
++++ b/src/llama-model-loader.cpp
+@@ -1550,6 +1550,26 @@ struct ggml_tensor * llama_model_loader::create_tensor(
+         return nullptr;
+     }
+ 
++    // a shared tensor stays in the context and buffer of its owner: nothing is allocated or read for it here
++    if (const auto it = shared_weights.find(tn.str()); it != shared_weights.end()) {
++        ggml_tensor * src = it->second;
++        const ggml_backend_buffer_type_t src_buft = ggml_backend_buffer_get_type(src->buffer);
++        // a mapped tensor of the CPU has a buffer type of its own without a device, it computes like the CPU buffer type
++        const bool same_buft = src_buft == buft || (buft == ggml_backend_cpu_buffer_type() &&
++            ggml_backend_buft_is_host(src_buft) && ggml_backend_buft_get_device(src_buft) == nullptr);
++        if (ggml_are_same_shape(src, &t_meta) && same_buft) {
++            LLAMA_LOG_INFO("%s: sharing %s with the target model (%s, %.2f MiB in %s), not loading the %s copy (%.2f MiB)\n",
++                __func__, tn.str().c_str(), ggml_type_name(src->type), ggml_nbytes(src)/1024.0/1024.0, ggml_backend_buft_name(src_buft),
++                ggml_type_name(t_meta.type), ggml_nbytes(&t_meta)/1024.0/1024.0);
++            size_data -= ggml_nbytes(cur);
++            n_created++;
++            return src;
++        }
++        LLAMA_LOG_WARN("%s: not sharing %s: %s (target: %s, draft: %s), loading the draft copy\n", __func__, tn.str().c_str(),
++            ggml_are_same_shape(src, &t_meta) ? "buffer types differ" : "shapes differ",
++            ggml_backend_buft_name(src_buft), ggml_backend_buft_name(buft));
++    }
++
+     ggml_context * ctx = ctx_for_buft(buft);
+ 
+     // if duplicated, check if the original tensor was allocated in the same buffer type context and avoid creating a new one
+diff --git a/src/llama-model-loader.h b/src/llama-model-loader.h
+index f45ff64..9214e6b 100644
+--- a/src/llama-model-loader.h
++++ b/src/llama-model-loader.h
+@@ -84,6 +84,9 @@ struct llama_model_loader {
+     bool no_alloc;
+     bool load_mtp;
+ 
++    // tensors of another loaded model that are used instead of the ones in the file, keyed by name
++    std::unordered_map<std::string, ggml_tensor *> shared_weights;
++
+     // handle TENSOR_READ_LAZY
+     // use case: keep PLE / engrams embd tensors on disk, read them on demand
+     struct lazy_read {
+diff --git a/src/llama-model.cpp b/src/llama-model.cpp
+index 62bd002..fb25c6c 100644
+--- a/src/llama-model.cpp
++++ b/src/llama-model.cpp
+@@ -1901,6 +1901,38 @@ void llama_model_base::load_prec_policy(llama_model_loader & ml) {
+     prec_policy.load(ml, *this);
+ }
+ 
++// the target tensors that an MTP draft may use instead of its own, the loader checks their shape and buffer type
++void llama_model_base::collect_shared_weights(llama_model_loader & ml) {
++    const llama_model & src = *params.share_weights_from;
++
++    // other MTP heads can be trained with their own embeddings, only NemoChonk heads are known to use those of the target
++    const char * reason =
++        arch != LLM_ARCH_NEMOCHONK || src.arch != LLM_ARCH_NEMOCHONK ? "only NemoChonk is supported" :
++        !ml.load_mtp || !hparams.n_layer_nextn || src.hparams.n_layer_nextn ? "expected an MTP draft and its target" :
++        vocab.n_tokens() != src.vocab.n_tokens() ? "the vocabulary sizes differ" :
++        hparams.n_embd != src.hparams.n_embd ? "the embedding sizes differ" :
++        split_mode() == LLAMA_SPLIT_MODE_TENSOR ? "tensor split is not supported" :
++        src.no_alloc() && !no_alloc() ? "the target model has no weight data" :
++        // the graph of the target applies these by tensor pointer, the draft graph would not
++        !src.hdmd.weight_blocks.empty() || !src.hdmd.inverse_blocks.empty() ? "the target has Hadamard-folded weights" :
++        nullptr;
++    if (reason) {
++        LLAMA_LOG_WARN("%s: not sharing weights with the target model: %s\n", __func__, reason);
++        return;
++    }
++
++    for (ggml_tensor * t : { src.tok_embd, src.output }) {
++        if (t == nullptr || t->buffer == nullptr) {
++            continue;
++        }
++        if (ggml_needs_scale(t->type) || src.w_scales.scale.count(t) || src.w_scales.input_scale.count(t)) {
++            LLAMA_LOG_WARN("%s: not sharing %s: it has a weight scale\n", __func__, t->name);
++            continue;
++        }
++        ml.shared_weights.emplace(t->name, t);
++    }
++}
++
+ bool llama_model_base::load_tensors(llama_model_loader & ml) {
+     const auto & split_mode   = params.split_mode;
+     const bool use_mlock      = params.load_mode == LLAMA_LOAD_MODE_MLOCK || params.load_mode == LLAMA_LOAD_MODE_MMAP_MLOCK;
+@@ -1913,6 +1945,10 @@ bool llama_model_base::load_tensors(llama_model_loader & ml) {
+ 
+     this->ml = &ml; // to be used by create_tensor() and load_arch_tensors()
+ 
++    if (params.share_weights_from != nullptr) {
++        collect_shared_weights(ml);
++    }
++
+     if (ml.use_mmap && params.load_mode == LLAMA_LOAD_MODE_AUTO) {
+         for (const auto & dev : devices) {
+             ggml_backend_dev_props props;
+@@ -4433,6 +4469,7 @@ llama_model_params llama_model_default_params() {
+         /*.no_host                     =*/ false,
+         /*.no_alloc                    =*/ false,
+         /*.load_mtp                    =*/ false,
++        /*.share_weights_from          =*/ nullptr,
+     };
+ 
+     return result;
+diff --git a/src/llama-model.h b/src/llama-model.h
+index b3d7ea1..8f8eac2 100644
+--- a/src/llama-model.h
++++ b/src/llama-model.h
+@@ -1169,6 +1169,9 @@ struct llama_model_base : public llama_model {
+     };
+     nextn_flags_t nextn_flags(llama_model_loader & ml, llm_tensor trunk_probe = LLM_TENSOR_ATTN_NORM) const;
+ 
++    // helper: fill ml.shared_weights from params.share_weights_from
++    void collect_shared_weights(llama_model_loader & ml);
++
+     // helper: read the prism.hadamard metadata and record which weights are folded
+     void load_hparams_hadamard(llama_model_loader & ml);
+ 
+-- 
+2.56.1
+

@@ -4,6 +4,7 @@ This directory contains sanitized copies of first-party NemoChonk documentation 
 
 ## Current references
 
+- [v2.1 test session: results and corrections](V21-20261221.md)
 - [Current implementation gap audit](IMPLEMENTATION-GAPS-20261221.md)
 - [Patch and quality catalog](../nemochonk-patch-catalog-20261221.md)
 - [Upstream research](../nemochonk-upstream-research-20261221.md)
