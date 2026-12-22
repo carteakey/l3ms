@@ -65,6 +65,10 @@ export LLAMA_MOE_CACHE_BORROW="${LLAMA_MOE_CACHE_BORROW:-0}"
 export LLAMA_MOE_PREFILL_STREAM=1
 export LLAMA_MOE_PREFILL_STREAM_SELECTIVE=1
 export LLAMA_MOE_PREFILL_STREAM_LOOKAHEAD=1
+# Single 513-slot staging bank. Without it streaming prefill needs ~1,350 slots in one
+# group and always falls back on 12 GB. +23-29% pp4k-pp41k, same KLD:
+# docs/nemochonk/V21-20261221.md. Set to 0 to turn off.
+export LLAMA_MOE_PREFILL_STAGE_OVERLAP="${LLAMA_MOE_PREFILL_STAGE_OVERLAP:-1}"
 export LLAMA_MOE_CACHE_WARMUP=1
 export LLAMA_MOE_CACHE_DIRECT_IO=0
 export LLAMA_MOE_PIN_RESERVE_MIB="$RESERVE_MIB"

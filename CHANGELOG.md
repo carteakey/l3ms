@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed (NemoChonk single-bank streaming prefill, 2026-12-22)
+
+- Set `LLAMA_MOE_PREFILL_STAGE_OVERLAP=1` in `maintenance/nemochonk-chonk-serve.sh` for the text and vision profiles. Streaming prefill had always fallen back at 128K for lack of cache slots. Prefill is 23 to 29% faster at pp4k to pp41k with flat decode and identical KLD (`docs/nemochonk/V21-20261221.md`).
+
 ### Changed (NemoChonk main & vision upgraded to MegaChonk v2.0 `b6a31fc` · `-ub 2048` 128K + GPU `--mmproj-on-demand`, 2026-12-21)
 
 - Upgraded `vendor/llama.cpp-chonk` to **MegaChonk v2.0** (`carteakey/megachonk @ megachonk-v20-ada`, tag `v2.0.0-ada`, commit `b6a31fc`; pre-upgrade backup in `.local/backups/llama.cpp-chonk-v1-20261221-*/`): `V3sr/chonk.cpp v2.0.0` (`2f2ac13` on `ggml-org/llama.cpp 80ca635e`) + `#35176` sparse attention (`V3sr/chonk.cpp#14`) + B1-fixed RAM-safe partial `CUDA_Host` MoE pinning (`V3sr/chonk.cpp#15`) + mixed-group `PREFILL_STREAM=1` + `V3sr/chonk.cpp#13` `--mmproj-on-demand` (with our `#35356` VRAM-fit fix `18bb55f`) + CUDA cherry-picks `#35314/#33995/#34667/#35356/#35301`.
