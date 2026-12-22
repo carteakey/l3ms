@@ -3,17 +3,21 @@ title: Running [MODEL NAME] locally on [VRAM]GB VRAM
 description: End-to-end [MODEL NAME] setup on llama.cpp with throughput notes.
 date: YYYY-MM-DD
 updated: YYYY-MM-DD
-authored_by: human           # or: ai-assisted
-draft: true
+authored_by: ai-assisted     # human only if you wrote it yourself
+hidden: true                 # private until published; draft: true is publicly visible
 tags:
   - AI
   - Self-Host
 pinned: false
 ---
 
-<!-- One or two sentences on what makes this model worth running locally. -->
+<!--
+For HOW-TO posts only. A post about what it was like to run a model starts from the
+author's story: see .claude/commands/publish-model-post.md.
+Drop any section below that has nothing to say.
+-->
 
-This post covers my setup running [MODEL NAME] on [VRAM]GB VRAM using [mainline / fork] llama.cpp, with real-world throughput numbers.
+<!-- Open with why you'd want this model on your own machine, in your own words. Don't announce what the post covers. -->
 
 ## TL;DR
 

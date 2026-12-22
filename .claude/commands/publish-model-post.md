@@ -1,70 +1,64 @@
 # /publish-model-post
 
-Prepare a model-specific blog post for publication by converting it to be "L3MS-agnostic", saving it to the `carteakey.dev` blog repository, and symlinking it back to the `l3ms/docs/` directory.
+Turn a model we've been running into a draft post on `carteakey.dev`. It leads with the story or the technical finding, whichever mattered more to the author. It's a how-to only when asked.
 
 ## Usage
 
 ```
-/publish-model-post <model-key> [--date <YYYY-MM-DD>]
+/publish-model-post <model-key> [--how-to] [--date <YYYY-MM-DD>]
 ```
 
-**Arguments:**
-- `<model-key>` — short slug used in file names (e.g. `qwen3-6-35b-a3b`, `gemma-4-26b-a4b`)
-- `--date <YYYY-MM-DD>` — publication date for the blog post (defaults to today's date)
+- `<model-key>`: slug used in file names (e.g. `qwen3-6-35b-a3b`)
+- `--how-to`: write a setup guide instead, from `docs/model-post-template.md`
+- `--date`: publication date (defaults to today)
 
-## Workflow
+**First read `~/repos/carteakey.dev/.agents/skills/human-writer/SKILL.md`.** It owns how posts are written, and it wins if this file disagrees.
 
-### Step 1 — Gather context
-1. Read the existing draft at `docs/<model-key>-post.md` (if it exists) to capture benchmark outcomes, vision notes, and text narrative.
-2. Read the `llama-swap.yaml` entry for this model to understand its precise parameters.
-3. Read the `bench-models/run-llama-cpp-<model-key>.sh` (and vision variant if applicable) to see the exact `llama-server` CLI flags used.
+If a post for this model already exists, update that one. New results replace the old ones in the text; don't add another section on top.
 
-### Step 2 — Draft the agnostic post in carteakey.dev
-Create a new file at `/home/kchauhan/repos/carteakey.dev/src/posts/<YYYY-MM-DD>-running-<model-key>-locally.md`.
+## Step 1: Ask before opening the logs
 
-**The post must follow this specific "L3MS-agnostic" structure:**
-- **Frontmatter**:
-  ```yaml
-  ---
-  title: Running <Model Name> locally on <Hardware Profile>
-  description: <Short description>
-  date: <YYYY-MM-DD>
-  updated: <YYYY-MM-DD>
-  authored_by: ai-assisted
-  draft: true
-  tags:
-    - AI
-    - Self-Host
-  pinned: false
-  ---
-  ```
-- **TL;DR**: Bullet points for Model Repo, Stack (mainline `llama.cpp`), Benchmark outcomes (fit winner), and Vision/Memory-safe defaults.
-- **End-to-end setup**:
-  - **1) Build mainline llama.cpp**: Show standard `git clone` and `cmake` commands with standard `GGML_CUDA` flags.
-  - **2) Download model**: Show the explicit `huggingface-cli download` command with the exact `--include` globs for the GGUF and (if applicable) mmproj.
-  - **3) Run text server**: Show a fully expanded `llama-server \` command using the parameters extracted in Step 1.
-  - **4) Run vision server** *(if applicable)*: Show the fully expanded `llama-server \` command including `--mmproj`, increased `fit-target`, and reduced batch sizes.
-- **L3MS Callout**: Include this exact block after the setup instructions:
-  ```markdown
-  > **Easier path**: [carteakey/l3ms](https://github.com/carteakey/l3ms) wraps all of the above as pre-configured shell scripts along with a build helper, a model downloader, and bench scripts. Everything is editable text, not a UI form.
-  ```
-- **Benchmarks**: Include the markdown table showing the `pp` and `tg` numbers for the various strategies (baseline, fit, etc.) and state the hardware used (e.g. RTX 4070 12 GB).
-- **Notes**: Include any model-specific gotchas, VRAM scaling issues, or stability notes.
+Ask the author these together, and use what they've already said in this conversation:
 
-### Step 3 — Set up the symlink
-In the `l3ms` repository, replace the standalone markdown file with a symlink pointing to the `carteakey.dev` file.
+- Why did you bother with this model?
+- What was annoying, and what was the best moment?
+- What surprised you?
+- Do you use it now, and for what?
+- What would you tell a friend with the same card?
 
-```bash
-cd ~/repos/l3ms
-# Remove the old file if it isn't a symlink already
-rm -f docs/<model-key>-post.md
-# Create the symlink
-ln -s /home/kchauhan/repos/carteakey.dev/src/posts/<YYYY-MM-DD>-running-<model-key>-locally.md docs/<model-key>-post.md
-```
+Keep their wording. If they aren't around, write the brief anyway and mark the gaps. Never make up a reaction or an opinion.
 
-### Step 4 — Verify
-Verify the symlink points to a valid file:
-```bash
-ls -la docs/<model-key>-post.md
-cat docs/<model-key>-post.md | head -n 10
-```
+## Step 2: Write a one-page brief
+
+Now read `docs/<model-key>-local-post.md` if it exists, the model's `llama-swap.yaml` entry, and its results under `logs/results/`. The brief has:
+
+- the point of the post in one sentence
+- what happened, in plain words
+- the author's answers
+- only the few numbers that carry the story, each with where it came from
+- any caveat that changes the conclusion
+- links for everything left out
+
+Show the author the brief before drafting. It's much easier to fix than a post.
+
+## Step 3: Draft from the brief
+
+Use a fresh session, or a subagent if the author agrees, that sees the brief, `human-writer` and a post or two the author wrote. It shouldn't see the logs or configs.
+
+Create `~/repos/carteakey.dev/src/posts/local-inference/<YYYY-MM-DD>-<slug>.md` with `authored_by: ai-assisted` and `hidden: true` (`draft: true` is publicly visible). See `docs/POST_FRONTMATTER.md` there for the other fields.
+
+There's no fixed outline for a story post. Leave out build steps, commit hashes, flag names and test methods unless the reader would understand or do something differently because of them. If people will want to run the model, end with one block of settings that work and a link to [l3ms](https://github.com/carteakey/l3ms).
+
+**With `--how-to`:** follow `docs/model-post-template.md`. Setup detail belongs here, but still open with why you'd want this model, and drop any section that has nothing to say.
+
+## Step 4: Cold read and fact check
+
+1. Have someone, or a fresh session, that hasn't seen the work say what the post is about and where they got lost. If they can't retell it, fix the brief first.
+2. Check every number, setting and hardware mention against the logs, `llama-swap.yaml` and `src/devices/yeti.md`.
+3. In `carteakey.dev`, run `npm run check:content && npm run check:design`.
+
+## Step 5: Hand it over
+
+Give the author the draft, the lines you had to word for them, and what you left out. The opening, the ending and the jokes are theirs to change. Publish only when they say so, using the `publish-post` skill.
+
+Leave `docs/*-post.md` alone. Those drafts are gitignored, so a deleted one can't be recovered.
