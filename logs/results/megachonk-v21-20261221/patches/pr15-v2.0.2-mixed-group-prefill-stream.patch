@@ -1,0 +1,54 @@
+diff --git a/src/llama-moe-cache.cpp b/src/llama-moe-cache.cpp
+index 32a3ba9..4b4dd2b 100644
+--- a/src/llama-moe-cache.cpp
++++ b/src/llama-moe-cache.cpp
+@@ -6047,6 +6047,7 @@ bool llama_moe_cache::begin_prefill(ggml_backend_sched_t sched, uint32_t tokens,
+     }
+     auto p = std::make_unique<impl::prefill_plan>();
+     p->sched = sched;
++    bool multi_non_borrowed = false;
+     for (int32_t il = 0; il < c.n_layer_main; ++il) {
+         const auto & l = c.layers[il];
+         if (l.ig < 0) {
+@@ -6060,14 +6061,16 @@ bool llama_moe_cache::begin_prefill(ggml_backend_sched_t sched, uint32_t tokens,
+             return false;
+         }
+         if (!c.is_borrowed(l.ig)) {
+-            if (p->pool && p->pool != &g) {
+-                if (!c.prefill_multi_group_logged) {
+-                    LLAMA_LOG_INFO("%s: prefill streaming disabled: multiple non-borrowed MoE cache groups (e.g. partial host pinning)\n", __func__);
+-                    c.prefill_multi_group_logged = true;
++            if (!p->pool) {
++                p->pool = &g;
++            } else if (p->pool != &g) {
++                // Mixed pinned+mmap groups can still stream when one pool holds the full lease;
++                // layers outside p->pool already skip D2D reuse (&groups[l.ig] != &pool) and use bounce H2D.
++                multi_non_borrowed = true;
++                if (g.n_slots > p->pool->n_slots) {
++                    p->pool = &g;
+                 }
+-                return false;
+             }
+-            p->pool = &g;
+         }
+         impl::prefill_plan::route route{il};
+         for (int ip = 0; ip < 2; ++ip) {
+@@ -6104,8 +6107,18 @@ bool llama_moe_cache::begin_prefill(ggml_backend_sched_t sched, uint32_t tokens,
+         }
+     }
+     if (p->head < 0) {
++        if (multi_non_borrowed && !c.prefill_multi_group_logged) {
++            LLAMA_LOG_INFO("%s: prefill streaming disabled: largest non-borrowed MoE cache group has insufficient slots (slots=%d, pinned=%d, n_expert=%d)\n",
++                __func__, pool.n_slots, pool.pinned_host ? 1 : 0, pool.lru.n_expert);
++            c.prefill_multi_group_logged = true;
++        }
+         return false;
+     }
++    if (multi_non_borrowed && !c.prefill_multi_group_logged) {
++        LLAMA_LOG_INFO("%s: multiple non-borrowed MoE cache groups; leasing largest pool (slots=%d, pinned=%d, head=%d, banks=%d) for prefill streaming\n",
++            __func__, pool.n_slots, pool.pinned_host ? 1 : 0, p->head, p->n_banks);
++        c.prefill_multi_group_logged = true;
++    }
+ 
+     ggml_backend_sched_synchronize(sched);
+     for (auto & g : c.groups) {

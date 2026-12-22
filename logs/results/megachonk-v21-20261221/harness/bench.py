@@ -5,7 +5,7 @@ from pathlib import Path
 
 ROOT = Path('/home/kchauhan/repos/l3ms')
 V21 = ROOT / '.local/nemochonk-recovery/v21-20261221'
-NEW = V21 / 'combined/build/bin'
+NEW = Path(os.environ.get('V21_NEW', V21 / 'combined/build/bin'))
 OLD = ROOT / 'vendor/llama.cpp-chonk/build/bin'
 MODEL = '/mnt/media/models/NemoChonk-Nano-95B-A7B-Preview-MXFP4_MOE-00001-of-00002.gguf'
 MTP = '/home/kchauhan/models/V3sr/mtp-NemoChonk-Nano-Q3Kout-Q2Kexp.gguf'
@@ -15,7 +15,7 @@ BASES = {'1k': ('1024', '/mnt/dev/kld-tmp/nemochonk/ref-nemo-f16.kld'),
          '4k': ('4096', str(ROOT / '.local/nemochonk-recovery/context-128k-20261221/kld-4096/ref-nemo-f16.kld'))}
 PIN = os.environ.get('V21_PIN_LAYERS', '')
 PORT = 18091
-ENV = {'LLAMA_NEMOCHONK_GDP3': 'compact', 'LLAMA_NEMOCHONK_MOE_PREFETCH': '1', 'LLAMA_CHONK_MOE_PREFETCH': '1',
+ENV = {'LLAMA_MOE_PREFILL_STAGE_OVERLAP': os.environ.get('V21_OVERLAP', '0'), 'LLAMA_NEMOCHONK_GDP3': 'compact', 'LLAMA_NEMOCHONK_MOE_PREFETCH': '1', 'LLAMA_CHONK_MOE_PREFETCH': '1',
        'LLAMA_CHONK_GRAPH_CACHE': '1', 'LLAMA_MOE_CACHE_FILL_CTAS': '4', 'LLAMA_MOE_CACHE_MAX_IN_GRAPH': '8',
        'LLAMA_MOE_CACHE_BORROW': '0', 'LLAMA_MOE_PREFILL_STREAM': '1', 'LLAMA_MOE_PREFILL_STREAM_SELECTIVE': '1',
        'LLAMA_MOE_PREFILL_STREAM_LOOKAHEAD': '1', 'LLAMA_MOE_CACHE_WARMUP': '1', 'LLAMA_MOE_CACHE_DIRECT_IO': '0',

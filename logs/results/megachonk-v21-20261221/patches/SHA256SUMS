@@ -3,3 +3,5 @@
 d42c720d8c3843da91d79c61e80a5c473662458958a0d05756ca70b8ac22ea11  0001-p0-nemochonk-parser.patch
 3ab95d2e4ef3c47d1ac42d1f1421e45d4386651e7a82c63b261a92b3cee00ab1  0001-spec-opt-in-NemoChonk-MTP-draft-borrows-the-target-t.patch
 c8f76e2540867fb37fc678565eb423056475f0ec071894b223e58575d71e3eb4  0002-cuda-fuse-the-clamped_relu2-chain-into-one-kernel-LL.patch
+e1ec862f584b878da92410e67c2f96102488ea1036693ca93d6caa1660d334e5  pr15-v2.0.2-mixed-group-prefill-stream.patch
+86aacfa76e170a41267d6fe536a44b75c240c122993196e6dca908d3191ec064  pr15-v2.0.2-partial-cuda-host-pin.patch

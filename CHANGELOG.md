@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed (NemoChonk chat parser and plain-text input, 2026-12-22)
+
+- Moved both NemoChonk profiles to `megachonk-v21-p0` (`e9ecaac`) with `LLAMA_NEMOCHONK_PARSER=1` and `--no-chat-input-special`. Fixes `tool_choice: none` and tools combined with a JSON schema, and keeps control text in user messages and tool results as plain text. KLD is identical and speed matches the previous build at equal pinned layers (`docs/nemochonk/V21-20261221.md`).
+
 ### Changed (NemoChonk single-bank streaming prefill, 2026-12-22)
 
 - Set `LLAMA_MOE_PREFILL_STAGE_OVERLAP=1` in `maintenance/nemochonk-chonk-serve.sh` for the text and vision profiles. Streaming prefill had always fallen back at 128K for lack of cache slots. Prefill is 23 to 29% faster at pp4k to pp41k with flat decode and identical KLD (`docs/nemochonk/V21-20261221.md`).

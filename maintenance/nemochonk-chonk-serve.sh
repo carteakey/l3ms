@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Launch NemoChonk 95B-A7B on MegaChonk v2.0 (carteakey/megachonk @ megachonk-v20-ada,
-# tag v2.0.0-ada / b6a31fc: V3sr/chonk.cpp v2.0.0 on llama.cpp 80ca635e +
+# tag v2.0.0-ada / b6a31fc + local P0 chat parser e9ecaac (branch megachonk-v21-p0): V3sr/chonk.cpp v2.0.0 on llama.cpp 80ca635e +
 # llama.cpp #35176 sparse attention / V3sr/chonk.cpp#14 + B1-fixed RAM-safe partial
 # CUDA_Host MoE pinning / V3sr/chonk.cpp#15 + mixed-group streaming prefill +
 # V3sr/chonk.cpp#13 --mmproj-on-demand with #35356 VRAM-fit fix +
@@ -69,6 +69,8 @@ export LLAMA_MOE_PREFILL_STREAM_LOOKAHEAD=1
 # group and always falls back on 12 GB. +23-29% pp4k-pp41k, same KLD:
 # docs/nemochonk/V21-20261221.md. Set to 0 to turn off.
 export LLAMA_MOE_PREFILL_STAGE_OVERLAP="${LLAMA_MOE_PREFILL_STAGE_OVERLAP:-1}"
+# NemoChonk chat parser: fixes tool_choice=none and tools combined with a JSON schema.
+export LLAMA_NEMOCHONK_PARSER="${LLAMA_NEMOCHONK_PARSER:-1}"
 export LLAMA_MOE_CACHE_WARMUP=1
 export LLAMA_MOE_CACHE_DIRECT_IO=0
 export LLAMA_MOE_PIN_RESERVE_MIB="$RESERVE_MIB"
@@ -76,4 +78,6 @@ if [[ -n "$FORCE_PIN_LAYERS" ]]; then
   export LLAMA_MOE_PIN_LAYERS="$FORCE_PIN_LAYERS"
 fi
 export LLAMA_MOE_CACHE_STATS=1
-exec "$BIN" --load-mode "$mode" "$@"
+# --no-chat-input-special keeps control text such as [INST] inside user messages and tool
+# results as plain text. Pass --chat-input-special to turn it back on.
+exec "$BIN" --load-mode "$mode" --no-chat-input-special "$@"
