@@ -9,7 +9,7 @@ NEW = Path(os.environ.get('V21_NEW', V21 / 'combined/build/bin'))
 OLD = ROOT / 'vendor/llama.cpp-chonk/build/bin'
 MODEL = '/mnt/media/models/NemoChonk-Nano-95B-A7B-Preview-MXFP4_MOE-00001-of-00002.gguf'
 MTP = '/home/kchauhan/models/V3sr/mtp-NemoChonk-Nano-Q3Kout-Q2Kexp.gguf'
-TEMPLATE = str(ROOT / 'vendor/llama.cpp-chonk/models/templates/mistralai-NemoChonk.jinja')
+TEMPLATE = os.environ.get('V21_TEMPLATE', str(ROOT / 'vendor/llama.cpp-chonk/models/templates/mistralai-NemoChonk.jinja'))
 OUT = ROOT / 'logs/results/megachonk-v21-20261221'
 BASES = {'1k': ('1024', '/mnt/dev/kld-tmp/nemochonk/ref-nemo-f16.kld'),
          '4k': ('4096', str(ROOT / '.local/nemochonk-recovery/context-128k-20261221/kld-4096/ref-nemo-f16.kld'))}
@@ -42,6 +42,8 @@ SERVE = {
     'relu': (NEW, [], {'LLAMA_CHONK_FUSED_CLAMPED_RELU2': '1'}),
     'wide_old': (OLD, [], {'LLAMA_CHONK_WIDE_MXFP4': '1'}),
     'overlap': (NEW, [], {'LLAMA_MOE_PREFILL_STAGE_OVERLAP': '1'}),
+    'stream_off': (NEW, [], {'LLAMA_MOE_PREFILL_STREAM': '0'}),
+    'pin0': (NEW, [], {**OV, 'LLAMA_MOE_PIN_LAYERS': '0'}),
     'ncols1': (NEW, [], {'LLAMA_CHONK_SPARSE_NCOLS1': '1'}),
     'minkv': (NEW, [], {'LLAMA_CHONK_SPARSE_MIN_KV': '4096'}),
 }
@@ -65,7 +67,7 @@ def guard():
 def environ(bindir, extra):
     e = {k: v for k, v in os.environ.items() if not k.startswith(('LLAMA_', 'CHONK_', 'GGML_'))}
     e.update(ENV); e.update(extra); e['LD_LIBRARY_PATH'] = str(bindir)
-    if PIN:
+    if PIN and 'LLAMA_MOE_PIN_LAYERS' not in extra:
         e['LLAMA_MOE_PIN_LAYERS'] = PIN
     return e
 
