@@ -26,7 +26,7 @@ Ask the author these together, and use what they've already said in this convers
 - Do you use it now, and for what?
 - What would you tell a friend with the same card?
 
-Keep their wording. If they aren't around, write the brief anyway and mark the gaps. Never make up a reaction or an opinion.
+Keep their wording. If they aren't around, write the brief, mark the gaps, and stop there. Don't draft without their input. Never make up a reaction or an opinion.
 
 ## Step 2: Write a one-page brief
 
