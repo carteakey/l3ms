@@ -206,7 +206,7 @@ models:
         self.assertEqual(by_id["qwen4-35b-a3b"]["resolvedProfile"]["drafter"], "dflash2")
         self.assertTrue(
             by_id["qwen4-35b-a3b"]["benchmarkUrl"].endswith(
-                "logs/results/qwen4-iq3xxs-kld-20261211/README.md"
+                "logs/results/qwen4-strp-20261216/README.md"
             )
         )
         archived_q4 = [a for a in payload["archived"] if a.get("profiles") == "qwen4-35b-a3b-q4"]

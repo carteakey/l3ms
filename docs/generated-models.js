@@ -1014,7 +1014,7 @@ window.L3MS_DASHBOARD = {
         "engineId": "strata-glimmer-strata-glimmer",
         "engineKind": "strata",
         "quant": "IQ3_XXS",
-        "drafter": "/home/kchauhan/models/prakharprasad/Muse-Glimmer-1.5-30B-DFlash2-Q2_K_S-MIX-GGUF/dflash-Muse-Glimmer-1.5-30B-Q2_K_S-MIX.gguf",
+        "drafter": "dflash2",
         "kvType": "q4_1",
         "context": "Custom",
         "preload": false,
