@@ -6,6 +6,7 @@
 
 - The public page now opens with the six models in use: speed, memory, context, a guide link and a setup to copy. Images, speech, music and the rest follow in a second table. Engines, speed limits, hardware and retired models keep their tabs.
 - The Engines tab now shows one line per engine. Build notes, fallback engines and the settings that helped are closed until opened.
+- Each front-page model lists the exact files to download, and "Copy setup" starts with the matching `hf download` commands. Files were matched to the ones in use by size, or by hash where uploads share a size.
 - Front-page speeds come from the measured profiles (`mainModels` in `docs/dashboard-meta.json` holds only wording and guide links), so they can no longer disagree with the full list.
 
 ### Changed (Qwen4 engine, GPU slot and secret checks, 2026-12-23)

@@ -481,37 +481,145 @@
       "modelId": "qwen4-35b-a3b",
       "name": "Qwen4 35B-A3B",
       "use": "Fastest, best all-rounder. The one that loads at startup.",
-      "guideUrl": "https://carteakey.dev/blog/local-inference/running-qwen4-35b-a3b-on-an-rtx-4070/"
+      "guideUrl": "https://carteakey.dev/blog/local-inference/running-qwen4-35b-a3b-on-an-rtx-4070/",
+      "downloads": [
+        {
+          "what": "Model",
+          "repo": "ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF",
+          "file": "Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf",
+          "gb": 15.5
+        },
+        {
+          "what": "Lookup table",
+          "repo": "ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF",
+          "file": "ngram/Qwen4-35B-A3B-ngram-Q8_0.gguf",
+          "gb": 21.8
+        },
+        {
+          "what": "Draft model, needs converting",
+          "repo": "RadixArk/Qwen4-35B-A3B-Dflash2",
+          "file": "model.safetensors",
+          "gb": 0.8
+        }
+      ]
     },
     {
       "modelId": "inkling-2-mini",
       "name": "Inkling 2 Mini",
       "use": "Close second, great for building things.",
-      "guideUrl": "https://carteakey.dev/blog/local-inference/optimizing-inkling-2-mini-on-an-rtx-4070/"
+      "guideUrl": "https://carteakey.dev/blog/local-inference/optimizing-inkling-2-mini-on-an-rtx-4070/",
+      "downloads": [
+        {
+          "what": "Model",
+          "repo": "ISTA-DASLab/Inkling-2-Mini-GSQ-RCO-GGUF",
+          "file": "Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf",
+          "gb": 11.4
+        },
+        {
+          "what": "Image reader",
+          "repo": "unsloth/Inkling-2-Mini-GGUF",
+          "file": "mmproj-F16.gguf",
+          "gb": 0.6
+        },
+        {
+          "what": "Draft model, needs converting",
+          "repo": "incoai/Inkling-2-Mini-DFlash2",
+          "file": "model.safetensors",
+          "gb": 1.0
+        }
+      ]
     },
     {
       "modelId": "gemma-4-26b-qat-mtp",
       "name": "Gemma 4 26B",
       "use": "Reading images and fast general chat.",
-      "guideUrl": "https://carteakey.dev/blog/local-inference/gemma-4-26b-qat-mtp/"
+      "guideUrl": "https://carteakey.dev/blog/local-inference/gemma-4-26b-qat-mtp/",
+      "downloads": [
+        {
+          "what": "Model",
+          "repo": "unsloth/gemma-4-26B-A4B-it-qat-GGUF",
+          "file": "gemma-4-26B-A4B-it-qat-UD-Q4_K_XL.gguf",
+          "gb": 14.3
+        },
+        {
+          "what": "Image reader",
+          "repo": "unsloth/gemma-4-26B-A4B-it-qat-GGUF",
+          "file": "mmproj-BF16.gguf",
+          "gb": 1.2
+        },
+        {
+          "what": "Draft model",
+          "repo": "unsloth/gemma-4-26B-A4B-it-qat-GGUF",
+          "file": "mtp-gemma-4-26B-A4B-it.gguf",
+          "gb": 0.3
+        }
+      ]
     },
     {
       "modelId": "qwen38-flash-next-plat",
       "name": "Qwen3.8-Flash-Next",
       "use": "Slower, but the most thorough.",
-      "guideUrl": "https://carteakey.dev/blog/local-inference/strata-on-an-rtx-4070/"
+      "guideUrl": "https://carteakey.dev/blog/local-inference/strata-on-an-rtx-4070/",
+      "downloads": [
+        {
+          "what": "Model, part 1",
+          "repo": "unsloth/Qwen3.8-Flash-Next-GGUF",
+          "file": "UD-IQ2_XS/Qwen3.8-Flash-Next-UD-IQ2_XS-00001-of-00003.gguf",
+          "gb": 0.01
+        },
+        {
+          "what": "Model, part 2",
+          "repo": "unsloth/Qwen3.8-Flash-Next-GGUF",
+          "file": "UD-IQ2_XS/Qwen3.8-Flash-Next-UD-IQ2_XS-00002-of-00003.gguf",
+          "gb": 47.0
+        },
+        {
+          "what": "Lookup table, used instead of part 3",
+          "repo": "sleepyeldrazi/Qwen3.8-Flash-Next-GSQ-RCO-Q8_0-PLE-GGUF",
+          "file": "Qwen3.8-Flash-Next-GSQ-RCO-Q8_0-00002-of-00002.gguf",
+          "gb": 54.4
+        }
+      ]
     },
     {
       "modelId": "muse-glimmer-1.5-30b",
       "name": "Muse Glimmer 1.5 30B",
       "use": "Second opinion, text only. Needs nearly all the GPU memory.",
-      "guideUrl": "https://carteakey.dev/blog/local-inference/muse-glimmer-30b-on-an-rtx-4070/"
+      "guideUrl": "https://carteakey.dev/blog/local-inference/muse-glimmer-30b-on-an-rtx-4070/",
+      "downloads": [
+        {
+          "what": "Model",
+          "repo": "ISTA-DASLab/Muse-Glimmer-1.5-30B-GSQ-RCO-GGUF",
+          "file": "Muse-Glimmer-1.5-30B-GSQ-RCO-IQ3_XXS.gguf",
+          "gb": 12.6
+        },
+        {
+          "what": "Draft model",
+          "repo": "prakharprasad/Muse-Glimmer-1.5-30B-DFlash2-Q2_K_S-MIX-GGUF",
+          "file": "dflash-Muse-Glimmer-1.5-30B-Q2_K_S-MIX.gguf",
+          "gb": 0.9
+        }
+      ]
     },
     {
       "modelId": "nemochonk-95b-a7b",
       "name": "NemoChonk 95B",
       "use": "A 95B second opinion.",
-      "guideUrl": "https://carteakey.dev/blog/local-inference/nemochonk-95b-on-an-rtx-4070/"
+      "guideUrl": "https://carteakey.dev/blog/local-inference/nemochonk-95b-on-an-rtx-4070/",
+      "downloads": [
+        {
+          "what": "Model, part 1",
+          "repo": "AtomicChat/NemoChonk-Nano-95B-A7B-GGUF",
+          "file": "NemoChonk-Nano-95B-A7B-Preview-MXFP4_MOE/NemoChonk-Nano-95B-A7B-Preview-MXFP4_MOE-00001-of-00002.gguf",
+          "gb": 31.3
+        },
+        {
+          "what": "Model, part 2",
+          "repo": "AtomicChat/NemoChonk-Nano-95B-A7B-GGUF",
+          "file": "NemoChonk-Nano-95B-A7B-Preview-MXFP4_MOE/NemoChonk-Nano-95B-A7B-Preview-MXFP4_MOE-00002-of-00002.gguf",
+          "gb": 22.1
+        }
+      ]
     }
   ],
   "spotlight": [
