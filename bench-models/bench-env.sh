@@ -315,13 +315,14 @@ bench_mem_available_mib() {
 }
 
 bench_wait_ram() { # <min_mib> <wait_s> <poll_s> -> 0 once MemAvailable clears the floor
-  local min="$1" wait="$2" poll="$3" avail waited=0
+  local min="$1" wait="$2" poll="$3" avail waited=0 told=0
   while avail="$(bench_mem_available_mib)" && [ "$avail" -lt "$min" ]; do
     [ "$waited" -ge "$wait" ] && {
       echo "require_heavy_slot: refusing, MemAvailable ${avail:-?} MiB < ${min} (waited ${wait}s)" >&2
       return 1
     }
-    sleep "$poll"; waited=$((waited + poll))
+    [ "$told" = 1 ] || echo "require_heavy_slot: waiting up to ${wait}s for: free RAM, ${avail:-?} of ${min} MiB" >&2
+    told=1; sleep "$poll"; waited=$((waited + poll))
   done
   [ -n "$avail" ] # meminfo unreadable counts as a refusal
 }
@@ -419,6 +420,7 @@ require_heavy_slot() {
   if ! bench_gpu_slot_free; then bench_slot_log REFUSED "GPU in use"; exec 9>&-; return 1; fi
   L3MS_HEAVY_SLOT_HELD=1
   bench_slot_log TAKE
+  echo "require_heavy_slot: slot taken" >&2 # the TUI reads this line and the waiting/refusing ones
 }
 
 # Router lifecycle (issue #52): a full-VRAM harness needs llama-swap down while it runs, and every

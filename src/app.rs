@@ -62,13 +62,14 @@ use crate::{
     gguf::{self, GgufFile},
     job_history::{CrossToolkitJobStart, CrossToolkitJobUpdate, JobHistory},
     llama_swap::{SwapClient, SwapModel, DEFAULT_BASE_URL},
+    ops_jobs::OpsRisk,
     prompt_store::{list_prompts, load_prompt, prompts_path},
     script_editor::ScriptEditorState,
     script_lint::lint_shell_script,
     script_store::{collect_scripts_in, command_for_script, pretty_name, ScriptMode},
     state_store::{self, ChatSession, ChatSessionList, SavedChatSession},
     telemetry::{
-        cpu_percent_between, find_first_process_named, find_process_named, query_gpu_telemetry,
+        cpu_percent_between, find_main_server, find_process_named, query_gpu_telemetry,
         query_host_telemetry, query_server_io, query_system_memory, snapshot_descendants,
         snapshot_process_group, GpuTelemetry, HostTelemetry, ServerIoTelemetry,
         SystemMemoryTelemetry, SystemTelemetrySnapshot,
@@ -115,6 +116,9 @@ const BACKGROUND_QUEUE_CAPACITY: usize = 512;
 const EVENTS_PER_TICK: usize = 128;
 const MAX_PROCESS_LINE_BYTES: usize = 16 * 1024;
 const TELEMETRY_INTERVAL: Duration = Duration::from_secs(1);
+/// Time a stopped job has to clean up before it is killed. A bench may have to
+/// unload its model and start the router again.
+const STOP_GRACE: Duration = Duration::from_secs(30);
 /// Model server commands whose disk reads count as SSD spill. Strata renames
 /// its main thread to `strata-host`.
 const MODEL_SERVER_COMMANDS: &[&str] = &["llama-server", "strata-host", "strata", "strata-poly"];
@@ -331,6 +335,8 @@ struct RunningProcess {
     job_id: u64,
     process_group: u32,
     child: Arc<Mutex<Option<Child>>>,
+    /// Stop was requested; the job is cleaning up.
+    stopping: bool,
 }
 
 struct PendingDownloadPreflight {
@@ -581,6 +587,10 @@ struct App {
     job_history: JobHistory,
     jobs_state: TableState,
     running_process: Option<RunningProcess>,
+    /// A read-only ops check, allowed beside `running_process`.
+    running_check: Option<RunningProcess>,
+    /// Models that run beside the main one (`exclusive: false` groups).
+    side_models: Vec<String>,
     telemetry: String,
     telemetry_pending: bool,
     telemetry_last_started: Option<Instant>,
@@ -800,6 +810,8 @@ impl App {
             job_history,
             jobs_state: TableState::default().with_selected(Some(0)),
             running_process: None,
+            running_check: None,
+            side_models: Vec::new(),
             telemetry: "Resources: idle".into(),
             telemetry_pending: false,
             telemetry_last_started: None,
@@ -1094,13 +1106,14 @@ impl App {
                     match result {
                         Ok(models) => {
                             self.models = models;
+                            self.side_models =
+                                fs::read_to_string(self.root.join("llama-swap.yaml"))
+                                    .map(|yaml| crate::swap_yaml::side_models(&yaml))
+                                    .unwrap_or_default();
                             // The router is authoritative: other clients load
                             // and unload models too.
-                            self.loaded_model_id = self
-                                .models
-                                .iter()
-                                .find(|model| model.state == "loaded")
-                                .map(|model| model.id.clone());
+                            self.loaded_model_id =
+                                self.main_model("loaded").map(|model| model.id.clone());
                             if !self.selected_resident_once {
                                 self.selected_resident_once = true;
                                 self.select_resident_model();
@@ -1335,6 +1348,7 @@ impl App {
                             self.update_download_progress(&line);
                             self.push_download_log(line.clone());
                         }
+                        self.job_history.observe_slot_line(job_id, &line);
                         self.push_log(line);
                     }
                 }
@@ -1350,12 +1364,10 @@ impl App {
                         self.refresh_download_disk_space();
                         self.download_started_at = None;
                     }
-                    if self
-                        .running_process
-                        .as_ref()
-                        .is_some_and(|running| running.job_id == job_id)
-                    {
-                        self.running_process = None;
+                    for slot in [&mut self.running_process, &mut self.running_check] {
+                        if slot.as_ref().is_some_and(|run| run.job_id == job_id) {
+                            *slot = None;
+                        }
                     }
                 }
                 BackgroundEvent::DownloadDiskSpace {
@@ -1588,6 +1600,7 @@ impl App {
         self.refresh_request_activity_if_visible();
         let last_server_read = self.last_server_read_bytes;
         let last_server_time = self.last_server_read_time;
+        let last_server_pid = self.server_io.as_ref().map(|io| io.pid);
 
         self.telemetry_pending = true;
         self.telemetry_last_started = Some(Instant::now());
@@ -1614,12 +1627,14 @@ impl App {
             let gpu = query_gpu_telemetry();
             let memory = query_system_memory();
             // Whichever model server is up: llama.cpp or a Strata build.
-            let server_io = find_first_process_named(MODEL_SERVER_COMMANDS)
+            let server_io = find_main_server(MODEL_SERVER_COMMANDS, INFERENCE_PORT)
                 .ok()
                 .flatten()
                 .and_then(|pid| {
                     let elapsed = last_server_time.map(|t| t.elapsed().as_secs_f64());
-                    query_server_io(pid, last_server_read, elapsed)
+                    // Another process's counter gives no rate.
+                    let previous = last_server_read.filter(|_| last_server_pid == Some(pid));
+                    query_server_io(pid, previous, elapsed)
                 });
 
             let snapshot = SystemTelemetrySnapshot {
@@ -2090,14 +2105,20 @@ impl App {
         self.chat.close_modals();
     }
 
-    fn request_quit(&mut self) {
-        self.show_palette = false;
-        if self.bench_editor.is_dirty()
+    fn has_unsaved_edits(&self) -> bool {
+        self.bench_editor.is_dirty()
             || self.maintenance_editor.is_dirty()
             || self.download.is_dirty()
-        {
+    }
+
+    fn request_quit(&mut self) {
+        self.show_palette = false;
+        if self.has_unsaved_edits() {
             self.show_quit_confirmation = true;
             self.status = "Unsaved edits: S save and quit · D discard and quit · Esc cancel".into();
+        } else if self.running_process.is_some() {
+            self.show_quit_confirmation = true;
+            self.status = "A job is running: D stop it and quit · Esc cancel".into();
         } else {
             self.should_quit = true;
         }
@@ -2107,9 +2128,9 @@ impl App {
         match key.code {
             KeyCode::Esc => {
                 self.show_quit_confirmation = false;
-                self.status = "Quit cancelled; unsaved edits retained".into();
+                self.status = "Quit cancelled".into();
             }
-            KeyCode::Char('s' | 'S') => {
+            KeyCode::Char('s' | 'S') if self.has_unsaved_edits() => {
                 if self.bench_editor.is_dirty() {
                     self.save_script_editor(ScriptEditorTarget::Bench);
                 }
@@ -2151,7 +2172,8 @@ impl App {
             (View::Bench, KeyCode::Char('v'), _, true) => Some(CommandId::BenchRestoreScript),
             (View::Chat, KeyCode::Char('g'), true, _) => Some(CommandId::ChatConnect),
             (View::Chat, KeyCode::Char('b'), true, _) => Some(CommandId::ChatDetect),
-            (View::Chat, KeyCode::Char('m'), true, _) => Some(CommandId::ChatSwitchModel),
+            // Ctrl+M arrives as Enter in most terminals, so Ctrl+T is the shown key.
+            (View::Chat, KeyCode::Char('t' | 'm'), true, _) => Some(CommandId::ChatSwitchModel),
             (View::Chat, KeyCode::Char('m'), _, true) => Some(CommandId::ChatSwitchModel),
             (View::Chat, KeyCode::Char('n'), true, _) => Some(CommandId::ChatClear),
             (View::Chat, KeyCode::Char('x'), true, _) => Some(CommandId::ChatClear),
@@ -3832,11 +3854,18 @@ impl App {
     }
 
     fn start_process_from_parts(&mut self, name: String, kind: &str, parts: Vec<OsString>) {
-        if self.download_preflight_pending.is_some() {
+        // Read-only checks run beside the main job, one at a time.
+        let is_check =
+            kind == "ops" && crate::ops_jobs::index_with_risk(&name, OpsRisk::ReadOnly).is_some();
+        if is_check && self.running_check.is_some() {
+            self.status = "Another check is still running".into();
+            return;
+        }
+        if !is_check && self.download_preflight_pending.is_some() {
             self.status = "A download preflight is running; Esc cancels it".into();
             return;
         }
-        if self.running_process.is_some() {
+        if !is_check && self.running_process.is_some() {
             self.status = "A process is already running; stop it first".into();
             return;
         }
@@ -3897,11 +3926,17 @@ impl App {
         let stdout = child.stdout.take();
         let stderr = child.stderr.take();
         let child = Arc::new(Mutex::new(Some(child)));
-        self.running_process = Some(RunningProcess {
+        let running = RunningProcess {
             job_id,
             process_group,
             child: Arc::clone(&child),
-        });
+            stopping: false,
+        };
+        if is_check {
+            self.running_check = Some(running);
+        } else {
+            self.running_process = Some(running);
+        }
         if kind == "download" {
             self.download_started_at = Some(Instant::now());
             self.download_progress = None;
@@ -3974,10 +4009,18 @@ impl App {
     }
 
     fn stop_running_process(&mut self) {
-        let Some(running) = &self.running_process else {
+        let Some(running) = self
+            .running_process
+            .as_mut()
+            .or(self.running_check.as_mut())
+        else {
             self.status = "No process is running".into();
             return;
         };
+        if running.stopping {
+            self.status = format!("Already stopping; forced after {} s", STOP_GRACE.as_secs());
+            return;
+        }
         #[cfg(unix)]
         let result = signal_process_group(running.process_group, "TERM").or_else(|group_error| {
             running
@@ -4006,7 +4049,7 @@ impl App {
             let process_group = running.process_group;
             let child = Arc::clone(&running.child);
             thread::spawn(move || {
-                thread::sleep(Duration::from_secs(3));
+                thread::sleep(STOP_GRACE);
                 let still_running = child
                     .lock()
                     .ok()
@@ -4018,7 +4061,10 @@ impl App {
             });
         }
         self.status = match result {
-            Ok(()) => "Stop requested".into(),
+            Ok(()) => {
+                running.stopping = true;
+                "Stop requested".into()
+            }
             Err(error) => format!("Stop failed: {error}"),
         };
     }
@@ -4046,6 +4092,19 @@ impl App {
             self.begin_model_action(model_id, job.kind == "model-load");
             return;
         }
+        // A retry of a job that changes something asks again, like the first run.
+        if job.kind == "ops" {
+            if let Some(index) = crate::ops_jobs::index_with_risk(&job.name, OpsRisk::Mutating) {
+                self.jobs_ops_open = true;
+                self.jobs_ops_selected = index;
+                self.jobs_ops_confirm = Some(index);
+                self.status = format!(
+                    "Confirm {}: press Enter to run it again",
+                    crate::ops_jobs::OPS_JOBS[index].label
+                );
+                return;
+            }
+        }
         self.start_process_from_parts(
             format!("{} (retry)", job.name),
             &job.kind,
@@ -4054,7 +4113,7 @@ impl App {
     }
 
     fn stop_active_job(&mut self) {
-        if self.running_process.is_some() {
+        if self.running_process.is_some() || self.running_check.is_some() {
             self.stop_running_process();
         } else if self.download_preflight_pending.is_some() {
             self.cancel_download_preflight();
@@ -4067,6 +4126,7 @@ impl App {
 
     fn can_clear_job_history(&self) -> bool {
         self.running_process.is_none()
+            && self.running_check.is_none()
             && !self.model_action_pending
             && !self
                 .job_history
@@ -4226,11 +4286,7 @@ impl App {
             .trim_end_matches('/')
             .to_owned();
         StatusInputs {
-            resident_model: self
-                .models
-                .iter()
-                .find(|model| model.state == "loaded")
-                .map(|model| model.id.clone()),
+            resident_model: self.main_model("loaded").map(|model| model.id.clone()),
             live_tok_s: self
                 .engine_live
                 .as_ref()
@@ -4638,6 +4694,13 @@ impl App {
                 .is_some_and(|live| live.state == "generating" || live.state == "reading")
     }
 
+    /// The model in `state` that owns the GPU, never one that runs beside it.
+    fn main_model(&self, state: &str) -> Option<&SwapModel> {
+        self.models
+            .iter()
+            .find(|model| model.state == state && !self.side_models.contains(&model.id))
+    }
+
     /// What the router is doing, from its model list. A refused API key is
     /// its own state: the router is up and the fix is different.
     fn router_state(&self) -> crate::ui::overview::RouterState {
@@ -4653,9 +4716,9 @@ impl App {
             } else {
                 RouterState::Offline
             }
-        } else if let Some(model) = self.models.iter().find(|model| model.state == "loading") {
+        } else if let Some(model) = self.main_model("loading") {
             RouterState::Loading(model.id.clone())
-        } else if let Some(model) = self.models.iter().find(|model| model.state == "loaded") {
+        } else if let Some(model) = self.main_model("loaded") {
             RouterState::Serving(model.id.clone())
         } else {
             RouterState::Idle
@@ -6037,16 +6100,18 @@ impl App {
         let records = self.job_history.records();
         let running = records
             .iter()
-            .filter(|job| matches!(job.status.as_str(), "running" | "queued"))
+            .filter(|job| job.is_running() || job.status == "queued")
             .count();
+        let names: Vec<String> = records.iter().map(|job| job.display_name()).collect();
         let rows: Vec<JobTableRow<'_>> = records
             .iter()
-            .map(|job| {
+            .zip(&names)
+            .map(|(job, name)| {
                 let (status_dot, status_style) = sidebar::job_dot(&job.status);
                 JobTableRow {
                     id: job.id,
                     kind: job.kind.as_str(),
-                    name: job.name.as_str(),
+                    name: name.as_str(),
                     status: job.status.as_str(),
                     status_dot,
                     status_style,
@@ -6157,7 +6222,7 @@ impl App {
         } else if self.input_mode == InputMode::TaskForm {
             "Tab fields · Ctrl+Enter run · Esc discard"
         } else if self.input_mode == InputMode::ChatMessage {
-            "Ctrl+M model · Shift+Tab view · Tab sidebar · Esc nav · Enter send"
+            "Ctrl+T model · Shift+Tab view · Tab sidebar · Esc nav · Enter send"
         } else if self.input_mode == InputMode::ModelFilter {
             "type to filter · Enter keep · Esc done"
         } else if self.input_mode != InputMode::Normal {
@@ -6580,13 +6645,29 @@ impl App {
         .flatten()
         .collect::<Vec<_>>()
         .join(" and ");
+        let job = self.running_process.as_ref().and_then(|running| {
+            let records = self.job_history.records();
+            records.iter().find(|job| job.id == running.job_id)
+        });
+        let job_note = job
+            .map(|job| format!("{} is still {}; quitting stops it.\n", job.name, job.status))
+            .unwrap_or_default();
+        let (title, text) = if dirty.is_empty() {
+            (
+                "Job still running",
+                format!("{job_note}\nD  stop it and quit\nEsc  return to L3MS"),
+            )
+        } else {
+            (
+                "Unsaved changes",
+                format!("{dirty} edits are not saved.\n{job_note}\nS  save snapshots, then quit\nD  discard edits and quit\nEsc  return to L3MS"),
+            )
+        };
         frame.render_widget(
-            Paragraph::new(format!(
-                "{dirty} edits are not saved.\n\nS  save snapshots, then quit\nD  discard edits and quit\nEsc  return to L3MS"
-            ))
-            .style(theme::text())
-            .block(widgets::modal_block_styled("Unsaved changes", theme::warning()))
-            .wrap(Wrap { trim: false }),
+            Paragraph::new(text)
+                .style(theme::text())
+                .block(widgets::modal_block_styled(title, theme::warning()))
+                .wrap(Wrap { trim: false }),
             area,
         );
     }
@@ -7070,6 +7151,10 @@ impl Drop for App {
             self.apply_direct_native_completion(job_id, completion);
         }
         if self.running_process.is_some() {
+            self.stop_running_process();
+            self.running_process = None;
+        }
+        if self.running_check.is_some() {
             self.stop_running_process();
         }
     }
@@ -12849,6 +12934,57 @@ mod tests {
             let rendered = terminal_text(&terminal);
             assert!(rendered.is_ascii(), "{rendered}");
         });
+    }
+
+    #[test]
+    fn embedding_model_is_not_the_resident_model() {
+        let fixture = AppFixture::new();
+        let mut app = fixture.app();
+        app.side_models = vec!["embeddinggemma-2".into()];
+        app.models = vec![test_chat_model("embeddinggemma-2", "loaded", false)];
+        assert_eq!(app.status_inputs().resident_model, None);
+        app.models
+            .push(test_chat_model("qwen4-35b-a3b", "loaded", false));
+        assert_eq!(
+            app.status_inputs().resident_model.as_deref(),
+            Some("qwen4-35b-a3b")
+        );
+    }
+
+    #[test]
+    fn retrying_a_mutating_ops_job_asks_again() {
+        let fixture = AppFixture::new();
+        let mut app = fixture.app();
+        let id = app.job_history.begin(
+            "clean-tmp-apply (retry)".into(),
+            "ops".into(),
+            vec!["true".into()],
+            "ops".into(),
+            String::new(),
+        );
+        app.job_history.finish(id, 0);
+        app.jobs_state.select(Some(0));
+        app.handle_jobs_key(KeyEvent::new(KeyCode::Char('r'), KeyModifiers::NONE));
+        assert!(app.running_process.is_none() && app.running_check.is_none());
+        assert!(app.jobs_ops_open);
+        assert_eq!(app.jobs_ops_confirm, Some(app.jobs_ops_selected));
+    }
+
+    #[test]
+    #[cfg(unix)]
+    fn a_check_runs_beside_a_job_and_quitting_asks_first() {
+        let fixture = AppFixture::new();
+        let mut app = fixture.app();
+        let sleep = || vec![OsString::from("sleep"), OsString::from("30")];
+        app.start_process_from_parts("bench".into(), "bench", sleep());
+        app.start_process_from_parts("router-health".into(), "ops", sleep());
+        assert!(app.running_process.is_some() && app.running_check.is_some());
+        app.request_quit();
+        assert!(app.show_quit_confirmation && !app.should_quit);
+        app.handle_quit_confirmation_key(KeyEvent::new(KeyCode::Char('s'), KeyModifiers::NONE));
+        assert!(!app.should_quit);
+        app.handle_quit_confirmation_key(KeyEvent::new(KeyCode::Char('d'), KeyModifiers::NONE));
+        assert!(app.should_quit);
     }
 
     #[test]

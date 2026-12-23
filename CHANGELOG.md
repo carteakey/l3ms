@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+### Fixed (TUI queue and readings, 2026-12-23)
+
+- Jobs shows `waiting` with who holds the GPU slot, and `refused`, instead of `running` and a plain failure. One read-only check can run beside another job.
+- Retrying a job that changes something asks again, quitting while a job runs asks first, and a stopped job has 30 seconds to clean up instead of 3.
+- Staged llama.cpp builds run at the lowest priority on 4 threads (`L3MS_BUILD_JOBS`).
+- Overview no longer shows the embedding model as the main one, reads its disk use, calls loading "expert spill", or counts dropped requests (499) as errors.
+- The chat model picker key is `Ctrl+T`; most terminals send `Ctrl+M` as Enter.
+- Added the [TUI review](docs/tui-review-2026-12-23.md) and put the Overview screenshot in the README.
+
 ### Added (headless TUI, telemetry and operations, 2026-12-23)
 
 - The TUI now has explicit `--ascii` / `L3MS_ASCII` / `L3MS_GLYPHS` controls, automatic Linux-VT detection, an ANSI-16 palette, and a whole-frame ASCII sanitizer. Overview, the status bar and Jobs report both headless and desktop states, including installed L3MS and `desktop-back` timers.

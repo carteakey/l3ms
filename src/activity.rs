@@ -29,6 +29,11 @@ impl RequestRecord {
         (200..300).contains(&self.status_code)
     }
 
+    /// The client hung up before the reply was finished. Not a server error.
+    pub fn client_left(&self) -> bool {
+        self.status_code == 499
+    }
+
     /// Draft acceptance as a whole percentage.
     pub fn draft_accept_percent(&self) -> Option<u64> {
         let (accepted, proposed) = self.draft?;

@@ -126,6 +126,11 @@ utilities should become forms rather than be restyled.
 
 ## Decision log
 
+- **2026-12-23**: Jobs has two more states, `waiting` (in the GPU slot queue,
+  with who holds it) and `refused`, both amber with a word. The model picker key
+  is `Ctrl+T`: most terminals send `Ctrl+M` as Enter. A request the client
+  dropped (499) reads `Left`, dim, and is not an error. Proposed and not yet
+  decided: a one-sentence, five-tile Overview ([review](tui-review-2026-12-23.md)).
 - **2026-12-11**: Chat overhaul. The composer is a multiline `ChatComposer`
   (history recall with draft preservation, word and line editing, wrapped
   viewport) with slash commands (`/model`, `/think`, `/temp`, `/max`,
@@ -133,7 +138,7 @@ utilities should become forms rather than be restyled.
   `/detect`, `/overview`, `/models`, `/jobs`, `/help`) parsed on Enter and
   completed with Tab while typing the command token.
   `Shift+Enter`/`Ctrl+J` inserts a newline and bracketed paste inserts
-  text without sending. `Ctrl+M` opens a fuzzy model picker modal
+  text without sending. `Ctrl+T` opens a fuzzy model picker modal
   (ranked filter, `Ctrl+L` loads the highlighted model on llama-swap,
   `Ctrl+R` refreshes) instead of cycling models. Replies stream as
   reasoning and content events: `<think>` blocks render as collapsible

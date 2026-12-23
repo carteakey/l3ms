@@ -240,7 +240,7 @@ pub fn draw_enhanced(frame: &mut Frame, area: Rect, data: &ChatViewData, extras:
         Span::styled(format!("{pill_glyph} {display_label}"), theme::model_pill()),
     ];
     if width >= 56 {
-        settings_spans.push(Span::styled(" [Ctrl+M]", theme::dim()));
+        settings_spans.push(Span::styled(" [Ctrl+T]", theme::dim()));
     }
     settings_spans.extend([
         Span::styled("  temp ", theme::dim()),
@@ -357,7 +357,7 @@ pub fn draw_enhanced(frame: &mut Frame, area: Rect, data: &ChatViewData, extras:
             .composer_lines
             .is_none_or(|l| l.iter().all(|s| s.is_empty()));
     let placeholder = format!(
-        "Message {}{} (/ commands{sep}Ctrl+M model{sep}Tab sidebar)",
+        "Message {}{} (/ commands{sep}Ctrl+T model{sep}Tab sidebar)",
         data.selected_model.unwrap_or("model"),
         glyphs::ellipsis(),
         sep = glyphs::sep(),
@@ -454,7 +454,7 @@ pub fn draw_enhanced(frame: &mut Frame, area: Rect, data: &ChatViewData, extras:
         widgets::key_hints(&[
             ("Enter", "send"),
             ("Shift+Enter", "newline"),
-            ("Ctrl+M", "model"),
+            ("Ctrl+T", "model"),
             ("/", "cmd"),
             ("Tab", "sidebar"),
             ("Shift+Tab", "view"),
@@ -651,7 +651,7 @@ fn draw_conversation(frame: &mut Frame, area: Rect, data: &ChatViewData, extras:
         )));
         lines.push(Line::from(Span::styled(
             format!(
-                "Ctrl+M switch model{sep}/ commands{sep}Tab sidebar{sep}Shift+Tab/Ctrl+1{dash}4 switch view{sep}Esc Esc back",
+                "Ctrl+T switch model{sep}/ commands{sep}Tab sidebar{sep}Shift+Tab/Ctrl+1{dash}4 switch view{sep}Esc Esc back",
                 sep = glyphs::sep(),
                 dash = glyphs::dash(),
             ),

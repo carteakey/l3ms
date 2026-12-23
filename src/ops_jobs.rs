@@ -150,6 +150,15 @@ pub const OPS_JOBS: &[OpsJobSpec] = &[
     },
 ];
 
+/// Where the entry behind job `name` is in the catalog, when it has `risk`.
+/// Retries of an entry count as that entry.
+pub fn index_with_risk(name: &str, risk: OpsRisk) -> Option<usize> {
+    let id = name.split(" (retry)").next().unwrap_or(name);
+    OPS_JOBS
+        .iter()
+        .position(|spec| spec.id == id && spec.risk == risk)
+}
+
 /// Build a shell-free argv for an ops job rooted at `repo_root`.
 pub fn build_argv(repo_root: &Path, spec: &OpsJobSpec) -> anyhow::Result<Vec<OsString>> {
     let script_path = repo_root.join(spec.script_rel);

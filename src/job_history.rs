@@ -52,11 +52,21 @@ pub struct JobRecord {
     pub exit_code: Option<i32>,
     pub metadata: JobMetadata,
     started_at: Option<Instant>,
+    /// What a job in the GPU slot queue is waiting for.
+    pub waiting_for: Option<String>,
 }
 
 impl JobRecord {
     pub fn elapsed_seconds(&self) -> Option<u64> {
         self.started_at.map(|started| started.elapsed().as_secs())
+    }
+
+    /// Name for display, with what the job is waiting for.
+    pub fn display_name(&self) -> String {
+        match &self.waiting_for {
+            Some(what) => format!("{} (waiting for {what})", self.name),
+            None => self.name.clone(),
+        }
     }
 
     pub fn is_running(&self) -> bool {
@@ -215,10 +225,38 @@ impl JobHistory {
                 exit_code: None,
                 metadata: JobMetadata::default(),
                 started_at: Some(Instant::now()),
+                waiting_for: None,
             },
         );
         self.jobs.truncate(JOBS_MAX);
         id
+    }
+
+    /// Follow the GPU slot messages of `require_heavy_slot` in a job's output,
+    /// so a job that only waits is not shown as running.
+    pub fn observe_slot_line(&mut self, id: u64, line: &str) {
+        let Some(message) = line.trim().strip_prefix("require_heavy_slot: ") else {
+            return;
+        };
+        let Some(job) = self
+            .jobs
+            .iter_mut()
+            .find(|job| job.id == id && job.is_running())
+        else {
+            return;
+        };
+        if message.starts_with("waiting ") {
+            job.status = "waiting".into();
+            job.waiting_for = message
+                .split_once(" for: ")
+                .map(|(_, holder)| slot_holder(holder));
+        } else if message.starts_with("refusing") {
+            job.status = "refused".into();
+            job.waiting_for = None;
+        } else if message.starts_with("slot taken") {
+            job.status = "running".into();
+            job.waiting_for = None;
+        }
     }
 
     pub fn finish(&mut self, id: u64, exit_code: i32) -> Option<&JobRecord> {
@@ -230,8 +268,11 @@ impl JobHistory {
         job.elapsed_label = format_elapsed(elapsed);
         job.exit_label = exit_code.to_string();
         job.exit_code = Some(exit_code);
+        job.waiting_for = None;
         job.status = if exit_code == 0 {
             "done".into()
+        } else if job.status == "refused" {
+            "refused".into()
         } else {
             "failed".into()
         };
@@ -491,7 +532,17 @@ fn hydrate_job(id: u64, persisted: PersistedJob, repository_root: &Path) -> JobR
         exit_code,
         metadata: persisted.metadata,
         started_at: None,
+        waiting_for: None,
     }
+}
+
+/// `who` from a gpu-slot.holder line, or the text itself when it is not one.
+fn slot_holder(text: &str) -> String {
+    text.split_once(" who=")
+        .map(|(_, rest)| rest.split(" why=").next().unwrap_or(rest))
+        .unwrap_or(text)
+        .trim()
+        .to_owned()
 }
 
 fn is_terminal_state(state: &str) -> bool {
@@ -657,6 +708,43 @@ mod tests {
                 main_pid: 2345,
             },
         }
+    }
+
+    #[test]
+    fn slot_messages_separate_waiting_and_refused_from_running() {
+        let mut history = JobHistory::default();
+        let mut start = || {
+            history.begin(
+                "build".into(),
+                "ops".into(),
+                vec![],
+                "ops".into(),
+                String::new(),
+            )
+        };
+        let (taken, refused) = (start(), start());
+        let wait = "require_heavy_slot: waiting up to 1800s for: 2026-12-23 14:29:18 TAKE    pid=1 who=kld why=quality check";
+        for id in [taken, refused] {
+            history.observe_slot_line(id, wait);
+        }
+        let status = |history: &JobHistory, id: u64| {
+            let job = history.records().iter().find(|job| job.id == id).unwrap();
+            (job.status.clone(), job.display_name())
+        };
+        assert_eq!(
+            status(&history, taken),
+            ("waiting".into(), "build (waiting for kld)".into())
+        );
+        history.observe_slot_line(taken, "require_heavy_slot: slot taken");
+        assert_eq!(status(&history, taken), ("running".into(), "build".into()));
+        history.finish(taken, 1);
+        assert_eq!(status(&history, taken).0, "failed");
+        history.observe_slot_line(refused, "require_heavy_slot: refusing, MemAvailable 1 MiB");
+        history.finish(refused, 1);
+        assert_eq!(
+            status(&history, refused),
+            ("refused".into(), "build".into())
+        );
     }
 
     #[test]

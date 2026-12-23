@@ -829,15 +829,22 @@ fn tiles(inputs: &OverviewInputs) -> Vec<Tile> {
     tiles.push(match inputs.server_read {
         ServerRead::Rate(rate) => {
             let mb = rate / (1024.0 * 1024.0);
+            // Reads while a model loads are expected; reads while it answers
+            // mean its experts no longer fit in RAM.
+            let loading = matches!(inputs.router, RouterState::Loading(_))
+                || inputs.engine.is_some_and(|live| live.state == "idle");
+            let spill = mb >= 1.0 && !loading;
             Tile {
                 title: "Disk read",
                 value: format!("{mb:.1} MB/s"),
-                detail: if mb >= 1.0 {
-                    "server reading: expert spill".into()
+                detail: if spill {
+                    "experts read from disk".into()
+                } else if mb >= 1.0 {
+                    "loading from disk".into()
                 } else {
                     "server reads, quiet".into()
                 },
-                level: if mb >= 1.0 { Level::Warn } else { Level::Ok },
+                level: if spill { Level::Warn } else { Level::Ok },
                 gauge: Gauge::Meter((mb / 500.0).min(1.0)),
             }
         }
@@ -1004,6 +1011,8 @@ fn request_row(record: &RequestRecord) -> Vec<Cell> {
         Cell::new(record.model.clone()),
         if record.ok() {
             Cell::styled("Done", theme::good())
+        } else if record.client_left() {
+            Cell::styled("Left", theme::dim())
         } else {
             Cell::styled(record.status_code.to_string(), theme::error())
         },

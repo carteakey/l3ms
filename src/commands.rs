@@ -1087,7 +1087,7 @@ pub static COMMANDS: &[CommandSpec] = &[
     command!(
         ChatSwitchModel,
         Chat,
-        "Ctrl+M / m",
+        "Ctrl+T / m",
         "Switch model",
         "Chat: open fuzzy model picker",
         true,

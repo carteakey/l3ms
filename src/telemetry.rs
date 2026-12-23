@@ -267,14 +267,37 @@ pub fn snapshot_descendants(parent_pid: u32) -> Result<ResourceSnapshot> {
 }
 
 /// The first running process whose command is one of `names`, tried in order.
-pub fn find_first_process_named(names: &[&str]) -> Result<Option<u32>> {
-    let processes = read_process_table()?;
-    Ok(names.iter().find_map(|name| {
-        processes
-            .iter()
-            .find(|process| command_name(&process.command) == *name)
-            .map(|process| process.pid)
+/// The model server that owns `port`: the process naming the port on its
+/// command line, else a Strata build, which takes its port from a config file.
+/// Embedding and triage servers run beside it on other ports and never count.
+pub fn find_main_server(names: &[&str], port: u16) -> Result<Option<u32>> {
+    let candidates: Vec<(u32, String)> = read_process_table()?
+        .into_iter()
+        .filter_map(|process| {
+            let name = command_name(&process.command).to_owned();
+            names
+                .contains(&name.as_str())
+                .then_some((process.pid, name))
+        })
+        .collect();
+    Ok(pick_main_server(&candidates, |pid| {
+        fs::read(format!("/proc/{pid}/cmdline")).is_ok_and(|raw| {
+            raw.split(|byte| *byte == 0)
+                .any(|arg| arg == port.to_string().as_bytes())
+        })
     }))
+}
+
+fn pick_main_server(candidates: &[(u32, String)], names_port: impl Fn(u32) -> bool) -> Option<u32> {
+    candidates
+        .iter()
+        .find(|(pid, _)| names_port(*pid))
+        .or_else(|| {
+            candidates
+                .iter()
+                .find(|(_, name)| name.starts_with("strata"))
+        })
+        .map(|(pid, _)| *pid)
 }
 
 pub fn find_process_named(name: &str) -> Result<Option<u32>> {
@@ -901,6 +924,22 @@ pub fn parse_proc_io(text: &str) -> Option<u64> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn main_server_is_never_the_embedding_server() {
+        let embed = (1, "llama-server".to_owned());
+        let strata = (2, "strata".to_owned());
+        let chat = (3, "llama-server".to_owned());
+        assert_eq!(
+            pick_main_server(&[embed.clone(), strata], |_| false),
+            Some(2)
+        );
+        assert_eq!(
+            pick_main_server(&[embed.clone(), chat], |pid| pid == 3),
+            Some(3)
+        );
+        assert_eq!(pick_main_server(&[embed], |_| false), None);
+    }
+
     #[test]
     fn proc_stat_cpu_counts_idle_and_iowait_as_not_busy() {
         let text = "cpu  100 0 50 800 50 0 0 0 0 0\ncpu0 1 2 3 4 5 6 7 8 9 10\n";

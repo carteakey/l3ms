@@ -1140,6 +1140,40 @@ pub struct DeletedConfig {
 
 const DELETED_CONFIGS_FILE: &str = ".local/deleted-configs.json";
 
+/// Members of `exclusive: false` groups: small models that run beside the main
+/// one, so a loaded one says nothing about what holds the GPU.
+pub fn side_models(yaml: &str) -> Vec<String> {
+    let mut found = Vec::new();
+    let mut members: Vec<String> = Vec::new();
+    let mut shared = false;
+    let mut in_groups = false;
+    for line in yaml.lines().chain(["end:"]) {
+        let text = line.trim();
+        if text.is_empty() || text.starts_with('#') {
+            continue;
+        }
+        let indent = line.len() - line.trim_start().len();
+        // A new group, or the end of the section, closes the last group.
+        if indent <= 2 && !text.starts_with('-') {
+            if shared {
+                found.append(&mut members);
+            }
+            members.clear();
+            shared = false;
+        }
+        if indent == 0 {
+            in_groups = text == "groups:";
+        } else if in_groups {
+            if let Some(member) = text.strip_prefix("- ") {
+                members.push(member.trim().trim_matches(['"', '\'']).to_owned());
+            } else if text == "exclusive: false" {
+                shared = true;
+            }
+        }
+    }
+    found
+}
+
 /// Top-level sections outside `models:` and `macros:` (`groups`, `hooks`)
 /// that reference `id` in list items.
 pub fn entry_references(text: &str, id: &str) -> Vec<&'static str> {
@@ -1278,6 +1312,13 @@ pub fn save_deleted_configs(root: &Path, items: &[DeletedConfig]) -> Result<()> 
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn side_models_come_only_from_non_exclusive_groups() {
+        let yaml = "models:\n  a:\n    aliases:\n      - \"x\"\ngroups:\n  side:\n    exclusive: false\n    members:\n      - \"embed\"\n      - triage\n  big:\n    exclusive: true\n    members:\n      - main\nhooks:\n  on_startup:\n    preload:\n      - main\n";
+        assert_eq!(side_models(yaml), ["embed", "triage"]);
+        assert!(side_models("models:\n  a:\n    cmd: x\n").is_empty());
+    }
+
     #[test]
     fn startup_preload_lists_the_hook_ids() {
         let yaml = "models:\n  a:\n    preload:\n      - \"not-this\"\n\

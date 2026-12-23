@@ -249,7 +249,7 @@ impl ErrorLog {
     /// Capture non-2xx router request failures once per `(time, model, status)`.
     pub fn observe_request_records(&mut self, records: &[crate::activity::RequestRecord]) {
         for rec in records {
-            if rec.ok() || rec.status_code == 0 {
+            if rec.ok() || rec.client_left() || rec.status_code == 0 {
                 continue;
             }
             let sig = format!("{}|{}|{}", rec.time, rec.model, rec.status_code);
@@ -368,6 +368,12 @@ mod tests {
                 time: "15:00:02".into(),
                 model: "nemochonk".into(),
                 status_code: 200,
+                ..Default::default()
+            },
+            crate::activity::RequestRecord {
+                time: "15:00:03".into(),
+                model: "cohere".into(),
+                status_code: 499,
                 ..Default::default()
             },
         ];

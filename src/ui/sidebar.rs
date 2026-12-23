@@ -74,6 +74,7 @@ pub struct SidebarModel<'a> {
 pub fn job_dot(status: &str) -> (&'static str, Style) {
     match status {
         "running" | "queued" => (glyphs::dot_ok(), theme::warning()),
+        "waiting" | "refused" => (glyphs::dot_warn(), theme::warning()),
         "done" | "succeeded" => (glyphs::check(), theme::title()),
         "failed" | "interrupted" => (glyphs::cross(), theme::error()),
         "cancelled" => (glyphs::dot_empty(), theme::dim()),

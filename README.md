@@ -31,6 +31,10 @@ L3MS unifies three operational lanes under a single router ([`llama-swap`](llama
 
 Everything is supervised via a fast, keyboard-driven Rust TUI with 720 unit tests, live process telemetry, and zero-downtime router reloading.
 
+![L3MS Overview: router state, speed, prefill, VRAM, memory and recent requests](docs/screenshots/l3ms-overview-live.png)
+
+The same view on a plain Linux console: [ASCII mode](docs/screenshots/l3ms-overview-ascii.png).
+
 ## App Description
 
 L3MS is built for developers who want script-first control with better ergonomics:

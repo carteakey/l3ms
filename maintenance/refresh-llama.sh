@@ -31,6 +31,7 @@ STAGED=0
 DRY_RUN=0
 CHECK_PRS=0
 DO_SMOKE=0
+BUILD_JOBS="$(nproc)"
 
 log() {
     printf '\033[1;34m->\033[0m %s\n' "$*"
@@ -65,6 +66,10 @@ while [[ $# -gt 0 ]]; do
         --staged)
             STAGED=1
             MASTER_DIR="${STAGED_DIR}"
+            # A model may be answering on this machine: stay out of its way.
+            BUILD_JOBS="${L3MS_BUILD_JOBS:-4}"
+            renice -n 19 -p $$ >/dev/null 2>&1 || true
+            ionice -c 3 -p $$ >/dev/null 2>&1 || true
             shift
             ;;
         --dry-run)
@@ -154,7 +159,7 @@ refresh_gold() {
     fi
 
     log "Building llama-server and llama-bench on master..."
-    cmake --build "${MASTER_DIR}/build" --config Release --target llama-server llama-bench -j"$(nproc)"
+    cmake --build "${MASTER_DIR}/build" --config Release --target llama-server llama-bench -j"${BUILD_JOBS}"
     success "Gold tier built successfully: ${MASTER_DIR}/build/bin/llama-server"
 }
 
@@ -179,7 +184,7 @@ refresh_mtp() {
     fi
 
     log "Building llama-server and llama-bench on MTP branch..."
-    cmake --build "${MTP_DIR}/build" --config Release --target llama-server llama-bench -j"$(nproc)"
+    cmake --build "${MTP_DIR}/build" --config Release --target llama-server llama-bench -j"${BUILD_JOBS}"
     success "MTP tier built successfully: ${MTP_DIR}/build/bin/llama-server"
 }
 
