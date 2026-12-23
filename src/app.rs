@@ -35,6 +35,7 @@ use crate::control::{
     runtime::{Cancellation, OperationContext},
     task_form::build_direct_native,
 };
+use crate::usage::{UsageRange, UsageReport};
 use crate::{
     chat::{
         detect_chat_server, detected_servers, terminate_detected_server, ChatClient,
@@ -169,6 +170,7 @@ fn compact_context(raw: &str) -> String {
 /// Every serving profile binds this port (`inference_port` in llama-swap.yaml).
 const INFERENCE_PORT: u16 = 8089;
 const REQUEST_LOG_ROWS: usize = 25;
+const USAGE_INTERVAL: Duration = Duration::from_secs(60);
 /// Router state refresh. `GET /v1/models` never loads a model, so polling it is
 /// safe; other clients swap models, and the sidebar and the load warning must
 /// not go stale.
@@ -195,7 +197,7 @@ struct ServeFile {
     config: Option<String>,
 }
 
-/// What the pane shows. Four primary views are numbered 1–4; the rest are
+/// What the pane shows. Five primary views are numbered 1–5; the rest are
 /// utility screens opened from the toolbar, a model row or the palette, and
 /// Esc returns from them. See `docs/tui-design-language.md`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -204,6 +206,7 @@ enum View {
     Model,
     Chat,
     Jobs,
+    Usage,
     Bench,
     Download,
     Browser,
@@ -212,15 +215,22 @@ enum View {
 
 impl View {
     /// The numbered views, in key order.
-    const PRIMARY: [Self; 4] = [Self::Overview, Self::Model, Self::Chat, Self::Jobs];
-
-    /// Every screen, for tests that render them all.
-    #[cfg(test)]
-    const ALL: [Self; 8] = [
+    const PRIMARY: [Self; 5] = [
         Self::Overview,
         Self::Model,
         Self::Chat,
         Self::Jobs,
+        Self::Usage,
+    ];
+
+    /// Every screen, for tests that render them all.
+    #[cfg(test)]
+    const ALL: [Self; 9] = [
+        Self::Overview,
+        Self::Model,
+        Self::Chat,
+        Self::Jobs,
+        Self::Usage,
         Self::Bench,
         Self::Download,
         Self::Browser,
@@ -254,6 +264,7 @@ impl View {
             Self::Model => "Models",
             Self::Chat => "Chat",
             Self::Jobs => "Jobs",
+            Self::Usage => "Usage",
             Self::Bench => "Bench",
             Self::Download => "Download",
             Self::Browser => "Model files",
@@ -412,6 +423,8 @@ impl Cancellation for DirectNativeCancellation {
 enum BackgroundEvent {
     Models(Result<Vec<SwapModel>, String>),
     EngineLive(Result<Option<crate::activity::EngineLive>, String>),
+    /// The report, and why the router could not be read if it could not.
+    Usage(Result<UsageReport, String>, Option<String>),
     /// A one-line outcome from a helper thread, shown in the status bar.
     Notice(String),
     /// The serve-config apply step: a progress line, then `done` with the
@@ -647,6 +660,11 @@ struct App {
     request_stats: Option<crate::activity::RequestStats>,
     requests_error: Option<String>,
     request_activity_pending: bool,
+    usage_report: Option<UsageReport>,
+    usage_error: Option<String>,
+    usage_range: UsageRange,
+    usage_pending: bool,
+    usage_last_started: Option<Instant>,
     /// Animation frame counter advanced every 120 ms in `App::run`.
     anim_tick: u64,
     last_anim_tick: Instant,
@@ -848,6 +866,11 @@ impl App {
             request_stats: None,
             requests_error: None,
             request_activity_pending: false,
+            usage_report: None,
+            usage_error: None,
+            usage_range: UsageRange::Today,
+            usage_pending: false,
+            usage_last_started: None,
             anim_tick: 0,
             last_anim_tick: Instant::now(),
             rain_tick: 0,
@@ -888,6 +911,7 @@ impl App {
         while !self.should_quit {
             self.drain_background_events();
             self.refresh_telemetry_if_due();
+            self.refresh_usage_if_due();
             if self
                 .models_last_started
                 .is_none_or(|started| started.elapsed() >= MODELS_REFRESH_INTERVAL)
@@ -1458,6 +1482,14 @@ impl App {
                         );
                     }
                 },
+                BackgroundEvent::Usage(report, error) => {
+                    self.usage_pending = false;
+                    self.usage_error = error;
+                    match report {
+                        Ok(report) => self.usage_report = Some(report),
+                        Err(error) => self.usage_error = Some(error),
+                    }
+                }
                 BackgroundEvent::RequestActivity(result) => {
                     self.request_activity_pending = false;
                     match result {
@@ -1570,6 +1602,39 @@ impl App {
                 })
                 .map_err(|error| format!("{error:#}"));
             let _ = sender.send(BackgroundEvent::RequestActivity(result));
+        });
+    }
+
+    /// Save the router's new requests and rebuild the usage report, while a
+    /// view that shows it is open.
+    fn refresh_usage_if_due(&mut self) {
+        if !matches!(self.view, View::Overview | View::Usage)
+            || self.usage_pending
+            || self
+                .usage_last_started
+                .is_some_and(|started| started.elapsed() < USAGE_INTERVAL)
+        {
+            return;
+        }
+        self.usage_pending = true;
+        self.usage_last_started = Some(Instant::now());
+        let sender = self.sender.clone();
+        let path = crate::usage::usage_path(&self.data_root);
+        thread::spawn(move || {
+            let recorded = SwapClient::from_env().and_then(|client| {
+                crate::usage::record(&path, |known| {
+                    client.new_usage(known, Duration::from_millis(1500))
+                })
+            });
+            // With the router down the saved history still shows.
+            let (rows, error) = match recorded {
+                Ok((rows, _)) => (Ok(rows), None),
+                Err(error) => (crate::usage::load(&path), Some(format!("{error:#}"))),
+            };
+            let report = rows
+                .map(|rows| UsageReport::new(&rows, crate::usage::local_today()))
+                .map_err(|error| format!("{error:#}"));
+            let _ = sender.send(BackgroundEvent::Usage(report, error));
         });
     }
 
@@ -1782,11 +1847,11 @@ impl App {
             self.handle_jobs_key(key);
             return Ok(());
         }
-        // Bare 1–4 switch views whenever nothing is taking typed text, as in
+        // Bare 1–5 switch views whenever nothing is taking typed text, as in
         // Strata's dashboard. Terminals and multiplexers often swallow the F
         // keys and Alt+digit, so these are the reliable way to move.
         if self.input_mode == InputMode::Normal && key.modifiers == KeyModifiers::NONE {
-            if let KeyCode::Char(digit @ '1'..='4') = key.code {
+            if let KeyCode::Char(digit @ '1'..='5') = key.code {
                 self.open_view(View::from_index(digit as usize - '1' as usize));
                 return Ok(());
             }
@@ -1836,8 +1901,8 @@ impl App {
         let alt = key.modifiers.contains(KeyModifiers::ALT);
         let control = key.modifiers.contains(KeyModifiers::CONTROL);
         let destination = match key.code {
-            KeyCode::F(number @ 1..=4) => Some(View::from_index(number as usize - 1)),
-            KeyCode::Char(digit @ '1'..='4') if alt || control => {
+            KeyCode::F(number @ 1..=5) => Some(View::from_index(number as usize - 1)),
+            KeyCode::Char(digit @ '1'..='5') if alt || control => {
                 Some(View::from_index(digit as usize - '1' as usize))
             }
             KeyCode::Left if alt => Some(self.view.step(-1)),
@@ -2315,7 +2380,7 @@ impl App {
                 }
                 self.input_mode = InputMode::Normal;
                 if self.view == View::Chat {
-                    self.status = "Normal mode · 1–4 views · Esc back · i compose · m model".into();
+                    self.status = "Normal mode · 1–5 views · Esc back · i compose · m model".into();
                 }
             }
             KeyCode::Enter => match self.input_mode {
@@ -2565,8 +2630,29 @@ impl App {
             View::Browser => self.handle_browser_key(key),
             View::Maintenance => self.handle_maintenance_key(key),
             View::Overview => self.handle_overview_key(key),
+            View::Usage => self.handle_usage_key(key),
         }
         Ok(())
+    }
+
+    fn handle_usage_key(&mut self, key: KeyEvent) {
+        match key.code {
+            KeyCode::Char('[') | KeyCode::Left => self.usage_range = self.usage_range.step(-1),
+            KeyCode::Char(']') | KeyCode::Right => self.usage_range = self.usage_range.step(1),
+            KeyCode::Char('r') => {
+                self.usage_last_started = None;
+                self.refresh_usage_if_due();
+                self.status = "Refreshing usage…".into();
+            }
+            KeyCode::Char(character) => {
+                if let Some(command) = toolbar::command_for_key(character) {
+                    if let Err(error) = self.execute_command(command) {
+                        self.status = format!("Usage: {error:#}");
+                    }
+                }
+            }
+            _ => {}
+        }
     }
 
     fn handle_overview_key(&mut self, key: KeyEvent) {
@@ -2613,7 +2699,7 @@ impl App {
             View::Download => CommandContext::Download,
             View::Browser => CommandContext::Browser,
             View::Maintenance => CommandContext::Maintenance,
-            View::Overview => CommandContext::System,
+            View::Overview | View::Usage => CommandContext::System,
         }
     }
 
@@ -2654,6 +2740,7 @@ impl App {
             OpenStackCatalog => self.open_view(View::Model),
             OpenChat => self.open_view(View::Chat),
             OpenJobs => self.open_view(View::Jobs),
+            OpenUsage => self.open_view(View::Usage),
             OpenBench => self.open_view(View::Bench),
             OpenDownload => self.open_view(View::Download),
             OpenBrowser => self.open_view(View::Browser),
@@ -4229,6 +4316,7 @@ impl App {
                 View::Browser => self.draw_browser(frame, area),
                 View::Maintenance => self.draw_maintenance(frame, area),
                 View::Overview => self.draw_overview(frame, area),
+                View::Usage => self.draw_usage(frame, area),
             }
         }
         self.draw_footer(frame, areas.message);
@@ -4722,6 +4810,16 @@ impl App {
         }
     }
 
+    fn draw_usage(&self, frame: &mut Frame, area: Rect) {
+        use crate::ui::usage::{self, UsageViewData};
+        let data = UsageViewData {
+            report: self.usage_report.as_ref(),
+            range: self.usage_range,
+            error: self.usage_error.as_deref(),
+        };
+        usage::draw(frame, area, &data);
+    }
+
     fn draw_overview(&self, frame: &mut Frame, area: Rect) {
         use crate::ui::overview::{self, OverviewInputs};
         let router = self.router_state();
@@ -4753,6 +4851,7 @@ impl App {
             requests_error: self.requests_error.as_deref(),
             engine: self.engine_live.as_ref(),
             engines: &self.overview_engines,
+            usage: self.usage_report.as_ref(),
             tick: self.anim_tick,
             state_age: self.anim_tick.saturating_sub(self.router_changed_tick),
             rain_tick: self.rain_tick,
@@ -6178,7 +6277,7 @@ impl App {
     /// place they are listed; keys on the toolbar are not repeated.
     fn footer_keys(&self) -> Vec<(&'static str, &'static str)> {
         const HELP: (&str, &str) = ("?", "help");
-        const VIEWS: (&str, &str) = ("1–4", "views");
+        const VIEWS: (&str, &str) = ("1–5", "views");
         const FIND: (&str, &str) = ("Ctrl+P", "find");
         if self.script_input_target.is_some() {
             return vec![FIND, ("Esc", "list")];
@@ -6246,6 +6345,7 @@ impl App {
                 VIEWS,
                 HELP,
             ],
+            View::Usage => vec![("[/]", "period"), ("r", "refresh"), VIEWS, FIND, HELP],
             View::Download => vec![("Tab", "fields"), FIND, ("Esc", "back")],
             _ => vec![("Esc", "back"), VIEWS, FIND, HELP],
         }
@@ -6273,7 +6373,7 @@ impl App {
                 keys.extend([("e", "config"), ("D×2", "delete"), ("u", "trash")]);
             }
         }
-        keys.extend([("/", "filter"), ("1–4", "views"), ("?", "help")]);
+        keys.extend([("/", "filter"), ("1–5", "views"), ("?", "help")]);
         keys
     }
 
@@ -6362,7 +6462,7 @@ impl App {
         let mut help = vec![
             Line::from(Span::styled("L3MS key bindings", theme::title())),
             Line::from(""),
-            Line::from("1–4 views (also F1–F4, Alt+1–4, Ctrl+1–4) · Tab model list ↔ pane · Shift+Tab previous view · Esc leaves a utility · Ctrl+P palette · q quit"),
+            Line::from("1–5 views (also F1–F5, Alt+1–5, Ctrl+1–5) · Tab model list ↔ pane · Shift+Tab previous view · Esc leaves a utility · Ctrl+P palette · q quit"),
             Line::from(""),
         ];
         let section = |help: &mut Vec<Line<'static>>,
@@ -10687,7 +10787,7 @@ mod tests {
         }
         app.execute_command(CommandId::OpenLog).unwrap();
         app.execute_command(CommandId::NextTab).unwrap();
-        assert_eq!(app.view, View::Overview);
+        assert_eq!(app.view, View::Usage);
         app.execute_command(CommandId::OpenStackCatalog).unwrap();
         app.execute_command(CommandId::OpenMaintenance).unwrap();
         app.focus_script_editor(ScriptEditorTarget::Maintenance);
@@ -11947,7 +12047,7 @@ mod tests {
             &mut app,
             vec![test_chat_model("local-chat", "unloaded", false)],
         );
-        for digit in '1'..='4' {
+        for digit in '1'..='5' {
             app.view = View::Chat;
             app.input_mode = InputMode::ChatMessage;
             app.sidebar_focused = false;

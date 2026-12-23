@@ -74,6 +74,7 @@ pub enum CommandId {
     OpenStackCatalog,
     OpenChat,
     OpenJobs,
+    OpenUsage,
     OpenBench,
     OpenDownload,
     OpenBrowser,
@@ -181,13 +182,14 @@ pub enum CommandId {
 impl CommandId {
     /// Every command identifier. Kept in declaration order for completeness
     /// checks and integrations which want to validate their dispatch table.
-    pub const ALL: [Self; 108] = [
+    pub const ALL: [Self; 109] = [
         Self::Quit,
         Self::ShowHelp,
         Self::ShowPalette,
         Self::OpenStackCatalog,
         Self::OpenChat,
         Self::OpenJobs,
+        Self::OpenUsage,
         Self::OpenBench,
         Self::OpenDownload,
         Self::OpenBrowser,
@@ -301,6 +303,7 @@ impl CommandId {
             Self::OpenStackCatalog => "global.open-model",
             Self::OpenChat => "global.open-chat",
             Self::OpenJobs => "global.open-jobs",
+            Self::OpenUsage => "global.open-usage",
             Self::OpenBench => "global.open-bench",
             Self::OpenDownload => "global.open-download",
             Self::OpenBrowser => "global.open-browser",
@@ -543,6 +546,15 @@ pub static COMMANDS: &[CommandSpec] = &[
         "Open the Jobs view",
         true,
         ["history", "processes", "navigate", "switch"]
+    ),
+    command!(
+        OpenUsage,
+        Global,
+        "5 / F5 / Alt+5",
+        "Usage",
+        "Open the Usage view (requests, tokens, speed and busy time by day)",
+        true,
+        ["tokens", "stats", "history", "navigate", "switch"]
     ),
     command!(
         OpenBench,
@@ -1841,6 +1853,7 @@ mod tests {
                 CommandId::OpenStackCatalog,
                 CommandId::OpenChat,
                 CommandId::OpenJobs,
+                CommandId::OpenUsage,
             ]
         );
 

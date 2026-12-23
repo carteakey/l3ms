@@ -52,21 +52,22 @@ or `.bg(` anywhere else. Thresholds that pick a `Level` live in
 ## Frame
 
 ```
- L3MS   1 Overview  2 Models  3 Chat  4 Jobs  › Bench │ ⟳ reload R  ▷ bench b  ⚙ tune t  ⇩ download d
+ L3MS   1 Overview  2 Models  3 Chat  4 Jobs  5 Usage  › Bench │ ⟳ reload R  ▷ bench b  ⚙ tune t  ⇩ download d
  <pane: one column of padding left and right>
  <message line: status left, the only key hints right>
  <status bar: resident model, VRAM, RAM, CPU, disk, governor, endpoint>
 ```
 
-- **Four views, and only four.** Overview (home), Models (list beside
-  details), Chat, Jobs (runs above, activity log below). A new screen must be
-  one of these or a utility; adding a fifth view needs a decision-log entry.
+- **Five views, and only five.** Overview (home), Models (list beside
+  details), Chat, Jobs (runs above, activity log below), Usage (requests,
+  tokens, speed and busy time over days). A new screen must be
+  one of these or a utility; adding a sixth view needs a decision-log entry.
 - **Utility screens** (Bench, Download, Model files, Maintenance) are
   detours, not places: opened from the toolbar, a model row or Ctrl+P, shown
   as a `› Bench` crumb after the views, and Esc returns to where you were.
   Each is on its way to becoming a short form whose result lands in Jobs.
-- **Keys:** bare `1`–`4` switch views whenever no text field has the
-  keyboard (F1–F4 and Alt+1–4 also work, but terminals often swallow them).
+- **Keys:** bare `1`–`5` switch views whenever no text field has the
+  keyboard (F1–F5 and Alt+1–5 also work, but terminals often swallow them).
   On narrow terminals inactive tabs shrink to their numbers.
 - **Key hints:** listed once, on the message line, most useful first. Views
   draw none of their own and never repeat a toolbar key. Hints that do not fit
@@ -129,6 +130,12 @@ utilities should become forms rather than be restyled.
 
 ## Decision log
 
+- **2026-12-23 (Usage)**: Added a fifth view. The other four show what is
+  happening now; Usage shows what happened over time. Cached tokens are always
+  separate from tokens in, speed is weighted by tokens and shown per model, and
+  busy time counts overlapping requests once. The router forgets its log on
+  restart, so `l3ms-usage.timer` saves it to `~/.l3ms/usage.jsonl`: counts and
+  timings only, never text.
 - **2026-12-23 (later)**: Every shortcut is shown once. `? help` was on the
   Overview four times and each view had its own hint row above the message
   line. That row went back to content.
@@ -153,7 +160,7 @@ utilities should become forms rather than be restyled.
   badges, Markdown rendering for content, and live TTFT/token counts in
   the conversation heading. Construct animations (model-change decode,
   thinking wave, streaming cursor) stay deterministic at `tick = 0` for
-  goldens. `Shift+Tab` and `Ctrl+1-4` switch views and `Esc Esc` steps
+  goldens. `Shift+Tab` and `Ctrl+1-5` switch views and `Esc Esc` steps
   back, as before.
 - **2026-12-09 (later)**: The Model view says which build runs a profile and
   how well it holds the model, next to how fast it is. `build` is the

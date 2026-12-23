@@ -1,0 +1,10 @@
+[Unit]
+Description=Save llama-swap's finished requests to the L3MS usage history
+
+[Service]
+Type=oneshot
+# Reads counts and timings only; cannot load a model. A stopped router is
+# normal (full-VRAM experiments), so a failed read is not a unit failure.
+ExecStart=-%h/bin/l3ms --usage-record
+Nice=15
+IOSchedulingClass=idle

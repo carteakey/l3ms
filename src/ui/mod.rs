@@ -18,6 +18,7 @@ pub mod shell;
 pub mod sidebar;
 pub mod statusbar;
 pub mod toolbar;
+pub mod usage;
 pub mod widgets;
 
 #[cfg(test)]

@@ -75,6 +75,7 @@ const MAX_RUNNING_RESPONSE_BYTES: usize = 256 * 1024;
 const MAX_RUNNING_MODELS: usize = 128;
 const MAX_LIFECYCLE_MODEL_ID_BYTES: usize = 256;
 const MAX_METRICS_RESPONSE_BYTES: usize = 512 * 1024;
+const USAGE_PAGE_ROWS: usize = 100;
 const MAX_ACTIVATION_RESPONSE_BYTES: usize = 16 * 1024;
 
 /// A model advertised by llama-swap.
@@ -124,6 +125,26 @@ impl SwapClient {
         let base_url = env::var("LLAMA_SWAP_URL").unwrap_or_else(|_| DEFAULT_BASE_URL.into());
         let api_key = env::var("LLAMA_SWAP_API_KEY").ok();
         Self::new(&base_url, api_key.as_deref())
+    }
+
+    /// [`from_env`](Self::from_env) for the usage timer, which has no key in
+    /// its environment: that comes from the router's own systemd unit, as in
+    /// `maintenance/l3ms-ctl.sh`, and is never printed.
+    pub fn from_env_or_router_unit() -> Result<Self> {
+        if env::var_os("LLAMA_SWAP_API_KEY").is_some() {
+            return Self::from_env();
+        }
+        let unit = std::process::Command::new("systemctl")
+            .args(["--user", "show", "llama-swap.service"])
+            .args(["-p", "Environment", "--value"])
+            .output()
+            .context("could not run systemctl")?;
+        let environment = String::from_utf8_lossy(&unit.stdout);
+        let key = environment
+            .split_whitespace()
+            .find_map(|pair| pair.strip_prefix("LLAMA_SWAP_API_KEY="));
+        let base_url = env::var("LLAMA_SWAP_URL").unwrap_or_else(|_| DEFAULT_BASE_URL.into());
+        Self::new(&base_url, key)
     }
 
     /// Build a client with an explicit endpoint and optional bearer token.
@@ -310,26 +331,49 @@ impl SwapClient {
         Vec<crate::activity::RequestRecord>,
         crate::activity::RequestStats,
     )> {
-        let get = |path: String| -> Result<Vec<u8>> {
-            let response = self
-                .with_timeout(self.client.get(self.endpoint(&path)), timeout)
-                .send()
-                .map_err(|error| anyhow::anyhow!(metrics_request_error(&error, &self.base_url)))?;
-            if !response.status().is_success() {
-                bail!("llama-swap metrics returned {}", response.status().as_u16());
-            }
-            read_limited_body(
-                response,
-                MAX_METRICS_RESPONSE_BYTES,
-                "llama-swap metrics response is too large",
-            )
-        };
+        let get = |path: String| self.metrics_body(&path, timeout);
         let records =
             crate::activity::parse_activity(&get(format!("/api/metrics/activity?limit={limit}"))?)
                 .context("failed to parse llama-swap activity")?;
         let stats = crate::activity::parse_stats(&get("/api/metrics/stats".to_owned())?)
             .context("failed to parse llama-swap stats")?;
         Ok((records, stats))
+    }
+
+    fn metrics_body(&self, path: &str, timeout: Duration) -> Result<Vec<u8>> {
+        let response = self
+            .with_timeout(self.client.get(self.endpoint(path)), timeout)
+            .send()
+            .map_err(|error| anyhow::anyhow!(metrics_request_error(&error, &self.base_url)))?;
+        if !response.status().is_success() {
+            bail!("llama-swap metrics returned {}", response.status().as_u16());
+        }
+        read_limited_body(
+            response,
+            MAX_METRICS_RESPONSE_BYTES,
+            "llama-swap metrics response is too large",
+        )
+    }
+
+    /// Requests in the router's log that `known` does not have, newest first.
+    /// Stops at the first page that ends in a known one.
+    pub fn new_usage(
+        &self,
+        known: &dyn Fn(&crate::usage::UsageRow) -> bool,
+        timeout: Duration,
+    ) -> Result<Vec<crate::usage::UsageRow>> {
+        let mut fresh = Vec::new();
+        for page in 1.. {
+            let path = format!("/api/metrics/activity?limit={USAGE_PAGE_ROWS}&page={page}");
+            let (rows, pages) = crate::activity::parse_usage(&self.metrics_body(&path, timeout)?)
+                .context("failed to parse llama-swap activity")?;
+            let done = page >= pages || rows.last().is_none_or(known);
+            fresh.extend(rows);
+            if done {
+                break;
+            }
+        }
+        Ok(fresh)
     }
 
     fn endpoint(&self, path: &str) -> String {

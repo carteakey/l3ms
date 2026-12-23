@@ -56,10 +56,14 @@ pub struct RequestStats {
 struct ActivityPage {
     #[serde(default)]
     data: Vec<ActivityEntry>,
+    #[serde(default)]
+    total_pages: u64,
 }
 
 #[derive(Deserialize)]
 struct ActivityEntry {
+    #[serde(default)]
+    id: u64,
     #[serde(default)]
     timestamp: String,
     #[serde(default)]
@@ -147,6 +151,29 @@ pub fn parse_activity(body: &[u8]) -> serde_json::Result<Vec<RequestRecord>> {
         .collect())
 }
 
+/// One page of the router's log as history rows, and how many pages it has.
+pub fn parse_usage(body: &[u8]) -> serde_json::Result<(Vec<crate::usage::UsageRow>, u64)> {
+    let page: ActivityPage = serde_json::from_slice(body)?;
+    let count = |value: i64| value.max(0) as u64;
+    let rows = page
+        .data
+        .into_iter()
+        .map(|entry| crate::usage::UsageRow {
+            ts: entry.timestamp,
+            id: entry.id,
+            model: entry.model,
+            status: entry.resp_status_code,
+            input: count(entry.tokens.input_tokens),
+            cached: count(entry.tokens.cache_tokens),
+            output: count(entry.tokens.output_tokens),
+            read_tps: entry.tokens.prompt_per_second.max(0.0),
+            write_tps: entry.tokens.tokens_per_second.max(0.0),
+            ms: count(entry.duration_ms),
+        })
+        .collect();
+    Ok((rows, page.total_pages))
+}
+
 pub fn parse_stats(body: &[u8]) -> serde_json::Result<RequestStats> {
     let stats: StatsBody = serde_json::from_slice(body)?;
     Ok(RequestStats {
@@ -196,6 +223,9 @@ mod tests {
         assert!(first.ok());
         assert!(!records[1].ok());
         assert_eq!(records[1].draft, None);
+        let (rows, pages) = parse_usage(body).unwrap();
+        assert_eq!((rows[0].id, rows[0].input, rows[0].cached), (20, 1155, 7));
+        assert_eq!((rows[2].cached, rows[2].write_tps, pages), (0, 0.0, 0));
     }
 
     #[test]

@@ -179,6 +179,8 @@ pub struct OverviewInputs<'a> {
     pub engine: Option<&'a EngineLive>,
     /// Distinct engine checkouts summarised in the hero; empty omits the line.
     pub engines: &'a [OverviewEngine],
+    /// Saved request history; its tiles come last.
+    pub usage: Option<&'a crate::usage::UsageReport>,
     /// Monotonic animation frame counter (`0` in static renders).
     pub tick: u64,
     /// Ticks since the router state last changed; drives the decode effect
@@ -840,6 +842,9 @@ fn tiles(inputs: &OverviewInputs) -> Vec<Tile> {
         }
         ServerRead::NoServer => Tile::missing("Disk read", "no model server running"),
     });
+    if let Some(report) = inputs.usage {
+        tiles.extend(crate::ui::usage::overview_tiles(report));
+    }
     // With the router down most readings are blank; show the ones that
     // still have a value and give the room back.
     if matches!(inputs.router, RouterState::Offline | RouterState::Rejected) {
@@ -1135,6 +1140,7 @@ pub(crate) mod tests {
             requests_error: None,
             engine: None,
             engines: &[],
+            usage: None,
             tick: 0,
             state_age: u64::MAX,
             rain_tick: 0,

@@ -74,6 +74,11 @@ it is doing, with the existing decode effect.
 
 **Decided 2026-12-23:** every shortcut is shown once, on the message line.
 
+## Usage
+
+**Decided 2026-12-23:** usage tiles on Overview, a fifth Usage view, and a
+recorder timer.
+
 ## ASCII
 
 **Decided 2026-12-23:** the logo is gone in ASCII mode; tile boxes stay.

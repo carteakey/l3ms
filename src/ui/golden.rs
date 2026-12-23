@@ -87,7 +87,36 @@ mod tests {
     }
 
     #[test]
+    fn golden_usage() {
+        use crate::ui::usage::{self, UsageViewData};
+        let report = crate::usage::tests::report();
+        let data = UsageViewData {
+            report: Some(&report),
+            range: crate::usage::UsageRange::Week,
+            error: None,
+        };
+        for (width, height) in [(150, 40), (60, 18)] {
+            let draw = || {
+                render(width, height, |frame| {
+                    usage::draw(frame, frame.area(), &data)
+                })
+            };
+            check(&format!("usage-{width}x{height}"), &draw());
+            let ascii = crate::ui::glyphs::with_ascii_mode(true, draw);
+            assert!(ascii.is_ascii(), "{ascii}");
+        }
+        let empty = UsageViewData {
+            report: None,
+            error: Some("cannot reach llama-swap"),
+            ..data
+        };
+        let text = render(60, 18, |frame| usage::draw(frame, frame.area(), &empty));
+        assert!(text.contains("cannot reach llama-swap"), "{text}");
+    }
+
+    #[test]
     fn golden_overview() {
+        let usage = crate::usage::tests::report();
         let (gpu, memory) = (fixtures::gpu(), fixtures::memory());
         let records = [
             fixtures::record("qwen38-flash-next-plat", 86.5),
@@ -137,6 +166,7 @@ mod tests {
             disks: &disks,
             stats: Some(&stats),
             engines: &engines,
+            usage: Some(&usage),
             ..fixtures::inputs(&gpu, &memory, Some(&records))
         };
         for (width, height) in [(150, 40), (90, 30), (60, 18)] {

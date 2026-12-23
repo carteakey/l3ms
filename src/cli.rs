@@ -34,7 +34,7 @@ const MAX_DIRECT_NATIVE_TIMEOUT_MS: u64 = 24 * 60 * 60 * 1000;
     about = "L3MS launcher (TUI + interactive model and bench CLI)",
     group(
         ArgGroup::new("action")
-            .args(["run", "run_profile", "bench", "list", "quickstart", "settings", "export_profile", "import_profile", "compare_results"])
+            .args(["run", "run_profile", "bench", "list", "quickstart", "settings", "export_profile", "import_profile", "compare_results", "usage_record"])
             .multiple(false)
     )
 )]
@@ -100,6 +100,10 @@ struct Cli {
     /// Compare two benchmark result files from the bounded result browser.
     #[arg(long, value_names = ["LEFT", "RIGHT"], num_args = 2)]
     compare_results: Option<Vec<PathBuf>>,
+
+    /// Save the router's new requests to the usage history and exit (run by l3ms-usage.timer).
+    #[arg(long)]
+    usage_record: bool,
 
     /// Shell-style arguments appended to the selected benchmark script.
     #[arg(long, value_name = "ARGS", allow_hyphen_values = true)]
@@ -354,6 +358,20 @@ fn dispatch(cli: Cli) -> Result<u8> {
             crate::settings::settings_path(&data_root).display()
         );
         println!("{}", serde_json::to_string_pretty(&settings)?);
+        return Ok(0);
+    }
+
+    if cli.usage_record {
+        let path = crate::usage::usage_path(&crate::state_store::data_root()?);
+        let client = SwapClient::from_env_or_router_unit()?;
+        let (rows, added) = crate::usage::record(&path, |known| {
+            client.new_usage(known, std::time::Duration::from_secs(10))
+        })?;
+        println!(
+            "usage: {added} new, {} saved in {}",
+            rows.len(),
+            path.display()
+        );
         return Ok(0);
     }
 
