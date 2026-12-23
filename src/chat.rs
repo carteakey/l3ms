@@ -88,6 +88,8 @@ pub struct ChatCompletion {
     pub content: String,
     pub reasoning: String,
     pub completion_tokens: Option<u64>,
+    /// Tokens the reply and everything before it took, cached ones included.
+    pub context_tokens: Option<u64>,
     pub elapsed: Duration,
     pub ttft: Option<Duration>,
 }
@@ -522,6 +524,7 @@ struct SseAccumulator {
     content: String,
     reasoning: String,
     completion_tokens: Option<u64>,
+    prompt_tokens: Option<u64>,
     ttft: Option<Duration>,
     started: Instant,
     splitter: ThinkTagSplitter,
@@ -533,6 +536,7 @@ impl SseAccumulator {
             content: String::new(),
             reasoning: String::new(),
             completion_tokens: None,
+            prompt_tokens: None,
             ttft: None,
             started,
             splitter: ThinkTagSplitter::new(),
@@ -605,6 +609,12 @@ impl SseAccumulator {
         {
             self.completion_tokens = Some(tokens);
         }
+        if let Some(tokens) = event
+            .pointer("/usage/prompt_tokens")
+            .and_then(Value::as_u64)
+        {
+            self.prompt_tokens = Some(tokens);
+        }
         for pointer in [
             "/choices/0/delta/reasoning_content",
             "/choices/0/delta/reasoning",
@@ -645,6 +655,9 @@ impl SseAccumulator {
             content: self.content,
             reasoning: self.reasoning,
             completion_tokens: self.completion_tokens,
+            context_tokens: self
+                .prompt_tokens
+                .map(|prompt| prompt + self.completion_tokens.unwrap_or(0)),
             elapsed,
             ttft: self.ttft,
         }
@@ -990,7 +1003,7 @@ mod tests {
             "data: {\"choices\":[{\"delta\":{\"content\":\"hello \"}}]}\n\n",
             "data: not-json\n\n",
             "data: {\"choices\":[{\"delta\":{\"content\":\"world\"}}]}\n\n",
-            "data: {\"choices\":[],\"usage\":{\"completion_tokens\":2}}\n\n",
+            "data: {\"choices\":[],\"usage\":{\"prompt_tokens\":40,\"completion_tokens\":2}}\n\n",
             "data: [DONE]\n\n",
         );
         let mut deltas = Vec::new();
@@ -1003,6 +1016,7 @@ mod tests {
         assert_eq!(deltas, ["hello ", "world"]);
         assert_eq!(completion.content, "hello world");
         assert_eq!(completion.completion_tokens, Some(2));
+        assert_eq!(completion.context_tokens, Some(42));
     }
 
     #[test]

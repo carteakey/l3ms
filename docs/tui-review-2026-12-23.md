@@ -91,19 +91,20 @@ it there, since the `L3MS` badge is already in the top bar, and drop tile boxes.
 - **Fixed.** Most terminals send `Ctrl+M` as Enter, so the shown key for the
   model picker is now `Ctrl+T`.
 - **Done.** The status, settings and conversation headings are one line.
-- Proposed: context used against the limit, and a warning before a message swaps
-  out the loaded model.
+- **Done.** Context used against the limit, and a second Enter before a message
+  swaps out the loaded model.
 
-## Jobs to plug in (proposed)
+## Jobs to plug in
 
-Cut the 14 entries to five:
+The 14 entries are now five:
 
-1. **Health check:** configs, bench drift, CPU, host and router in one result.
-2. **Check engine updates:** the daily timer is written but not installed.
-3. **Build staged engine:** build, smoke test on its own port, speed and quality
-   check, then ask to promote (#41, #43).
-4. **Free RAM:** preview, then confirm.
-5. **Bench this model:** feeds the "% of bench" figure.
+1. **Health check** (new): router, configs, bench drift, CPU, host, RAM and
+   `/tmp` in one result.
+2. **Check engine updates.**
+3. **Preview llama.cpp update.**
+4. **Build llama.cpp (staged).** Smoke test, speed and quality checks and the
+   question to promote are still open work: #41 and #43.
+5. **Free RAM held by `/tmp`.**
 
-Keep promotion manual. The headless and desktop entries only print a command, so
-they belong in Help.
+"Bench this model" is not an entry, because `b` already opens it from every
+view. Promotion stays manual.

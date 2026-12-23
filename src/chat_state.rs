@@ -55,6 +55,8 @@ pub struct ChatState {
     pub pending_model: Option<String>,
     pub ttft: Option<Duration>,
     pub stream_chunks: u64,
+    /// Context the conversation took at the last reply, if the server said.
+    pub context_tokens: Option<u64>,
     pub scroll_from_bottom: usize,
     pub pending: bool,
     pub endpoint_draft: String,
@@ -104,6 +106,7 @@ impl ChatState {
             pending_model: None,
             ttft: None,
             stream_chunks: 0,
+            context_tokens: None,
             scroll_from_bottom: 0,
             pending: false,
             endpoint_draft: crate::llama_swap::default_endpoint(),
@@ -222,6 +225,7 @@ impl ChatState {
         self.cancel_request();
         self.history.clear();
         self.turn_meta.clear();
+        self.context_tokens = None;
         self.reset_stream_state();
     }
 
@@ -242,6 +246,7 @@ impl ChatState {
         let records = self.history.records().to_vec();
         self.history.clear();
         self.turn_meta.clear();
+        self.context_tokens = None;
         for message in records {
             if message.role == "assistant" {
                 let (reasoning, visible) = split_think_blocks(&message.content);
@@ -331,6 +336,7 @@ impl ChatState {
         let pending_model = self.pending_model.take();
         let outcome = match result {
             Ok(completion) => {
+                self.context_tokens = completion.context_tokens.or(self.context_tokens);
                 let status = match (completion.completion_tokens, completion.tokens_per_second()) {
                     (Some(tokens), Some(rate)) => {
                         format!("Chat response: {tokens} tokens · {rate:.1} tok/s")
@@ -700,6 +706,7 @@ mod tests {
                     content: "stale".into(),
                     reasoning: String::new(),
                     completion_tokens: Some(1),
+                    context_tokens: None,
                     elapsed: Duration::from_secs(1),
                     ttft: None,
                 }),
@@ -713,6 +720,7 @@ mod tests {
                     content: "hi there".into(),
                     reasoning: "step 1 done".into(),
                     completion_tokens: Some(4),
+                    context_tokens: None,
                     elapsed: Duration::from_secs(2),
                     ttft: Some(Duration::from_millis(20)),
                 }),

@@ -10,7 +10,8 @@ use ratatui::{
 };
 use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
 
-use crate::theme;
+use crate::theme::{self, Level};
+use crate::ui::statusbar::{level, Metric};
 use crate::ui::{brand, glyphs, widgets};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -55,6 +56,10 @@ pub struct ChatViewData<'a> {
     pub tick: u64,
     /// The model server's live decode rate while it generates, if reported.
     pub live_tok_s: Option<f64>,
+    /// Tokens the conversation took at the last reply.
+    pub context_used: Option<u64>,
+    /// The model's context size, when its serving config gives one.
+    pub context_limit: Option<u64>,
 }
 
 /// Per-turn metadata for the assistant turn at the same index in
@@ -217,20 +222,27 @@ pub fn draw_enhanced(frame: &mut Frame, area: Rect, data: &ChatViewData, extras:
     let note = conversation_note(data, extras);
     let full = width as usize;
     let mut used: usize = header.iter().map(Span::width).sum();
+    let mut context = context_spans(data);
+    let mut context_width: usize = context.iter().map(Span::width).sum();
+    if used + 2 + note.width() + context_width > full {
+        context.clear();
+        context_width = 0;
+    }
     for (label, value) in settings {
         let needed = 2 + label.width() + value.width();
-        if used + needed + 2 + note.width() > full {
+        if used + needed + 2 + note.width() + context_width > full {
             break;
         }
         used += needed;
         header.push(Span::styled(format!("  {label}"), theme::dim()));
         header.push(Span::styled(value, theme::text()));
     }
-    let note = widgets::clip(&note, full.saturating_sub(used + 2));
+    let note = widgets::clip(&note, full.saturating_sub(used + 2 + context_width));
     header.push(Span::raw(
-        " ".repeat(full.saturating_sub(used + note.width())),
+        " ".repeat(full.saturating_sub(used + note.width() + context_width)),
     ));
     header.push(Span::styled(note, theme::dim()));
+    header.extend(context);
     frame.render_widget(
         Paragraph::new(vec![Line::from(header), widgets::rule(width)]),
         parts[0],
@@ -424,6 +436,40 @@ pub fn draw_enhanced(frame: &mut Frame, area: Rect, data: &ChatViewData, extras:
             frame.set_cursor_position((cursor_x, composer_area.y));
         }
     }
+}
+
+/// ` · 31.2k / 256k ━━────`: how full the model's context is.
+fn context_spans(data: &ChatViewData) -> Vec<Span<'static>> {
+    let Some(used) = data.context_used else {
+        return Vec::new();
+    };
+    let sep = Span::styled(glyphs::sep(), theme::dim());
+    let used_text = widgets::compact(used);
+    let Some(limit) = data.context_limit else {
+        return vec![
+            sep,
+            Span::styled(format!("{used_text} tokens"), theme::dim()),
+        ];
+    };
+    let fraction = widgets::ratio(used, limit);
+    let level = level(Metric::ContextPercent, fraction * 100.0);
+    let style = if level == Level::Ok {
+        theme::dim()
+    } else {
+        level.style()
+    };
+    // Context sizes are set in units of 1024.
+    let limit_text = if limit % 1024 == 0 {
+        format!("{}k", limit / 1024)
+    } else {
+        widgets::compact(limit)
+    };
+    let mut spans = vec![
+        sep,
+        Span::styled(format!("{used_text} / {limit_text} "), style),
+    ];
+    spans.extend(widgets::meter(fraction, 10, level).spans);
+    spans
 }
 
 /// `2 messages · streaming · 76.5 tok/s`: the right end of the header.
@@ -826,6 +872,8 @@ pub(crate) mod tests {
             scroll_from_bottom: 0,
             tick: 0,
             live_tok_s: None,
+            context_used: None,
+            context_limit: None,
         }
     }
 
@@ -861,6 +909,33 @@ pub(crate) mod tests {
             line.contains("0 messages") && !line.contains("temp"),
             "{line}"
         );
+    }
+
+    #[test]
+    fn header_shows_how_full_the_context_is() {
+        let first = |width, used, limit| -> String {
+            let data = ChatViewData {
+                context_used: Some(used),
+                context_limit: limit,
+                ..sample(&[])
+            };
+            render(width, 24, &data).lines().next().unwrap().to_owned()
+        };
+        let line = first(120, 31_200, Some(262_144));
+        assert!(line.contains("0 messages · 31.2k / 256k ━"), "{line}");
+        assert!(line.contains("temp 0.7"), "{line}");
+        // Settings give way to the meter, the meter to the message count.
+        let line = first(66, 31_200, Some(262_144));
+        assert!(line.contains("/ 256k") && !line.contains("temp"), "{line}");
+        let line = first(40, 31_200, Some(262_144));
+        assert!(
+            line.contains("0 messages") && !line.contains("256k"),
+            "{line}"
+        );
+        assert!(first(120, 900, None).contains("· 900 tokens"));
+        assert_eq!(level(Metric::ContextPercent, 79.0), Level::Ok);
+        assert_eq!(level(Metric::ContextPercent, 80.0), Level::Warn);
+        assert_eq!(level(Metric::ContextPercent, 95.0), Level::Critical);
     }
 
     #[test]

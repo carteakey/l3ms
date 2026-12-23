@@ -130,6 +130,12 @@ utilities should become forms rather than be restyled.
 
 ## Decision log
 
+- **2026-12-23 (Jobs list)**: Five entries instead of 14. New checks go into
+  `maintenance/health-check.sh`, not into the list. The entries that only
+  printed a `sudo` command moved to Help.
+- **2026-12-23 (Context)**: The Chat header ends with context used against the
+  limit. The count comes from the server's last reply. A message that would
+  unload the running model needs a second Enter.
 - **2026-12-23 (Chat header)**: One line replaces three. It names the model,
   the settings and the message count. The address and system prompt show only
   when changed; a missing connection shows in red. On narrow panes settings

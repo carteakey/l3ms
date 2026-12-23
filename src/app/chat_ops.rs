@@ -39,10 +39,18 @@ impl App {
             self.status = "Connect a Chat endpoint with at least one model".into();
             return;
         };
+        let model_id = model.id;
+        if let Some(resident) = self.model_chat_would_unload(&model_id) {
+            if self.chat_swap_armed.take().as_deref() != Some(model_id.as_str()) {
+                self.status =
+                    format!("Sending unloads {resident} to load {model_id} · Enter again to send");
+                self.chat_swap_armed = Some(model_id);
+                return;
+            }
+        }
         let Some(prompt) = self.chat.composer.take_submission() else {
             return;
         };
-        let model_id = model.id;
         self.status = format!("Waiting for {model_id}…");
         let (request_id, cancellation, request) = self.chat.begin_request(model_id, prompt);
         let sender = self.sender.clone();
@@ -64,6 +72,23 @@ impl App {
                 .map_err(|error| format!("{error:#}"));
             let _ = sender.send(BackgroundEvent::ChatFinished { request_id, result });
         });
+    }
+
+    /// Chat talks to the router this app watches, not another server.
+    pub(crate) fn chat_uses_router(&self) -> bool {
+        let normal = |url: &str| crate::llama_swap::normalize_base_url(url).ok();
+        normal(&self.chat.endpoint_draft) == normal(&crate::llama_swap::default_endpoint())
+    }
+
+    /// The loaded model a message to `model_id` would push out.
+    pub(crate) fn model_chat_would_unload(&self, model_id: &str) -> Option<String> {
+        if !self.chat_uses_router() || self.side_models.iter().any(|id| id == model_id) {
+            return None;
+        }
+        self.main_model("loaded")
+            .or_else(|| self.main_model("loading"))
+            .map(|model| model.id.clone())
+            .filter(|resident| resident != model_id)
     }
 
     pub(crate) fn execute_chat_slash_command(&mut self, command: ParsedSlashCommand) {

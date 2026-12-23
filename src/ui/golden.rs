@@ -293,6 +293,8 @@ mod tests {
             scroll_from_bottom: 0,
             tick: 0,
             live_tok_s: Some(76.5),
+            context_used: Some(31_200),
+            context_limit: Some(131_072),
         };
         for (width, height) in [(120, 30), (60, 18)] {
             check(

@@ -614,6 +614,8 @@ struct App {
     jobs_collapsed: bool,
     /// Profile id awaiting a second `L` to confirm a model load.
     load_armed: Option<String>,
+    /// The model a Chat message would load, awaiting a second Enter.
+    chat_swap_armed: Option<String>,
     /// Profile id awaiting a second `D` to confirm deleting its config.
     delete_armed: Option<String>,
     /// Set after the first `R`; a second `R` reloads the router.
@@ -840,6 +842,7 @@ impl App {
             models_collapsed: false,
             jobs_collapsed: false,
             load_armed: None,
+            chat_swap_armed: None,
             delete_armed: None,
             reload_armed: false,
             show_deleted_configs: false,
@@ -1717,6 +1720,10 @@ impl App {
         if self.load_armed.is_some() && !(key.code == KeyCode::Char('L') && self.sidebar_focused) {
             self.load_armed = None;
             self.status = "Load cancelled".into();
+        }
+        if self.chat_swap_armed.is_some() && key.code != KeyCode::Enter {
+            self.chat_swap_armed = None;
+            self.status = "Not sent".into();
         }
         if self.delete_armed.is_some()
             && !(key.code == KeyCode::Char('D')
@@ -5077,10 +5084,7 @@ impl App {
         let data = ChatViewData {
             connection,
             endpoint: &self.chat.endpoint_draft,
-            endpoint_changed: {
-                let normal = |url: &str| crate::llama_swap::normalize_base_url(url).ok();
-                normal(&self.chat.endpoint_draft) != normal(&crate::llama_swap::default_endpoint())
-            },
+            endpoint_changed: !self.chat_uses_router(),
             selected_model: selected_model_id,
             system_prompt: &self.chat.system_prompt,
             temperature: self.chat.temperature,
@@ -5094,6 +5098,11 @@ impl App {
             scroll_from_bottom: self.chat.scroll_from_bottom,
             tick: self.anim_tick,
             live_tok_s: engine_live_tok_s.or(fallback_live_tok_s),
+            context_used: self.chat.context_tokens,
+            context_limit: selected_model_id
+                .filter(|_| self.chat_uses_router())
+                .and_then(|id| self.serve_files.get(id)?.ctx.as_deref())
+                .and_then(parse_context_size),
         };
         let composer_width = area.width.saturating_sub(2).saturating_sub(2) as usize;
         let viewport = self.chat.composer.viewport(composer_width, 4);
@@ -6449,6 +6458,8 @@ impl App {
             Some("L")
         } else if self.reload_armed {
             Some("R")
+        } else if self.chat_swap_armed.is_some() {
+            Some("Enter")
         } else {
             None
         };
@@ -6499,6 +6510,7 @@ impl App {
             Line::from(Span::styled("L3MS key bindings", theme::title())),
             Line::from(""),
             Line::from("1–5 views (also F1–F5, Alt+1–5, Ctrl+1–5) · Tab model list ↔ pane · Shift+Tab previous view · Esc leaves a utility · Ctrl+P palette · q quit"),
+            Line::from("Headless for 2 h: maintenance/inference-mode.py headless --for 2h · back: … desktop (both print the sudo command)"),
             Line::from(""),
         ];
         let section = |help: &mut Vec<Line<'static>>,
@@ -8622,6 +8634,16 @@ fn centered_rect(percent_x: u16, percent_y: u16, area: Rect) -> Rect {
             Constraint::Percentage((100 - percent_x) / 2),
         ])
         .split(vertical[1])[1]
+}
+
+/// `262144` or `256k` in tokens.
+fn parse_context_size(text: &str) -> Option<u64> {
+    let text = text.trim();
+    match text.strip_suffix(['k', 'K']) {
+        Some(thousands) => Some(thousands.parse::<u64>().ok()? * 1024),
+        None => text.parse().ok(),
+    }
+    .filter(|size| *size > 0)
 }
 
 fn unix_now_secs() -> u64 {
@@ -11709,6 +11731,7 @@ mod tests {
                     content: "stale completion".into(),
                     reasoning: String::new(),
                     completion_tokens: Some(1),
+                    context_tokens: None,
                     elapsed: Duration::from_secs(1),
                     ttft: None,
                 }),
@@ -12463,6 +12486,7 @@ mod tests {
                     content: "answer final".to_owned(),
                     reasoning: "deep thought".to_owned(),
                     completion_tokens: Some(3),
+                    context_tokens: None,
                     elapsed: Duration::from_secs(2),
                     ttft: Some(Duration::from_millis(10)),
                 }),
@@ -13163,7 +13187,7 @@ mod tests {
         let fixture = AppFixture::new();
         let mut app = fixture.app();
         let id = app.job_history.begin(
-            "clean-tmp-apply (retry)".into(),
+            "free-ram (retry)".into(),
             "ops".into(),
             vec!["true".into()],
             "ops".into(),
@@ -13184,7 +13208,7 @@ mod tests {
         let mut app = fixture.app();
         let sleep = || vec![OsString::from("sleep"), OsString::from("30")];
         app.start_process_from_parts("bench".into(), "bench", sleep());
-        app.start_process_from_parts("router-health".into(), "ops", sleep());
+        app.start_process_from_parts("health-check".into(), "ops", sleep());
         assert!(app.running_process.is_some() && app.running_check.is_some());
         app.request_quit();
         assert!(app.show_quit_confirmation && !app.should_quit);
@@ -13201,7 +13225,7 @@ mod tests {
         app.jobs_ops_open = true;
         app.jobs_ops_selected = crate::ops_jobs::OPS_JOBS
             .iter()
-            .position(|spec| spec.id == "clean-tmp-apply")
+            .position(|spec| spec.id == "free-ram")
             .unwrap();
         app.handle_jobs_key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE));
         assert!(app.jobs_ops_open);
@@ -13701,6 +13725,57 @@ mod tests {
             assert!(row.contains('…'), "{width}: {row:?}");
             assert_eq!(row.chars().count(), width as usize);
         }
+    }
+
+    #[test]
+    fn a_message_that_swaps_the_model_needs_a_second_enter() {
+        let fixture = AppFixture::new();
+        let mut app = fixture.app();
+        let models = vec![
+            test_chat_model("big", "loaded", false),
+            test_chat_model("small", "unloaded", false),
+            test_chat_model("side", "loaded", false),
+        ];
+        connect_test_chat_at(
+            &mut app,
+            &crate::llama_swap::default_endpoint(),
+            None,
+            models.clone(),
+        );
+        app.models = models;
+        app.side_models = vec!["side".into()];
+        assert_eq!(app.model_chat_would_unload("small").as_deref(), Some("big"));
+        assert_eq!(app.model_chat_would_unload("big"), None);
+        assert_eq!(app.model_chat_would_unload("side"), None);
+        let small = app.chat.models.iter().position(|m| m.id == "small");
+        app.chat.model_state.select(small);
+        app.view = View::Chat;
+        app.input_mode = InputMode::ChatMessage;
+        app.chat.composer.insert_str("hello");
+        let press = |app: &mut App, code| {
+            app.handle_key(KeyEvent::new(code, KeyModifiers::NONE))
+                .unwrap()
+        };
+        press(&mut app, KeyCode::Enter);
+        assert!(!app.chat.pending);
+        assert!(app.status.contains("unloads big"), "{}", app.status);
+        assert_eq!(app.chat.composer.text(), "hello", "the text is kept");
+        // Any other key stands down.
+        press(&mut app, KeyCode::Char('!'));
+        assert_eq!(app.chat_swap_armed, None);
+        press(&mut app, KeyCode::Enter);
+        assert!(!app.chat.pending, "asks again");
+        // Another server is not ours to warn about.
+        app.chat.endpoint_draft = "http://other.example".into();
+        assert_eq!(app.model_chat_would_unload("small"), None);
+    }
+
+    #[test]
+    fn context_sizes_parse_in_both_spellings() {
+        assert_eq!(parse_context_size("262144"), Some(262_144));
+        assert_eq!(parse_context_size("256k"), Some(262_144));
+        assert_eq!(parse_context_size("0"), None);
+        assert_eq!(parse_context_size("${ctx}"), None);
     }
 
     #[test]

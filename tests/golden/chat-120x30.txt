@@ -1,4 +1,4 @@
- ● qwen38-flash-next-plat  temp 0.7  max 2048  thinking on                        2 messages · ⠋ streaming · 76.5 tok/s
+ ● qwen38-flash-next-plat  temp 0.7  max 2048           2 messages · ⠋ streaming · 76.5 tok/s · 31.2k / 128k ━━────────
  ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
  you
  How fast is qwen38-flash-next-plat on the 4070?

@@ -24,6 +24,8 @@ pub enum Metric {
     DiskPercent,
     GpuTemperatureC,
     CpuTemperatureC,
+    /// Percent of the model's context a conversation takes.
+    ContextPercent,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -34,6 +36,11 @@ pub struct Threshold {
 }
 
 pub const THRESHOLDS: &[Threshold] = &[
+    Threshold {
+        metric: Metric::ContextPercent,
+        warn: 80.0,
+        critical: 95.0,
+    },
     Threshold {
         metric: Metric::VramPercent,
         warn: 97.0,

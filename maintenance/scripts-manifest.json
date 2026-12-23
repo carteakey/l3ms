@@ -1120,6 +1120,13 @@
       "summary": "Grade media output through the L3MS llama-swap vision tier."
     },
     {
+      "path": "maintenance/health-check.sh",
+      "area": "maintenance",
+      "status": "supported",
+      "kind": "ops",
+      "summary": "Every read-only L3MS check in one result: router, configs, bench drift, CPU, host, RAM, /tmp."
+    },
+    {
       "path": "maintenance/host-tuning-check.sh",
       "area": "maintenance",
       "status": "supported",
