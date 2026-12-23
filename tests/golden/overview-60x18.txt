@@ -1,5 +1,5 @@
  Router  [● Serving]
- llama.cpp b13148 · strata-q4 0.1.74 unchecked · polystrat…
+ llama.cpp b13148 · strata-q4 0.1.74 no-kld · polystrata-l…
  ──────────────────────────────────────────────────────────
  ╭ Speed ────────────────────╮ ╭ Prefill ─────────────────╮
  │85.9 tok/s                 │ │1231 tok/s                │

@@ -74,6 +74,45 @@ pub enum ServerRead {
     Rate(f64),
 }
 
+/// KLD quality verification summary across active chat profiles on one checkout.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct EngineQuality {
+    pub total: usize,
+    pub unmeasured: usize,
+    pub stale: usize,
+    pub regressed: usize,
+}
+
+impl EngineQuality {
+    pub fn any_issue(self) -> bool {
+        self.unmeasured > 0 || self.stale > 0 || self.regressed > 0
+    }
+
+    pub fn badge(self) -> Option<String> {
+        if self.regressed > 0 {
+            return Some(if self.total > 1 {
+                format!("{}/{} kld regressed", self.regressed, self.total)
+            } else {
+                "kld regressed".into()
+            });
+        }
+        match (self.stale, self.unmeasured) {
+            (0, 0) => None,
+            (s, 0) => Some(if self.total > 1 {
+                format!("{s}/{} kld stale", self.total)
+            } else {
+                "kld stale".into()
+            }),
+            (0, u) => Some(if self.total > 1 {
+                format!("{u}/{} no-kld", self.total)
+            } else {
+                "no-kld".into()
+            }),
+            (s, u) => Some(format!("{}/{} kld?", s + u, self.total)),
+        }
+    }
+}
+
 /// One distinct engine checkout summarised in the Overview hero.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct OverviewEngine {
@@ -83,14 +122,21 @@ pub struct OverviewEngine {
     pub build: String,
     /// Commits behind local upstream ref, if git.
     pub behind: Option<u64>,
-    /// True when an active chat profile served by this checkout has no quality row.
+    /// True when any active chat profile served by this checkout is not KLD-verified.
     pub unchecked: bool,
+    /// Breakdown of KLD quality states across active chat profiles on this checkout.
+    pub quality: EngineQuality,
 }
 
 impl OverviewEngine {
-    /// Whether this checkout needs attention (behind upstream or unchecked).
+    /// Whether this checkout needs attention (behind upstream or KLD issue).
     pub fn is_flagged(&self) -> bool {
-        self.behind.is_some_and(|n| n > 0) || self.unchecked
+        self.behind.is_some_and(|n| n > 0) || self.unchecked || self.quality.any_issue()
+    }
+
+    /// True when any chat profile on this checkout has a KLD regression.
+    pub fn is_regressed(&self) -> bool {
+        self.quality.regressed > 0
     }
 
     /// Compact label for the hero summary line.
@@ -102,8 +148,11 @@ impl OverviewEngine {
             out.push(' ');
             out.push_str(&self.build);
         }
-        if self.unchecked {
-            out.push_str(" unchecked");
+        if let Some(badge) = self.quality.badge() {
+            out.push(' ');
+            out.push_str(&badge);
+        } else if self.unchecked {
+            out.push_str(" no-kld");
         }
         out
     }
@@ -380,7 +429,9 @@ fn engines_line(engines: &[OverviewEngine], width: usize) -> Line<'static> {
         if index > 0 {
             segments.push((glyphs::sep().to_owned(), theme::dim()));
         }
-        let style = if engine.is_flagged() {
+        let style = if engine.is_regressed() {
+            theme::error()
+        } else if engine.is_flagged() {
             theme::warning()
         } else {
             theme::dim()
@@ -1240,18 +1291,26 @@ pub(crate) mod tests {
                 build: "b13148".into(),
                 behind: Some(0),
                 unchecked: false,
+                quality: EngineQuality::default(),
             },
             OverviewEngine {
                 name: "strata-q4".into(),
                 build: "0.1.74".into(),
                 behind: None,
                 unchecked: true,
+                quality: EngineQuality {
+                    total: 1,
+                    unmeasured: 1,
+                    stale: 0,
+                    regressed: 0,
+                },
             },
             OverviewEngine {
                 name: "polystrata-lean".into(),
                 build: "fd9486a".into(),
                 behind: Some(246),
                 unchecked: false,
+                quality: EngineQuality::default(),
             },
         ];
         let inputs = OverviewInputs {
@@ -1268,7 +1327,7 @@ pub(crate) mod tests {
         let engine_row = text.lines().nth(3).unwrap();
         assert_eq!(
             engine_row,
-            " llama.cpp b13148 · strata-q4 0.1.74 unchecked · polystrata-lean +246"
+            " llama.cpp b13148 · strata-q4 0.1.74 no-kld · polystrata-lean +246"
         );
         // Healthy engine uses dim, flagged entries use warning (amber).
         assert_eq!(buffer[(1, 3)].fg, theme::DIM);

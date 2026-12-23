@@ -4318,7 +4318,12 @@ impl App {
             .and_then(|bin| crate::engine_build::binary_build(bin, &self.root));
         let expected_build = binary_build.or_else(|| {
             self.engine_builds.get(id).and_then(|described| {
-                let build = parse_engine_summary(String::new(), described, false).build;
+                let build = parse_engine_summary(
+                    String::new(),
+                    described,
+                    crate::ui::overview::EngineQuality::default(),
+                )
+                .build;
                 (!build.is_empty()).then_some(build)
             })
         });
@@ -4370,22 +4375,32 @@ impl App {
                 Some((entry.id.clone(), line))
             })
             .collect();
-        let mut engines: Vec<(String, String, bool)> = Vec::new();
+        let mut engines: Vec<(String, String, crate::ui::overview::EngineQuality)> = Vec::new();
         let mut engine_index: HashMap<std::path::PathBuf, usize> = HashMap::new();
         for (id, canonical, name, line, needs_quality) in active_entries {
-            let (_, status) = self.profile_quality_status(&id);
-            let unchecked =
-                needs_quality && status != crate::quality_results::QualityStatus::Verified;
-            if let Some(&idx) = engine_index.get(&canonical) {
-                engines[idx].2 |= unchecked;
+            let idx = if let Some(&idx) = engine_index.get(&canonical) {
+                idx
             } else {
-                engine_index.insert(canonical, engines.len());
-                engines.push((name, line, unchecked));
+                let idx = engines.len();
+                engine_index.insert(canonical, idx);
+                engines.push((name, line, crate::ui::overview::EngineQuality::default()));
+                idx
+            };
+            if needs_quality {
+                let (_, status) = self.profile_quality_status(&id);
+                let q = &mut engines[idx].2;
+                q.total += 1;
+                match status {
+                    crate::quality_results::QualityStatus::Verified => {}
+                    crate::quality_results::QualityStatus::Unmeasured => q.unmeasured += 1,
+                    crate::quality_results::QualityStatus::Stale { .. } => q.stale += 1,
+                    crate::quality_results::QualityStatus::Regressed { .. } => q.regressed += 1,
+                }
             }
         }
         self.overview_engines = engines
             .into_iter()
-            .map(|(name, described, unchecked)| parse_engine_summary(name, &described, unchecked))
+            .map(|(name, described, quality)| parse_engine_summary(name, &described, quality))
             .collect();
     }
 
@@ -6400,7 +6415,7 @@ fn bench_build(run: &crate::bench_results::BenchResult) -> String {
 fn parse_engine_summary(
     name: String,
     described: &str,
-    unchecked: bool,
+    quality: crate::ui::overview::EngineQuality,
 ) -> crate::ui::overview::OverviewEngine {
     let first = described.split(" · ").next().unwrap_or_default().trim();
     let build = if let Some(version) = first.strip_prefix("bundle ") {
@@ -6419,7 +6434,8 @@ fn parse_engine_summary(
         name,
         build,
         behind,
-        unchecked,
+        unchecked: quality.any_issue(),
+        quality,
     }
 }
 
@@ -13491,8 +13507,15 @@ models:
                 build: "0.1.74".into(),
                 behind: None,
                 unchecked: true,
+                quality: crate::ui::overview::EngineQuality {
+                    total: 2,
+                    unmeasured: 1,
+                    stale: 1,
+                    regressed: 0,
+                },
             }
         );
+        assert_eq!(app.overview_engines[0].label(), "strata-q4 0.1.74 2/2 kld?");
         assert_eq!(
             app.overview_engines[1],
             crate::ui::overview::OverviewEngine {
@@ -13500,6 +13523,7 @@ models:
                 build: "b13148".into(),
                 behind: None,
                 unchecked: false,
+                quality: crate::ui::overview::EngineQuality::default(),
             }
         );
 
@@ -13543,7 +13567,7 @@ models:
         let llama = parse_engine_summary(
             "llama.cpp".into(),
             "b13119+29 3a4d304 · 2026-12-09 · upstream +0 (fetched today)",
-            false,
+            crate::ui::overview::EngineQuality::default(),
         );
         assert_eq!(llama.label(), "llama.cpp b13148");
         assert!(!llama.is_flagged());
@@ -13551,7 +13575,7 @@ models:
         let poly = parse_engine_summary(
             "polystrata-lean".into(),
             "v0.2.20-poly.6+60 fd9486a · 2026-11-28 · upstream +246 (fetched today)",
-            false,
+            crate::ui::overview::EngineQuality::default(),
         );
         assert_eq!(poly.label(), "polystrata-lean +246");
         assert!(poly.is_flagged());

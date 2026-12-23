@@ -111,18 +111,26 @@ mod tests {
                 build: "b13148".into(),
                 behind: Some(0),
                 unchecked: false,
+                quality: overview::EngineQuality::default(),
             },
             OverviewEngine {
                 name: "strata-q4".into(),
                 build: "0.1.74".into(),
                 behind: None,
                 unchecked: true,
+                quality: overview::EngineQuality {
+                    total: 1,
+                    unmeasured: 1,
+                    stale: 0,
+                    regressed: 0,
+                },
             },
             OverviewEngine {
                 name: "polystrata-lean".into(),
                 build: "fd9486a".into(),
                 behind: Some(246),
                 unchecked: false,
+                quality: overview::EngineQuality::default(),
             },
         ];
         let inputs = OverviewInputs {
@@ -514,12 +522,19 @@ mod tests {
                         build: "b13148".into(),
                         behind: None,
                         unchecked: false,
+                        quality: overview::EngineQuality::default(),
                     },
                     overview::OverviewEngine {
                         name: "strata-q4".into(),
                         build: "0.1.74".into(),
                         behind: None,
                         unchecked: true,
+                        quality: overview::EngineQuality {
+                            total: 1,
+                            unmeasured: 1,
+                            stale: 0,
+                            regressed: 0,
+                        },
                     },
                 ];
                 let inputs = overview::OverviewInputs {
