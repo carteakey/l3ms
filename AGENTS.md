@@ -62,7 +62,7 @@ Flags live in `llama-swap.yaml` and the JSON it points to; numbers, history and 
 | `nemochonk-95b-a7b` | 95B second opinion, 128K; peer `-vision` | `vendor/llama.cpp-chonk-v21` | `docs/nemochonk-95b-a7b-internal.md` |
 | `muse-glimmer-1.5-30b` | Optional dense second opinion, text only, 64K; needs nearly all VRAM, so close other GPU programs | `vendor/strata-glimmer` | `docs/muse-glimmer-1-5-30b-internal.md` |
 
-- Model weights live on `/mnt/dev/models` (`ext4`, `nvme2n1p1`); smaller models and ComfyUI weights in `~/models` (`~/models/unsloth/UD-IQ2_XS` symlinks into `/mnt/dev/models/`).
+- **Model storage:** language and decision models on `/mnt/dev/models`, media models and NemoChonk on `/mnt/media/models`, smaller ones in `~/models`. Map and rules: `docs/model-storage.md`. Cap copies onto `/mnt/dev` (`rsync --bwlimit=20M`): Qwen4 reads from it while serving.
 - **Qwen4 on this card:** `qwen4-35b-a3b` (engine `0.1.89`) takes no `--pcie-frac` and no Tier-1 env. Never set `STRATA_NV8211=1` or `STRATA_PCIE_FAST_LINK=1` (measured regressions).
 - **Inkling:** keep `STRATA_POLY_ASYNC_RETURN=0` and `STRATA_FORCE_BLOCK_DRAFT=1`.
 - **Retired profiles** (settings, configs, how to bring one back): `docs/.archive/retired-2026-12-23/README.md`.

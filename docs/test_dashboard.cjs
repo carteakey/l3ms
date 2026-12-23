@@ -145,6 +145,8 @@ for (const entry of dash.mainModels) {
   const model = dash.models.find(item => item.id === entry.modelId);
   assert.ok(mainHtml.includes(`<strong>${Math.round(model.tps)}</strong>`), `front page speed for ${model.id}`);
   assert.ok(mainHtml.includes(entry.guideUrl) && mainHtml.includes(`data-copy="${model.id}"`));
+  assert.ok(entry.bestFor && mainHtml.includes(entry.bestFor), `best-for label for ${model.id}`);
+  assert.ok(entry.quant && model.quant.includes(entry.quant), `front page quant matches the profile for ${model.id}`);
   assert.ok(entry.downloads.length, `downloads for ${model.id}`);
   context.copyCommand(model.id, { textContent: "" });
   for (const file of entry.downloads) {

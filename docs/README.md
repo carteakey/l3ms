@@ -65,6 +65,7 @@ Day-to-day operations, service supervision, and benchmarking guides:
 - **[Bench Troubleshooting](bench-troubleshooting.md)** - Diagnosing SSD read thrashing, memory spills, and thermal throttling during sweeps.
 - **[Model Onboarding Playbook](model-onboarding-playbook.md)** - Step-by-step checklist for bringing a new model into `llama-swap.yaml`.
 - **[GPU Inference Switching](gpu-inference-switching.md)** & **[GPU Unlock Evaluation](gpu-unlock-evaluation.md)** - GPU handoff and exclusive access notes.
+- **[Where the models live](model-storage.md)** - Which drive holds which model, and the rules for moving or deleting them.
 - **[Session Retrospective (2026-12-23)](retro-2026-12-23.md)** - NemoChonk v2.1.0, disk cleanup, retired models, and the copy that stalled Qwen4.
 - **[Agent Environment Retrospective (2026-11-25)](retro-2026-11-25.md)** - Session audit covering `AGENTS.md` trimming, serving guardrails, `l3ms-ctl.sh`, and wiki deduplication.
 - **[Benchmark Harnesses Index](../bench-models/README.md)** - Supported benchmark scripts vs `bench-models/experimental/` and `bench-models/archive/`.

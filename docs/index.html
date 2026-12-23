@@ -124,8 +124,6 @@
     .header-links a { font-size: .85rem; text-decoration: underline; }
     .eyebrow { display: block; margin-top: .4rem; color: var(--muted); font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; }
     .header-status { display: grid; gap: .6rem; justify-items: end; text-align: right; }
-    .status-pill { display: inline-flex; align-items: center; gap: .45rem; padding: .25rem .6rem; border: 1px solid var(--green); background: var(--panel-light); color: var(--green); font-size: .66rem; font-weight: 800; letter-spacing: .08em; }
-    .pulse-dot { width: 7px; height: 7px; background: currentColor; }
     .meta-value { display: block; color: #fff; font-weight: 700; font-size: .76rem; }
 
     /* Hardware Strip matching :8085 silicon-strip */
@@ -324,6 +322,10 @@
     .main-model + .main-model { border-top: 1px solid var(--border); }
     .main-name h3 { margin: 0; color: #fff; font-size: .95rem; }
     .main-name p { margin: .15rem 0 0; color: var(--muted); font-family: var(--sans); font-size: .88rem; line-height: 1.4; }
+    .main-name .main-best { color: var(--text); font-weight: 600; }
+    .main-best span { color: var(--green); }
+    .main-name .main-quant { font-family: var(--mono); font-size: .76rem; }
+    .tab-intro { margin: .6rem 0 0; color: var(--muted); font-family: var(--sans); font-size: .95rem; }
     .main-speed { color: var(--muted); font-size: .8rem; white-space: nowrap; }
     .main-speed strong { color: var(--green); font-size: 1.5rem; line-height: 1; font-variant-numeric: tabular-nums; }
     .main-fact { font-size: .82rem; }
@@ -1056,6 +1058,7 @@
     }
 
     @media (max-width: 1080px) {
+      .header-meta { justify-items: start; align-items: flex-start; text-align: left; }
       .main-row-head { display: none; }
       .main-row { grid-template-columns: minmax(0, 1fr) auto; gap: .35rem 1rem; }
       .main-speed { grid-column: 2; grid-row: 1; align-self: start; text-align: right; }
@@ -1088,15 +1091,14 @@
     <header class="surface top-header">
       <div>
         <h1 class="brand-title">L3MS <span class="accent">///</span> PUBLIC STACK</h1>
-        <span class="eyebrow">Local MultiModalModel Stack · <span id="machine-line">RTX 4070 12GB · i5-12600K · 64GB DDR5</span></span>
-        <p class="lead">The exact settings and speed tests behind the AI models I run on my own PC.</p>
+        <span class="eyebrow"><span id="machine-line">RTX 4070 12GB · i5-12600K · 64GB DDR5</span></span>
+        <p class="lead"><strong><span id="main-model-count">Several</span> chat models on one 12 GB graphics card.</strong> These are the exact settings and speed tests from my own PC.</p>
         <nav class="header-links" aria-label="External links">
           <a href="https://carteakey.dev/blog/local-inference/">New here? Start with the guides</a>
           <a href="https://github.com/carteakey/l3ms">Code on GitHub</a>
         </nav>
       </div>
       <div class="header-status">
-        <div class="status-pill"><span class="pulse-dot" aria-hidden="true"></span><span>SIGNAL / 03 · VERIFIED</span></div>
         <div class="header-meta"><span class="label">Updated</span><span class="meta-value" id="generated-date">--</span></div>
       </div>
     </header>
@@ -1113,7 +1115,7 @@
     <section class="tab-panel active" id="stack-panel" role="tabpanel" aria-labelledby="stack-tab" tabindex="0">
       <div class="section-head main-head">
         <h2 class="section-title">Models I run</h2>
-        <p>Speed is tokens per second while writing. Higher is faster.</p>
+        <p>Pick by the job. Speed is tokens per second while writing.</p>
       </div>
       <div class="main-models surface" id="main-models"></div>
 
@@ -1149,7 +1151,7 @@
         <summary>
           <span class="summary-left">
             <span class="summary-title">Every setup</span>
-            <span class="count-pill" id="full-catalog-count">42</span>
+            <span class="count-pill" id="full-catalog-count">--</span>
             <span class="summary-sub">Search everything, including variants and fallbacks</span>
           </span>
           <span class="chevron" aria-hidden="true">&gt;</span>
@@ -1349,7 +1351,7 @@
       <details class="lane-accordion" id="rejected-disclosure">
         <summary>
           <span class="summary-left">
-            <span class="summary-title" id="rejected-summary">Rejected switches graveyard</span>
+            <span class="summary-title" id="rejected-summary">Settings that didn't help</span>
             <span class="summary-sub">Tested, and slower or worse</span>
           </span>
           <span class="chevron" aria-hidden="true">&gt;</span>
@@ -1374,8 +1376,9 @@
 
     <!-- [3] BENCHMARKS & ROOFLINE -->
     <section class="tab-panel" id="roofline-panel" role="tabpanel" aria-labelledby="roofline-tab" tabindex="0">
+      <p class="tab-intro">How fast this card can go, how close each model gets, and what made them faster over time.</p>
       <div class="section-head">
-        <h2 class="section-title">Throughput Evolution</h2>
+        <h2 class="section-title">How the speed improved</h2>
         <div class="track-toggle">
           <button class="track-btn active" type="button" data-evo-track="qwen">Qwen3.8-Flash-Next (6.5 -&gt; 73.0 t/s)</button>
           <button class="track-btn" type="button" data-evo-track="inkling">Inkling 2 Mini (5.9 -&gt; 77.5 / 99.7 t/s)</button>
@@ -1415,7 +1418,7 @@
       </details>
 
       <div class="section-head">
-        <h2 class="section-title">RTX 4070 Silicon Roofline</h2>
+        <h2 class="section-title">How close each model gets to the card's limit</h2>
         <span class="section-sub">Measured hardware bandwidth ceilings vs active serving throughput</span>
       </div>
       <div class="roofline-grid">
@@ -1448,6 +1451,7 @@
 
     <!-- [4] HARDWARE -->
     <section class="tab-panel" id="hardware-panel" role="tabpanel" aria-labelledby="hardware-tab" tabindex="0">
+    <p class="tab-intro">The PC everything here runs on, and the system settings that keep the speed steady.</p>
     <section class="spec-strip" aria-label="Host silicon overview">
       <article class="surface spec-card">
         <span class="label">GPU Silicon</span>
@@ -1562,7 +1566,7 @@
     <section class="tab-panel" id="archive-panel" role="tabpanel" aria-labelledby="archive-tab" tabindex="0">
       <div class="section-head">
         <h2 class="section-title">Retired Profiles</h2>
-        <span class="section-sub">Removed when quality, speed, or NVMe cost stopped earning their slot</span>
+        <span class="section-sub">Models I stopped running, and why.</span>
       </div>
       <div class="card-grid" id="archive-list"></div>
 
@@ -1582,12 +1586,12 @@
     </section>
 
     <footer>
-      <span>L3MS · Setups come from <a href="https://github.com/carteakey/l3ms/blob/main/llama-swap.yaml">llama-swap.yaml</a></span>
+      <span>L3MS: Local MultiModalModel Stack · Setups come from <a href="https://github.com/carteakey/l3ms/blob/main/llama-swap.yaml">llama-swap.yaml</a></span>
       <span><a href="https://carteakey.dev/blog/local-inference/">Guides on carteakey.dev</a></span>
     </footer>
   </main>
 
-  <script src="generated-models.js?v=20261223c"></script>
+  <script src="generated-models.js?v=20261223d"></script>
   <script>
     const dashboard = window.L3MS_DASHBOARD;
     const models = dashboard.models || [];
@@ -1733,6 +1737,7 @@
 
     // Speeds, memory and setups come from the measured profile, so they are never typed twice.
     function renderMainModels() {
+      document.getElementById("main-model-count").textContent = (dashboard.mainModels || []).length;
       document.getElementById("main-models").innerHTML = `
         <div class="main-row main-row-head" aria-hidden="true">
           <span>Model</span><span>Speed</span><span>Memory used</span><span>Context</span><span></span>
@@ -1743,7 +1748,7 @@
           return `
             <article class="main-model" id="model-${id}">
               <div class="main-row">
-                <div class="main-name"><h3>${escapeHtml(entry.name)} <span class="badge ${badgeClass(model.recipeKind)}">${escapeHtml(model.recipeKind)}</span></h3><p>${escapeHtml(entry.use)}</p></div>
+                <div class="main-name"><h3>${escapeHtml(entry.name)} <span class="badge ${badgeClass(model.recipeKind)}">${escapeHtml(model.recipeKind)}</span></h3><p class="main-best"><span>Best for</span> ${escapeHtml(entry.bestFor)}</p><p>${escapeHtml(entry.use)}</p><p class="main-quant">Quant: ${escapeHtml(entry.quant)}</p></div>
                 <div class="main-speed"><strong>${Math.round(model.tps)}</strong> <span>tok/s</span></div>
                 <div class="main-fact">${escapeHtml(plainMemory(model.vramGb, model.ramGb))}</div>
                 <div class="main-fact">${escapeHtml(model.context.toUpperCase())}<span class="fact-label"> context</span></div>
@@ -2118,7 +2123,7 @@
 
       const rejected = enginesData.rejectedSwitches || [];
       document.getElementById("rejected-summary").textContent =
-        `Rejected switches graveyard (${rejected.length})`;
+        `Settings that didn't help (${rejected.length})`;
       document.getElementById("rejected-switches-body").innerHTML = rejected.map(r => `
         <tr class="model-row">
           <td><span class="badge ${badgeClass(r.engine)}">${escapeHtml(r.engine)}</span></td>

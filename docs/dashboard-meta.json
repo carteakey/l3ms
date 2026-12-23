@@ -221,7 +221,7 @@
     },
     "nemochonk-95b-a7b": {
       "profileSignature": "sha256:ec03d4ab95913885949e151ba54805d752c8aa484cdfd02a6413bbd755631615",
-      "displayName": "NemoChonk 95B-A7B (MegaChonk v2.1-p0 · 128K)",
+      "displayName": "NemoChonk 95B-A7B (MegaChonk v2.1.0 · 128K)",
       "summary": "Mistral's 95B-A7B MoE in its native MXFP4 format on an RTX 4070 12 GB, 128K context. Missing experts are split between the CPU and PCIe: 48.6 t/s on short prompts with 25 pinned layers. In a same-run comparison the split wrote about 24% faster. Quality gate: KLD 0.0033, limit 0.013. Finds 8 of 8 codes at 122K.",
       "role": "Large MoE (native MXFP4 · 128K · CPU/PCIe split)",
       "tier": "burst",
@@ -236,7 +236,7 @@
       "pp": 1037.0,
       "testedContext": "128k",
       "cacheState": "q8_0 KV; 131,072 context; -b 4096 -ub 2048; auto B1-fixed partial CUDA_Host pin (6 GiB reserve, direct I/O off); --cache-ram 0; --moe-cache-fit -fitt 512; BORROW=0; prefill stream + warmup",
-      "llamaCppCommit": "carteakey/megachonk megachonk-v21-p0 (5355c51: chonk.cpp v2.0.0 + partial pinning + streaming prefill + sparse attention + chat parser)",
+      "llamaCppCommit": "carteakey/megachonk megachonk-v2.1.0 (c9fca8d: chonk.cpp v2.1.0 + partial pinning + streaming prefill + sparse attention + chat parser). Speeds above were measured on 5355c51 (v2.0.0)",
       "quant": "MXFP4_MOE (Q8_0 trunk)",
       "tags": [
         "MoE",
@@ -309,7 +309,9 @@
     {
       "modelId": "qwen4-35b-a3b",
       "name": "Qwen4 35B-A3B",
-      "use": "Fastest, best all-rounder. The one that loads at startup.",
+      "bestFor": "everyday work",
+      "use": "The fastest all-rounder, and the one that loads at startup.",
+      "quant": "GSQ-RCO-IQ3_XXS",
       "guideUrl": "https://carteakey.dev/blog/local-inference/running-qwen4-35b-a3b-on-an-rtx-4070/",
       "downloads": [
         {
@@ -335,7 +337,9 @@
     {
       "modelId": "inkling-2-mini",
       "name": "Inkling 2 Mini",
-      "use": "Close second, great for building things.",
+      "bestFor": "writing and prose",
+      "use": "Also a quick second opinion on Qwen4's answers.",
+      "quant": "GSQ-RCO IQ3_S",
       "guideUrl": "https://carteakey.dev/blog/local-inference/optimizing-inkling-2-mini-on-an-rtx-4070/",
       "downloads": [
         {
@@ -361,7 +365,9 @@
     {
       "modelId": "gemma-4-26b-qat-mtp",
       "name": "Gemma 4 26B",
-      "use": "Reading images and fast general chat.",
+      "bestFor": "reading images",
+      "use": "Fast at general chat too.",
+      "quant": "UD-Q4_K_XL (QAT)",
       "guideUrl": "https://carteakey.dev/blog/local-inference/gemma-4-26b-qat-mtp/",
       "downloads": [
         {
@@ -387,7 +393,9 @@
     {
       "modelId": "qwen38-flash-next-plat",
       "name": "Qwen3.8-Flash-Next",
-      "use": "Slower, but the most thorough.",
+      "bestFor": "the hardest problems",
+      "use": "The most thorough one here. Slower, so save it for hard questions.",
+      "quant": "UD-IQ2_XS",
       "guideUrl": "https://carteakey.dev/blog/local-inference/strata-on-an-rtx-4070/",
       "downloads": [
         {
@@ -413,7 +421,9 @@
     {
       "modelId": "muse-glimmer-1.5-30b",
       "name": "Muse Glimmer 1.5 30B",
-      "use": "Second opinion, text only. Needs nearly all the GPU memory.",
+      "bestFor": "a text-only second opinion",
+      "use": "Needs nearly all the GPU memory. Not compared with the others yet.",
+      "quant": "GSQ-RCO IQ3_XXS",
       "guideUrl": "https://carteakey.dev/blog/local-inference/muse-glimmer-30b-on-an-rtx-4070/",
       "downloads": [
         {
@@ -433,7 +443,9 @@
     {
       "modelId": "nemochonk-95b-a7b",
       "name": "NemoChonk 95B",
-      "use": "A 95B second opinion.",
+      "bestFor": "a second opinion on long documents",
+      "use": "Found 8 of 8 hidden codes in a 122K-token test.",
+      "quant": "MXFP4_MOE",
       "guideUrl": "https://carteakey.dev/blog/local-inference/nemochonk-95b-on-an-rtx-4070/",
       "downloads": [
         {

@@ -15,7 +15,9 @@ window.L3MS_DASHBOARD = {
     {
       "modelId": "qwen4-35b-a3b",
       "name": "Qwen4 35B-A3B",
-      "use": "Fastest, best all-rounder. The one that loads at startup.",
+      "bestFor": "everyday work",
+      "use": "The fastest all-rounder, and the one that loads at startup.",
+      "quant": "GSQ-RCO-IQ3_XXS",
       "guideUrl": "https://carteakey.dev/blog/local-inference/running-qwen4-35b-a3b-on-an-rtx-4070/",
       "downloads": [
         {
@@ -41,7 +43,9 @@ window.L3MS_DASHBOARD = {
     {
       "modelId": "inkling-2-mini",
       "name": "Inkling 2 Mini",
-      "use": "Close second, great for building things.",
+      "bestFor": "writing and prose",
+      "use": "Also a quick second opinion on Qwen4's answers.",
+      "quant": "GSQ-RCO IQ3_S",
       "guideUrl": "https://carteakey.dev/blog/local-inference/optimizing-inkling-2-mini-on-an-rtx-4070/",
       "downloads": [
         {
@@ -67,7 +71,9 @@ window.L3MS_DASHBOARD = {
     {
       "modelId": "gemma-4-26b-qat-mtp",
       "name": "Gemma 4 26B",
-      "use": "Reading images and fast general chat.",
+      "bestFor": "reading images",
+      "use": "Fast at general chat too.",
+      "quant": "UD-Q4_K_XL (QAT)",
       "guideUrl": "https://carteakey.dev/blog/local-inference/gemma-4-26b-qat-mtp/",
       "downloads": [
         {
@@ -93,7 +99,9 @@ window.L3MS_DASHBOARD = {
     {
       "modelId": "qwen38-flash-next-plat",
       "name": "Qwen3.8-Flash-Next",
-      "use": "Slower, but the most thorough.",
+      "bestFor": "the hardest problems",
+      "use": "The most thorough one here. Slower, so save it for hard questions.",
+      "quant": "UD-IQ2_XS",
       "guideUrl": "https://carteakey.dev/blog/local-inference/strata-on-an-rtx-4070/",
       "downloads": [
         {
@@ -119,7 +127,9 @@ window.L3MS_DASHBOARD = {
     {
       "modelId": "muse-glimmer-1.5-30b",
       "name": "Muse Glimmer 1.5 30B",
-      "use": "Second opinion, text only. Needs nearly all the GPU memory.",
+      "bestFor": "a text-only second opinion",
+      "use": "Needs nearly all the GPU memory. Not compared with the others yet.",
+      "quant": "GSQ-RCO IQ3_XXS",
       "guideUrl": "https://carteakey.dev/blog/local-inference/muse-glimmer-30b-on-an-rtx-4070/",
       "downloads": [
         {
@@ -139,7 +149,9 @@ window.L3MS_DASHBOARD = {
     {
       "modelId": "nemochonk-95b-a7b",
       "name": "NemoChonk 95B",
-      "use": "A 95B second opinion.",
+      "bestFor": "a second opinion on long documents",
+      "use": "Found 8 of 8 hidden codes in a 122K-token test.",
+      "quant": "MXFP4_MOE",
       "guideUrl": "https://carteakey.dev/blog/local-inference/nemochonk-95b-on-an-rtx-4070/",
       "downloads": [
         {
@@ -1021,7 +1033,7 @@ window.L3MS_DASHBOARD = {
     },
     {
       "profileSignature": "sha256:ec03d4ab95913885949e151ba54805d752c8aa484cdfd02a6413bbd755631615",
-      "displayName": "NemoChonk 95B-A7B (MegaChonk v2.1-p0 \u00b7 128K)",
+      "displayName": "NemoChonk 95B-A7B (MegaChonk v2.1.0 \u00b7 128K)",
       "summary": "Mistral's 95B-A7B MoE in its native MXFP4 format on an RTX 4070 12 GB, 128K context. Missing experts are split between the CPU and PCIe: 48.6 t/s on short prompts with 25 pinned layers. In a same-run comparison the split wrote about 24% faster. Quality gate: KLD 0.0033, limit 0.013. Finds 8 of 8 codes at 122K.",
       "role": "Large MoE (native MXFP4 \u00b7 128K \u00b7 CPU/PCIe split)",
       "tier": "burst",
@@ -1036,7 +1048,7 @@ window.L3MS_DASHBOARD = {
       "pp": 1037.0,
       "testedContext": "128k",
       "cacheState": "q8_0 KV; 131,072 context; -b 4096 -ub 2048; auto B1-fixed partial CUDA_Host pin (6 GiB reserve, direct I/O off); --cache-ram 0; --moe-cache-fit -fitt 512; BORROW=0; prefill stream + warmup",
-      "llamaCppCommit": "carteakey/megachonk megachonk-v21-p0 (5355c51: chonk.cpp v2.0.0 + partial pinning + streaming prefill + sparse attention + chat parser)",
+      "llamaCppCommit": "carteakey/megachonk megachonk-v2.1.0 (c9fca8d: chonk.cpp v2.1.0 + partial pinning + streaming prefill + sparse attention + chat parser). Speeds above were measured on 5355c51 (v2.0.0)",
       "quant": "MXFP4_MOE (Q8_0 trunk)",
       "tags": [
         "MoE",
@@ -1047,7 +1059,7 @@ window.L3MS_DASHBOARD = {
       ],
       "benchmark": "logs/results/nemochonk-dflash2-20261222/README.md",
       "id": "nemochonk-95b-a7b",
-      "name": "NemoChonk 95B-A7B (MegaChonk v2.1-p0 \u00b7 128K)",
+      "name": "NemoChonk 95B-A7B (MegaChonk v2.1.0 \u00b7 128K)",
       "description": "Mistral's 95B-A7B MoE in its native MXFP4 format on an RTX 4070 12 GB, 128K context. Missing experts are split between the CPU and PCIe: 48.6 t/s on short prompts with 25 pinned layers. In a same-run comparison the split wrote about 24% faster. Quality gate: KLD 0.0033, limit 0.013. Finds 8 of 8 codes at 122K.",
       "preload": false,
       "aliases": [
@@ -1073,7 +1085,7 @@ window.L3MS_DASHBOARD = {
         "testedContext": "128k",
         "cacheState": "q8_0 KV; 131,072 context; -b 4096 -ub 2048; auto B1-fixed partial CUDA_Host pin (6 GiB reserve, direct I/O off); --cache-ram 0; --moe-cache-fit -fitt 512; BORROW=0; prefill stream + warmup",
         "draftAcceptance": null,
-        "llamaCppCommit": "carteakey/megachonk megachonk-v21-p0 (5355c51: chonk.cpp v2.0.0 + partial pinning + streaming prefill + sparse attention + chat parser)",
+        "llamaCppCommit": "carteakey/megachonk megachonk-v2.1.0 (c9fca8d: chonk.cpp v2.1.0 + partial pinning + streaming prefill + sparse attention + chat parser). Speeds above were measured on 5355c51 (v2.0.0)",
         "benchmarkCommand": "logs/results/nemochonk-dflash2-20261222/README.md"
       },
       "recipeKind": "llama.cpp",
@@ -1598,18 +1610,18 @@ window.L3MS_DASHBOARD = {
         "id": "strata-q4",
         "shortName": "Strata",
         "runs": "Qwen4 35B-A3B",
-        "name": "Strata 0.1.81 (strata-q4-next unified engine)",
-        "role": "Primary Qwen4-35B-A3B Engine (all four Qwen4 tiers)",
+        "name": "Strata 0.1.89 (strata-q4-next)",
+        "role": "Qwen4-35B-A3B engine",
         "targets": [
           "qwen4-35b-a3b"
         ],
-        "arch": "Ada Lovelace sm_89 \u00b7 CUDA 13 \u00b7 vendor/strata-q4-next/components/shapes/q4_lite/engine/0.1.89-linux-x86_64-cuda-cuda13/strata (0.1.89), control 0.1.90; the -q4, -vision and -loop tiers stay on 0.1.81 / 0.1.82",
+        "arch": "Ada Lovelace sm_89 \u00b7 CUDA 13 \u00b7 vendor/strata-q4-next/components/shapes/q4_lite/engine/0.1.89-linux-x86_64-cuda-cuda13/strata (0.1.89), control 0.1.90",
         "commitStack": [
-          "Niko1221/Strata engine 0.1.89 (upstream v0.2.37), control 0.1.90 (v0.2.38); engine 0.1.81 / control 0.1.82 for the UD-Q4_K_XL tiers",
-          "Primary tier: engine defaults, 6,173 resident GPU experts + concurrent CPU pool, calibrated STRP profile (qwen4_strp_ranks.bin). UD-Q4_K_XL tiers: PR #9141 0-ULP Tier-1 env",
+          "Niko1221/Strata engine 0.1.89 (upstream v0.2.37), control 0.1.90 (v0.2.38)",
+          "Primary tier: engine defaults, 6,173 resident GPU experts + concurrent CPU pool, calibrated STRP profile (qwen4_strp_ranks.bin)",
           "256k elastic K8V4 KV (--kv k8v4 --kv-grow) + Q8_0 PLE + DFlash 2 (strict routing, 95.03% top-1 / 67.81% next-token acc vs llama.cpp FP16)"
         ],
-        "highlights": "Serves Qwen4-35B-A3B GSQ-RCO-IQ3_XXS + DFlash 2 at 225.1 t/s sampled / 246.2 t/s greedy and 3,681 / 3,742 t/s pp8k / pp16k inside 11,262 MiB VRAM; UD-Q4_K_XL fallback at ~118 / ~122 t/s; Loop + MTP peer tier at ~75 / ~81 t/s.",
+        "highlights": "Serves Qwen4-35B-A3B GSQ-RCO-IQ3_XXS + DFlash 2 at 225.1 t/s sampled / 246.2 t/s greedy and 3,681 / 3,742 t/s pp8k / pp16k inside 11,262 MiB VRAM.",
         "policy": "Isolated in vendor/strata-q4-next/ so vendor/polystrata-lean stays pinned for Qwen3.8-Flash-Next and Inkling 2 Mini. vendor/strata-q4 still holds the JSON configs but its 0.1.74 binary is unreferenced."
       },
       {
@@ -1632,6 +1644,45 @@ window.L3MS_DASHBOARD = {
         ],
         "highlights": "Inkling 2 Mini (GSQ-RCO IQ3_S + DFlash 2, 2,567/3,072 GPU experts) at 113.0 t/s steady decode, 2,379/2,477 t/s pp2k/pp8k, and 0.0048 KLD at 256k elastic FP8 KV; Qwen3.8-Flash-Next (UD-IQ2_XS + Q8_0 PLE, strict routing) at 76.7 t/s decode and 1,784/1,849 t/s pp8k/pp32k.",
         "policy": "Only place that serves Inkling 2 Mini: upstream strata-inkling measured 46.8 t/s against strata-poly 71.9 (UD-Q4_K_XL) and ~113 (GSQ-RCO IQ3_S). PolyStrata core is still Strata 0.2.20, so Qwen3.8 kernels from 0.2.21+ are not available here."
+      },
+      {
+        "id": "strata-glimmer",
+        "shortName": "Strata (Glimmer)",
+        "runs": "Muse Glimmer 1.5 30B",
+        "name": "Strata 0.1.90 (strata-glimmer)",
+        "role": "Muse Glimmer 1.5 30B engine",
+        "targets": [
+          "muse-glimmer-1.5-30b"
+        ],
+        "arch": "CUDA \u00b7 engine and control 0.1.90 (Strata v0.2.38) \u00b7 vendor/strata-glimmer",
+        "commitStack": [
+          "Niko1221/Strata engine 0.1.90 with control 0.1.90",
+          "GSQ-RCO IQ3_XXS with an 887 MiB DFlash 2 drafter (--draft-k 4)",
+          "64K context with q4_1 KV, 9 of 13 global layers in GPU memory, --prefill-chunk 1024"
+        ],
+        "highlights": "A dense model: every token reads all the weights, so they have to stay in GPU memory. 51 t/s on prose, 78 on code and 84 on edits with short prompts; 35 to 45 t/s with 53K tokens loaded. Next-token accuracy is 66.66%, against 66.76% for llama.cpp on the same file.",
+        "policy": "Kept in its own folder so an update for Muse cannot change the Qwen4 engine. Peaks at 11,849 of 12,282 MiB, so close other GPU programs first."
+      },
+      {
+        "id": "llama.cpp-chonk",
+        "shortName": "MegaChonk",
+        "runs": "NemoChonk 95B",
+        "name": "MegaChonk (carteakey/megachonk, chonk.cpp v2.1.0)",
+        "role": "NemoChonk 95B-A7B engine",
+        "targets": [
+          "nemochonk-95b-a7b",
+          "nemochonk-95b-a7b-vision"
+        ],
+        "arch": "CUDA + CPU \u00b7 branch megachonk-v2.1.0 (c9fca8d) \u00b7 vendor/llama.cpp-chonk-v21",
+        "commitStack": [
+          "chonk.cpp v2.1.0, a llama.cpp fork that caches the most-used experts on the GPU",
+          "Partial pinning: keeps as many layers as fit in fast system memory, with a RAM reserve",
+          "CPU/PCIe split: experts missing from the GPU are shared between the CPU and the PCIe link",
+          "Streaming prefill, sparse attention and a NemoChonk chat parser",
+          "Checkpoint before the last user message, so a long system prompt is not read again"
+        ],
+        "highlights": "Runs a 95B model from about 50 GB of files on a 12 GB card: 48.6 t/s on short prompts at 128K context. In the v2.1.0 test it wrote at 52 t/s, level with the older build beside it. A new question on the same long prompt starts in 0.23 s instead of 2 to 3 s.",
+        "policy": "Needs about 48.7 GB of free RAM before it starts. With less, it rereads the model from disk and slows down a lot. The v2.0.0 build (5355c51) is kept as the way back."
       },
       {
         "id": "llama.cpp-master",

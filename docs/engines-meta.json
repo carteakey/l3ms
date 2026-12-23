@@ -5,18 +5,18 @@
       "id": "strata-q4",
       "shortName": "Strata",
       "runs": "Qwen4 35B-A3B",
-      "name": "Strata 0.1.81 (strata-q4-next unified engine)",
-      "role": "Primary Qwen4-35B-A3B Engine (all four Qwen4 tiers)",
+      "name": "Strata 0.1.89 (strata-q4-next)",
+      "role": "Qwen4-35B-A3B engine",
       "targets": [
         "qwen4-35b-a3b"
       ],
-      "arch": "Ada Lovelace sm_89 · CUDA 13 · vendor/strata-q4-next/components/shapes/q4_lite/engine/0.1.89-linux-x86_64-cuda-cuda13/strata (0.1.89), control 0.1.90; the -q4, -vision and -loop tiers stay on 0.1.81 / 0.1.82",
+      "arch": "Ada Lovelace sm_89 · CUDA 13 · vendor/strata-q4-next/components/shapes/q4_lite/engine/0.1.89-linux-x86_64-cuda-cuda13/strata (0.1.89), control 0.1.90",
       "commitStack": [
-        "Niko1221/Strata engine 0.1.89 (upstream v0.2.37), control 0.1.90 (v0.2.38); engine 0.1.81 / control 0.1.82 for the UD-Q4_K_XL tiers",
-        "Primary tier: engine defaults, 6,173 resident GPU experts + concurrent CPU pool, calibrated STRP profile (qwen4_strp_ranks.bin). UD-Q4_K_XL tiers: PR #9141 0-ULP Tier-1 env",
+        "Niko1221/Strata engine 0.1.89 (upstream v0.2.37), control 0.1.90 (v0.2.38)",
+        "Primary tier: engine defaults, 6,173 resident GPU experts + concurrent CPU pool, calibrated STRP profile (qwen4_strp_ranks.bin)",
         "256k elastic K8V4 KV (--kv k8v4 --kv-grow) + Q8_0 PLE + DFlash 2 (strict routing, 95.03% top-1 / 67.81% next-token acc vs llama.cpp FP16)"
       ],
-      "highlights": "Serves Qwen4-35B-A3B GSQ-RCO-IQ3_XXS + DFlash 2 at 225.1 t/s sampled / 246.2 t/s greedy and 3,681 / 3,742 t/s pp8k / pp16k inside 11,262 MiB VRAM; UD-Q4_K_XL fallback at ~118 / ~122 t/s; Loop + MTP peer tier at ~75 / ~81 t/s.",
+      "highlights": "Serves Qwen4-35B-A3B GSQ-RCO-IQ3_XXS + DFlash 2 at 225.1 t/s sampled / 246.2 t/s greedy and 3,681 / 3,742 t/s pp8k / pp16k inside 11,262 MiB VRAM.",
       "policy": "Isolated in vendor/strata-q4-next/ so vendor/polystrata-lean stays pinned for Qwen3.8-Flash-Next and Inkling 2 Mini. vendor/strata-q4 still holds the JSON configs but its 0.1.74 binary is unreferenced."
     },
     {
@@ -39,6 +39,45 @@
       ],
       "highlights": "Inkling 2 Mini (GSQ-RCO IQ3_S + DFlash 2, 2,567/3,072 GPU experts) at 113.0 t/s steady decode, 2,379/2,477 t/s pp2k/pp8k, and 0.0048 KLD at 256k elastic FP8 KV; Qwen3.8-Flash-Next (UD-IQ2_XS + Q8_0 PLE, strict routing) at 76.7 t/s decode and 1,784/1,849 t/s pp8k/pp32k.",
       "policy": "Only place that serves Inkling 2 Mini: upstream strata-inkling measured 46.8 t/s against strata-poly 71.9 (UD-Q4_K_XL) and ~113 (GSQ-RCO IQ3_S). PolyStrata core is still Strata 0.2.20, so Qwen3.8 kernels from 0.2.21+ are not available here."
+    },
+    {
+      "id": "strata-glimmer",
+      "shortName": "Strata (Glimmer)",
+      "runs": "Muse Glimmer 1.5 30B",
+      "name": "Strata 0.1.90 (strata-glimmer)",
+      "role": "Muse Glimmer 1.5 30B engine",
+      "targets": [
+        "muse-glimmer-1.5-30b"
+      ],
+      "arch": "CUDA · engine and control 0.1.90 (Strata v0.2.38) · vendor/strata-glimmer",
+      "commitStack": [
+        "Niko1221/Strata engine 0.1.90 with control 0.1.90",
+        "GSQ-RCO IQ3_XXS with an 887 MiB DFlash 2 drafter (--draft-k 4)",
+        "64K context with q4_1 KV, 9 of 13 global layers in GPU memory, --prefill-chunk 1024"
+      ],
+      "highlights": "A dense model: every token reads all the weights, so they have to stay in GPU memory. 51 t/s on prose, 78 on code and 84 on edits with short prompts; 35 to 45 t/s with 53K tokens loaded. Next-token accuracy is 66.66%, against 66.76% for llama.cpp on the same file.",
+      "policy": "Kept in its own folder so an update for Muse cannot change the Qwen4 engine. Peaks at 11,849 of 12,282 MiB, so close other GPU programs first."
+    },
+    {
+      "id": "llama.cpp-chonk",
+      "shortName": "MegaChonk",
+      "runs": "NemoChonk 95B",
+      "name": "MegaChonk (carteakey/megachonk, chonk.cpp v2.1.0)",
+      "role": "NemoChonk 95B-A7B engine",
+      "targets": [
+        "nemochonk-95b-a7b",
+        "nemochonk-95b-a7b-vision"
+      ],
+      "arch": "CUDA + CPU · branch megachonk-v2.1.0 (c9fca8d) · vendor/llama.cpp-chonk-v21",
+      "commitStack": [
+        "chonk.cpp v2.1.0, a llama.cpp fork that caches the most-used experts on the GPU",
+        "Partial pinning: keeps as many layers as fit in fast system memory, with a RAM reserve",
+        "CPU/PCIe split: experts missing from the GPU are shared between the CPU and the PCIe link",
+        "Streaming prefill, sparse attention and a NemoChonk chat parser",
+        "Checkpoint before the last user message, so a long system prompt is not read again"
+      ],
+      "highlights": "Runs a 95B model from about 50 GB of files on a 12 GB card: 48.6 t/s on short prompts at 128K context. In the v2.1.0 test it wrote at 52 t/s, level with the older build beside it. A new question on the same long prompt starts in 0.23 s instead of 2 to 3 s.",
+      "policy": "Needs about 48.7 GB of free RAM before it starts. With less, it rereads the model from disk and slows down a lot. The v2.0.0 build (5355c51) is kept as the way back."
     },
     {
       "id": "llama.cpp-master",
