@@ -1,0 +1,21 @@
+# base verification (unchanged)
+HEAD: 545158e5bb1efe057a134a6117883744731b8b47
+fix2 tracked-diff SHA-256:
+da1adda3e3cf688cf7efd92b1f82da1e20bbc762ca2cc7068f8ddaef180d2552  -
+
+# probe increment source hashes (post-fix, relative to fix2 base)
+1bafa11b6f55b89b1a6239a211ef0de7964aca249ac749c6245849fac1235667  engine/src/nemochonk/nc_prefill_probe.cu
+58f23f4bb61ea81921a39b79da74eb4121421c2c8c078f0580cc400572143ade  engine/src/nemochonk/nc_probe_sha256.hpp
+670dee4945c6aba53bdb2e26aededaf10855dbab46208c21912dd74974b33c29  engine/src/nemochonk/CMakeLists.txt
+
+# fix2 converter source hashes (unchanged, identical to sibling nemo chonk-decode-port)
+08b4ed63930c8153a28ae703658a7db59f073459db44c65a5f7584f8db0f60fc  engine/src/nemochonk/nc_kernels.cu
+ce85094009ba3bcda0ac342353826cd1234487b0614424732b9ec9476c991c31  engine/src/nemochonk/nc_kernels.cuh
+
+# built binary hashes (post-fix clean build; build-instance-specific, see fix-result.md)
+9e81aa0317f6404b4a8a17bfe6785539d7687bca109ffbba2410fd7fa1b4fb87  build-prefill-probe/nc_prefill_probe
+922fdd9e0df598cde81ea233e115f52bdaa2067c0163cee3431fbe1126a86edb  build-prefill-probe/nc_unit_test
+332a73bee43e5a417c922eafa4eebdc18ef559b02f4905fc1ca8c5a0471a8505  build-prefill-probe/strata-nemochonk
+
+# increment patch
+651dbaa0b7c565ede5265db2600b22d8767f444c6cd3c86c46be60e93bb138b0  <L3MS_ROOT>/.local/nemochonk-recovery/performance-20261219/receipts/nemo-prefill-probe/nemo-prefill-probe-increment.patch

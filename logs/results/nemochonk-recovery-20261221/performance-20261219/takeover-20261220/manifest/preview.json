@@ -1,0 +1,303 @@
+{
+  "inspection_only": true,
+  "inherit_env": false,
+  "preflight": {
+    "status": "unverified",
+    "candidate_sha256_required_for": [
+      "native_pass",
+      "bench_smoke_pass",
+      "teacher_default_off_pass",
+      "teacher_mechanism_pass"
+    ],
+    "required_before_bracket": [
+      "Independent bench receipt review and counter fix approved",
+      "Hash candidate at preflight and bind all candidate gates to that exact SHA-256",
+      "Native suite including direct/bounce/host parity passes",
+      "Real --bench smoke passes with receipts on and off",
+      "Teacher-forced default-off vs reference and matched vs direct both pass",
+      "Bounded bandwidth/parity probe passes or supervisor documents waiver and reason",
+      "Pre-register routing noise and matched-control drift limits"
+    ],
+    "exclusive_lock_entire_bracket": "/tmp/<WORK_DIR>",
+    "router_inactive": true,
+    "governor": "performance",
+    "max_gpu_used_before_each_arm_gib": 1,
+    "unexpected_gpu_clients_allowed": false,
+    "reference_sha256": "035dbdf0aa47933b3da06ff63af0bbc070ce3ecdad4173ef097b84a75a6a82e4",
+    "master_profile": "<L3MS_ROOT>/logs/results/nemochonk-20261218/nemochonk-calibrated.eprof",
+    "required_each_arm": [
+      "Fresh process, record binary SHA-256 and abort on drift",
+      "Exclusively create private copy from master, verify initial SHA-256 against frozen master",
+      "Record final private SHA-256 after flush, allow changes",
+      "Abort on any master SHA-256 change, recheck after bracket"
+    ]
+  },
+  "guards": {
+    "mem_available_floor_gib": 8,
+    "sample_interval_seconds": 0.5,
+    "record": [
+      "MemAvailable before/after load, minimum and exit",
+      "/proc/<pid>/io read_bytes before/after load",
+      "separate stdout and stderr"
+    ],
+    "candidate_arena_gib": 8,
+    "reject_clamp": true,
+    "require_direct_armed": "UVA identity, 5/28 layers, frac=0, cold mode=1",
+    "discard_reps": [
+      0,
+      1
+    ],
+    "measure_reps": [
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ]
+  },
+  "arms": [
+    {
+      "name": "ref_start",
+      "binary_role": "reference",
+      "argv": [
+        "<L3MS_ROOT>/vendor/strata-nemochonk-ab/src-pre/build-pre/strata-nemochonk",
+        "--model",
+        "<MEDIA_ROOT>/models/NemoChonk-Nano-95B-A7B-Preview-MXFP4_MOE-00001-of-00002.gguf",
+        "--bench",
+        "--pp",
+        "2048",
+        "--tg",
+        "1",
+        "--repeats",
+        "10",
+        "--ctx",
+        "2176",
+        "--chunk",
+        "128",
+        "--cuda-graph",
+        "0",
+        "--vram-reserve-gb",
+        "0.375",
+        "--cpu-threads",
+        "10",
+        "--promote",
+        "3",
+        "--expert-profile",
+        "<L3MS_ROOT>/.local/nemochonk-recovery/performance-20261219/takeover-20261220/manifest/preview/ref_start/profile.eprof"
+      ],
+      "env": {
+        "NC_RAW_MMAP_EXPERTS": "1",
+        "NC_VRAM_TRIM": "1",
+        "NC_DEVICE_ROUTE": "1",
+        "NC_EVICT_DENSE_CACHE": "1",
+        "NC_DECODE_PCIE_FRAC": "0"
+      },
+      "unset": [
+        "NC_EPROF_SAVE",
+        "NC_GPU_RAW_CONVERT",
+        "NC_HTTP_MISS_STATS",
+        "NC_PIN_EXPERTS_GB",
+        "NC_PIN_MODE",
+        "NC_PIN_RAM_FLOOR_GB",
+        "NC_PREFILL_DIRECT_PIN",
+        "STRATA_PCIE_COLD_PREFILL"
+      ],
+      "min_mem_available_before_load_gib": 8
+    },
+    {
+      "name": "matched_pre",
+      "binary_role": "candidate",
+      "argv": [
+        "<L3MS_ROOT>-wt/nemochonk-prefill-port/build-prefill-direct/strata-nemochonk",
+        "--model",
+        "<MEDIA_ROOT>/models/NemoChonk-Nano-95B-A7B-Preview-MXFP4_MOE-00001-of-00002.gguf",
+        "--bench",
+        "--pp",
+        "2048",
+        "--tg",
+        "1",
+        "--repeats",
+        "10",
+        "--ctx",
+        "2176",
+        "--chunk",
+        "128",
+        "--cuda-graph",
+        "0",
+        "--vram-reserve-gb",
+        "0.375",
+        "--cpu-threads",
+        "10",
+        "--promote",
+        "3",
+        "--expert-profile",
+        "<L3MS_ROOT>/.local/nemochonk-recovery/performance-20261219/takeover-20261220/manifest/preview/matched_pre/profile.eprof"
+      ],
+      "env": {
+        "NC_RAW_MMAP_EXPERTS": "1",
+        "NC_VRAM_TRIM": "1",
+        "NC_DEVICE_ROUTE": "1",
+        "NC_EVICT_DENSE_CACHE": "1",
+        "NC_DECODE_PCIE_FRAC": "0",
+        "NC_PIN_EXPERTS_GB": "8",
+        "NC_PIN_MODE": "alloc",
+        "NC_PIN_RAM_FLOOR_GB": "8",
+        "STRATA_PCIE_COLD_PREFILL": "1",
+        "NC_GPU_RAW_CONVERT": "1",
+        "NC_HTTP_MISS_STATS": "1"
+      },
+      "unset": [
+        "NC_EPROF_SAVE",
+        "NC_PREFILL_DIRECT_PIN"
+      ],
+      "min_mem_available_before_load_gib": 16
+    },
+    {
+      "name": "direct",
+      "binary_role": "candidate",
+      "argv": [
+        "<L3MS_ROOT>-wt/nemochonk-prefill-port/build-prefill-direct/strata-nemochonk",
+        "--model",
+        "<MEDIA_ROOT>/models/NemoChonk-Nano-95B-A7B-Preview-MXFP4_MOE-00001-of-00002.gguf",
+        "--bench",
+        "--pp",
+        "2048",
+        "--tg",
+        "1",
+        "--repeats",
+        "10",
+        "--ctx",
+        "2176",
+        "--chunk",
+        "128",
+        "--cuda-graph",
+        "0",
+        "--vram-reserve-gb",
+        "0.375",
+        "--cpu-threads",
+        "10",
+        "--promote",
+        "3",
+        "--expert-profile",
+        "<L3MS_ROOT>/.local/nemochonk-recovery/performance-20261219/takeover-20261220/manifest/preview/direct/profile.eprof"
+      ],
+      "env": {
+        "NC_RAW_MMAP_EXPERTS": "1",
+        "NC_VRAM_TRIM": "1",
+        "NC_DEVICE_ROUTE": "1",
+        "NC_EVICT_DENSE_CACHE": "1",
+        "NC_DECODE_PCIE_FRAC": "0",
+        "NC_PIN_EXPERTS_GB": "8",
+        "NC_PIN_MODE": "alloc",
+        "NC_PIN_RAM_FLOOR_GB": "8",
+        "STRATA_PCIE_COLD_PREFILL": "1",
+        "NC_GPU_RAW_CONVERT": "1",
+        "NC_HTTP_MISS_STATS": "1",
+        "NC_PREFILL_DIRECT_PIN": "1"
+      },
+      "unset": [
+        "NC_EPROF_SAVE"
+      ],
+      "min_mem_available_before_load_gib": 16
+    },
+    {
+      "name": "matched_post",
+      "binary_role": "candidate",
+      "argv": [
+        "<L3MS_ROOT>-wt/nemochonk-prefill-port/build-prefill-direct/strata-nemochonk",
+        "--model",
+        "<MEDIA_ROOT>/models/NemoChonk-Nano-95B-A7B-Preview-MXFP4_MOE-00001-of-00002.gguf",
+        "--bench",
+        "--pp",
+        "2048",
+        "--tg",
+        "1",
+        "--repeats",
+        "10",
+        "--ctx",
+        "2176",
+        "--chunk",
+        "128",
+        "--cuda-graph",
+        "0",
+        "--vram-reserve-gb",
+        "0.375",
+        "--cpu-threads",
+        "10",
+        "--promote",
+        "3",
+        "--expert-profile",
+        "<L3MS_ROOT>/.local/nemochonk-recovery/performance-20261219/takeover-20261220/manifest/preview/matched_post/profile.eprof"
+      ],
+      "env": {
+        "NC_RAW_MMAP_EXPERTS": "1",
+        "NC_VRAM_TRIM": "1",
+        "NC_DEVICE_ROUTE": "1",
+        "NC_EVICT_DENSE_CACHE": "1",
+        "NC_DECODE_PCIE_FRAC": "0",
+        "NC_PIN_EXPERTS_GB": "8",
+        "NC_PIN_MODE": "alloc",
+        "NC_PIN_RAM_FLOOR_GB": "8",
+        "STRATA_PCIE_COLD_PREFILL": "1",
+        "NC_GPU_RAW_CONVERT": "1",
+        "NC_HTTP_MISS_STATS": "1"
+      },
+      "unset": [
+        "NC_EPROF_SAVE",
+        "NC_PREFILL_DIRECT_PIN"
+      ],
+      "min_mem_available_before_load_gib": 16
+    },
+    {
+      "name": "ref_end",
+      "binary_role": "reference",
+      "argv": [
+        "<L3MS_ROOT>/vendor/strata-nemochonk-ab/src-pre/build-pre/strata-nemochonk",
+        "--model",
+        "<MEDIA_ROOT>/models/NemoChonk-Nano-95B-A7B-Preview-MXFP4_MOE-00001-of-00002.gguf",
+        "--bench",
+        "--pp",
+        "2048",
+        "--tg",
+        "1",
+        "--repeats",
+        "10",
+        "--ctx",
+        "2176",
+        "--chunk",
+        "128",
+        "--cuda-graph",
+        "0",
+        "--vram-reserve-gb",
+        "0.375",
+        "--cpu-threads",
+        "10",
+        "--promote",
+        "3",
+        "--expert-profile",
+        "<L3MS_ROOT>/.local/nemochonk-recovery/performance-20261219/takeover-20261220/manifest/preview/ref_end/profile.eprof"
+      ],
+      "env": {
+        "NC_RAW_MMAP_EXPERTS": "1",
+        "NC_VRAM_TRIM": "1",
+        "NC_DEVICE_ROUTE": "1",
+        "NC_EVICT_DENSE_CACHE": "1",
+        "NC_DECODE_PCIE_FRAC": "0"
+      },
+      "unset": [
+        "NC_EPROF_SAVE",
+        "NC_GPU_RAW_CONVERT",
+        "NC_HTTP_MISS_STATS",
+        "NC_PIN_EXPERTS_GB",
+        "NC_PIN_MODE",
+        "NC_PIN_RAM_FLOOR_GB",
+        "NC_PREFILL_DIRECT_PIN",
+        "STRATA_PCIE_COLD_PREFILL"
+      ],
+      "min_mem_available_before_load_gib": 8
+    }
+  ]
+}

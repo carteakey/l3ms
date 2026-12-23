@@ -1,0 +1,1578 @@
+# Bench Runbook: Hybrid CPU+GPU MoE Inference
+
+Practical guide for benchmarking large MoE models (Qwen3, DeepSeek, etc.) on a
+consumer GPU + large-RAM host. Covers both llama.cpp and ik_llama.cpp, ordered
+from "run this first" to "try only if you need more".
+
+Companion documents: per-model measured results and quickstarts live in
+`docs/bench-results.md`; troubleshooting forensics (tg variability, GGML CUDA
+memory pools) live in `docs/bench-troubleshooting.md`.
+
+---
+
+## 1. Overview
+
+**Goal:** Find the fastest stable configuration for a model that does not fit
+entirely in GPU VRAM. The typical setup is a single consumer GPU (8–16 GB VRAM)
+paired with 64–128 GB system RAM. Expert tensors spill to CPU; attention and
+shared weights stay on GPU.
+
+**Two numbers matter:**
+
+| Metric | What it measures | When it dominates |
+|--------|-----------------|-------------------|
+| `pp` (prompt processing) | Tokens/s filling the KV cache | RAG, long system prompts, first-token latency |
+| `tg` (token generation) | Tokens/s during autoregressive decode | Everything the user sees streaming |
+
+For coding agents running multi-turn long sessions, **tg is the bottleneck**.
+Optimise pp only if first-token latency is visibly painful.
+
+### Evidence required for a published profile
+
+Save one record from the same run with: PP, TG, tested context, cold/warm cache
+state, speculative draft acceptance when applicable, the exact llama.cpp
+commit, and the exact benchmark command. Do not fill a missing field from a
+different run just because the model and quant match. Historical dashboard
+profiles show `not recorded` where the old scripts did not preserve this data.
+
+External hardware results use `docs/community-runs.schema.json`. They stay in
+the dashboard's separate community view and never enter the local RTX 4070
+ranking.
+
+**Reference hardware (these scripts were tuned on):**
+
+- GPU: RTX 4070 12 GB
+- RAM: 64 GB DDR5-5867 (4×16 GB)
+- CPU: Intel i5-12600K (10-core/16-thread, 6 P-cores + 4 E-cores, Alder Lake, single socket)
+- Model: Qwen3-Coder-Next UD-Q4\_K\_XL (~47 GB on disk, 512 experts, 10 active/tok)
+
+**Benched models:**
+
+| Model | Quant | Disk | Experts | Active/tok | Best tg (bench) | Best pp |
+|-------|-------|------|---------|------------|---------|---------|
+| Qwen3-Coder-Next (80B.A3B) | UD-Q4\_K\_XL | ~47 GB | 512 | **3B** | 40.6 t/s¹ | **511 t/s²** |
+| Qwen3.6-35B-A3B | UD-Q5\_K\_XL | ~25 GB | 256 | **8B** | **52.3 t/s³** | **971 t/s³** |
+| Qwen3.5-122B-A10B | UD-IQ4\_XS | ~56 GB | 256 | **10B** | 9.8 t/s | 284 t/s |
+| Gemma-4-26B-A4B | Q6\_X\_L | TBD | TBD | TBD | TBD | TBD |
+
+¹ N\_CPU\_MOE=40, f16 KV, **512-token bench context only** — bench does not pre-allocate full ctx KV.
+  At 64k server context with q8\_0 KV the realistic tg is ~39–40 t/s (fit ngl=49 placement).
+² fit-params ngl=49, 64k ctx floor + q8\_0 KV; blk 0–7 fully on GPU, blk 8 partial, blk 9–48 on CPU
+³ fit-params (`FIT_CTX=65536`, `FIT_TARGET=512`) with `-ngl 41` and fit-shaped expert offload (`gate_up` included).
+
+Qwen3.6-35B-A3B is currently the fastest decode path in this runbook on a 12 GB card.
+Qwen3.5-122B remains much slower at tg because it activates more parameters per token,
+so no offload pattern can close that architectural gap.
+
+---
+
+## 2. Prerequisites
+
+### Binaries
+
+| Binary | Repo | Default path |
+|--------|------|-------------|
+| `llama-bench` | `llama.cpp` | `vendor/llama.cpp/build/bin/llama-bench` |
+| `llama-fit-params` | `llama.cpp` | `vendor/llama.cpp/build/bin/llama-fit-params` |
+| `llama-bench` (ik) | `ik_llama.cpp` | `vendor/ik_llama.cpp/build/bin/llama-bench` |
+
+Override any path via the matching env var (`LLAMA_BENCH=`, `LLAMA_FIT=`,
+`IK_BENCH=`).
+
+### Build (llama.cpp)
+
+```sh
+cd vendor/llama.cpp
+cmake -B build -DGGML_CUDA=ON -DLLAMA_BUILD_TESTS=OFF
+cmake --build build --target llama-bench llama-fit-params -j$(nproc)
+```
+
+### Build (ik_llama.cpp)
+
+```sh
+cd vendor/ik_llama.cpp
+cmake -B build -DGGML_CUDA=ON -DIK_LLAMA_BUILD_TESTS=OFF
+cmake --build build --target llama-bench -j$(nproc)
+```
+
+Confirm both are executable before running any bench:
+
+```sh
+vendor/llama.cpp/build/bin/llama-bench --version
+vendor/ik_llama.cpp/build/bin/llama-bench --version
+```
+
+### System state check & standardized frontmatter (automated via `bench-env.sh`)
+
+Bench tg is CPU-bound (expert compute). If the CPU is in a low-power state or RAM clock
+is degraded, tg will drop significantly (e.g. 27–30 t/s instead of ~39 t/s). Likewise, low
+available memory or un-stopped background services cause expert refaulting or VMM pool OOMs.
+
+All runner scripts (`run-llama-bench.sh`, `run-ik-llama-bench.sh`, `run-llama-fit-bench.sh`)
+automatically execute preflight checks and emit standard YAML frontmatter to log files via
+`bench-models/bench-env.sh`.
+
+You can also run preflight checks and view frontmatter manually before any test session:
+
+```sh
+# 1. Run preflight warnings (governor, EPP, power-profile, VRAM, free RAM, router state, thermals):
+./bench-models/bench-env.sh --warn
+
+# 2. Inspect full system frontmatter:
+./bench-models/bench-env.sh --frontmatter
+
+# 3. Export JSON format (for programmatic ingestion):
+./bench-models/bench-env.sh --json
+```
+
+If governor or EPP is not `performance`, fix before running:
+
+```sh
+# Route 1, no new packages. Writes GOVERNOR/EPP into
+# /etc/default/cpupower-service.conf and enables the packaged cpupower.service,
+# whose helper applies them at boot (cpupower frequency-set -g, cpupower set -e).
+sudo ./maintenance/cpu-power-state.sh apply-cpupower --yes
+
+# Route 2, tuned. CachyOS ships its own tuned in the cachyos repo (checked 2026-10-29):
+# cachyos/tuned-cachy 2.27.0-3 and cachyos/tuned-cachy-ppd 2.27.0-3, the second one keeping
+# KDE's power slider working on top of tuned. Upstream extra/tuned + extra/tuned-ppd are at
+# 2.28.0-1. Pick one pair, not both.
+sudo pacman -S --noconfirm tuned-cachy tuned-cachy-ppd
+sudo ./maintenance/cpu-power-state.sh apply-tuned --yes --ppd   # installs the repo profile as "l3ms-bench"
+
+./maintenance/cpu-power-state.sh show      # the whole layering, services included
+./maintenance/cpu-power-state.sh check     # the bench gate: exit 1 with the reasons listed
+```
+
+`bench-models/run-strata-tuning-dark.sh` runs that check before it stops the router and
+refuses with `rc=3` (`cpu-gate=failed` in the status line) unless `FORCE_CPU=1`, so a 20-minute dark
+ladder cannot quietly measure a
+state no other row was taken in. `bench-models/bench-env.sh` now writes `hwp_status`,
+`hwp_min_perf_pct`, `hwp_max_perf_pct`, `hwp_no_turbo`, `hwp_dynamic_boost` and
+`governors_all` into every run's frontmatter.
+
+**What actually held the governor before the fix (measured 2026-10-29 14:04, boot 05:19).** All 16 logical
+CPUs read `scaling_governor = powersave` with `energy_performance_preference = performance`,
+`intel_pstate` active, `min_perf_pct = 17`, `max_perf_pct = 100`, `no_turbo = 0`,
+`hwp_dynamic_boost = 0`. power-profiles-daemon 0.30 is running with
+`Profile=performance` (`/var/lib/power-profiles-daemon/state.ini`,
+`CpuDriver=intel_pstate`, `Actions: trickle_charge=true`) and the governor still reads
+powersave, so the daemon's intel_pstate path is an EPP writer, not a governor writer.
+`cpupower.service` is installed (cpupower 7.2.11-1) and **disabled**, and
+`/etc/default/cpupower-service.conf` is the packaged all-commented default. `intel-lpmd`
+0.1.1-2 ran at boot, found no config for this CPU (`intel_lpmd_config_F6_M151*.xml`) and
+exited. tuned is **not installed** (`pacman -Q tuned` -> not found, no `/etc/tuned`, no
+`tuned-adm`), so tuned is not the thing holding powersave on this box; the kernel default is.
+
+The regression mechanism is boring and worth writing down: **a governor choice does not
+survive a reboot.** Something wrote `performance` before the 2026-08-31 verification below,
+nothing writes it now, and each boot returns it to intel_pstate's default. PPD re-applies EPP
+on profile change, which is exactly why the EPP check keeps passing while the governor check
+fails. Every row recorded in this repo since then - the 69.60 t/s Strata steady decode,
+sweep 1, sweep 2, the deep-context ladder - was measured in the
+`powersave` / `min_perf_pct = 17` state, so those rows are comparable with each other and
+should not be compared with anything verified on 2026-08-31 until the paired control is re-run
+in the fixed state.
+
+**Applied 2026-10-29 14:35:35 (route 1, no new packages).** `GOVERNOR='performance'` and
+`EPP='performance'` written into `/etc/default/cpupower-service.conf` (snapshot
+`/etc/default/cpupower-service.conf.bak-20261029-143535`), `cpupower.service` enabled and `active
+(exited)`; the packaged `/usr/lib/systemd/scripts/cpupower` reads that EnvironmentFile at boot, so this
+state survives the reboot that lost the previous one. `./maintenance/cpu-power-state.sh check` returns 0.
+What the fix did not change is `min_perf_pct`, still 17, and a load test says that is fine here: a 4-core
+P-core busy loop held `scaling_cur_freq` at 4,499,954 to 4,500,045 kHz from the first sample, no ramp,
+`cpuinfo_avg_freq` 4.50 GHz, while idle samples on policy4 fell to 800,821 kHz, matching
+`scaling_min_freq` 800,000 and about 17% of that core's 4,900,000 kHz max. On intel_pstate active mode the
+floor line describes how deep HWP may idle when nothing is running; it is not a cap on a loaded core, which
+is why `check` reports it as a note once the governor is right, and why tuned remains the route for the case
+where a row actually shows a ramp (only tuned writes `min_perf_pct=100`). PPD still owns EPP
+(`Profile=performance`), so re-run `show` after any desktop profile change instead of assuming the conf file
+is the last writer.
+
+**Who can apply it without waking anyone (the sudoers grant, added 2026-10-29).** The read side was
+never privileged: sysfs, `systemctl is-active/is-enabled` and `cpupower frequency-info` work as the
+user, which is why `show` and `check` never needed sudo. The write side goes through a root-owned
+helper so the grant can stay narrow:
+
+```sh
+sudo install -m 0755 -o root -g root maintenance/l3ms-cpu-power-helper.sh /usr/local/bin/l3ms-cpu-power
+sudo install -m 0440 -o root -g root maintenance/sudoers/l3ms-cpu-power /etc/sudoers.d/l3ms-cpu-power
+sudo visudo -cf /etc/sudoers.d/l3ms-cpu-power        # must parse before you keep it
+# then, no password:
+sudo /usr/local/bin/l3ms-cpu-power apply
+sudo /usr/local/bin/l3ms-cpu-power status
+```
+
+The grant is four fixed verbs (`status`, `apply`, `tuned`, `revert`) on one absolute path. It is not
+`cpupower *` (flags would get through), not `tuned-adm *` (a tuned profile can write `[sysctl]` and
+`[bootloader]` state, so the profile is embedded in the helper rather than read from the repo), and
+above all not `systemctl *`: even restricted to named units, `systemctl edit <unit>` writes a drop-in
+that systemd then executes as root, which is a full escalation dressed up as a restricted verb list.
+And no grant may name a file inside `~/repos`, because the agent can edit that file and then sudo-run
+it. That is the entire reason the helper is installed root-owned instead of being called in place.
+
+### CPU power layering — governor vs EPP vs profile managers (concepts)
+
+Four distinct layers, easy to conflate when diagnosing tg variance:
+
+| Layer | What it is | Where it lives |
+|---|---|---|
+| **Governor** | Kernel scaling *algorithm* — decides who picks clocks (kernel policy vs delegate to HWP) | `scaling_governor` |
+| **EPP** | Energy Performance Preference — a *hint* (power → balance_performance → performance) fed to the CPU's HWP firmware biasing how aggressively it boosts | `energy_performance_preference` |
+| **HWP** | Hardware-controlled P-states — with `intel_pstate` active mode, the CPU itself makes the actual frequency decisions guided by the EPP hint | `intel_pstate/hwp_dynamic_boost` (extra boost gate) |
+| **Profile manager** | Userspace daemon that *sets* the above knobs as a bundle (plus I/O scheduler, sysctls): power-profiles-daemon, tuned-ppd, tuned | systemd service |
+
+Key implications:
+
+- **On `intel_pstate`, the governor name is mostly a label.** `powersave`
+  governor + EPP=`performance` is a fully valid high-performance setup (the
+  "powersave" governor just delegates to HWP, and the EPP hint makes HWP
+  aggressive). Only the legacy `acpi-cpufreq` driver makes `powersave`
+  actually mean slow. **EPP is the knob that matters** - it is also the one
+  profile daemons silently flip (see `docs/bench-troubleshooting.md`).
+  For a *bench* row there is a second question the label does not answer:
+  whether the cores sit at the ceiling or ramp to it. That is the
+  `min_perf_pct` floor plus the ramp you can see in the first probes of a run,
+  which is why `maintenance/cpu-power-state.sh check` reports all four HWP lines
+  instead of just the governor.
+- **Tuned vs PPD vs tuned-ppd:** CachyOS ships power-profiles-daemon by
+  default (KDE integration), not Tuned (Fedora/RHEL default). `tuned-ppd` is
+  the shim package that provides the PPD API on top of the Tuned daemon -
+  hence the historical swap documented in `bench-troubleshooting.md`. All three are interchangeable owners of
+  the same knobs; only one should be active. Tuned's
+  `throughput-performance` profile ≡ governor=performance + EPP=performance
+  plus a few sysctls - functionally equivalent to the manual setup. Its CPU
+  block, read from upstream on 2026-10-29, is exactly what a bench state needs:
+
+  ```
+  [cpu]
+  governor=performance
+  energy_perf_bias=performance
+  min_perf_pct=100
+  energy_performance_preference=performance
+  boost=1
+  ```
+
+  `maintenance/tuned/l3ms-bench/tuned.conf` copies that block and drops upstream's
+  `[acpi] platform_profile=performance`, because this firmware does not expose
+  `/sys/firmware/acpi/platform_profile` (only `pm_profile`).
+- **I/O scheduler is a separate, unrelated layer** (block-device request
+  ordering: `none` NVMe / `mq-deadline` SATA / `bfq` HDD — checked by
+  `preflight-check.sh`). It does not interact with CPU frequency scaling.
+
+**Current box state (verified 2026-08-31, superseded by the 2026-10-29 reading above):** PPD 0.30 installed and active
+with `Profile=performance` (`/var/lib/power-profiles-daemon/state.ini`),
+governor=performance, EPP=performance, `hwp_dynamic_boost=0`. Tuned /
+tuned-ppd are *not* installed - the tuned-ppd swap (see
+`docs/bench-troubleshooting.md`) was later reverted;
+the historical 40.60 t/s figure proves the EPP/perf-profile mechanism was the
+root cause, not tuned-ppd itself. PPD at `performance` profile reproduces the
+same sysfs state. Note this means PPD owns the knobs again: after any login /
+profile change, re-verify sysfs rather than trusting the daemon. The 2026-10-29
+reading shows exactly that warning paying off: same daemon, same
+`Profile=performance`, governor back to the kernel default.
+
+### Tg variability forensics — moved
+
+The tg-variability root cause, the archived 22-item checklist, and the
+common troubleshooting table live in `docs/bench-troubleshooting.md`.
+
+---
+
+## 3. Script Layout
+
+```
+bench-models/
+  run-llama-bench.sh            # shared llama.cpp runner
+  run-ik-llama-bench.sh         # shared ik_llama.cpp runner
+  run-llama-fit-bench.sh        # two-stage fit→bench runner (llama.cpp only)
+  run-llama-fit-params.sh       # fit-params standalone (print fitted args)
+
+  bench-llama-cpp-<model>.sh              # default bench for a model
+  bench-llama-cpp-<model>-strategies.sh  # -ot strategy experiments
+  bench-llama-cpp-<model>-fit.sh         # fit-based auto placement
+
+  bench-ik-llama-cpp-<model>.sh              # ik_llama default bench
+  bench-ik-llama-cpp-<model>-strategies.sh  # ik_llama MoE flag experiments
+
+  logs/                         # timestamped bench output (gitignored)
+    YYYY-MM-DD_HH-MM-SS_<model>.log
+    YYYY-MM-DD_HH-MM-SS_<model>_fit.log
+  experimental/                 # dated/PR-specific one-off probes (outside TUI & heavy-slot CI)
+  archive/                      # retired-model scripts (outside TUI & heavy-slot CI)
+```
+
+### Manual router pause for testing or maintenance
+
+When the user asks to pause serving for inference optimization, testing, or maintenance, stop the
+router explicitly and record the state instead of assuming a healthy router means a model is ready:
+
+```sh
+# 1. Record the reason and time, then stop serving.
+systemctl --user stop llama-swap.service
+
+# 2. Verify the pause before starting work.
+systemctl --user is-active llama-swap.service   # must print: inactive
+ps -eo pid,comm,args | grep -E '[l]lama-server|[s]trata' || true
+nvidia-smi --query-compute-apps=pid,process_name,used_memory --format=csv,noheader
+free -m
+```
+
+Save those receipts with the experiment log. A router `/health` response alone does not prove that
+an LLM is resident: exclusive media or decision requests can evict the current model, and a failed
+replacement can leave the router healthy with no model running.
+
+Stopping the router does **not** by itself authorize a build, GPU benchmark, or model launch. Follow
+the task's separate approval, the heavy-job lock, the RAM floor, and the quality gates below.
+
+Restore serving only when requested:
+
+```sh
+systemctl --user start llama-swap.service
+# Wait for any startup preload to finish, then:
+maintenance/l3ms-ctl.sh health
+maintenance/l3ms-ctl.sh wake <requested-model>
+maintenance/l3ms-ctl.sh smoke <requested-model>   # uses a 64-token reasoning-safe budget
+```
+
+If the intended end state is "router paused", record that explicitly and do not restart it as an
+automatic cleanup side effect.
+
+### Shared heavy-job slot and router lifecycle
+
+Two gates in `bench-env.sh` cover what every full-VRAM harness needs, so no harness writes its own
+(issues #42 and #52):
+
+- `require_heavy_slot` — an exclusive `flock` (held until the shell exits), `MemAvailable >=
+  MIN_AVAIL_MIB` and a GPU-owner check. The first arm of a run takes the slot; every later arm
+  re-calls it, which is a RAM-only re-check.
+- `require_router_down` / `bench_router_restore` — stops `llama-swap.service` only when it is
+  active, keeps the prior state, and restores that state from a single `EXIT` trap (`FORCE=1` in a
+  harness means it runs with the router up instead). `bench_router_restore` is idempotent, so a
+  wrapper that wants the router back before it polls `/health` calls it directly. The helper chains
+  onto the `EXIT` handler that exists when it runs, so install your own cleanup trap *before*
+  `require_router_down` and never install or clear an `EXIT` trap afterwards (the self-test scans
+  for that); a failed stop or a stop that never takes effect refuses and leaves nothing to restore.
+
+```sh
+source "$(dirname "${BASH_SOURCE[0]}")/bench-env.sh"
+require_router_down || exit 1     # or: if [ -z "${FORCE:-}" ]; then require_router_down || exit 1; fi
+require_heavy_slot  || exit 1     # re-call before each arm
+```
+
+`bash bench-models/test-heavy-slot.sh` is the offline self-check (mocked `nvidia-smi` and
+`systemctl`, no live service touched): it covers the lock, RAM and GPU gates, the router
+stop/restore paths and a scan that fails if a supported harness re-introduces its own gate. CI runs
+it on every push.
+
+### Runner delegation
+
+Every model script sets env vars and then delegates to a runner. Runners write
+output to both stdout and `logs/` (via `tee`):
+
+```
+bench-llama-cpp-qwen3-coder-next.sh
+  └─ exec run-llama-bench.sh
+
+bench-llama-cpp-qwen3-coder-next-strategies.sh
+  └─ exec run-llama-bench.sh          (with OVERRIDE_TENSOR set)
+
+bench-llama-cpp-qwen3-coder-next-fit.sh
+  └─ exec run-llama-fit-bench.sh      (runs fit-params, then bench)
+
+bench-ik-llama-cpp-qwen3-coder-next.sh
+  └─ exec run-ik-llama-bench.sh
+
+bench-ik-llama-cpp-qwen3-coder-next-strategies.sh
+  └─ exec run-ik-llama-bench.sh       (with FUSED_MOE/MERGE_*/GER flags)
+```
+
+### Key env var overrides (both runners)
+
+| Var | Default | Notes |
+|-----|---------|-------|
+| `MODEL` | _(model-script default)_ | Path to `.gguf` |
+| `TASKS` | `512,128` | `pp,tg` passed as `-pg`; overrides `N_PROMPT`/`N_GEN` |
+| `N_GPU_LAYERS` | `99` | Set lower to spill non-MoE layers too |
+| `N_CPU_MOE` | `40` | Integer MoE-layer CPU count (`-ncmoe` / `--n-cpu-moe`) |
+| `THREADS` | `10` | CPU threads for generation |
+| `CPU_RANGE` | `0-11` | `taskset -c` affinity; set `""` to disable |
+| `FA` | `1` | Flash attention |
+| `MMP` | `0` | mmap (0 = load into RAM; recommended for hybrid) |
+| `CACHE_TYPE_K` | _(f16)_ | KV cache K dtype |
+| `CACHE_TYPE_V` | _(f16)_ | KV cache V dtype |
+| `OVERRIDE_TENSOR` | _(unset)_ | Custom `-ot` regex; disables `N_CPU_MOE` path |
+| `REPETITIONS` | _(runner default)_ | Repetitions per test |
+| `OUTPUT_FMT` | _(runner default)_ | `md` \| `csv` \| `json` \| `jsonl` |
+
+#### ik_llama-specific extras
+
+| Var | Flag | Default in ik_llama | Effect |
+|-----|------|-------------------|--------|
+| `FUSED_MOE` | `-fmoe` | **1** (on) | Fused MoE expert kernel — major tg win |
+| `MERGE_UP_GATE` | `-muge` | 0 | Repack up+gate into one matrix; +tg, -pp, +~27 GB RAM |
+| `MERGE_QKV` | `-mqkv` | 0 | Merge Q/K/V projections; small tg improvement |
+| `GROUPED_ROUTING` | `-ger` | 0 | Group expert routing for cache locality |
+| `ROPE_CACHE` | `-rcache` | 0 | Cache RoPE; may help at long context |
+
+---
+
+## 4. Experiment Sequence
+
+Run experiments in this order. Stop when results are good enough.
+
+### 4a. Baseline — default N_CPU_MOE
+
+```sh
+./bench-llama-cpp-qwen3-coder-next.sh
+```
+
+What it tests: the integer `-ncmoe` path with 40 MoE layers on CPU.
+What to look for: establishes your floor. Note `pp` and `tg` t/s.
+
+Try adjusting `N_CPU_MOE` up/down to find the VRAM sweet spot:
+
+```sh
+N_CPU_MOE=30 ./bench-llama-cpp-qwen3-coder-next.sh   # more on GPU
+N_CPU_MOE=48 ./bench-llama-cpp-qwen3-coder-next.sh   # all on CPU
+```
+
+---
+
+### 4b. Manual -ot regex strategies (llama.cpp)
+
+```sh
+STRATEGY=all-cpu-moe  ./bench-llama-cpp-qwen3-coder-next-strategies.sh
+STRATEGY=partial-cpu  ./bench-llama-cpp-qwen3-coder-next-strategies.sh
+STRATEGY=up-down-cpu  ./bench-llama-cpp-qwen3-coder-next-strategies.sh
+STRATEGY=up-cpu       ./bench-llama-cpp-qwen3-coder-next-strategies.sh
+```
+
+| Strategy | VRAM use | pp | tg | Notes |
+|----------|----------|----|----|-------|
+| `all-cpu-moe` | Lowest | Baseline | Baseline | Safe starting point |
+| `partial-cpu` | Medium | +pp | ~same tg | Layers 0–5 expert on GPU |
+| `up-down-cpu` | Higher | ++ pp | +tg | Gate experts stay on GPU |
+| `up-cpu` | Highest | +++ pp | ++ tg | Only up-proj on CPU |
+
+**OOM risk:** `up-down-cpu` and `up-cpu` load 512 experts × multiple
+projections onto 12 GB VRAM. On a 12 GB card with a large model they will
+OOM. If you see a CUDA OOM, fall back to `all-cpu-moe` or use `partial-cpu`
+with a higher layer cutoff.
+
+Custom regex: set `OVERRIDE_TENSOR` directly to bypass the preset:
+
+```sh
+OVERRIDE_TENSOR=".ffn_gate_exps.=CPU" \
+  ./bench-llama-cpp-qwen3-coder-next-strategies.sh
+```
+
+---
+
+### 4c. llama-fit-params auto-placement
+
+```sh
+./bench-llama-cpp-qwen3-coder-next-fit.sh
+```
+
+`llama-fit-params` probes free VRAM and computes optimal `-ngl`/`-ot`/`-ts`
+automatically, leaving `FIT_TARGET` MiB headroom.
+
+Useful knobs:
+
+```sh
+FIT_TARGET=2048 ./bench-llama-cpp-qwen3-coder-next-fit.sh   # leave 2 GB free
+FIT_CTX=8192    ./bench-llama-cpp-qwen3-coder-next-fit.sh   # min context 8k
+```
+
+Use the standalone runner to inspect what fit would choose without running
+bench:
+
+```sh
+MODEL=/path/to/model.gguf ./run-llama-fit-params.sh
+```
+
+Best used when you do not want to hand-tune `-ot` patterns, or when switching
+between models frequently.
+
+---
+
+### 4d. Poll level (llama.cpp only)
+
+```sh
+POLL=0   ./bench-llama-cpp-qwen3-coder-next.sh
+POLL=50  ./bench-llama-cpp-qwen3-coder-next.sh
+POLL=100 ./bench-llama-cpp-qwen3-coder-next.sh
+```
+
+`--poll` controls CPU spin-wait aggressiveness (0 = sleep/yield, 100 = busy
+spin). **On hybrid CPU+GPU inference the effect is typically flat** — the GPU
+kernel and PCIe transfer dominate, not CPU polling latency. Run the sweep once
+to confirm; if differences are within noise, leave at default (50) or set to 0
+to reduce CPU load.
+
+---
+
+### 4e. KV cache quantization
+
+```sh
+CACHE_TYPE_K=q8_0 CACHE_TYPE_V=q8_0 ./bench-llama-cpp-qwen3-coder-next.sh
+CACHE_TYPE_K=q4_0 CACHE_TYPE_V=q4_0 ./bench-llama-cpp-qwen3-coder-next.sh
+```
+
+At the default bench context (`512pp + 128tg = 640 tokens`) the KV cache is
+tiny — impact on t/s will be near zero. KV quant matters when:
+
+- Context is 8k+ tokens (KV cache grows large, VRAM pressure increases).
+- You are simultaneously running multiple inference sessions.
+
+`q8_0` is lossless for most purposes. `q4_0` saves more VRAM but may degrade
+quality on long contexts. Bench at your real working context size to measure
+the actual tradeoff.
+
+---
+
+### 4f. ik_llama.cpp — fused-moe (default on)
+
+```sh
+./bench-ik-llama-cpp-qwen3-coder-next.sh
+```
+
+`FUSED_MOE` is on by default in ik_llama. This is the single largest tg
+improvement ik_llama offers over stock llama.cpp — expect a meaningful uplift
+(model-dependent, often +10–30% tg). Compare directly against the llama.cpp
+baseline from step 4a.
+
+To explicitly test with fused-moe off:
+
+```sh
+FUSED_MOE=0 ./bench-ik-llama-cpp-qwen3-coder-next.sh
+```
+
+---
+
+### 4g. ik_llama — merge-qkv
+
+```sh
+STRATEGY=fused-mqkv ./bench-ik-llama-cpp-qwen3-coder-next-strategies.sh
+```
+
+Merges Q, K, V projection weight matrices into a single matrix. Small tg
+improvement, no significant RAM penalty. Safe to enable alongside fused-moe.
+
+---
+
+### 4h. ik_llama — merge-up-gate-experts
+
+```sh
+STRATEGY=fused-muge ./bench-ik-llama-cpp-qwen3-coder-next-strategies.sh
+```
+
+Repacks each expert's up and gate projection into a single weight matrix,
+enabling a more efficient combined kernel.
+
+**Trade-offs:**
+
+| | Effect |
+|-|--------|
+| tg | +0.5–1.0 t/s improvement |
+| pp | Significant regression (−200–300 t/s) |
+| RAM | ~+27 GB extra system RAM required |
+| Load time | Noticeably longer (repack happens at startup) |
+
+**Only use if:** tg is the sole metric that matters, you have ≥75 GB RAM free
+after the model loads, and you can tolerate slow pp. Do not enable alongside
+heavy prompt workloads.
+
+---
+
+### 4i. ik_llama — grouped-expert-routing
+
+```sh
+STRATEGY=fused-ger ./bench-ik-llama-cpp-qwen3-coder-next-strategies.sh
+```
+
+Sorts token-to-expert assignments to improve memory access locality during
+expert computation. Effect varies by model and batch size. Run the sweep and
+compare against plain `fused`:
+
+```sh
+STRATEGY=fused     ./bench-ik-llama-cpp-qwen3-coder-next-strategies.sh
+STRATEGY=fused-ger ./bench-ik-llama-cpp-qwen3-coder-next-strategies.sh
+```
+
+---
+
+### 4j. NUMA modes
+
+```sh
+NUMA=distribute ./bench-llama-cpp-qwen3-coder-next.sh
+NUMA=isolate    ./bench-llama-cpp-qwen3-coder-next.sh
+```
+
+On a **single-socket** system (one physical CPU), NUMA modes typically provide
+no benefit — there is only one NUMA node. Confirm with `numactl --hardware`.
+
+Useful only on dual-socket or multi-die systems where memory locality between
+sockets matters. On a single-socket system, `taskset -c 0-11` (via `CPU_RANGE`)
+is sufficient affinity control.
+
+**Intel Alder Lake note:** the i5-12600K has 6 P-cores (CPUs 0–11 with SMT) and
+4 E-cores (CPUs 12–15, no SMT). Always keep `CPU_RANGE=0-11` to pin expert
+compute to P-cores only — E-cores are significantly slower for GEMM workloads
+and will drag down tg if included.
+
+---
+
+### 4k. Speculative decoding
+
+Not yet scripted. Future work. Draft flag: `-d <draft-depth>` in
+`run-llama-bench.sh` via `N_DEPTH`. Requires a small draft model of the same
+architecture. Potential 2–4× tg uplift when draft acceptance rate is high.
+
+---
+
+## 5. Reading Results
+
+llama-bench emits a result table (default: Markdown) after each run:
+
+```
+| model | size | params | backend | ... | test | t/s |
+|-------|------|--------|---------|-----|------|-----|
+| ...   | ...  | ...    | CUDA    | ... | pp 512 | 1234.56 ± 5.6 |
+| ...   | ...  | ...    | CUDA    | ... | tg 128 | 12.34 ± 0.1  |
+```
+
+| Column | Meaning |
+|--------|---------|
+| `pp N` | Prompt processing N tokens — **higher is better** |
+| `tg N` | Token generation N tokens — **higher is better** |
+| `t/s` | Tokens per second (mean ± std over repetitions) |
+
+**Context size in the bench** is `N_PROMPT + N_GEN`. The default `TASKS=512,128`
+tests 512-token prompt processing and 128-token generation. This is a short
+context — KV cache fits easily, and VRAM pressure is minimal. To stress VRAM
+and long-context performance, use `TASKS=4096,512` or higher.
+
+**For coding agents:** tg dominates user experience. A 12 t/s tg with 600 pp
+is better than 8 t/s tg with 900 pp for interactive use. Optimise accordingly.
+
+---
+
+## 6. Known Constraints
+
+### Why up-cpu and up-down-cpu OOM on 12 GB
+
+Qwen3-Coder-Next has 512 experts per MoE layer across 48 layers. Each expert
+projection tensor is small, but 512 × 3 projections (gate, up, down) × 48
+layers adds up quickly. Keeping gate+down on GPU while only spilling up to CPU
+still requires loading hundreds of expert weight matrices into VRAM. On 12 GB
+this exhausts VRAM during prefill. The `all-cpu-moe` strategy avoids this by
+routing all expert tensors to CPU.
+
+### Why merge-up-gate nearly doubles RAM
+
+`MERGE_UP_GATE` concatenates up-proj and gate-proj weights for every expert at
+load time, creating new combined tensors stored in system RAM. The original
+tensors remain in memory too until they are evicted (implementation-dependent).
+Peak RAM during load can be ~2× the expert weight size, and the steady-state
+footprint remains higher due to the merged tensors. For a ~47 GB model with
+~60% of weight in expert projections, this adds ~27–30 GB.
+
+### Why pp regresses with merge-up-gate
+
+The fused up+gate kernel processes one token's expert set at a time and is
+optimised for tg (low-batch sequential decode). Prompt processing is high-batch
+parallel computation that benefits from the original separate matrix layouts.
+The merged kernel loses this batching advantage, causing pp regression.
+
+### mmap=0 is recommended for hybrid inference
+
+With `MMP=0` (default in these scripts), the entire model is loaded into RAM
+before inference starts. This avoids page-fault latency during generation when
+expert tensors are accessed non-sequentially. With mmap enabled (`MMP=1`), cold
+expert access causes OS page faults that add jitter to tg and can reduce
+throughput significantly.
+
+---
+
+## 7. Adding a New Model
+
+### Step 1 — Create the default bench script
+
+Copy the closest existing script as a template:
+
+```sh
+cp bench-models/bench-llama-cpp-qwen3-coder-next.sh \
+   bench-models/bench-llama-cpp-<new-model>.sh
+```
+
+### Step 2 — Set model path and key params
+
+Edit the new script. At minimum update:
+
+```sh
+MODEL="${MODEL:-/path/to/your/model.gguf}"
+N_GPU_LAYERS="${N_GPU_LAYERS:-99}"     # start at 99; lower if OOM
+N_CPU_MOE="${N_CPU_MOE:-<n>}"          # set to total MoE layer count first
+THREADS="${THREADS:-10}"
+```
+
+To find the MoE layer count:
+
+```sh
+# llama-bench -m model.gguf --verbose prints layer metadata
+# or inspect the GGUF header:
+python3 -c "
+import struct, sys
+# quick gguf key scan
+with open('model.gguf','rb') as f:
+    print(f.read(4096))  # scan for 'expert_count' key
+"
+```
+
+### Step 3 — Run the baseline
+
+```sh
+./bench-models/bench-llama-cpp-<new-model>.sh
+```
+
+If it OOMs, reduce `N_GPU_LAYERS` or switch to `N_CPU_MOE` equal to total
+layer count (all experts on CPU).
+
+### Step 4 — Run fit and strategies
+
+Once baseline is stable, run fit-params to get a better placement:
+
+```sh
+# Create a fit script:
+cp bench-models/bench-llama-cpp-qwen3-coder-next-fit.sh \
+   bench-models/bench-llama-cpp-<new-model>-fit.sh
+# Update MODEL path, then:
+./bench-models/bench-llama-cpp-<new-model>-fit.sh
+```
+
+Then create the strategies variant and work through the experiment sequence in
+§4, starting from §4a.
+
+---
+
+## 8. Bench Results → moved
+
+Per-model measured results (strategy sweeps, winners, repro commands),
+per-model quickstarts, the winner cheatsheet, and the KV cache
+quantization recommendation now live in **`docs/bench-results.md`**.
+
+---
+
+## 10. Prefill vs Decode (PP vs TG) Turn-Time Break-Even
+
+When two engines or configs trade prompt processing speed ($\text{PP}$) for token generation speed ($\text{TG}$), compare total turn time for $P$ **uncached** prompt tokens (new tokens not hit in KV prefix cache) and $G$ generated tokens:
+
+$$T(P, G) = \frac{P}{\text{PP}} + \frac{G}{\text{TG}}$$
+
+Config $B$ beats config $A$ on total turn time ($T_B < T_A$) whenever the **read-to-write ratio** $R = P / G$ satisfies:
+
+$$R = \frac{P}{G} < R_{\text{break-even}} = \frac{\frac{1}{\text{TG}_A} - \frac{1}{\text{TG}_B}}{\frac{1}{\text{PP}_B} - \frac{1}{\text{PP}_A}}$$
+
+Equivalently, a $+\Delta\text{TG}$ speedup only wins if your workload's uncached $P/G$ stays **below** $R_{\text{break-even}}$; once $P/G > R_{\text{break-even}}$ (common in coding agents reading files, grep results, and tool outputs), the faster-PP config wins.
+
+### Example: `qwen4-35b-a3b` (`UD-Q4_K_XL` + New MTP, `governor=performance`)
+- **Config A (`strata-q4` `0.1.74` `--spec 4`):** $\text{TG}_A = 128.13\text{ t/s}$, $\text{PP}_{2\text{k}} = 2{,}458\text{ t/s}$, $\text{PP}_{8\text{k}} = 3{,}008\text{ t/s}$
+- **Config B (`strata-poly` `poly.12` `--kv nvfp4 --draft-vocab-file --draft-head-q4`):** $\text{TG}_B = 145.83\text{ t/s}$, $\text{PP}_{2\text{k}} = 1{,}285\text{ t/s}$, $\text{PP}_{8\text{k}} = 2{,}271\text{ t/s}$
+- **At 2k uncached prompt tokens:** $R_{\text{break-even}} = \frac{0.007805 - 0.006857}{0.000778 - 0.000407} \approx \mathbf{2.55}$ (2.55 read tokens per generated token)
+- **At 8k uncached prompt tokens:** $R_{\text{break-even}} = \frac{0.007805 - 0.006857}{0.000440 - 0.000332} \approx \mathbf{8.78}$ (8.78 read tokens per generated token)
+
+**Rule of thumb:** Coding-agent turns with cold or tool-heavy prompts ($P/G \sim 10\text{–}50$) favor `strata-q4` (faster PP), while warm KV-cached multi-turn edits where $P$ is only a small diff/reply ($P/G < 3\text{–}8$) favor `strata-poly`.
+
+## Quick Reference
+
+```sh
+# Fastest path to a working bench:
+./bench-models/bench-llama-cpp-<model>.sh               # baseline
+./bench-models/bench-llama-cpp-<model>-fit.sh           # auto placement (recommended first)
+./bench-models/bench-ik-llama-cpp-<model>.sh            # ik_llama fused-moe
+
+# Override any param inline:
+TASKS=4096,256 THREADS=12 ./bench-models/bench-llama-cpp-<model>.sh
+
+# KV cache quant sweep (compare f16 / q8_0 / q4_0):
+CACHE_TYPE_K=f16  CACHE_TYPE_V=f16  ./bench-models/bench-llama-cpp-<model>.sh
+CACHE_TYPE_K=q8_0 CACHE_TYPE_V=q8_0 ./bench-models/bench-llama-cpp-<model>.sh
+CACHE_TYPE_K=q4_0 CACHE_TYPE_V=q4_0 ./bench-models/bench-llama-cpp-<model>.sh
+
+# ik_llama strategy sweep:
+for s in fused fused-ger fused-mqkv; do
+  STRATEGY=$s ./bench-models/bench-ik-llama-cpp-<model>-strategies.sh
+done
+```
+
+Per-model quickstarts and the winner cheatsheet live in
+`docs/bench-results.md`. The common troubleshooting table and the GGML
+CUDA memory-pool reference live in `docs/bench-troubleshooting.md`.
+
+## 9. GGML CUDA Memory Pools → moved
+
+The GGML CUDA memory-pool deep dive (VMM pool growth, fit headroom
+margins, mid-session OOM fixes) lives in `docs/bench-troubleshooting.md`.
+# llama-swap runbook
+
+Single-port OpenAI-compatible endpoint that hot-swaps between every model in
+`llama-swap.yaml`. Replaces the 28 per-model `run-models/*.sh` scripts.
+
+## Install
+
+```bash
+./maintenance/install-llama-swap.sh
+```
+
+Installs the latest release to `~/bin/llama-swap`. Env overrides:
+
+- `LLAMA_SWAP_VERSION=v143` pin a specific release tag
+- `LLAMA_SWAP_BIN_DIR=/usr/local/bin` choose a different install dir
+- `FORCE=1` overwrite an existing binary
+
+The script auto-detects `linux`/`darwin` and `amd64`/`arm64`. Override with
+`LLAMA_SWAP_OS` / `LLAMA_SWAP_ARCH` if the detection is wrong.
+
+`L3MS_ROOT` must resolve to this repo's root at launch time. The systemd
+unit sets it to `%h/repos/l3ms` by default; override via
+`systemctl --user edit llama-swap.service` (see below).
+
+## Validate config
+
+```bash
+cd ~/repos/l3ms
+L3MS_ROOT=$(pwd) ~/bin/llama-swap -config ./llama-swap.yaml -watch-config
+```
+
+`--watch-config` does a dry load and surfaces macro/env errors. Kill with Ctrl-C once
+you see "listening on …".
+
+## Run as a systemd user service
+
+The unit uses `%h` (home) and three env vars so it runs unmodified on any
+account. Defaults:
+
+- `L3MS_ROOT=$HOME/repos/l3ms`
+- `LLAMA_SWAP_BIN=$HOME/bin/llama-swap`
+- `LLAMA_SWAP_LISTEN=:8080`
+
+```bash
+mkdir -p ~/.config/systemd/user
+cp maintenance/systemd/llama-swap.service ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user enable --now llama-swap.service
+journalctl --user -fu llama-swap
+```
+
+Override any of the defaults with a drop-in (no fork of the unit file):
+
+```bash
+systemctl --user edit llama-swap.service
+# [Service]
+# Environment=L3MS_ROOT=/srv/l3ms
+# Environment=LLAMA_SWAP_BIN=/usr/local/bin/llama-swap
+# Environment=LLAMA_SWAP_LISTEN=:9090
+```
+
+Stop / restart:
+
+```bash
+systemctl --user stop    llama-swap.service
+systemctl --user restart llama-swap.service
+```
+
+## Maintenance mode and client pause behavior
+
+Use `maintenance/l3ms-ctl.sh maintenance status|on|off` for a deliberate
+maintenance window. This is an immediate router stop/start controller. It does
+not drain active requests, pause client services, replay failed jobs, or replace
+model smoke tests.
+
+### One-time unit requirement
+
+The unit must use `KillMode=control-group`, otherwise stopping the router can
+leave a model server holding the GPU. Apply only this drop-in so existing
+`L3MS_ROOT` and binary overrides remain intact:
+
+```bash
+cat > ~/.config/systemd/user/llama-swap.service.d/kill-mode.conf <<'EOF'
+[Service]
+KillMode=control-group
+EOF
+systemctl --user daemon-reload
+```
+
+`maintenance on` refuses any other effective `KillMode`. `maintenance status`
+is read-only and prints the unit state, effective root, listeners, GPU compute
+apps, and recent audit entries without printing the router API key.
+
+### Window workflow
+
+```bash
+cd ~/repos/l3ms
+
+# Read-only preflight and a no-change plan.
+bash maintenance/l3ms-ctl.sh maintenance status
+bash maintenance/l3ms-ctl.sh maintenance on --dry-run --reason "engine upgrade"
+
+# First pause Lytte job production and avoid Hermes/Pi requests.
+bash maintenance/l3ms-ctl.sh maintenance on --yes --reason "engine upgrade"
+
+# Perform the upgrade here. Snapshot the effective live YAML before editing it.
+
+bash maintenance/l3ms-ctl.sh maintenance off --yes --reason "engine upgrade complete"
+bash maintenance/l3ms-ctl.sh models
+bash maintenance/l3ms-ctl.sh smoke qwen4-35b-a3b
+bash maintenance/l3ms-ctl.sh ui-check
+```
+
+Without `--yes`, `on` and `off` ask for interactive confirmation; a
+non-interactive caller must pass `--yes`. `--dry-run` prints the lifecycle plan
+without changing services or writing the audit log. Transitions and partial
+failures are appended to `.local/maintenance/l3ms-ctl.log` with `outcome=ok` or
+`outcome=fail`; the file is gitignored. `L3MS_MAINTENANCE_LOG` overrides that
+path.
+
+`on` verifies before reporting success that the unit is inactive and masked,
+`:8080` and `:8089` are closed, and no non-desktop GPU compute process remains.
+`off` refuses to start while `:8080`, `:8089`, or `:8188` is occupied, or while
+a non-desktop GPU compute process is present. Listener and GPU query failures
+refuse the transition rather than passing vacuously. Desktop compositors and
+Ardia are ignored. `L3MS_MAINTENANCE_GPU_IGNORE` accepts additional exact
+executable basenames separated by spaces, not regexes. Verify every exception
+before setting it; `L3MS_MAINTENANCE_SKIP_GPU_CHECK=1` is an explicit bypass,
+not a default. `L3MS_MAINTENANCE_HEALTH_TIMEOUT` sets the router health wait in
+seconds (default 30).
+
+Retrying `on` while the unit is already inactive and masked runs the same
+listener and GPU verification; the mask alone never counts as success. If `off`
+finds the unit already active and unmasked, it still requires `/health` before
+returning success. `reset-failed` is best-effort: a failure is recorded as
+`reset_failed=1` and start is still attempted.
+
+The unit can serve a deployment root such as `~/services/l3ms` instead of this
+checkout. `maintenance status` reports the effective `L3MS_ROOT`. Copy edited
+YAML to that root after snapshotting it. Do not run a deploy helper that
+restarts llama-swap while the unit is masked.
+
+### Client pause and recovery contract
+
+| Client | Before `on` | After `off` |
+| --- | --- | --- |
+| **Lytte** | Pause ambient and batch job production. The router controller cannot do this for you. | New LLM calls recover immediately. Embeddings recover after their 60-second unavailable backoff; day digests retry on their 15-minute sweep. Failed ambient/batch jobs and failed ASR requests are not replayed; use Lytte's reprocess/retry paths. An explicitly configured cloud fallback can still be attempted while local inference is down. Failed-job self-healing belongs in the Lytte repo, not this controller. |
+| **Hermes on FX505** | Avoid sending messages when a quiet window is required. | Gateway and dashboard normally need no restart. New turns re-walk the provider chain; the active turn can retry, fail, or fail over. Provider cooldowns can delay reuse of a specific route. |
+| **Pi Coding Agent** | Avoid submitting prompts. There is no Pi daemon for this tool to pause. | With the current settings, one turn retries for about 4.5 minutes. If that budget is exhausted, resend the prompt after recovery; no restart is needed. |
+| **L3MS dashboard and TUI** | No client pause is required. | The dashboard recovers on a later snapshot. Refresh or retry TUI operations manually. |
+| **Other HTTP clients** | Check for queues, circuit breakers, and cloud fallbacks. | New stateless requests generally recover. Queued or failed work needs its own retry policy. |
+
+Stopping and masking the router does not stop clients from polling, so
+connection-refused logs during the window are expected. `off` waits only for
+router `/health`; model preload and client-specific recovery still require the
+verification steps above.
+
+### Failure semantics
+
+- If `on` stops the unit but masking, listener verification, or GPU verification
+  fails, it returns nonzero and records the partial state. A completed mask
+  remains in place; a failed mask can leave the unit able to auto-start at the
+  next login. Inspect `maintenance status` before retrying. Retrying runs the
+  verification again rather than bypassing it; the tool does not improvise a
+  restart or print a success message.
+- If `off` fails to unmask, it returns nonzero without starting. If start or
+  `/health` fails after unmask, it attempts to stop and re-mask the unit to
+  restore the maintenance state. If that rollback also fails, it returns
+  nonzero with an explicit warning that the unit may auto-start at the next
+  login. Read `journalctl --user -u llama-swap.service` and `maintenance status`
+  before retrying.
+- The controller does not hunt down unrelated or orphaned PIDs. Rollback only
+  stops and masks the router unit. Use `ss`, `ps`, and `nvidia-smi` to identify
+  any remaining exact PID, then stop that PID deliberately. GPU rows are
+  sanitized to PID, executable basename, and memory so process arguments are
+  not copied into terminal output or the audit log.
+
+## Using it
+
+List every model (including aliases):
+
+```bash
+curl -s http://localhost:8080/v1/models | jq '.data[].id'
+```
+
+Chat with the production default (warm after startup preload):
+
+```bash
+curl -s http://localhost:8080/v1/chat/completions \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "model": "gpt-oss-120b",
+    "messages": [{"role":"user","content":"say hi"}]
+  }'
+```
+
+Switch reasoning effort on gpt-oss without restarting (aliases are created
+automatically from `setParamsByID` keys):
+
+```bash
+curl -s http://localhost:8080/v1/chat/completions \
+  -H 'Content-Type: application/json' \
+  -d '{"model":"gpt-oss-120b:low", "messages":[...]}'
+```
+
+Hot-swap to another model (evicts the current one, loads the new one):
+
+```bash
+curl -s http://localhost:8080/v1/chat/completions \
+  -H 'Content-Type: application/json' \
+  -d '{"model":"qwen3-coder-next", "messages":[...]}'
+```
+
+Manually load / unload:
+
+```bash
+curl http://localhost:8080/upstream/qwen3-coder-next/health
+curl -X POST http://localhost:8080/api/models/unload/qwen3-coder-next
+```
+
+These are side-effectful native controls for the pinned v247 router and a
+llama-server backend. The health request can start/swap the model; it is not a
+read-only idle probe. The unsuffixed `/api/models/unload` unloads **all** models,
+not a model named in a JSON body. Neither acknowledgment proves GPU release.
+Do not automatically repeat an action whose outcome is uncertain.
+See the [pinned routes](https://github.com/mostlygeek/llama-swap/blob/40027d62fdc0cf08131973c02db2d4a7de172df1/internal/server/server.go).
+
+## Adding a new model
+
+1. Append a new entry under `models:` in `llama-swap.yaml`. Minimum fields:
+   `cmd:` (using `${PORT}` for the upstream port) and a unique key.
+2. Reuse the existing macros (`${llama_server}`, `${chat_template}`,
+   `${cpu_range}`) so per-host paths stay in one place.
+3. Add `env:` if the model needs a runtime-specific toggle such as `GGML_CUDA_GRAPH_OPT`
+   overrides.
+4. Restart: `systemctl --user restart llama-swap.service`.
+5. Verify: `curl -s http://localhost:8080/v1/models | jq '.data[].id'`.
+
+## Embeddings
+
+`nomic-embed-text-v1.5` is served through the same authenticated llama-swap
+endpoint as chat models. It is not preloaded: the first embeddings request
+starts it automatically, and its per-model `ttl: 300` unloads it after five
+minutes without a request.
+
+Install the F16 GGUF at:
+
+```text
+/mnt/lab/models/nomic-ai/nomic-embed-text-v1.5-GGUF/nomic-embed-text-v1.5.f16.gguf
+```
+
+The disabled downloader profile can be invoked directly without enabling any
+other configured downloads:
+
+```bash
+./model_downloader/download_hf_model.py \
+  --repo-id nomic-ai/nomic-embed-text-v1.5-GGUF \
+  --allow-patterns 'nomic-embed-text-v1.5.f16.gguf' \
+  --local-dir /mnt/lab/models/nomic-ai/nomic-embed-text-v1.5-GGUF
+```
+
+Nomic requires task prefixes. Use `search_document: ` when building an index
+and `search_query: ` for search input. It returns normalized 768-dimensional
+vectors, so changing to or from another embedding model requires a complete
+index rebuild.
+
+Verify on the serving host (include the configured bearer token):
+
+```bash
+curl -s http://localhost:8080/v1/embeddings \
+  -H "Authorization: Bearer $LLAMA_SWAP_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -d '{"model":"nomic-embed-text-v1.5","input":["search_query: thoughtful science fiction"]}' \
+  | jq '{model, dimensions: (.data[0].embedding | length)}'
+```
+
+Use `/running` to inspect the active model. To test unloading without waiting
+for the TTL, use `POST /api/models/unload/nomic-embed-text-v1.5`.
+
+## Ports
+
+- `8080` — llama-swap listener (client-facing OpenAI endpoint)
+- `10001+` — per-model upstream ports (auto-assigned via `startPort`)
+
+If you previously had the L3MS TUI Chat tab pointed at `http://<host>:8001`,
+update it to `http://<host>:8080/v1`.
+
+## Troubleshooting
+
+- **"env macro not set: L3MS_ROOT"** — export `L3MS_ROOT` or start via
+  systemd (the unit sets it).
+- **"model file not found"** — the per-model path in `cmd:` is absolute; a
+  missing mount (`/mnt/lab/models`) is the usual cause.
+- **ik_llama / puzzle / sarvam builds missing** — those models reference
+  `${ik_server}`, `${puzzle_server}`, `${sarvam_server}`. Build them via
+  `maintenance/experimental/build-ik-llama-cpp.sh`, `maintenance/archive/build-gpt-oss-puzzle-llama-cpp.sh`,
+  `maintenance/archive/build-sarvam-llama-cpp.sh` respectively.
+- **Model stays loaded forever** — `globalTTL: 600` unloads after 10 min
+  idle. Pin with `ttl: 0` per-model; evict now via `/models/unload`.
+- **Concurrent models** — the default is single-model swap (LRU). To allow
+  concurrent small+vision models, add a `matrix:` block (see
+  `configuration.md`).
+# Engine map: which binary actually serves which tier
+
+Verified on 2026-12-16 against the running configuration, not from memory. Every version below
+came from `--version` on the binary the config names, and every binary came from
+`exe` in the config that `llama-swap.yaml` points at.
+
+Re-verify with:
+
+```bash
+# what each tier launches
+python3 - <<'PY'
+import yaml,re
+d=yaml.safe_load(open('llama-swap.yaml'))
+for n,m in d['models'].items():
+    print(f"{n:44s}", ', '.join(dict.fromkeys(re.findall(r'\$\{(\w+)\}', m.get('cmd') or ''))))
+PY
+
+# what each config's binary reports
+python3 -c "import json;print(json.load(open('vendor/polystrata-lean/strata-ud-iq2_xs-ple_q8.json'))['exe'])"
+vendor/polystrata-lean/build/strata --version
+```
+
+## Served tiers
+
+| tier | engine binary | engine | control | config |
+| :--- | :--- | :--- | :--- | :--- |
+| `qwen4-35b-a3b` | `strata-q4-next/components/shapes/q4_lite/engine/0.1.81-linux-x86_64-cuda-cuda13/strata` | **0.1.81** | 0.1.82 | `strata-q4-next/strata-qwen4-35b-a3b-iq3xxs-df2-k8v4.json` |
+| `qwen4-35b-a3b-q4` | same | **0.1.81** | 0.1.82 | `strata-q4/strata-qwen4-35b-a3b.json` |
+| `qwen4-35b-a3b-vision` | same | **0.1.81** | 0.1.82 | `strata-q4/strata-qwen4-35b-a3b-vision.json` |
+| `qwen4-35b-a3b-loop` | same | **0.1.81** | 0.1.82 | `strata-q4/strata-qwen4-35b-a3b-loop.json` |
+| `qwen38-flash-next-plat` | `polystrata-lean/build/strata` | **0.1.66** | poly.12 | `polystrata-lean/strata-ud-iq2_xs-ple_q8.json` |
+| `qwen38-flash-next-plat-vision` | `polystrata-lean/build/strata` | **0.1.66** | poly.12 | `polystrata-lean/strata-vision-ple_q8.json` |
+| `qwen38-flash-next-plat-abliterated` | `polystrata-lean/build/strata` | **0.1.66** | poly.12 | `polystrata-lean/strata-sc117-iq3_xxs-ple_q8.json` |
+| `qwen38-flash-next-plat-abliterated-vision` | `polystrata-lean/build/strata` | **0.1.66** | poly.12 | `polystrata-lean/strata-sc117-vision-ple_q8.json` |
+| `inkling-2-mini` | `polystrata-lean/build/strata-poly` | **0.1.66** (poly engine) | poly.12 | `polystrata-lean/polystrata-inkling2-iq3s-256k.json` |
+| `qwen38-flash-next`, `-exp`, `-vision` | `llama.cpp-master/build/bin/llama-server` | build 13300 | - | llama.cpp |
+| `gemma-4-26b-qat`, `gemma-4-26b-qat-mtp` | `llama.cpp/build/bin/llama-server` | build 13300 | - | `vendor/llama.cpp` → `llama.cpp-master` |
+| `humanizer-12b`, `qwen4-35b-a3b-llama`, `vllm-d3-*`, `cloudflare-clef-flash` | `llama.cpp-master/build/bin/llama-server` | build 13300 | - | llama.cpp |
+| `embeddinggemma-2` | `llama.cpp-master/build/bin/llama-server` (E-cores) | build 13300 | - | llama.cpp |
+| `liquid-d1-2b` | `llama.cpp/build/bin/llama-server` | build 13300 | - | llama.cpp |
+| `kokoro-82m` | `audio.cpp-v0.9.6/build/bin/audiocpp_server` | v0.9.6 | - | audio.cpp |
+| `ace-step-1.5` | `acestep.cpp/build/ace-server` | ace-step-1.5 | - | acestep.cpp |
+| `nemotron-3.5-transcribe`, `cohere-transcribe-2.0` | `/mnt/media/models/asr/nemotron/runtime/speech` | speech.cpp | - | speech.cpp |
+| `comfyui_auto` | ComfyUI | v0.46.3 | - | ComfyUI |
+
+## Lineage: which upstream each engine follows
+
+| our engine | upstream | our version | upstream newest (2026-12-16) | gap |
+| :--- | :--- | :--- | :--- | :--- |
+| Qwen4 tiers (all four) | `Niko1221/Strata` | **0.1.81** (`v0.2.26` package) | `v0.2.33`, engine `0.1.83` (no `sm_89` kernel delta vs `0.1.81`; calibrated `STRP` profile promoted from `0.1.82` data) | **current on Ada `sm_89`** |
+| `qwen38-flash-next-plat` family | `simplexai-labs/PolyStrata` (our lean cut) | **0.1.66** = poly.12, core Strata `0.2.20` | Strata `v0.2.32` engine `0.1.81`; PolyStrata `poly.16-rc.2` (core still `0.2.20`) | **11 engine releases behind** |
+| `inkling-2-mini` | `simplexai-labs/PolyStrata` (our lean cut) | `strata-poly` poly.12 | PolyStrata `poly.16-rc.2` (DMTP, BasinKV) | 4 poly releases behind |
+
+Read the third row carefully, because it is the trap: `poly.16-rc.2` is the newest *PolyStrata*
+label, but PolyStrata's own engine core has not moved past Strata `0.2.20`, so PolyStrata cannot
+carry the Qwen3.8 kernels added in `0.2.21` to `0.2.32`. The newest engine available anywhere is
+upstream Strata `v0.2.32` (`0.1.81`), which is what the Qwen4 tiers already run.
+
+Inkling stays on PolyStrata deliberately: upstream's own `strata-inkling` measured **46.8 t/s**
+against `strata-poly`'s 71.9 on `UD-Q4_K_XL` and ~113 on `GSQ-RCO IQ3_S` (2026-11-24 shootout,
+`docs/inkling-2-mini-optimization.md` §6). Its newest features are DMTP (`--dmtp`) and BasinKV on
+the poly.16 line.
+
+## Not served, kept on purpose
+
+| tree | version | why it is still on disk |
+| :--- | :--- | :--- |
+| `vendor/strata-lean` | `0.1.45` | archived fallback and bench reference; 18 local commits preserved on branch `strata-lean` + tag `strata-lean-v0145-archive` |
+| `vendor/strata-q4` | `0.1.74` binary | its JSON configs are still what the Qwen4 tiers read, but their `exe` now points into `strata-q4-next`; the older binary is unreferenced |
+| `vendor/strata-q4-next/strata`, `bin/strata` | `0.1.74` / `0.2.26` launcher | launcher shims; the served engine is the `components/shapes/q4_lite` build |
+| `vendor/polystrata-lean/build-poly6`, `build-vision` | poly.6 / vision | previous cut and the CPU vision encoder |
+
+## Stale pointer worth fixing
+
+`vendor/strata-q4-next/components/control/active.json` records `0.1.78`, while the served configs
+pin `cwd` to `components/control/0.1.82`. The JSON config is authoritative, so serving is correct,
+but anything that reads `active.json` will report the wrong control version.
+
+## Candidate under test
+
+`vendor/strata-v0232-cand` is a clean worktree at upstream `v0.2.32` (engine `0.1.81`, `sm_89`,
+Metal/SYCL not built) with two local deltas:
+
+1. the external PLE shard exemption in `validate_split()` / the native dense loader (upstream's
+   `ple_gguf_table_only()` is not consulted there, so a clean tree rejects the `Q8_0` table as
+   shard 3 of 3), and
+2. the 4x PCIe ASPM warmup in `probe_pcie_h2d_gbps()`.
+
+It boots and serves the production Qwen3.8 config: `/v1/models` healthy, **682 MiB** VRAM free with
+everything loaded against **599 MiB** on the served `0.1.66`.
+
+### 2026-12-16 ladder: rejected on this box
+
+Bracketed `base (0.1.66) → b:base (0.1.81) → base (0.1.66)` through
+`bench-models/bench-strata-tuning-ab.sh`, production config, no build running.
+
+| arm | tg_steady | spread | pp2k | pp8k | pp32k | io MB/token | slots | VRAM free | needle |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | :--- |
+| `base` (0.1.66) | 59.07 | 14.3 | 950.9 | 1,567.0 | 1,492.8 | 3.03 | 2,667 | 684 MiB | pass |
+| `b:base` (0.1.81) | **41.30** | 7.7 | 892.8 | **1,200.5** | 1,452.2 | **5.03** | 2,660 | 682 MiB | pass |
+| `base` (0.1.66) | 57.50 | 7.0 | 947.7 | 1,570.6 | 1,658.8 | 2.43 | 2,667 | 684 MiB | pass |
+
+The two controls agree within 1.6 t/s, so the ladder is valid for its conditions. Every arm reads
+2.4 to 5.0 MB per token, far above this arch's ~5 KB/token design band, so the absolute numbers are
+host-memory-bound rather than production figures. Relatively, `0.1.81` is **30% slower on decode**
+and **23% slower on pp8k**, and it reads **67% more from disk per token**.
+
+The mechanism is the host-memory difference below, measured on both builds under the same config:
+
+| engine | VmRSS | RssAnon | RssFile | VmSwap |
+| :--- | ---: | ---: | ---: | ---: |
+| served `0.1.66` | 37.5 - 39.7 GB | 36.2 - 36.4 GB | 0.3 - 2.7 GB | 2.3 - 2.4 GB |
+| candidate `0.1.81` | 41.4 GB | 41.3 GB | 0.07 GB | 2.8 GB |
+
+`0.1.81` keeps ~5 GB more in anonymous host memory, and on a 64 GB box already at ~60 GB used that
+comes out of the page cache holding the pack's streamed expert blobs. No flag exists to give it
+back: `--help` is identical across the `--ram*`, `--resident*`, `--expert*`, `--mmap*` and `--ple-io`
+options in both builds.
+
+**Verdict: not promoted.** `0.1.81` needs a smaller resident host footprint, or a config change that
+frees several GB, before it can be judged on speed here. Any ladder on this box must also run with
+no concurrent build: an `nvcc -j6` build during the first attempt pushed MemAvailable to 1.3 GB and
+produced a 46 t/s control row with a 31.9 t/s spread, which is a measurement of the disk, not the
+engine.
+
+## Closed: tail-skip and `--turbo` (2026-12-16)
+
+The two "free decode" candidates that were still open are routing changes, and both are now measured
+and rejected. Numbers and method are in `docs/inkling-2-mini-optimization.md` (last section).
+
+- `strata-inkling` (0.1.81) `--turbo` **+1.2%** and `--turbo-max` **+7.8%** decode on its own `--bench`
+  (85.6 -> 86.6 -> 92.3 t/s, medians of 3-4), against an engine already ~10% behind poly.12 on decode.
+  `--turbo-max` nets out ~95 t/s, below the 97.84 served, at KL 1.3e-2 to 2.6e-2.
+- `STRATA_ROUTE_TAIL_SKIP=7` and `=6` on the served poly.12: **no decode change** (98.53 / 98.84 / 98.65
+  against a 98.04 control) because 2,892 of 3,072 experts are resident and the rule needs the same
+  expert ranked >= 7 in every row of the window. It is already a known quality loser (`3733343d`,
+  KL 0.003-0.006, `docs/strata-lean.md`), so it loses on both counts here.
+
+Neither is promoted; no tier changes. Also established: `STRATA_FORCE_BLOCK_DRAFT=1` stopped being
+load-bearing once upstream's `inkling2.hpp own_blocks()` covered the `drafts()` gate, so commits
+`67048a33f` is a no-op on poly.12 and the remaining carry-forward patches are the PLE shard exemption
+and the ASPM warmup.
+
+## Closed: route tail skip on the Qwen3.8 plat tier (2026-12-16)
+
+`STRATA_ROUTE_TAIL_SKIP` was the last open speed question for the plat tier, and it is a routing change:
+it drops an expert outside VRAM that every token of a window ranks low. Measured on the served 0.1.66
+build with a paired bracket, then gated teacher-forced against llama.cpp f16 on the same GGUF
+(`logs/results/qwen38-tailskip-20261216/README.md`):
+
+| arm | decode tok/s | vs control | top-1 vs llama.cpp f16 | delta |
+| :--- | ---: | ---: | ---: | ---: |
+| served (`=0`) | 51.97 / 52.40 | - | 93.57% / 93.74% (floor 0.17 pp) | - |
+| `=7` | 57.37 (26 GiB budget) | +25% | 91.88% | -1.86 pp |
+| `=6` | **68.53** | **+32%** | 91.59% | -1.98 pp |
+
+The speed is real and large. The cost is about 1.9 points of top-1 at both rungs, 4.5 binomial standard
+errors over the floor, so it fails the accuracy gate. **Not promoted**; `3733343d` stands and the tier
+keeps `STRATA_ROUTE_TAIL_SKIP=0`. Rank 7 costs the same as rank 6 within its standard error, so upstream's
+"only 7 is measured" does not buy back the accuracy here.
+
+By-product, and the first quality number this tier ever had: the served build reads **93.6% top-1**
+against same-GGUF llama.cpp f16 over 4,088 positions, with 0.17% of picks outside the reference top-5.
+The reference is reproducible with `bench-models/qwen38-kld-ref.sh`; chunks and the 1.0 GB reference stay
+at `/mnt/dev/kld-tmp/qwen38/`.
+
+Second by-product: `--resident-budget-gib` is the knob behind the host-RAM question above. Pinning 26 GiB
+instead of the automatic ~29 to 32 GiB drops the baseline to ~45 t/s but frees several GB, and the tail
+skip then recovers past the auto-budget baseline. Skipping a cold expert costs less than holding it in
+RAM, so the pairing `--resident-budget-gib 26` plus a skip is faster than either alone. Both are gated on
+the same accuracy bill, so neither is promoted today.
+
+**Still open on this thread:** the matched-budget bracket, `0.1.66` against `0.1.81` with the same
+`--resident-budget-gib`, to prove whether the candidate's 30% decode loss is the engine or its larger
+automatic budget. It needs about 40 GiB of free RAM and was deferred on 2026-12-16 (the box had 6.3 GiB
+available, 0.4 GiB free, zram holding 28.6 GiB; the arm read 9.13 t/s and is marked `void` in
+`logs/results/strata-tuning-ab.jsonl`). Command:
+
+```bash
+FORCE=1 L3MS_GPU_ALLOW='hex' BUDGET_GIB=26 ARMS='bgib b:bgib bgib' \
+  ENGINE=$PWD/vendor/polystrata-lean/build/strata \
+  ENGINE_B=$PWD/vendor/strata-v0232-cand/build/strata \
+  bash bench-models/bench-strata-tuning-ab.sh
+```
+# Media models
+
+Script-first local image, audio/music, speech and video. This was the separate
+`l2m2` repository until 2026-10-15; it now lives in the L3MS tree. Supported
+profiles run through shared engines behind llama-swap (ComfyUI for images and
+LTX/YuE2, audio.cpp for speech and music); the wrapper scripts below remain for
+direct use and for Blender.
+
+## Start
+
+From the repository root:
+
+```sh
+l3ms --list stack                      # all profiles, including media
+l3ms --run-profile media:breeze-tts-2 --task tts --input speech.json --output-dir /absolute/private/fresh-output
+./media-models/generate-heartmula-music.sh --prompt "a sleepy robot waltz" --instrumental
+```
+
+Each profile's `script` field in `media-runtimes.json` names its wrapper. Prompts and
+paths are passed as argv values; shell substitutions in prompt text are not executed.
+The retired `l2m2` binary's `--media <id> --extra '<args>'` is now just
+`./media-models/<script> <args>`.
+
+## What is here
+
+- `media-runtimes.json`: MiniMax-H3, YuE2, HeartMuLa, Breeze-TTS-2, and LTX-2.5 profiles.
+- `media-models/`: editable generation wrappers including `generate-breeze-tts-2.sh`.
+- `maintenance/refresh-audio-cpp.sh`: operational script to audit, build with CUDA, and smoke-test audio.cpp.
+- `maintenance/setup-media-runtimes.sh`: runtime install/readiness commands.
+- `models_config.json`: extracted Qwen Image, Qwen Image Edit,
+  and LTX-2.3 downloads. These are download entries, not new generation wrappers.
+- `docs/media-generation-runbook.md`: setup and usage details.
+- `HANDOFF.md` and `DETAILED_SESSION.md`: historical L3MS media records;
+  old checkout paths and commands describe the original deployment.
+
+Existing model, runtime, and output paths are preserved. The `L3MS_*` environment
+variables in the extracted scripts remain supported under their original names.
+No weights are bundled or downloaded during repository setup.
+
+```sh
+./maintenance/setup-media-runtimes.sh check
+# Installs/builds runtimes and downloads weights when explicitly run:
+./maintenance/setup-media-runtimes.sh install-audio-cpp
+
+python3 -m venv .venv
+.venv/bin/pip install -r requirements-downloader.txt
+.venv/bin/python ../../model_downloader/download_hf_model.py --config models_config.json
+```
+
+Review download destinations before running the downloader; the extracted config
+preserves the original paths and enabled flags. The downloader is a small copied
+compatibility boundary, so L2M2 does not require an L3MS checkout.
+Before generation on a shared GPU, unload competing models as described in the
+runbook. Runtime readiness and hardware requirements still apply.
+
+For a focused Breeze-TTS preflight that does not load the model or request GPU
+work, run `./media-models/generate-breeze-tts-2.sh --check` from this child
+directory. It verifies the compiled audio.cpp loader and local model/spec files;
+CUDA TTS/design/clone/streaming requires an exclusive GPU window. The separate
+`breeze-tts-2-cpu` profile now covers all four modes without GPU service changes;
+see [CPU execution evidence](cpu-native-workflows.md). Chunk paths are
+returned after completion, not played live.
+
+## Checks
+
+```sh
+cargo fmt --all -- --check
+cargo clippy --all-targets --locked -- -D warnings
+cargo test --all-targets --locked
+python3 -m unittest discover -s media-models -p 'test_*.py'
+for script in media-models/*.sh maintenance/*.sh; do bash -n "$script"; done
+```
+
+MiniMax-H3 quality capture and the small video experiment: [notes](minimax-h3-quality-notes.md).
+
+ComfyUI and its local MCP connection: [setup and controls](comfyui-setup.md).
+
+Install the official MiniMax-H3 reference-quality model stack:
+
+```sh
+./maintenance/setup-minimax-h3-comfyui.sh
+```
+
+The selected baseline and first-run settings are documented in
+[the H3 reference experiment](experiments/h3-reference-baseline.md).
+
+Qwen Image 2.1 ComfyUI setup, workflows, and the L2M2 CLI profile are documented
+in [the Qwen Image 2.1 guide](qwen-image-2.1-setup.md).
+
+Qwen Image 2.1 Turbo 8-step ComfyUI setup, INT8 ConvRot weights, and CLI profile
+are documented in [the Qwen Image 2.1 Turbo guide](qwen-image-2.1-turbo-setup.md).
+
+Krea 2 raw INT8 ComfyUI setup with Turbo distill LoRA and the L2M2 CLI profile
+are documented in [the Krea 2 guide](krea-2-setup.md).
+
+audio.cpp multi-tier runtimes, compilation flags, and Breeze-TTS-2 speech generation/voice cloning are documented in [the audio.cpp runtimes guide](audio-cpp-runtimes.md). Measured baseline runs are recorded in [the Breeze-TTS-2 experiment log](experiments/breeze-tts-2-baseline.md).
+ 
+YuE2 runs only through ComfyUI and is unverified (no weights installed); see [the YuE2 notes](yue2-setup.md) and [LTX-2.5 / YuE2 ComfyUI notes](comfyui-ltx-yue2.md).
+
+# Decision models on llama.cpp
+
+Native decision models answer typed questions about a `state` with a probability for
+every allowed answer, in a forward pass with no text generation. There are three
+question types: `choice` (pick one option), `noul` (yes/no probability) and `score`
+(graded levels). llama.cpp serves them at `POST /v1/systemone` (TypeSafe System One
+API). Images go in `images` as data URLs.
+
+Snapshot date: 2026-12-14. Add new entries with `/add-decision-model`
+(`.claude/commands/add-decision-model.md`).
+
+## What is served
+
+| llama-swap id | Model | Quant / Placement | VRAM | Inputs |
+|---|---|---|---|---|
+| `liquid-d1-2b` | LiquidAI d1-2B (LFM3-VL-2B) | Q8_0 + mmproj Q8_0 (`-ngl 0`, co-resident CPU E-cores `12-15`) | 0 GB (never evicts GPU) | text, image |
+| `vllm-d3-flash` | vLLM-SR d3-flash 9B (Qwen3.5-9B) | Q8_0 + mmproj BF16 (`-ngl 99`) | 11.5 GB | text, image |
+| `cloudflare-clef-flash` | Cloudflare Clef-Flash 9B (Qwen3.5-9B) | Q4_K_M + mmproj BF16 (`-ngl 99`) | 8.9 GB | text, image |
+| `vllm-d3-27b` | vLLM-SR d3-27B Artemis (Qwen3.5-27B) | Q3_K_S (`--fit on --fit-ctx 8192 --fit-target 512 -ctk q8_0 -ctv q8_0`) | 11.1 GB (~50/64 layers) | text |
+
+All four now run on `vendor/llama.cpp-master` (macro `llama_master_server`, `b13300`). The old `vendor/llama.cpp-d3` worktree (`d3_server`, detached at `efe3626b1` / `b11572`, #30383) was retired on 2026-12-14.
+
+Common flags: `-fa on -c 8192 -b 8192 -ub 8192 --parallel 1` (plus `-ngl 99` on the 9B profiles).
+`ub = ctx` is required. vllm-d3, clef, laya and lfm2-d1-omni evaluate the whole
+prompt (images + state + questions) in one batch, so an 8192 ubatch is the hard
+prompt limit: about 4 full-size (1.6 MP) images for d3, more for Clef (see below).
+
+### Calling it
+
+`llama-swap` v262+ routes `POST /v1/systemone` directly using the `"model"` field (`/upstream/<id>/v1/systemone` also remains available as passthrough):
+
+```bash
+curl -s -H "Authorization: Bearer $LLAMA_SWAP_API_KEY" \
+  localhost:8080/v1/systemone \
+  -H 'Content-Type: application/json' -d '{
+  "model": "vllm-d3-flash",
+  "state": "Customer: I was charged twice and nobody replied.",
+  "images": ["data:image/png;base64,..."],
+  "questions": {
+    "route":   {"type":"choice","instructions":"Which team?","criteria":{"billing":null,"shipping":null}},
+    "angry":   {"type":"noul","instructions":"Is the customer angry?"},
+    "urgency": {"type":"score","instructions":"How urgent?","criteria":["can wait","today","right now"]}
+  }}'
+```
+
+- `state: null` is accepted only by vllm-d3, lfm2-d1 and lfm2-d1-omni (to ask about images only).
+- Video: llama.cpp accepts video only on chat completions, not `/v1/systemone`, so
+  these endpoints are text + image. (Both models' Python releases do take video.)
+- A Clef server is decision-only; text generation is not available on it.
+- Requesting either model swaps out whatever is loaded (12 GB card). `globalTTL: 600`.
+
+## Measured latency (RTX 4070 12 GB, 2026-10-12)
+
+Warm: first request discarded, 3 runs each, curl from localhost, standalone server.
+
+| Request | d3-flash Q8_0 | Clef-Flash Q4_K_M |
+|---|---|---|
+| Text, 3 questions (≈325 tokens) | ~110 ms | ~85 ms (65 ms via router) |
+| 1024×768 image + 4 questions | ~1.7 s, 3,461 tokens | ~0.5 s, 1,146 tokens |
+| First request after unload (router) | ~4 s | ~13 s |
+
+### Why images cost d3 so much more
+
+- **d3 runs one forward pass per question.** Every pass includes the image, so 4 questions
+  means the image is processed 4 times (3,461 ≈ 4 × (≈768 image + ≈100 text) tokens).
+- **d3's work can't be shared between questions.** Its attention is non-causal
+  (`attention_mode: noncausal_full_attention`, GGUF `causal_attention = false`), so the
+  image tokens attend to the question that follows them. Their hidden states differ
+  per question, and no prefix KV can be reused.
+- **Clef answers jointly.** It puts all questions in one prompt and scores every option
+  in one pass, so the image is processed once (1,146 ≈ 768 image + ≈380 text).
+- **The gap grows with question count.** It's roughly even at 1 question per image and
+  about N× at N questions. Q4 vs Q8 is a minor factor; prompt processing is compute-bound.
+- **The trade-off:** d3's answers are independent and question-conditioned. Clef's are
+  cheaper, but an answer can depend on which other questions share the request.
+
+### Smoke checks used (not an evaluation)
+
+- **Text:** the llama.cpp README `/v1/systemone` example (double-charged customer).
+  Both models pick billing (d3 0.996, Clef 0.979). They disagree on "angry"
+  (d3 0.92, Clef 0.43), which has no ground truth.
+- **Image:** a synthetic red circle (left) and blue square (right). Both get
+  circle and red, and both say no cat. The "INVOICE" text didn't render (ImageMagick
+  has no font here, so it drew empty boxes); both said no word, d3 at 0.12 and Clef at 0.006.
+  Check that test images actually render before trusting a text-in-image question.
+
+### Verified live via `llama-swap` (`b13300`, 2026-12-14)
+
+Verified end-to-end via `POST http://127.0.0.1:8080/v1/systemone` after unifying both 9B profiles onto `llama_master_server` (`b13300`, `f5b4584c7`):
+
+- **`vllm-d3-flash`:**
+  - Text (warm **161.8 ms**, cold `34.2 s` load): `route="billing"` (`0.9984`), `angry=0.9384`, `urgency=1.5404` (`right now` `0.6071`).
+  - Image (64×64 solid red PNG, **253.8 ms**): `color="red"` (`0.9997`), `has_cat=0.0010`.
+- **`cloudflare-clef-flash`:**
+  - Text (warm **144.8 ms**, cold `5.0 s` load): `route="billing"` (`0.9916`), `angry=0.5797`, `urgency=1.6407` (`right now` `0.6645`).
+  - Image (64×64 solid red PNG, **167.9 ms**): `color="red"` (`0.9905`), `has_cat=0.0035`.
+
+## Leaderboard: Jev Decision Index
+
+`https://huggingface.co/spaces/multimodalart/jev-decision-index` (data:
+`data/index.json`, `data/methodology.json`). It's a third-party board, edition
+"Decision Index 0.3.2", about 110k requests over 37 benchmarks in six text categories
+(knowledge, language, retrieval, tools, arts, games). All models run at full precision
+on one 96 GB RTX PRO 6000, with hosted TypeSafe Jev as the reference. Fetched 2026-10-12
+(index generated 2026-10-12T13:25Z), 148 models.
+
+**Limits:** it has no vision category (the d3 announcement's "71.6 vision" score comes
+from another source). Its latency figures are single-request numbers on a datacenter
+card and don't compare with the table above. Quantized local builds may score lower.
+
+| Rank | Model | Skill | ECE | Median latency | Runs here? |
+|---|---|---|---|---|---|
+| 1 | vLLM-SR d3 27B | 66.3 | 0.043 | 97 ms | no: dense 27B, 19 GB at Q4 |
+| 3 | Perplexity Decider v1.1 27B | 62.8 | 0.071 | 104 ms | no decision GGUF (Livesport conversion lost the head) |
+| — | Jev (hosted reference) | 60.1 | — | 524 ms (network) | API |
+| 12 | Kev 27B | 58.8 | **0.022** | 135 ms | offload only (15.8 GB Q4_K_M) |
+| 25 | **vLLM-SR d3-flash 9B** | **55.8** | 0.056 | 54 ms | **served** |
+| 31 | Bespoke Nimble 9B v3 | 54.7 | 0.123 | 74 ms | yes (text only) |
+| 32 | Cloudflare Clef 27B | 53.1 | 0.040 | 102 ms | no |
+| 33 | vLLM-SR d3-mini 4B | 52.6 | 0.056 | 50 ms | yes |
+| 44 | Cloudflare Clef-Omni 30B-A3B | 48.3 | 0.040 | 191 ms | no GGUF yet |
+| 47 | **Cloudflare Clef-Flash 9B** | **47.6** | **0.025** | 53 ms | **served** |
+| 76 | LiquidAI d1-3B | 38.9 | 0.047 | 16 ms | yes |
+| 77 | vLLM-SR d3-nano 2B | 38.9 | — | 38 ms | yes |
+| 130 | LiquidAI d1-omni-600M | 9.1 | — | 11 ms | yes (audio) |
+| 138 | Laya | 4.4 | 0.140 | 6 ms | yes, but not useful |
+
+"Skill" is the board's `balanced_skill`. ECE is expected calibration error; lower means
+the stated probabilities better match observed accuracy.
+
+**Reading for this box:**
+- **d3-flash is the accuracy pick.** It's about 8 points over Clef-Flash, ahead in
+  language and retrieval.
+- **Clef-Flash is the calibration and multi-question image pick.** It has the best ECE
+  of everything here that fits.
+- **Laya and Julia-1 aren't worth wiring.** They're very fast but near the bottom, with poor
+  calibration and about 76% coverage.
+
+## Which leaderboard models can llama.cpp actually serve
+
+A GGUF is only a decision model if its metadata has `<arch>.decision.type`.
+Generic community conversions (e.g. mradermacher) of LoRA-plus-head or custom-head
+models keep the backbone and lose the head, so `/v1/systemone` returns 501.
+Check before downloading:
+
+```bash
+maintenance/gguf-decision-check.py <hf-repo> [<file.gguf>]   # range-reads the header only
+```
+
+Supported types at `efe3626b1`: openjev, lev, kev, nimble, laya, clef, pplx-decider,
+vllm-decision2, vllm-d3, lfm2-d1, lfm2-d1-omni.
+
+Header checks run 2026-10-12:
+
+| Repo | Result |
+|---|---|
+| ggml-org/vllm-d3-flash-GGUF, ggml-org/vllm-d3-mini-GGUF | decision (`vllm-d3`) |
+| ggml-org/Clef-Flash-GGUF, ggml-org/Clef-GGUF | decision (`clef`) |
+| ggml-org/OpenJev-GGUF (27B) | decision (`openjev`) |
+| ggml-org/Bespoke-Nimble-9B-v3-GGUF | decision (`nimble`) |
+| kdercksen/Kev-27B-GGUF | decision (`kev`), community upload with 0 downloads, Q4_K_M 15.8 GB / Q6_K 21.0 GB |
+| Livesport/pplx-decider-v1.1-27b-GGUF (#3) | **no** — plain qwen35 conversion |
+| Livesport/rune-26b-a4b-v3-GGUF (Surogate Rune, #21) | **no** — plain gemma4 MoE |
+| mradermacher Xor-26B-A4B (#22), GEV-26B-Decide (#23), shisa-de-2 (#9) | **no** — plain gemma4 MoE |
+| mradermacher decider-35b-a3b (#42) | **no** — plain qwen35moe |
+| mradermacher torchcast-decision-27b / -12b (#8), jebadiah-27b, drex-v1.5 | **no** |
+| frontier-infra/jebadiah-9b-v2-GGUF | **no** |
+| Blink v0.3 26B-A4B (#19), Darwin-27B-ZTC (#4), Sieve (#7) | no GGUF found |
+
+The 26B-A4B / 35B-A3B mixture-of-experts entries would suit this box (experts in RAM,
+like the Qwen3.8 tiers), but none has a decision-type GGUF yet. Recheck as
+ggml-org conversions appear.
+
+### 2026-12-14 refresh (383 models, `llama.cpp` `b13300`)
+
+`b13300` adds `clef-2` (`#34533`), `Nemotron 3.5 Decision 8B` (`#33620`), and `#33985` (`liquid-d1-2b` reference media preprocessing fix). Current `index.json` scores (383 entries) for

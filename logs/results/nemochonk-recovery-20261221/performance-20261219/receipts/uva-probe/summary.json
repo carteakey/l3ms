@@ -1,0 +1,21 @@
+{
+  "arms": {
+    "alloc": {
+      "direct_read_values_ok": true,
+      "log_sha256": "620afd197ba561dd53dd0190294c188a3fe30eb0ec69248f6cffe810ae75c9d2",
+      "pass": true,
+      "rc": 0,
+      "uva_identity_true": true
+    },
+    "malloc": {
+      "direct_read_values_ok": true,
+      "log_sha256": "0069b8145eb058adf0c824fd922bab18ba46f9539f3786597a488c16754e9444",
+      "pass": true,
+      "rc": 0,
+      "uva_identity_true": true
+    }
+  },
+  "meaning": "On this RTX 4070 driver, both cudaMallocHost (chonk ggml_cuda_host_malloc) and cudaHostAlloc(Mapped|Portable) provide UVA identity and successful direct kernel reads. This supports chonk -lm none CUDA_Host zero-copy; it does not measure bandwidth.",
+  "pass": true,
+  "source_probe": "harness/uva_probe.cu"
+}

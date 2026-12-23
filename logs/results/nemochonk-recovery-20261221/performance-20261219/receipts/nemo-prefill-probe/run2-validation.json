@@ -1,0 +1,77 @@
+{
+  "receipt": ".local/nemochonk-recovery/performance-20261219/receipts/nemo-prefill-probe/run2-receipt.json",
+  "valid": true,
+  "checks_passed": 209,
+  "sizes": [
+    {
+      "size_index": 0,
+      "arena_bytes": 4194304,
+      "experts": 1,
+      "median_direct_ms": 0.5176320000000001,
+      "median_bounce_ms": 0.7321599999999999,
+      "median_delta_ms": -0.21401599999999998,
+      "min_delta_ms": -0.221184,
+      "max_delta_ms": -0.205824,
+      "direct_gbps": 6.456973293768545,
+      "bounce_gbps": 4.5650349650349655,
+      "speedup": 1.4144411473788325,
+      "all_pair_deltas_negative": true
+    },
+    {
+      "size_index": 1,
+      "arena_bytes": 6684672,
+      "experts": 2,
+      "median_direct_ms": 1.03424,
+      "median_bounce_ms": 1.2558880000000001,
+      "median_delta_ms": -0.22067199999999998,
+      "min_delta_ms": -0.232448,
+      "max_delta_ms": -0.212992,
+      "direct_gbps": 6.463366336633663,
+      "bounce_gbps": 5.3226657154141135,
+      "speedup": 1.2143100247524754,
+      "all_pair_deltas_negative": true
+    },
+    {
+      "size_index": 2,
+      "arena_bytes": 67108864,
+      "experts": 20,
+      "median_direct_ms": 10.338768000000002,
+      "median_bounce_ms": 11.105792000000001,
+      "median_delta_ms": -0.7695835,
+      "min_delta_ms": -1.229824,
+      "max_delta_ms": -0.341216,
+      "direct_gbps": 6.465636911477266,
+      "bounce_gbps": 6.019086256972938,
+      "speedup": 1.07418911034661,
+      "all_pair_deltas_negative": true
+    },
+    {
+      "size_index": 3,
+      "arena_bytes": 268435456,
+      "experts": 80,
+      "median_direct_ms": 11.0524,
+      "median_bounce_ms": 22.705552,
+      "median_delta_ms": -11.6573125,
+      "min_delta_ms": -11.92432,
+      "max_delta_ms": -11.281408,
+      "direct_gbps": 24.192653179399947,
+      "bounce_gbps": 11.776277449673982,
+      "speedup": 2.05435489124534,
+      "all_pair_deltas_negative": true
+    },
+    {
+      "size_index": 4,
+      "arena_bytes": 1073741824,
+      "experts": 321,
+      "median_direct_ms": 44.453680000000006,
+      "median_bounce_ms": 90.48627099999999,
+      "median_delta_ms": -46.028383500000004,
+      "min_delta_ms": -46.453949,
+      "max_delta_ms": -45.41235,
+      "direct_gbps": 24.135006505648125,
+      "bounce_gbps": 11.856935247116107,
+      "speedup": 2.035518116835321,
+      "all_pair_deltas_negative": true
+    }
+  ]
+}

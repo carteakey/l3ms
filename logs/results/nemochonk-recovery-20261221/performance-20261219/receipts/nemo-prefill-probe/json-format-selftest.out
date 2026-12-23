@@ -1,0 +1,151 @@
+---case1_full_pass---
+{
+  "schema": "nc-prefill-probe/1",
+  "probe": "nc_prefill_probe",
+  "generated_utc": "2026-12-20T00:00:00Z",
+  "hostname": "selftest",
+  "device": {"name": "Synthetic GPU", "capability": "8.9", "total_global_mem_bytes": 12000000000, "driver_version": 57000, "runtime_version": 13500},
+  "hashes": {"binary_sha256": "0000"},
+  "sizes": [{
+    "arena_bytes": 4194304, "experts": 1, "tail_bytes": 851968, "exact_span_end": false,
+    "mem_available_before_bytes": 49000000000, "mem_available_after_bytes": 48000000000,
+    "uva_identity": true, "arena_host_ptr": "0x7f0000000000", "arena_dev_ptr": "0x7f0000000000",
+    "parity": {"experts_tested": 1, "mismatches": 0, "pass": true},
+    "components": {"host_memcpy_ms": 1.500000, "host_memcpy_gbps": 2.228224, "h2d_ms": 2.500000, "h2d_gbps": 1.336934, "convert_from_device_ms": 3.500000, "convert_from_device_gbps": 0.954953},
+    "pairs": [{"pair": 0, "order": "direct-first", "direct_ms": 10.100000, "bounce_ms": 12.100000, "delta_ms": -2.000000, "direct_host_ms": 0.500000, "bounce_host_ms": 1.500000}, {"pair": 1, "order": "bounce-first", "direct_ms": 10.300000, "bounce_ms": 12.300000, "delta_ms": -2.000000, "direct_host_ms": 0.500000, "bounce_host_ms": 1.500000}, {"pair": 2, "order": "direct-first", "direct_ms": 10.200000, "bounce_ms": 12.200000, "delta_ms": -2.000000, "direct_host_ms": 0.500000, "bounce_host_ms": 1.500000}, {"pair": 3, "order": "bounce-first", "direct_ms": 10.400000, "bounce_ms": 12.400000, "delta_ms": -2.000000, "direct_host_ms": 0.500000, "bounce_host_ms": 1.500000}, {"pair": 4, "order": "direct-first", "direct_ms": 10.200000, "bounce_ms": 12.200000, "delta_ms": -2.000000, "direct_host_ms": 0.500000, "bounce_host_ms": 1.500000}, {"pair": 5, "order": "bounce-first", "direct_ms": 10.300000, "bounce_ms": 12.300000, "delta_ms": -2.000000, "direct_host_ms": 0.500000, "bounce_host_ms": 1.500000}, {"pair": 6, "order": "direct-first", "direct_ms": 10.100000, "bounce_ms": 12.100000, "delta_ms": -2.000000, "direct_host_ms": 0.500000, "bounce_host_ms": 1.500000}, {"pair": 7, "order": "bounce-first", "direct_ms": 10.200000, "bounce_ms": 12.200000, "delta_ms": -2.000000, "direct_host_ms": 0.500000, "bounce_host_ms": 1.500000}],
+    "summary": {"warmup": 2, "pairs_requested": 8, "pairs_completed": 8, "median_direct_ms": 10.200000, "median_bounce_ms": 12.200000, "median_delta_ms": -2.000000, "mean_delta_ms": -2.000000, "spread_direct_ms": 0.300000, "spread_bounce_ms": 0.300000, "min_delta_ms": -2.000000, "max_delta_ms": -2.000000, "direct_raw_read_gbps": 0.327680, "bounce_full_path_gbps": 0.273962, "speedup_bounce_over_direct": 1.196078},
+    "measurement_complete": true,
+    "guards": {"device_guard_bytes_per_ring": 512, "device_guards_intact": true, "host_tail_canary_intact": true}
+  },
+  {
+    "arena_bytes": 4194304, "experts": 1, "tail_bytes": 851968, "exact_span_end": false,
+    "mem_available_before_bytes": 49000000000, "mem_available_after_bytes": 48000000000,
+    "uva_identity": true, "arena_host_ptr": "0x7f0000000000", "arena_dev_ptr": "0x7f0000000000",
+    "parity": {"experts_tested": 1, "mismatches": 0, "pass": true},
+    "components": {"host_memcpy_ms": 1.500000, "host_memcpy_gbps": 2.228224, "h2d_ms": 2.500000, "h2d_gbps": 1.336934, "convert_from_device_ms": 3.500000, "convert_from_device_gbps": 0.954953},
+    "pairs": [{"pair": 0, "order": "direct-first", "direct_ms": 10.100000, "bounce_ms": 12.100000, "delta_ms": -2.000000, "direct_host_ms": 0.500000, "bounce_host_ms": 1.500000}, {"pair": 1, "order": "bounce-first", "direct_ms": 10.300000, "bounce_ms": 12.300000, "delta_ms": -2.000000, "direct_host_ms": 0.500000, "bounce_host_ms": 1.500000}, {"pair": 2, "order": "direct-first", "direct_ms": 10.200000, "bounce_ms": 12.200000, "delta_ms": -2.000000, "direct_host_ms": 0.500000, "bounce_host_ms": 1.500000}, {"pair": 3, "order": "bounce-first", "direct_ms": 10.400000, "bounce_ms": 12.400000, "delta_ms": -2.000000, "direct_host_ms": 0.500000, "bounce_host_ms": 1.500000}, {"pair": 4, "order": "direct-first", "direct_ms": 10.200000, "bounce_ms": 12.200000, "delta_ms": -2.000000, "direct_host_ms": 0.500000, "bounce_host_ms": 1.500000}, {"pair": 5, "order": "bounce-first", "direct_ms": 10.300000, "bounce_ms": 12.300000, "delta_ms": -2.000000, "direct_host_ms": 0.500000, "bounce_host_ms": 1.500000}, {"pair": 6, "order": "direct-first", "direct_ms": 10.100000, "bounce_ms": 12.100000, "delta_ms": -2.000000, "direct_host_ms": 0.500000, "bounce_host_ms": 1.500000}, {"pair": 7, "order": "bounce-first", "direct_ms": 10.200000, "bounce_ms": 12.200000, "delta_ms": -2.000000, "direct_host_ms": 0.500000, "bounce_host_ms": 1.500000}],
+    "summary": {"warmup": 2, "pairs_requested": 8, "pairs_completed": 8, "median_direct_ms": 10.200000, "median_bounce_ms": 12.200000, "median_delta_ms": -2.000000, "mean_delta_ms": -2.000000, "spread_direct_ms": 0.300000, "spread_bounce_ms": 0.300000, "min_delta_ms": -2.000000, "max_delta_ms": -2.000000, "direct_raw_read_gbps": 0.327680, "bounce_full_path_gbps": 0.273962, "speedup_bounce_over_direct": 1.196078},
+    "measurement_complete": true,
+    "guards": {"device_guard_bytes_per_ring": 512, "device_guards_intact": true, "host_tail_canary_intact": true}
+  }],
+  "stopped_early": false,
+  "stop_reason": null,
+  "errors": [],
+  "pass": true
+}
+
+---case2_stopped_exit9---
+{
+  "schema": "nc-prefill-probe/1",
+  "probe": "nc_prefill_probe",
+  "generated_utc": "2026-12-20T00:00:00Z",
+  "hostname": "selftest",
+  "device": {"name": "Synthetic GPU", "capability": "8.9", "total_global_mem_bytes": 12000000000, "driver_version": 57000, "runtime_version": 13500},
+  "hashes": {"binary_sha256": "0000"},
+  "sizes": [{
+    "arena_bytes": 4194304, "experts": 1, "tail_bytes": 851968, "exact_span_end": false,
+    "mem_available_before_bytes": 49000000000, "mem_available_after_bytes": 48000000000,
+    "uva_identity": true, "arena_host_ptr": "0x7f0000000000", "arena_dev_ptr": "0x7f0000000000",
+    "parity": {"experts_tested": 1, "mismatches": 0, "pass": true},
+    "components": {"host_memcpy_ms": 1.500000, "host_memcpy_gbps": 2.228224, "h2d_ms": 2.500000, "h2d_gbps": 1.336934, "convert_from_device_ms": 3.500000, "convert_from_device_gbps": 0.954953},
+    "pairs": [{"pair": 0, "order": "direct-first", "direct_ms": 10.100000, "bounce_ms": 12.100000, "delta_ms": -2.000000, "direct_host_ms": 0.500000, "bounce_host_ms": 1.500000}, {"pair": 1, "order": "bounce-first", "direct_ms": 10.300000, "bounce_ms": 12.300000, "delta_ms": -2.000000, "direct_host_ms": 0.500000, "bounce_host_ms": 1.500000}, {"pair": 2, "order": "direct-first", "direct_ms": 10.200000, "bounce_ms": 12.200000, "delta_ms": -2.000000, "direct_host_ms": 0.500000, "bounce_host_ms": 1.500000}],
+    "summary": {"warmup": 2, "pairs_requested": 8, "pairs_completed": 3, "median_direct_ms": 10.200000, "median_bounce_ms": 12.200000, "median_delta_ms": -2.000000, "mean_delta_ms": -2.000000, "spread_direct_ms": 0.200000, "spread_bounce_ms": 0.200000, "min_delta_ms": -2.000000, "max_delta_ms": -2.000000, "direct_raw_read_gbps": 0.327680, "bounce_full_path_gbps": 0.273962, "speedup_bounce_over_direct": 1.196078},
+    "measurement_complete": false,
+    "guards": {"device_guard_bytes_per_ring": 512, "device_guards_intact": true, "host_tail_canary_intact": true, "stopped_mid_size": true}
+  }],
+  "stopped_early": true,
+  "stop_reason": "stop_after_secs exceeded during size index 3",
+  "errors": [],
+  "pass": false
+}
+
+---case3_stopped_exit0_defense---
+{
+  "schema": "nc-prefill-probe/1",
+  "probe": "nc_prefill_probe",
+  "generated_utc": "2026-12-20T00:00:00Z",
+  "hostname": "selftest",
+  "device": {"name": "Synthetic GPU", "capability": "8.9", "total_global_mem_bytes": 12000000000, "driver_version": 57000, "runtime_version": 13500},
+  "hashes": {"binary_sha256": "0000"},
+  "sizes": [{
+    "arena_bytes": 4194304, "experts": 1, "tail_bytes": 851968, "exact_span_end": false,
+    "mem_available_before_bytes": 49000000000, "mem_available_after_bytes": 48000000000,
+    "uva_identity": true, "arena_host_ptr": "0x7f0000000000", "arena_dev_ptr": "0x7f0000000000",
+    "parity": {"experts_tested": 1, "mismatches": 0, "pass": true},
+    "components": {"host_memcpy_ms": 1.500000, "host_memcpy_gbps": 2.228224, "h2d_ms": 2.500000, "h2d_gbps": 1.336934, "convert_from_device_ms": 3.500000, "convert_from_device_gbps": 0.954953},
+    "pairs": [{"pair": 0, "order": "direct-first", "direct_ms": 10.100000, "bounce_ms": 12.100000, "delta_ms": -2.000000, "direct_host_ms": 0.500000, "bounce_host_ms": 1.500000}, {"pair": 1, "order": "bounce-first", "direct_ms": 10.300000, "bounce_ms": 12.300000, "delta_ms": -2.000000, "direct_host_ms": 0.500000, "bounce_host_ms": 1.500000}, {"pair": 2, "order": "direct-first", "direct_ms": 10.200000, "bounce_ms": 12.200000, "delta_ms": -2.000000, "direct_host_ms": 0.500000, "bounce_host_ms": 1.500000}, {"pair": 3, "order": "bounce-first", "direct_ms": 10.400000, "bounce_ms": 12.400000, "delta_ms": -2.000000, "direct_host_ms": 0.500000, "bounce_host_ms": 1.500000}, {"pair": 4, "order": "direct-first", "direct_ms": 10.200000, "bounce_ms": 12.200000, "delta_ms": -2.000000, "direct_host_ms": 0.500000, "bounce_host_ms": 1.500000}, {"pair": 5, "order": "bounce-first", "direct_ms": 10.300000, "bounce_ms": 12.300000, "delta_ms": -2.000000, "direct_host_ms": 0.500000, "bounce_host_ms": 1.500000}, {"pair": 6, "order": "direct-first", "direct_ms": 10.100000, "bounce_ms": 12.100000, "delta_ms": -2.000000, "direct_host_ms": 0.500000, "bounce_host_ms": 1.500000}, {"pair": 7, "order": "bounce-first", "direct_ms": 10.200000, "bounce_ms": 12.200000, "delta_ms": -2.000000, "direct_host_ms": 0.500000, "bounce_host_ms": 1.500000}],
+    "summary": {"warmup": 2, "pairs_requested": 8, "pairs_completed": 8, "median_direct_ms": 10.200000, "median_bounce_ms": 12.200000, "median_delta_ms": -2.000000, "mean_delta_ms": -2.000000, "spread_direct_ms": 0.300000, "spread_bounce_ms": 0.300000, "min_delta_ms": -2.000000, "max_delta_ms": -2.000000, "direct_raw_read_gbps": 0.327680, "bounce_full_path_gbps": 0.273962, "speedup_bounce_over_direct": 1.196078},
+    "measurement_complete": true,
+    "guards": {"device_guard_bytes_per_ring": 512, "device_guards_intact": true, "host_tail_canary_intact": true}
+  }],
+  "stopped_early": true,
+  "stop_reason": "stop between sizes",
+  "errors": [],
+  "pass": false
+}
+
+---case4_zero_pairs---
+{
+  "schema": "nc-prefill-probe/1",
+  "probe": "nc_prefill_probe",
+  "generated_utc": "2026-12-20T00:00:00Z",
+  "hostname": "selftest",
+  "device": {"name": "Synthetic GPU", "capability": "8.9", "total_global_mem_bytes": 12000000000, "driver_version": 57000, "runtime_version": 13500},
+  "hashes": {"binary_sha256": "0000"},
+  "sizes": [{
+    "arena_bytes": 4194304, "experts": 1, "tail_bytes": 851968, "exact_span_end": false,
+    "mem_available_before_bytes": 49000000000, "mem_available_after_bytes": 48000000000,
+    "uva_identity": true, "arena_host_ptr": "0x7f0000000000", "arena_dev_ptr": "0x7f0000000000",
+    "parity": {"experts_tested": 1, "mismatches": 0, "pass": true},
+    "components": {"host_memcpy_ms": 1.500000, "host_memcpy_gbps": 2.228224, "h2d_ms": 2.500000, "h2d_gbps": 1.336934, "convert_from_device_ms": 3.500000, "convert_from_device_gbps": 0.954953},
+    "pairs": [],
+    "summary": null,
+    "summary_note": "stopped before any pair completed; no measurement",
+    "measurement_complete": false,
+    "guards": {"device_guard_bytes_per_ring": 512, "device_guards_intact": true, "host_tail_canary_intact": true, "stopped_mid_size": true}
+  }],
+  "stopped_early": true,
+  "stop_reason": "stop_after_secs exceeded during size index 0",
+  "errors": [],
+  "pass": false
+}
+
+---case5_partial_pairs---
+{
+  "schema": "nc-prefill-probe/1",
+  "probe": "nc_prefill_probe",
+  "generated_utc": "2026-12-20T00:00:00Z",
+  "hostname": "selftest",
+  "device": {"name": "Synthetic GPU", "capability": "8.9", "total_global_mem_bytes": 12000000000, "driver_version": 57000, "runtime_version": 13500},
+  "hashes": {"binary_sha256": "0000"},
+  "sizes": [{
+    "arena_bytes": 4194304, "experts": 1, "tail_bytes": 851968, "exact_span_end": false,
+    "mem_available_before_bytes": 49000000000, "mem_available_after_bytes": 48000000000,
+    "uva_identity": true, "arena_host_ptr": "0x7f0000000000", "arena_dev_ptr": "0x7f0000000000",
+    "parity": {"experts_tested": 1, "mismatches": 0, "pass": true},
+    "components": {"host_memcpy_ms": 1.500000, "host_memcpy_gbps": 2.228224, "h2d_ms": 2.500000, "h2d_gbps": 1.336934, "convert_from_device_ms": 3.500000, "convert_from_device_gbps": 0.954953},
+    "pairs": [{"pair": 0, "order": "direct-first", "direct_ms": 10.100000, "bounce_ms": 12.100000, "delta_ms": -2.000000, "direct_host_ms": 0.500000, "bounce_host_ms": 1.500000}, {"pair": 1, "order": "bounce-first", "direct_ms": 10.300000, "bounce_ms": 12.300000, "delta_ms": -2.000000, "direct_host_ms": 0.500000, "bounce_host_ms": 1.500000}, {"pair": 2, "order": "direct-first", "direct_ms": 10.200000, "bounce_ms": 12.200000, "delta_ms": -2.000000, "direct_host_ms": 0.500000, "bounce_host_ms": 1.500000}],
+    "summary": {"warmup": 2, "pairs_requested": 8, "pairs_completed": 3, "median_direct_ms": 10.200000, "median_bounce_ms": 12.200000, "median_delta_ms": -2.000000, "mean_delta_ms": -2.000000, "spread_direct_ms": 0.200000, "spread_bounce_ms": 0.200000, "min_delta_ms": -2.000000, "max_delta_ms": -2.000000, "direct_raw_read_gbps": 0.327680, "bounce_full_path_gbps": 0.273962, "speedup_bounce_over_direct": 1.196078},
+    "measurement_complete": false,
+    "guards": {"device_guard_bytes_per_ring": 512, "device_guards_intact": true, "host_tail_canary_intact": true, "stopped_mid_size": true}
+  }],
+  "stopped_early": true,
+  "stop_reason": "stop_after_secs exceeded during size index 1",
+  "errors": [],
+  "pass": false
+}
+
+---case6_empty---
+{
+  "schema": "nc-prefill-probe/1",
+  "probe": "nc_prefill_probe",
+  "generated_utc": "2026-12-20T00:00:00Z",
+  "hostname": "selftest",
+  "device": {"name": "Synthetic GPU", "capability": "8.9", "total_global_mem_bytes": 12000000000, "driver_version": 57000, "runtime_version": 13500},
+  "hashes": {"binary_sha256": "0000"},
+  "sizes": [],
+  "stopped_early": false,
+  "stop_reason": null,
+  "errors": [],
+  "pass": true
+}

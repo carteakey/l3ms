@@ -248,5 +248,21 @@ router_case "router: a child arm leaves the stopped unit alone" pass active \
 [ "$(router_calls stop)" = 1 ] && ok "router: child arm did not stop the unit again" \
   || no "router: $(router_calls stop) stop calls, want 1 for a wrapper plus one child"
 
+# --- slot log and gpu-slot.sh: who has the GPU, why, and release after success, failure and TERM ---
+SLOT="$REPO/maintenance/gpu-slot.sh"; SLOCK="$TDIR/slot.lock"
+slot() { env -u L3MS_HEAVY_SLOT_HELD -u L3MS_GPU_LOG_DIR L3MS_HEAVY_LOCK="$SLOCK" L3MS_SKIP_GPU_CHECK=1 HEAVY_POLL=1 MIN_AVAIL_MIB=1 "$SLOT" "$@"; }
+slot run --who alice --why "kld gate" -- bash -c 'exit 7' >/dev/null 2>&1; rc=$?
+[ "$rc" = 7 ] && slot log | grep -q 'RELEASE .*who=alice why=kld gate (exit 7)' && ok "gpu-slot: job exit code and release are recorded" \
+  || no "gpu-slot: rc=$rc or RELEASE line missing"
+slot run --who bob --why "no reason needed" -- 2>/dev/null; [ $? = 2 ] && ok "gpu-slot: refuses without a command" || no "gpu-slot: ran without a command"
+slot run --who carol --why "long job" -- sleep 20 >/dev/null 2>&1 & sleep 1
+slot status | grep -q 'BUSY.*who=carol why=long job' && ok "gpu-slot: status names the holder" || no "gpu-slot: holder missing from status"
+slot run --who dave --why "in a hurry" --wait 1 -- true >/dev/null 2>&1 && no "gpu-slot: ran while busy" || ok "gpu-slot: refuses while busy"
+pkill -TERM -f "$SLOT run --who carol" ; sleep 1
+slot status | grep -q '^slot: free' && slot log | grep -q 'RELEASE .*who=carol.*(exit 143)' && ok "gpu-slot: TERM stops the job and frees the slot" \
+  || no "gpu-slot: slot still busy after TERM"
+slot run --who erin --why nested -- bash -c "source '$REPO/bench-models/bench-env.sh'; HEAVY_SLOT_WAIT=0 require_heavy_slot" >/dev/null 2>&1 \
+  && ok "gpu-slot: a harness inside the job reuses the slot" || no "gpu-slot: nested harness was refused"
+
 echo "test-heavy-slot: $PASS passed, $FAIL failed"
 [ "$FAIL" -eq 0 ]

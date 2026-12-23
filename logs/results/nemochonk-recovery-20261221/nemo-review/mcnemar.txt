@@ -1,0 +1,29 @@
+49e1fd38d5eea79e3093f82363b51fbb4b4d5e7f6d09707fcaed327cad68612d  bench-models/qwen4-strata-kld.py
+
+$ python3 bench-models/qwen4-strata-kld.py mcnemar logs/results/nemochonk-kld-20261218-omni4pre-A/kld.jsonl logs/results/nemochonk-kld-20261218-omni4pre-B/kld.jsonl
+{"metric": "paired McNemar over positions_top1", "positions": 1022, "row_a": "omni4pre-A", "row_b": "omni4pre-B", "top1_agree_a": 0.9383561643835616, "top1_agree_b": 0.9334637964774951, "tokens_sha256_16": "934f0b754f0e50f9", "discordant_b": 18, "discordant_c": 13, "discordant_total": 31, "mcnemar_chi2": 0.5161290322580645, "mcnemar_p": 0.4724976140006885, "mcnemar_method": "chi-square cc", "mcnemar_p_exact": 0.47312965989112854, "mcnemar_p_chi2_cc": 0.4724976140006885, "top1_agree_paired_delta_pp": -0.4892367906066536}
+rc=0
+
+$ python3 bench-models/qwen4-strata-kld.py mcnemar logs/results/nemochonk-kld-20261218-omni4pre-A/kld.jsonl logs/results/nemochonk-kld-20261218-omni4pre-rawconv0/kld.jsonl
+{"metric": "paired McNemar over positions_top1", "positions": 1022, "row_a": "omni4pre-A", "row_b": "omni4pre-rawconv0", "top1_agree_a": 0.9383561643835616, "top1_agree_b": 0.9334637964774951, "tokens_sha256_16": "934f0b754f0e50f9", "discordant_b": 20, "discordant_c": 15, "discordant_total": 35, "mcnemar_chi2": 0.45714285714285713, "mcnemar_p": 0.498962298603761, "mcnemar_method": "chi-square cc", "mcnemar_p_exact": 0.49955983320251107, "mcnemar_p_chi2_cc": 0.498962298603761, "top1_agree_paired_delta_pp": -0.4892367906066536}
+rc=0
+
+$ python3 bench-models/qwen4-strata-kld.py mcnemar logs/results/nemochonk-kld-20261218-omni4pre-B/kld.jsonl logs/results/nemochonk-kld-20261218-omni4pre-rawconv0/kld.jsonl
+{"metric": "paired McNemar over positions_top1", "positions": 1022, "row_a": "omni4pre-B", "row_b": "omni4pre-rawconv0", "top1_agree_a": 0.9334637964774951, "top1_agree_b": 0.9334637964774951, "tokens_sha256_16": "934f0b754f0e50f9", "discordant_b": 18, "discordant_c": 18, "discordant_total": 36, "mcnemar_chi2": 0.027777777777777776, "mcnemar_p": 0.8676323347781927, "mcnemar_method": "chi-square cc", "mcnemar_p_exact": 1.0, "mcnemar_p_chi2_cc": 0.8676323347781927, "top1_agree_paired_delta_pp": 0.0}
+rc=0
+
+$ python3 bench-models/qwen4-strata-kld.py mcnemar logs/results/nemochonk-kld-20261218-omni4pre/kld.jsonl logs/results/nemochonk-kld-20261218-omni4pre-A/kld.jsonl
+{"metric": "paired McNemar over positions_top1", "positions": 1022, "row_a": "omni4pre", "row_b": "omni4pre-A", "top1_agree_a": 0.9266144814090019, "top1_agree_b": 0.9383561643835616, "tokens_sha256_16": "934f0b754f0e50f9", "discordant_b": 12, "discordant_c": 24, "discordant_total": 36, "mcnemar_chi2": 3.361111111111111, "mcnemar_p": 0.0667530151696345, "mcnemar_method": "chi-square cc", "mcnemar_p_exact": 0.06524533522315323, "mcnemar_p_chi2_cc": 0.0667530151696345, "top1_agree_paired_delta_pp": 1.1741682974559686}
+rc=0
+
+$ python3 bench-models/qwen4-strata-kld.py mcnemar logs/results/nemochonk-kld-20261218-omni4pre/kld.jsonl logs/results/nemochonk-kld-20261218-omni4pre-B/kld.jsonl
+{"metric": "paired McNemar over positions_top1", "positions": 1022, "row_a": "omni4pre", "row_b": "omni4pre-B", "top1_agree_a": 0.9266144814090019, "top1_agree_b": 0.9334637964774951, "tokens_sha256_16": "934f0b754f0e50f9", "discordant_b": 17, "discordant_c": 24, "discordant_total": 41, "mcnemar_chi2": 0.8780487804878049, "mcnemar_p": 0.34873666013880517, "mcnemar_method": "chi-square cc", "mcnemar_p_exact": 0.34888887944907765, "mcnemar_p_chi2_cc": 0.34873666013880517, "top1_agree_paired_delta_pp": 0.684931506849315}
+rc=0
+
+$ python3 bench-models/qwen4-strata-kld.py mcnemar logs/results/nemochonk-kld-20261218-omni4pre/kld.jsonl logs/results/nemochonk-kld-20261218-omni4pre-rawconv0/kld.jsonl
+{"metric": "paired McNemar over positions_top1", "positions": 1022, "row_a": "omni4pre", "row_b": "omni4pre-rawconv0", "top1_agree_a": 0.9266144814090019, "top1_agree_b": 0.9334637964774951, "tokens_sha256_16": "934f0b754f0e50f9", "discordant_b": 16, "discordant_c": 23, "discordant_total": 39, "mcnemar_chi2": 0.9230769230769231, "mcnemar_p": 0.3366683676100388, "mcnemar_method": "chi-square cc", "mcnemar_p_exact": 0.3367836351899314, "mcnemar_p_chi2_cc": 0.3366683676100388, "top1_agree_paired_delta_pp": 0.684931506849315}
+rc=0
+
+$ python3 bench-models/qwen4-strata-kld.py mcnemar logs/results/nemochonk-kld-20261218-omni4pre-A/kld.jsonl logs/results/nemochonk-kld-20261218-omni4pre8/kld.jsonl
+position counts differ: 1022 vs 4088
+rc=1

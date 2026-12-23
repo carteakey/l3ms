@@ -1,7 +1,7 @@
 {
-  "description": "Selected active, held, blocked, and draft NemoChonk patch artifacts preserved outside disposable .local storage. This is not a complete historical patch archive.",
-  "file_count": 23,
-  "total_bytes": 727513,
+  "description": "Complete disposition of every NemoChonk recovery patch/diff source file. Only reusable work is preserved byte-for-byte; upstream-recoverable, rejected, superseded, generated, withheld, and duplicate artifacts are explicitly classified.",
+  "file_count": 30,
+  "total_bytes": 1038300,
   "files": [
     {
       "source": "nemochonk-recovery/context-128k-20261221/pr34174.patch",
@@ -28,11 +28,19 @@
       "review": "no-private-paths-or-credentials"
     },
     {
-      "source": "nemochonk-recovery/nemokldwire/eprof-readonly.patch",
-      "destination": "logs/results/nemochonk-recovery-20261221/nemokldwire/eprof-readonly.patch",
-      "status": "keep-on-radar",
-      "bytes": 1735,
-      "sha256": "0cf93e7b755f1d2e98064bf71150dac835214c6b4dab024c5c5644cb665dc58f",
+      "source": "nemochonk-recovery/nemokldwire/baseline/src-pre-preexisting.diff",
+      "destination": "logs/results/nemochonk-recovery-20261221/nemokldwire/baseline/src-pre-preexisting.diff",
+      "status": "baseline-evidence",
+      "bytes": 118061,
+      "sha256": "1e93ea9e77702960936b9dda8706f93b1ff3392363daa6dfe4216aab432ad597",
+      "review": "no-private-paths-or-credentials"
+    },
+    {
+      "source": "nemochonk-recovery/nemokldwire/baseline/src-v3-preexisting.diff",
+      "destination": "logs/results/nemochonk-recovery-20261221/nemokldwire/baseline/src-v3-preexisting.diff",
+      "status": "baseline-evidence",
+      "bytes": 100825,
+      "sha256": "3ee7c4fc0908f53fa5ca69943538715bc554eb046071f9d0240e52e34186fa22",
       "review": "no-private-paths-or-credentials"
     },
     {
@@ -41,6 +49,14 @@
       "status": "keep-on-radar-variant",
       "bytes": 668,
       "sha256": "e33599ff8aff0b4693879e09d099606319f1bf07a81af87e2b96eaf40593f622",
+      "review": "no-private-paths-or-credentials"
+    },
+    {
+      "source": "nemochonk-recovery/nemokldwire/eprof-readonly.patch",
+      "destination": "logs/results/nemochonk-recovery-20261221/nemokldwire/eprof-readonly.patch",
+      "status": "keep-on-radar",
+      "bytes": 1735,
+      "sha256": "0cf93e7b755f1d2e98064bf71150dac835214c6b4dab024c5c5644cb665dc58f",
       "review": "no-private-paths-or-credentials"
     },
     {
@@ -100,11 +116,35 @@
       "review": "no-private-paths-or-credentials"
     },
     {
+      "source": "nemochonk-recovery/performance-20261219/takeover-20261220/upstream-wave/scale/upstream-unit-test.patch",
+      "destination": "logs/results/nemochonk-recovery-20261221/performance-20261219/takeover-20261220/upstream-wave/scale/upstream-unit-test.patch",
+      "status": "held-companion",
+      "bytes": 4236,
+      "sha256": "e962a3f19162bab3c4b30ebff7ac577aebca7dfb96c9d2e2ca74baf1ce3f091d",
+      "review": "no-private-paths-or-credentials"
+    },
+    {
       "source": "nemochonk-recovery/performance-20261219/takeover-20261220/upstream-wave/split/nc-pcie-frac-split.patch",
       "destination": "logs/results/nemochonk-recovery-20261221/performance-20261219/takeover-20261220/upstream-wave/split/nc-pcie-frac-split.patch",
       "status": "measured-full-kld-open",
       "bytes": 8074,
       "sha256": "b9fa9f2f76f5ece344ef30fa4ce72a1d61615795229b8b622561d551d886fa6b",
+      "review": "no-private-paths-or-credentials"
+    },
+    {
+      "source": "nemochonk-recovery/replay-20261221/chonk-pin.patch",
+      "destination": "logs/results/nemochonk-recovery-20261221/replay-20261221/chonk-pin.patch",
+      "status": "reusable-staged-provenance",
+      "bytes": 6657,
+      "sha256": "5e7fc9b65ab6938ce9c6a1a223a3536b5f746ce3a7ce168f367e23882ef51a62",
+      "review": "no-private-paths-or-credentials"
+    },
+    {
+      "source": "nemochonk-recovery/replay-20261221/chonk-v122-port/partial-pin-split-group.patch",
+      "destination": "logs/results/nemochonk-recovery-20261221/replay-20261221/chonk-v122-port/partial-pin-split-group.patch",
+      "status": "draft-provenance-fork-recoverable",
+      "bytes": 26424,
+      "sha256": "12ea74273ed9b13f79a2597089980786bfa3c369b4698cbe3d5f4c21f0728432",
       "review": "no-private-paths-or-credentials"
     },
     {
@@ -132,6 +172,22 @@
       "review": "no-private-paths-or-credentials"
     },
     {
+      "source": "nemochonk-recovery/replay-20261221/omni.patch",
+      "destination": "logs/results/nemochonk-recovery-20261221/replay-20261221/omni.patch",
+      "status": "replay-input-historical",
+      "bytes": 196106,
+      "sha256": "5ffaa30a5116e465eda7cc3fd60d0715756a96c06800bd811a251e772de64284",
+      "review": "no-private-paths-or-credentials"
+    },
+    {
+      "source": "nemochonk-recovery/replay-20261221/replay.patch",
+      "destination": "logs/results/nemochonk-recovery-20261221/replay-20261221/replay.patch",
+      "status": "built-divergence-unresolved",
+      "bytes": 168813,
+      "sha256": "cb9053ddb3db5aa3324f05bd1e30ae031d3a7071b7b5e5cdc5c8c8d141e16737",
+      "review": "no-private-paths-or-credentials"
+    },
+    {
       "source": "nemochonk-recovery/replay-20261221/strata-dslot-port/dslot-fix-src-pre.patch",
       "destination": "logs/results/nemochonk-recovery-20261221/replay-20261221/strata-dslot-port/dslot-fix-src-pre.patch",
       "status": "validated-port-not-applied",
@@ -148,25 +204,9 @@
       "review": "no-private-paths-or-credentials"
     },
     {
-      "source": "nemochonk-recovery/replay-20261221/replay.patch",
-      "destination": "logs/results/nemochonk-recovery-20261221/replay-20261221/replay.patch",
-      "status": "built-divergence-unresolved",
-      "bytes": 168813,
-      "sha256": "cb9053ddb3db5aa3324f05bd1e30ae031d3a7071b7b5e5cdc5c8c8d141e16737",
-      "review": "no-private-paths-or-credentials"
-    },
-    {
-      "source": "nemochonk-recovery/replay-20261221/omni.patch",
-      "destination": "logs/results/nemochonk-recovery-20261221/replay-20261221/omni.patch",
-      "status": "replay-input-historical",
-      "bytes": 196106,
-      "sha256": "5ffaa30a5116e465eda7cc3fd60d0715756a96c06800bd811a251e772de64284",
-      "review": "no-private-paths-or-credentials"
-    },
-    {
       "source": "nemochonk-recovery/upstream-prs-20261221/borrow-from-megachonk.patch",
       "destination": "logs/results/nemochonk-recovery-20261221/upstream-prs-20261221/borrow-from-megachonk.patch",
-      "status": "held-production-risk-decision-required",
+      "status": "held-serving-risk-decision-required",
       "bytes": 2968,
       "sha256": "3dd07f1dcf0b0acee8c13b9ccbf2550082cd26613ce122f60a22d3d175b4e01f",
       "review": "no-private-paths-or-credentials"
@@ -180,6 +220,22 @@
       "review": "no-private-paths-or-credentials"
     },
     {
+      "source": "nemochonk-recovery/upstream-prs-20261221/partial-pin-from-megachonk.patch",
+      "destination": "logs/results/nemochonk-recovery-20261221/upstream-prs-20261221/partial-pin-from-megachonk.patch",
+      "status": "superseded-by-reviewfix",
+      "bytes": 27274,
+      "sha256": "a76a9201cd787bfb790dc5386ed1072f469139bfa9767f3b2abad0f3b0dbbf40",
+      "review": "no-private-paths-or-credentials"
+    },
+    {
+      "source": "nemochonk-recovery/upstream-prs-20261221/partial-pin-rebased.patch",
+      "destination": "logs/results/nemochonk-recovery-20261221/upstream-prs-20261221/partial-pin-rebased.patch",
+      "status": "superseded-by-reviewfix",
+      "bytes": 27310,
+      "sha256": "7cbb422d8826019f7620fe38e1d48d067b2027d25bc1621daa083915bc95a242",
+      "review": "no-private-paths-or-credentials"
+    },
+    {
       "source": "nemochonk-recovery/upstream-prs-20261221/partial-pin-reviewfix.patch",
       "destination": "logs/results/nemochonk-recovery-20261221/upstream-prs-20261221/partial-pin-reviewfix.patch",
       "status": "draft-blocked-b1-b2",
@@ -190,11 +246,462 @@
   ],
   "withheld": [
     {
+      "source": "nemochonk-recovery/nemokldwire/baseline/l3ms-preexisting.diff",
+      "sha256": "e6ba1091def80206cc45defffaeb5e63efb7b0e33079b4d053224674857e4b56",
+      "bytes": 16731,
+      "reason": "operational-id-in-exact-context. Original remains local pending an explicit publication or application-preserving redaction decision."
+    },
+    {
       "source": "nemochonk-recovery/next-20261219/quality/kld-gate-merged.patch",
       "sha256": "ed8cc9acecc371a8a1a22eb2d68513091816488cd196477a822d2552f59e1cce",
       "bytes": 73541,
       "reason": "Exact patch context contains an operational dispatch ID. The original remains local pending an explicit publication or application-preserving redaction decision."
+    },
+    {
+      "source": "nemochonk-recovery/performance-20261219/receipts/nemo-prefill-direct/wave10-bench-receipt-full-vs-fix2.patch",
+      "sha256": "dad0833db5a813fcaca31f33d7e14a6b6749699ff4873c52fc32b45377451293",
+      "bytes": 71013,
+      "reason": "operational-id-in-exact-context. Original remains local pending an explicit publication or application-preserving redaction decision."
+    },
+    {
+      "source": "nemochonk-recovery/performance-20261219/receipts/nemo-prefill-direct/wave10-bench-receipt-increment.patch",
+      "sha256": "9a2cff631b9fd8acc7fa8e90cb786d3c3f0a57eb316e76415247d2cd5630162b",
+      "bytes": 7474,
+      "reason": "operational-id-in-exact-context. Original remains local pending an explicit publication or application-preserving redaction decision."
     }
   ],
-  "withheld_count": 1
+  "withheld_count": 4,
+  "excluded": [
+    {
+      "source": "nemochonk-recovery/context-128k-20261221/megachonk-sparse/vendor/nlohmann/json-deep-nesting.patch",
+      "sha256": "d90e5df602d01cc18101b594d03dcdb352ea03b63d8bf17d590b228233cb7a62",
+      "bytes": 48037,
+      "reason": "Third-party vendor patch; recoverable from the nested upstream source tree."
+    },
+    {
+      "source": "nemochonk-recovery/upstream-prs-20261221/chonk-v2.0-upstream.patch",
+      "sha256": "9dc1f27bca4b0001621c77d691bdfed1a0cb48e1b487612ac43d535ac4312699",
+      "bytes": 1911189,
+      "reason": "Temporary consolidated patch explicitly marked do-not-commit in the PR preparation record."
+    },
+    {
+      "source": "nemochonk-recovery/context-128k-20261221/megachonk-sparse-pr35176.patch",
+      "sha256": "09002cd67cac23186af3db31d3cd07219701471ab305b79f7502d1ac08358834",
+      "bytes": 2553,
+      "reason": "Recoverable from the MegaChonk fork or the named upstream PR/release; a separate local copy is not required for reuse.",
+      "recovery": "Original remains in the local recovery workspace; exclusion does not authorize deletion."
+    },
+    {
+      "source": "nemochonk-recovery/context-128k-20261221/pr35176.patch",
+      "sha256": "a4bf180c609b8b2882e5ab45b4b10f977e24aedcbf0e61d5fca4473b8e727034",
+      "bytes": 2585,
+      "reason": "Recoverable from the MegaChonk fork or the named upstream PR/release; a separate local copy is not required for reuse.",
+      "recovery": "Original remains in the local recovery workspace; exclusion does not authorize deletion."
+    },
+    {
+      "source": "nemochonk-recovery/nemocuda2/nemocuda-logits.patch",
+      "sha256": "c93b95f4480c60d713fdb0998c8e3e231398a7a2b2bdd0a45f08f8bcd6c910ef",
+      "bytes": 4868,
+      "reason": "Superseded by a preserved newer patch or by MegaChonk; retained only as a local historical original.",
+      "recovery": "Original remains in the local recovery workspace; exclusion does not authorize deletion."
+    },
+    {
+      "source": "nemochonk-recovery/nemopin/strata-decode-prefetch.patch",
+      "sha256": "4cff1e844799dadb848782f0513f6a49ffdaebe664677ffeb1c558d65b0d2fce",
+      "bytes": 56572,
+      "reason": "Catalog marks this experiment rejected, deferred, or leave-off; no current reuse case.",
+      "recovery": "Original remains in the local recovery workspace; exclusion does not authorize deletion."
+    },
+    {
+      "source": "nemochonk-recovery/nemoport/nemoport-prefill.patch",
+      "sha256": "02bd6e69e0423eac6c0986daa0e5214004ec7883958f3694d0411ce75ebb9242",
+      "bytes": 15683,
+      "reason": "Superseded by a preserved newer patch or by MegaChonk; retained only as a local historical original.",
+      "recovery": "Original remains in the local recovery workspace; exclusion does not authorize deletion."
+    },
+    {
+      "source": "nemochonk-recovery/nemoport2/strata-chonk-prefill.patch",
+      "sha256": "d98d50db931a96a2d8c4153f11ec9cfc2669181d1b47502d928c5055ec1e7590",
+      "bytes": 20624,
+      "reason": "Superseded by a preserved newer patch or by MegaChonk; retained only as a local historical original.",
+      "recovery": "Original remains in the local recovery workspace; exclusion does not authorize deletion."
+    },
+    {
+      "source": "nemochonk-recovery/performance-20261219/receipts/nemo-pin-fix1/nemo-pin-fix1-increment.patch",
+      "sha256": "8bac620574146e59b66db97f1c7dbedd4f4cc10f6062516bc755b4b4a450b8ee",
+      "bytes": 43374,
+      "reason": "Catalog marks this experiment rejected, deferred, or leave-off; no current reuse case.",
+      "recovery": "Original remains in the local recovery workspace; exclusion does not authorize deletion."
+    },
+    {
+      "source": "nemochonk-recovery/performance-20261219/receipts/nemo-pin-fix1/nemo-pin-fix1.patch",
+      "sha256": "868fe69cb717a594d8428df8223479202fcbc6d22be7f787de3ac551f4d7d95f",
+      "bytes": 279887,
+      "reason": "Catalog marks this experiment rejected, deferred, or leave-off; no current reuse case.",
+      "recovery": "Original remains in the local recovery workspace; exclusion does not authorize deletion."
+    },
+    {
+      "source": "nemochonk-recovery/performance-20261219/receipts/nemo-pin-fix1/pre-fix-candidate.diff",
+      "sha256": "0c2e4c393767ed0d8edec233b71439c1e2cafe95d2e8ac8ab93b89ce3b752f61",
+      "bytes": 247179,
+      "reason": "Catalog marks this experiment rejected, deferred, or leave-off; no current reuse case.",
+      "recovery": "Original remains in the local recovery workspace; exclusion does not authorize deletion."
+    },
+    {
+      "source": "nemochonk-recovery/performance-20261219/receipts/nemo-pin-fix2/nemo-pin-fix2-increment.patch",
+      "sha256": "12f514d6d51c4a963acd023151a6dcf2b50e90782daf564b39e1d3d24a54daca",
+      "bytes": 20677,
+      "reason": "Catalog marks this experiment rejected, deferred, or leave-off; no current reuse case.",
+      "recovery": "Original remains in the local recovery workspace; exclusion does not authorize deletion."
+    },
+    {
+      "source": "nemochonk-recovery/performance-20261219/receipts/nemo-pin-fix2/nemo-pin-fix2.patch",
+      "sha256": "da1adda3e3cf688cf7efd92b1f82da1e20bbc762ca2cc7068f8ddaef180d2552",
+      "bytes": 285049,
+      "reason": "Catalog marks this experiment rejected, deferred, or leave-off; no current reuse case.",
+      "recovery": "Original remains in the local recovery workspace; exclusion does not authorize deletion."
+    },
+    {
+      "source": "nemochonk-recovery/performance-20261219/receipts/nemo-prefill-direct/nemo-prefill-direct-full-tracked.patch",
+      "sha256": "badabb25b15e1c6ec3433e9537aa45654fc8c8438669b06b568fccfe55eef685",
+      "bytes": 327233,
+      "reason": "Catalog marks this experiment rejected, deferred, or leave-off; no current reuse case.",
+      "recovery": "Original remains in the local recovery workspace; exclusion does not authorize deletion."
+    },
+    {
+      "source": "nemochonk-recovery/performance-20261219/receipts/nemo-prefill-direct/nemo-prefill-direct-incremental.patch",
+      "sha256": "a5762903fdea4872eafb44da528650b8d83309694e0fd30a66f7f32863fca26e",
+      "bytes": 56908,
+      "reason": "Catalog marks this experiment rejected, deferred, or leave-off; no current reuse case.",
+      "recovery": "Original remains in the local recovery workspace; exclusion does not authorize deletion."
+    },
+    {
+      "source": "nemochonk-recovery/performance-20261219/receipts/nemo-prefill-direct/wave10-counter-fix-full-vs-fix2.patch",
+      "sha256": "8a97b89167b422fcc5880deace147efef5d58c235cc5c8247a9225be00827fce",
+      "bytes": 64941,
+      "reason": "Catalog marks this experiment rejected, deferred, or leave-off; no current reuse case.",
+      "recovery": "Original remains in the local recovery workspace; exclusion does not authorize deletion."
+    },
+    {
+      "source": "nemochonk-recovery/performance-20261219/receipts/nemo-prefill-direct/wave10-counter-fix-increment.patch",
+      "sha256": "f82e401a7c672a9fc34fc3696468df991c6555d7664d8817110ac8dadb95d397",
+      "bytes": 12785,
+      "reason": "Catalog marks this experiment rejected, deferred, or leave-off; no current reuse case.",
+      "recovery": "Original remains in the local recovery workspace; exclusion does not authorize deletion."
+    },
+    {
+      "source": "nemochonk-recovery/performance-20261219/receipts/nemo-prefill-probe/nemo-prefill-probe-increment.patch",
+      "sha256": "651dbaa0b7c565ede5265db2600b22d8767f444c6cd3c86c46be60e93bb138b0",
+      "bytes": 56540,
+      "reason": "Generated, variant, or superseded receipt artifact; the canonical patch and narrative receipt already cover the reusable work.",
+      "recovery": "Original remains in the local recovery workspace; exclusion does not authorize deletion."
+    },
+    {
+      "source": "nemochonk-recovery/performance-20261219/takeover-20261220/upstream-wave/decode/strata-nc-kcopy-693deb08f0b1.patch",
+      "sha256": "eecf2542097f2788025c353b508d1fc585f5c717c9de7d19adf8ab09599513dd",
+      "bytes": 5835,
+      "reason": "Catalog marks this experiment rejected, deferred, or leave-off; no current reuse case.",
+      "recovery": "Original remains in the local recovery workspace; exclusion does not authorize deletion."
+    },
+    {
+      "source": "nemochonk-recovery/performance-20261219/takeover-20261220/upstream-wave/decode/upstream/693deb08f0b1.diff",
+      "sha256": "0146bc712b5f5370726940758ac651cec9cd91ca79c49f129903d0464ac65c8e",
+      "bytes": 6146,
+      "reason": "Catalog marks this experiment rejected, deferred, or leave-off; no current reuse case.",
+      "recovery": "Original remains in the local recovery workspace; exclusion does not authorize deletion."
+    },
+    {
+      "source": "nemochonk-recovery/performance-20261219/takeover-20261220/upstream-wave/mmq/fc811bad-full.diff",
+      "sha256": "ee224778bc9b2df4e2909bc054d69044a00781ebf50275fff644b44a29cb93d2",
+      "bytes": 10257,
+      "reason": "Generated, variant, or superseded receipt artifact; the canonical patch and narrative receipt already cover the reusable work.",
+      "recovery": "Original remains in the local recovery workspace; exclusion does not authorize deletion."
+    },
+    {
+      "source": "nemochonk-recovery/performance-20261219/takeover-20261220/upstream-wave/mmq/fc811bad-mmq-few.cu.patch",
+      "sha256": "b9381411bbdd8b98dc0a3c5ecf8c3a537e12b942556cb28d938fc52b025d6339",
+      "bytes": 7261,
+      "reason": "Generated, variant, or superseded receipt artifact; the canonical patch and narrative receipt already cover the reusable work.",
+      "recovery": "Original remains in the local recovery workspace; exclusion does not authorize deletion."
+    },
+    {
+      "source": "nemochonk-recovery/performance-20261219/takeover-20261220/upstream-wave/mmq/fc811bad-mmq-few.patch",
+      "sha256": "c67fb7086bf9531dcdab811b9c324f8c4ad4118e63d45072cd9b87d225fabbc8",
+      "bytes": 7074,
+      "reason": "Generated, variant, or superseded receipt artifact; the canonical patch and narrative receipt already cover the reusable work.",
+      "recovery": "Original remains in the local recovery workspace; exclusion does not authorize deletion."
+    },
+    {
+      "source": "nemochonk-recovery/performance-20261219/takeover-20261220/upstream-wave/mmq/pr35306-full.diff",
+      "sha256": "ca0a29c65e116fbaa0b2c1713f33fdfcdca7293fde05943b79bff6c0f808549f",
+      "bytes": 26231,
+      "reason": "Recoverable from the MegaChonk fork or the named upstream PR/release; a separate local copy is not required for reuse.",
+      "recovery": "Original remains in the local recovery workspace; exclusion does not authorize deletion."
+    },
+    {
+      "source": "nemochonk-recovery/performance-20261219/takeover-20261220/upstream-wave/sampling/nemochonk-topk-sampling-fix.patch",
+      "sha256": "6d3e5db062523c33bb8b53bd9dcff756386244391dac22cae9d1d69bca5273d7",
+      "bytes": 10322,
+      "reason": "Generated, variant, or superseded receipt artifact; the canonical patch and narrative receipt already cover the reusable work.",
+      "recovery": "Original remains in the local recovery workspace; exclusion does not authorize deletion."
+    },
+    {
+      "source": "nemochonk-recovery/replay-20261221/champion.patch",
+      "sha256": "92767bf9480a2dd6dd9b0738b62b900cab4c2196b2da85969bbd9004d5125321",
+      "bytes": 59447,
+      "reason": "Superseded by a preserved newer patch or by MegaChonk; retained only as a local historical original.",
+      "recovery": "Original remains in the local recovery workspace; exclusion does not authorize deletion."
+    },
+    {
+      "source": "nemochonk-recovery/replay-20261221/llama-cherrypicks/01-mmq-few-row-mxfp4.patch",
+      "sha256": "5cb0e8af4a7767267c0e5e985eccff4c0016e16191877aacf6537f544b9d5e8c",
+      "bytes": 6421,
+      "reason": "Recoverable from the MegaChonk fork or the named upstream PR/release; a separate local copy is not required for reuse.",
+      "recovery": "Original remains in the local recovery workspace; exclusion does not authorize deletion."
+    },
+    {
+      "source": "nemochonk-recovery/replay-20261221/llama-cherrypicks/02-fa-group-q-heads.patch",
+      "sha256": "efd68903e855b64130e2125c9c335bd4a3593cd77ee29b134918e731c86f578f",
+      "bytes": 21560,
+      "reason": "Recoverable from the MegaChonk fork or the named upstream PR/release; a separate local copy is not required for reuse.",
+      "recovery": "Original remains in the local recovery workspace; exclusion does not authorize deletion."
+    },
+    {
+      "source": "nemochonk-recovery/replay-20261221/llama-cherrypicks/03-rms-norm-launch-bounds.patch",
+      "sha256": "cb05c9d332b29c39e6f579747cd177e6d47d5e8ed834b8a1f91a3cac26575c41",
+      "bytes": 3102,
+      "reason": "Recoverable from the MegaChonk fork or the named upstream PR/release; a separate local copy is not required for reuse.",
+      "recovery": "Original remains in the local recovery workspace; exclusion does not authorize deletion."
+    },
+    {
+      "source": "nemochonk-recovery/replay-20261221/llama-cherrypicks/04-nemochonk-recurrent-rollback.patch",
+      "sha256": "552ea33c5fc24f9d46d8be31a25ef023c255f9d0b40c558d8933f892779bf64d",
+      "bytes": 8124,
+      "reason": "Recoverable from the MegaChonk fork or the named upstream PR/release; a separate local copy is not required for reuse.",
+      "recovery": "Original remains in the local recovery workspace; exclusion does not authorize deletion."
+    },
+    {
+      "source": "nemochonk-recovery/replay-20261221/llama-cherrypicks/05-moe-cache-warmup.patch",
+      "sha256": "f2eb06d133458cb7eb06c569337a8694d0ad6a6acd8b6ae765dd96616e960b24",
+      "bytes": 6760,
+      "reason": "Recoverable from the MegaChonk fork or the named upstream PR/release; a separate local copy is not required for reuse.",
+      "recovery": "Original remains in the local recovery workspace; exclusion does not authorize deletion."
+    },
+    {
+      "source": "nemochonk-recovery/replay-20261221/llama-cherrypicks/06-mmproj-vram-moe-cache-fit.patch",
+      "sha256": "6397aed0ba4007e90bbdb782719e91ceac4a721291e880d52f28e11494ae8c42",
+      "bytes": 721,
+      "reason": "Recoverable from the MegaChonk fork or the named upstream PR/release; a separate local copy is not required for reuse.",
+      "recovery": "Original remains in the local recovery workspace; exclusion does not authorize deletion."
+    },
+    {
+      "source": "nemochonk-recovery/replay-20261221/llama-cherrypicks/raw/01-fc811bad-pr34768-mmq-few-row-mxfp4.patch",
+      "sha256": "94f1704c7a84a9418e386a35ba9be2d4df0642a67295d55fec8d924b4f6336b7",
+      "bytes": 10683,
+      "reason": "Recoverable from the MegaChonk fork or the named upstream PR/release; a separate local copy is not required for reuse.",
+      "recovery": "Original remains in the local recovery workspace; exclusion does not authorize deletion."
+    },
+    {
+      "source": "nemochonk-recovery/replay-20261221/llama-cherrypicks/raw/02-d2413cef-pr33995-fa-group-q-heads.patch",
+      "sha256": "b69bdb749ee428149f7d9be478c2c826145ec00865ae611cde392fe5a0809e42",
+      "bytes": 27374,
+      "reason": "Recoverable from the MegaChonk fork or the named upstream PR/release; a separate local copy is not required for reuse.",
+      "recovery": "Original remains in the local recovery workspace; exclusion does not authorize deletion."
+    },
+    {
+      "source": "nemochonk-recovery/replay-20261221/llama-cherrypicks/raw/03-f8de6578-pr34667-rms-norm-launch-bounds.patch",
+      "sha256": "e7419773b8abbe9431ca3eb96e95a7b7111410512bd0dfb900adfafbb34cef25",
+      "bytes": 4419,
+      "reason": "Recoverable from the MegaChonk fork or the named upstream PR/release; a separate local copy is not required for reuse.",
+      "recovery": "Original remains in the local recovery workspace; exclusion does not authorize deletion."
+    },
+    {
+      "source": "nemochonk-recovery/replay-20261221/llama-cherrypicks/raw/04-67c5ad3d-pr35206-nemochonk-recurrent-rollback.patch",
+      "sha256": "7bb66c50d45e316bb7588bea136dc64faccbac365475c6a27385ceb5dd2a4014",
+      "bytes": 10777,
+      "reason": "Recoverable from the MegaChonk fork or the named upstream PR/release; a separate local copy is not required for reuse.",
+      "recovery": "Original remains in the local recovery workspace; exclusion does not authorize deletion."
+    },
+    {
+      "source": "nemochonk-recovery/replay-20261221/llama-cherrypicks/raw/05-cf11ccf4-pr35301-moe-cache-warmup.patch",
+      "sha256": "e074358a86e3ca910d4f56cfd7ec246c46316ab75f0ac9e3520a16469e8b30c2",
+      "bytes": 7956,
+      "reason": "Recoverable from the MegaChonk fork or the named upstream PR/release; a separate local copy is not required for reuse.",
+      "recovery": "Original remains in the local recovery workspace; exclusion does not authorize deletion."
+    },
+    {
+      "source": "nemochonk-recovery/replay-20261221/llama-cherrypicks/raw/06-d106dbe7-pr35356-mmproj-vram-moe-cache-fit.patch",
+      "sha256": "40fde5b53128c2378ddb45405b3c3d63895739551a0a080c5b3665a64b7ee301",
+      "bytes": 1624,
+      "reason": "Recoverable from the MegaChonk fork or the named upstream PR/release; a separate local copy is not required for reuse.",
+      "recovery": "Original remains in the local recovery workspace; exclusion does not authorize deletion."
+    },
+    {
+      "source": "nemochonk-recovery/replay-20261221/release/patches/chonk-v2-sniper-strikes.patch",
+      "sha256": "0ebe8057addd957d46790cd38435da8c5faa261a4410f1e9048efb22014df87a",
+      "bytes": 49143,
+      "reason": "Recoverable from the MegaChonk fork or the named upstream PR/release; a separate local copy is not required for reuse.",
+      "recovery": "Original remains in the local recovery workspace; exclusion does not authorize deletion."
+    },
+    {
+      "source": "nemochonk-recovery/replay-20261221/tiny.patch",
+      "sha256": "2c1dab54a5c21f9fccdd25d28a09fb643f154e4ee446c6cb655bc8b6f2d5a37c",
+      "bytes": 8654,
+      "reason": "Recoverable from the MegaChonk fork or the named upstream PR/release; a separate local copy is not required for reuse.",
+      "recovery": "Original remains in the local recovery workspace; exclusion does not authorize deletion."
+    },
+    {
+      "source": "nemochonk-recovery/replay-20261221/tiny/experiment.patch",
+      "sha256": "27246d741d95a595797228d4e7516cbad8846c370d2a3229da5150e5b0b32b12",
+      "bytes": 5460,
+      "reason": "Recoverable from the MegaChonk fork or the named upstream PR/release; a separate local copy is not required for reuse.",
+      "recovery": "Original remains in the local recovery workspace; exclusion does not authorize deletion."
+    },
+    {
+      "source": "nemochonk-recovery/upstream-chonk-20261219/chonk-v1.1.patch",
+      "sha256": "df74719a70ef1d2e8987af7cdba0a7bc1a9aab2a3f20da606bbd1c9446cbd1ba",
+      "bytes": 196852,
+      "reason": "Recoverable from the MegaChonk fork or the named upstream PR/release; a separate local copy is not required for reuse.",
+      "recovery": "Original remains in the local recovery workspace; exclusion does not authorize deletion."
+    },
+    {
+      "source": "nemochonk-recovery/upstream-chonk-20261219/chonk-v2-broadening.patch",
+      "sha256": "82afd9550eeebfd26edcb87b43944a2caefac6ea1d078963195c0fe24dc086dc",
+      "bytes": 42746,
+      "reason": "Recoverable from the MegaChonk fork or the named upstream PR/release; a separate local copy is not required for reuse.",
+      "recovery": "Original remains in the local recovery workspace; exclusion does not authorize deletion."
+    },
+    {
+      "source": "nemochonk-recovery/upstream-chonk-20261219/chonk-v2-sniper-strikes.patch",
+      "sha256": "0117f50b2c52d029e36be590f977b036240349b5c4c99988f90c3be80aff0e8c",
+      "bytes": 39316,
+      "reason": "Recoverable from the MegaChonk fork or the named upstream PR/release; a separate local copy is not required for reuse.",
+      "recovery": "Original remains in the local recovery workspace; exclusion does not authorize deletion."
+    },
+    {
+      "source": "nemochonk-recovery/upstream-prs-20261221/pr10.diff",
+      "sha256": "7c5f93d1a0d91151c8c2d74422be8baada5f819c76b5ac51c3fbb34ef0d3b0f1",
+      "bytes": 36304,
+      "reason": "Recoverable from the MegaChonk fork or the named upstream PR/release; a separate local copy is not required for reuse.",
+      "recovery": "Original remains in the local recovery workspace; exclusion does not authorize deletion."
+    }
+  ],
+  "duplicates": [
+    {
+      "source": "nemochonk-recovery/performance-20261219/receipts/nemo-prefill-direct/fix2-base-tracked.patch",
+      "canonical_source": "nemochonk-recovery/performance-20261219/receipts/nemo-pin-fix2/nemo-pin-fix2.patch",
+      "sha256": "da1adda3e3cf688cf7efd92b1f82da1e20bbc762ca2cc7068f8ddaef180d2552"
+    },
+    {
+      "source": "nemochonk-recovery/performance-20261219/receipts/nemo-prefill-probe/fix2-base-tracked.patch",
+      "canonical_source": "nemochonk-recovery/performance-20261219/receipts/nemo-pin-fix2/nemo-pin-fix2.patch",
+      "sha256": "da1adda3e3cf688cf7efd92b1f82da1e20bbc762ca2cc7068f8ddaef180d2552"
+    },
+    {
+      "source": "nemochonk-recovery/performance-20261219/receipts/nemopin-build/omni-v4.diff",
+      "canonical_source": "nemochonk-recovery/replay-20261221/omni.patch",
+      "sha256": "5ffaa30a5116e465eda7cc3fd60d0715756a96c06800bd811a251e772de64284"
+    },
+    {
+      "source": "nemochonk-recovery/performance-20261219/takeover-20261220/upstream-wave/chonk-mmq/local.patch",
+      "canonical_source": "nemochonk-recovery/replay-20261221/champion.patch",
+      "sha256": "92767bf9480a2dd6dd9b0738b62b900cab4c2196b2da85969bbd9004d5125321"
+    },
+    {
+      "source": "nemochonk-recovery/performance-20261219/takeover-20261220/upstream-wave/chonk-mmq/src/vendor/nlohmann/json-deep-nesting.patch",
+      "canonical_source": "nemochonk-recovery/context-128k-20261221/megachonk-sparse/vendor/nlohmann/json-deep-nesting.patch",
+      "sha256": "d90e5df602d01cc18101b594d03dcdb352ea03b63d8bf17d590b228233cb7a62"
+    },
+    {
+      "source": "nemochonk-recovery/replay-20261221/chonk-superstack/src/vendor/nlohmann/json-deep-nesting.patch",
+      "canonical_source": "nemochonk-recovery/context-128k-20261221/megachonk-sparse/vendor/nlohmann/json-deep-nesting.patch",
+      "sha256": "d90e5df602d01cc18101b594d03dcdb352ea03b63d8bf17d590b228233cb7a62"
+    },
+    {
+      "source": "nemochonk-recovery/replay-20261221/chonk-tinyk/src/vendor/nlohmann/json-deep-nesting.patch",
+      "canonical_source": "nemochonk-recovery/context-128k-20261221/megachonk-sparse/vendor/nlohmann/json-deep-nesting.patch",
+      "sha256": "d90e5df602d01cc18101b594d03dcdb352ea03b63d8bf17d590b228233cb7a62"
+    },
+    {
+      "source": "nemochonk-recovery/replay-20261221/llama/vendor/nlohmann/json-deep-nesting.patch",
+      "canonical_source": "nemochonk-recovery/context-128k-20261221/megachonk-sparse/vendor/nlohmann/json-deep-nesting.patch",
+      "sha256": "d90e5df602d01cc18101b594d03dcdb352ea03b63d8bf17d590b228233cb7a62"
+    },
+    {
+      "source": "nemochonk-recovery/replay-20261221/release/patches/chonk-v2-broadening.patch",
+      "canonical_source": "nemochonk-recovery/upstream-chonk-20261219/chonk-v2-broadening.patch",
+      "sha256": "82afd9550eeebfd26edcb87b43944a2caefac6ea1d078963195c0fe24dc086dc"
+    },
+    {
+      "source": "nemochonk-recovery/replay-20261221/release/release_bundle/chonk-v1.1.patch",
+      "canonical_source": "nemochonk-recovery/upstream-chonk-20261219/chonk-v1.1.patch",
+      "sha256": "df74719a70ef1d2e8987af7cdba0a7bc1a9aab2a3f20da606bbd1c9446cbd1ba"
+    },
+    {
+      "source": "nemochonk-recovery/src-pre-baseline.patch",
+      "canonical_source": "nemochonk-recovery/replay-20261221/omni.patch",
+      "sha256": "5ffaa30a5116e465eda7cc3fd60d0715756a96c06800bd811a251e772de64284"
+    },
+    {
+      "source": "nemochonk-recovery/upstream-chonk-20261219/local-e5d71b5-plus-patches.patch",
+      "canonical_source": "nemochonk-recovery/replay-20261221/champion.patch",
+      "sha256": "92767bf9480a2dd6dd9b0738b62b900cab4c2196b2da85969bbd9004d5125321"
+    },
+    {
+      "source": "nemochonk-recovery/upstream-prs-20261221/chonk-upstream/patches/chonk-v2-broadening.patch",
+      "canonical_source": "nemochonk-recovery/upstream-chonk-20261219/chonk-v2-broadening.patch",
+      "sha256": "82afd9550eeebfd26edcb87b43944a2caefac6ea1d078963195c0fe24dc086dc"
+    },
+    {
+      "source": "nemochonk-recovery/upstream-prs-20261221/chonk-upstream/patches/chonk-v2-sniper-strikes.patch",
+      "canonical_source": "nemochonk-recovery/replay-20261221/release/patches/chonk-v2-sniper-strikes.patch",
+      "sha256": "0ebe8057addd957d46790cd38435da8c5faa261a4410f1e9048efb22014df87a"
+    },
+    {
+      "source": "nemochonk-recovery/upstream-prs-20261221/chonk-upstream/patches/chonk-v2.0.patch",
+      "canonical_source": "nemochonk-recovery/upstream-prs-20261221/chonk-v2.0-upstream.patch",
+      "sha256": "9dc1f27bca4b0001621c77d691bdfed1a0cb48e1b487612ac43d535ac4312699"
+    },
+    {
+      "source": "nemochonk-recovery/upstream-prs-20261221/chonk-upstream/release_bundle/chonk-v1.1.patch",
+      "canonical_source": "nemochonk-recovery/upstream-chonk-20261219/chonk-v1.1.patch",
+      "sha256": "df74719a70ef1d2e8987af7cdba0a7bc1a9aab2a3f20da606bbd1c9446cbd1ba"
+    },
+    {
+      "source": "nemochonk-recovery/upstream-prs-20261221/llama-v122-base/vendor/nlohmann/json-deep-nesting.patch",
+      "canonical_source": "nemochonk-recovery/context-128k-20261221/megachonk-sparse/vendor/nlohmann/json-deep-nesting.patch",
+      "sha256": "d90e5df602d01cc18101b594d03dcdb352ea03b63d8bf17d590b228233cb7a62"
+    },
+    {
+      "source": "nemochonk-recovery/upstream-prs-20261221/llama-v122-partial/vendor/nlohmann/json-deep-nesting.patch",
+      "canonical_source": "nemochonk-recovery/context-128k-20261221/megachonk-sparse/vendor/nlohmann/json-deep-nesting.patch",
+      "sha256": "d90e5df602d01cc18101b594d03dcdb352ea03b63d8bf17d590b228233cb7a62"
+    },
+    {
+      "source": "nemochonk-recovery/upstream-prs-20261221/megachonk-import-tree/vendor/nlohmann/json-deep-nesting.patch",
+      "canonical_source": "nemochonk-recovery/context-128k-20261221/megachonk-sparse/vendor/nlohmann/json-deep-nesting.patch",
+      "sha256": "d90e5df602d01cc18101b594d03dcdb352ea03b63d8bf17d590b228233cb7a62"
+    },
+    {
+      "source": "nemochonk-recovery/upstream-prs-20261221/v20-apply-check/vendor/nlohmann/json-deep-nesting.patch",
+      "canonical_source": "nemochonk-recovery/context-128k-20261221/megachonk-sparse/vendor/nlohmann/json-deep-nesting.patch",
+      "sha256": "d90e5df602d01cc18101b594d03dcdb352ea03b63d8bf17d590b228233cb7a62"
+    },
+    {
+      "source": "nemochonk-recovery/upstream-prs-20261221/v20-idempotence-clone/vendor/nlohmann/json-deep-nesting.patch",
+      "canonical_source": "nemochonk-recovery/context-128k-20261221/megachonk-sparse/vendor/nlohmann/json-deep-nesting.patch",
+      "sha256": "d90e5df602d01cc18101b594d03dcdb352ea03b63d8bf17d590b228233cb7a62"
+    },
+    {
+      "source": "nemochonk-recovery/upstream-prs-20261221/v20-verify/vendor/nlohmann/json-deep-nesting.patch",
+      "canonical_source": "nemochonk-recovery/context-128k-20261221/megachonk-sparse/vendor/nlohmann/json-deep-nesting.patch",
+      "sha256": "d90e5df602d01cc18101b594d03dcdb352ea03b63d8bf17d590b228233cb7a62"
+    }
+  ],
+  "excluded_count": 45,
+  "source_file_count": 101,
+  "unique_source_hash_count": 79,
+  "duplicate_source_file_count": 22,
+  "preserved_unique_hash_count": 30,
+  "disposition_complete": true
 }

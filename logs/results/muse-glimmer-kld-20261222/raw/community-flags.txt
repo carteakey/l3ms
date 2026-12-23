@@ -1,0 +1,50 @@
+## base
+ready in 13s vram=11641
+  prompt=154 cached=0 out=35 ttft=0.3s decode=112.9t/s vram=11641
+math: 391
+  prompt=612 cached=30 out=81 ttft=0.6s decode=65.4t/s vram=11647
+  prompt=53460 cached=30 out=76 ttft=53.8s decode=42.1t/s vram=11647
+31846 PASS
+  prompt=53559 cached=53520 out=700 ttft=0.6s decode=37.0t/s vram=11647
+  prompt=150 cached=0 out=382 ttft=0.2s decode=72.1t/s vram=11647
+[glimmer] ready: arch=ada kv_global=q4_1(res=9/13,host_mib=80.0) kv_swa=fp16 ctx=65536 parallel=1 chunk=512 swa_ring=2560 draft=1(host_sel=1,ring=2080) suffix=1 fp8_pf=1 nvfp4_pf=1 tile_mib=32 bp_head=0 gpu_emb=1 cpu_ffn=0/0 paged_pages=0
+## swaq8-c512
+ready in 9s vram=11537
+  prompt=154 cached=0 out=35 ttft=0.3s decode=112.9t/s vram=11537
+math: 391
+  prompt=612 cached=30 out=81 ttft=0.6s decode=65.9t/s vram=11543
+  prompt=53460 cached=30 out=74 ttft=53.9s decode=37.0t/s vram=11543
+31846 PASS
+  prompt=53557 cached=53518 out=700 ttft=0.6s decode=34.3t/s vram=11549
+  prompt=150 cached=0 out=480 ttft=0.2s decode=66.7t/s vram=11549
+[glimmer] ready: arch=ada kv_global=q4_1(res=9/13,host_mib=80.0) kv_swa=q8_0 ctx=65536 parallel=1 chunk=512 swa_ring=2560 draft=1(host_sel=1,ring=2080) suffix=1 fp8_pf=1 nvfp4_pf=1 tile_mib=32 bp_head=0 gpu_emb=1 cpu_ffn=0/0 paged_pages=0
+## c1024
+ready in 8s vram=11837
+  prompt=154 cached=0 out=35 ttft=0.2s decode=112.3t/s vram=11837
+math: 391
+  prompt=612 cached=30 out=82 ttft=0.5s decode=69.5t/s vram=11837
+  prompt=53460 cached=30 out=92 ttft=48.2s decode=44.9t/s vram=11843
+needles: 48213, 90577, 31846 PASS
+  prompt=53575 cached=53534 out=700 ttft=0.6s decode=34.5t/s vram=11849
+  prompt=150 cached=0 out=382 ttft=0.2s decode=71.8t/s vram=11849
+[glimmer] ready: arch=ada kv_global=q4_1(res=9/13,host_mib=80.0) kv_swa=fp16 ctx=65536 parallel=1 chunk=1024 swa_ring=3072 draft=1(host_sel=1,ring=2080) suffix=1 fp8_pf=1 nvfp4_pf=1 tile_mib=32 bp_head=0 gpu_emb=1 cpu_ffn=0/0 paged_pages=0
+## swaq8-c1024
+ready in 10s vram=11759
+  prompt=154 cached=0 out=35 ttft=0.3s decode=112.3t/s vram=11759
+math: 391
+  prompt=612 cached=30 out=82 ttft=0.5s decode=69.5t/s vram=11759
+  prompt=53467 cached=30 out=79 ttft=48.3s decode=38.6t/s vram=11759
+31846 PASS
+  prompt=53569 cached=53545 out=700 ttft=0.5s decode=35.5t/s vram=11771
+  prompt=150 cached=0 out=480 ttft=0.2s decode=67.3t/s vram=11771
+[glimmer] ready: arch=ada kv_global=q4_1(res=9/13,host_mib=80.0) kv_swa=q8_0 ctx=65536 parallel=1 chunk=1024 swa_ring=3072 draft=1(host_sel=1,ring=2080) suffix=1 fp8_pf=1 nvfp4_pf=1 tile_mib=32 bp_head=0 gpu_emb=1 cpu_ffn=0/0 paged_pages=0
+## elastic
+ready in 11s vram=11497
+  prompt=154 cached=0 out=35 ttft=0.3s decode=113.2t/s vram=11497
+math: 391
+  prompt=612 cached=30 out=81 ttft=0.6s decode=65.7t/s vram=11503
+  prompt=53467 cached=30 out=58 ttft=53.9s decode=35.7t/s vram=11647
+31846 PASS
+  prompt=53548 cached=53524 out=700 ttft=0.6s decode=35.0t/s vram=11647
+  prompt=150 cached=0 out=382 ttft=0.2s decode=72.3t/s vram=11647
+[glimmer] ready: arch=ada kv_global=q4_1(res=9/13,host_mib=80.0) kv_swa=fp16 ctx=65536 parallel=1 chunk=512 swa_ring=2560 draft=1(host_sel=1,ring=2080) suffix=1 fp8_pf=1 nvfp4_pf=1 tile_mib=32 bp_head=0 gpu_emb=1 cpu_ffn=0/0 paged_pages=0

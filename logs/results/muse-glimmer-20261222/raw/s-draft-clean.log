@@ -1,0 +1,8 @@
+[glimmer] converted host selector_predecessor.weight from qtype=12 to BF16 (256x202048)
+[glimmer] converted host selector_successor.weight from qtype=12 to BF16 (256x202048)
+[glimmer] hybrid CPU+GPU FFN active: 4 layers split (310 groups, 541.4 MiB RAM, 9 CPU workers)
+[glimmer] ready: arch=ada kv_global=q4_1(res=0/13,host_mib=260.0) kv_swa=fp16 ctx=65536 parallel=1 chunk=128 swa_ring=2176 draft=1(host_sel=1,ring=2080) suffix=1 fp8_pf=1 nvfp4_pf=1 tile_mib=32 bp_head=0 gpu_emb=1 cpu_ffn=4/310 paged_pages=0
+rank 0 device bytes 11233697107 (10.46 GiB)
+[jobs] 1 prose tf=0 gen=256 pp=39.7tok/s dec=5.0tok/s draft=147/1553
+[jobs] 2 code tf=0 gen=256 pp=40.5tok/s dec=7.9tok/s draft=191/994
+[jobs] summary: total=2 ok=2 failed=0 nan=0 out=/tmp/claude-1000/s/730590596502/scratchpad/s-draft-clean

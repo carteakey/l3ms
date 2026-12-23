@@ -1,0 +1,1 @@
+{"engine": "strata", "args": ["--vram-reserve-gb", "0.375", "--cpu-threads", "10", "--cuda-graph", "0", "--promote", "3", "--expert-profile", "<L3MS_ROOT>/.local/nemochonk-recovery/performance-20261219/runs/20261219-195735/mech_c2/profile.eprof"]}

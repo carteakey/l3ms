@@ -1,0 +1,180 @@
+# Verification Log
+
+Generated: 2026-12-19T22:50:10Z
+Output directory: <L3MS_ROOT>/.local/nemochonk-recovery/next-20261219/bench
+
+## Source Identity Checks
+
+### vendor/llama.cpp-chonk
+$ git -C vendor/llama.cpp-chonk rev-parse HEAD
+e5d71b5898c758d9eb3f5a1ab464c41848afb9e7
+$ git -C vendor/llama.cpp-chonk diff | sha256sum
+92767bf9480a2dd6dd9b0738b62b900cab4c2196b2da85969bbd9004d5125321  -
+$ git -C vendor/llama.cpp-chonk status --short
+ M ggml/include/ggml-rpc.h
+ M ggml/include/ggml.h
+ M ggml/src/ggml-backend-meta.cpp
+ M ggml/src/ggml-cpu/ggml-cpu.c
+ M ggml/src/ggml-cpu/ops.cpp
+ M ggml/src/ggml-cpu/ops.h
+ M ggml/src/ggml-cuda/argmax.cu
+ M ggml/src/ggml-cuda/gated_delta_net.cu
+ M ggml/src/ggml-cuda/gated_delta_net.cuh
+ M ggml/src/ggml-cuda/ggml-cuda.cu
+ M ggml/src/ggml-cuda/internal-ops.cu
+ M ggml/src/ggml-cuda/lightning-indexer.cu
+ M ggml/src/ggml.c
+ M src/llama-arch.cpp
+ M src/llama-context.cpp
+ M src/llama-graph.cpp
+ M src/llama-graph.h
+ M src/llama-hparams.cpp
+ M src/llama-hparams.h
+ M src/llama-moe-cache.cpp
+ M src/llama-moe-cache.h
+ M src/models/models.h
+ M src/models/nemochonk.cpp
+
+### vendor/strata-nemochonk-ab/src-pre
+$ git -C vendor/strata-nemochonk-ab/src-pre rev-parse HEAD
+545158e5bb1efe057a134a6117883744731b8b47
+$ git -C vendor/strata-nemochonk-ab/src-pre diff | sha256sum
+5ffaa30a5116e465eda7cc3fd60d0715756a96c06800bd811a251e772de64284  -
+$ git -C vendor/strata-nemochonk-ab/src-pre status --short
+ M engine/src/nemochonk/nc_cpu_mxfp4.cpp
+ M engine/src/nemochonk/nc_cpu_mxfp4.hpp
+ M engine/src/nemochonk/nc_cpu_mxfp4_avx2.cpp
+ M engine/src/nemochonk/nc_engine.cu
+ M engine/src/nemochonk/nc_engine.hpp
+ M engine/src/nemochonk/nc_http_server.hpp
+ M engine/src/nemochonk/nc_kernels.cu
+ M engine/src/nemochonk/nc_kernels.cuh
+ M engine/src/nemochonk/nc_main.cpp
+ M engine/src/nemochonk/nc_unit_test.cpp
+
+## Live HEAD (l3ms repo)
+$ git rev-parse HEAD
+dec3d57d8263395efc909723d853f8ea65045c7f
+$ git status --short (l3ms)
+ M CHANGELOG.md
+ M README.md
+ M bench-models/nemochonk-kld.sh
+ M docs/bench-runbook.md
+ M docs/dashboard-meta.json
+ M docs/generated-models.js
+ M docs/llama-swap-runbook.md
+ M llama-swap.yaml
+ M logs/results/nemochonk-20261218/NEXT-PLAN.md
+ M logs/results/nemochonk-kld-20261218-omni4pre/README.md
+ M logs/results/nemochonk-kld-20261218-omni4pre8/README.md
+ M maintenance/README.md
+ M maintenance/l3ms-ctl.sh
+ M maintenance/scripts-manifest.json
+?? ", v)\n\\\" 2>&1 | head -30\""
+?? .tmp-qwen-demo/
+?? docs/inference-optimization-framework-20261219.md
+?? logs/results/nemochonk-20261218/FIDELITY-EVAL-20261219.md
+?? logs/results/nemochonk-20261218/INFERENCE-REVIEW-20261219.md
+?? logs/results/nemochonk-20261218/WORKER-PLAN-20261219.md
+?? logs/results/nemochonk-20261218/chonk-upstream-update-20261219.md
+?? logs/results/qwen4-paired-20261219/
+?? maintenance/nemochonk-chonk-serve.sh
+?? maintenance/test_l3ms_ctl.py
+
+## Test Suite
+$ TMPDIR=$PWD/tmp TEMP=$PWD/tmp TMP=$PWD/tmp python3 run_tests.py
+NemoChonk bench harness tests
+Fixtures: <L3MS_ROOT>/.local/nemochonk-recovery/next-20261219/bench/fixtures
+
+Wrote 8 fixtures to <L3MS_ROOT>/.local/nemochonk-recovery/next-20261219/bench/fixtures
+  exp_bad_prompt_length.json (455 bytes)
+  exp_bad_workload_hash.json (543 bytes)
+  exp_identity_collision.json (1004 bytes)
+  exp_valid_dryrun.json (2130 bytes)
+  run2_valid.json (3087 bytes)
+  run3_valid.json (3149 bytes)
+  run_4325_mismatch.json (1266 bytes)
+  run_missing_fields.json (218 bytes)
+
+
+  [✓] 1-valid-run2-replay/reproduces-fields: PASS — arms=4, preserved=True
+  [✓] 1-valid-run2-replay/no-false-mismatch-flag: PASS — flags=[]
+  [✓] 2-valid-run3-replay/reproduces-fields: PASS — arms=3
+  [✓] 2-valid-run3-replay/pinned-load-mode-inferred: PASS — load_mode_inferred=none
+  [✓] 3-auto-pinned-distinct/distinct-identities: PASS — A='auto:gdp3-compact:prefetch-0:graph-0' B='pinned:gdp3-compact:prefetch-0:graph-0'
+  [✓] 4-missing-fields-unknown/nulls-preserved: PASS — startup_s=None, steady_mean=None
+  [✓] 4-missing-fields-unknown/no-zero-conversion: PASS
+  [✓] 5-4325-vs-4096-flagged/mismatch-detected: PASS — flags=3
+  [✓] 5-4325-vs-4096-flagged/mismatch-detail: PASS — flags=['arm=chonk_nomtp_ub4096 pp4096[0]: actual prompt_n=4325 but label implies 4096 tokens (delta=229)']
+  [✓] 6-mismatched-workload-refused/workload-hash-refused: PASS — rc=1, stderr=REFUSED:
+  - Workload hash mismatch: expected deadbeefdeadbeefdeadbeefdeadbeefde
+  [✓] 7-existing-output-refused/overwrite-refused: PASS — rc=1, stderr=REFUSED: Output directory <L3MS_ROOT>/.local/nemochonk-recovery/ne
+  [✓] 7-existing-output-refused/existing-preserved: PASS
+  [✓] 8-dryrun-emits-plan/plan-shape: PASS — arms=3, executed=False
+  [✓] 8-dryrun-emits-plan/runtime-fields-unknown: PASS
+  [✓] 8-dryrun-emits-plan/workload-hash-present: PASS — hash=e145623dd8d138fd...
+  [✓] 9-identity-collision-refused/collision-refused: PASS — rc=1, stderr=REFUSED:
+  - Arm B: runtime_identity 'auto:gdp3-compact:prefetch-0:graph-0' does
+  [✓] 10-bad-prompt-length-refused/prompt-mismatch-refused: PASS — rc=1, stderr=REFUSED:
+  - Prompt length mismatch: label pp4096 implies 4096 tokens but requir
+
+Results: 17/17 passed, 0 failed
+
+Per-group:
+  1-valid-run2-replay: 2 passed, 0 failed [PASS]
+  10-bad-prompt-length-refused: 1 passed, 0 failed [PASS]
+  2-valid-run3-replay: 2 passed, 0 failed [PASS]
+  3-auto-pinned-distinct: 1 passed, 0 failed [PASS]
+  4-missing-fields-unknown: 2 passed, 0 failed [PASS]
+  5-4325-vs-4096-flagged: 2 passed, 0 failed [PASS]
+  6-mismatched-workload-refused: 1 passed, 0 failed [PASS]
+  7-existing-output-refused: 2 passed, 0 failed [PASS]
+  8-dryrun-emits-plan: 3 passed, 0 failed [PASS]
+  9-identity-collision-refused: 1 passed, 0 failed [PASS]
+
+Test exit code: 0
+
+## Dry-Run on Real experiment.json
+$ python3 dryrun_adapter.py experiment.json
+Exit code: 0 (0 = valid, 1 = refused)
+
+## Offline Replay on Real run2/run3
+$ python3 replay_offline.py --run2 <run2/summary.json> --run3 <run3/summary.json>
+run2: 4 arms, sha256=3950f501d460e303...
+run3: 3 arms, sha256=cc925a571aaeb0eb...
+run2 mismatch flags: 18
+run3 mismatch flags: 21
+run2 has_prompt_length_mismatch: True
+run3 has_prompt_length_mismatch: True
+4325-vs-4096 flags found: 9
+  arm=chonk_nomtp_ub4096 pp4096[0]: actual prompt_n=4325 but label implies 4096 tokens (delta=229)
+  arm=chonk_nomtp_ub4096 pp4096[1]: actual prompt_n=4325 but label implies 4096 tokens (delta=229)
+  arm=chonk_nomtp_ub4096 pp4096[2]: actual prompt_n=4325 but label implies 4096 tokens (delta=229)
+
+## Files Created
+$ ls -la
+total 64
+drwxr-xr-x 1 <USER> <USER>   234 Dec 19 17:50 .
+drwxr-xr-x 1 <USER> <USER>   142 Dec 19 17:49 ..
+-rw------- 1 <USER> <USER>  8552 Dec 19 17:49 dryrun_adapter.py
+-rw------- 1 <USER> <USER>  7329 Dec 19 17:49 experiment.json
+drwxr-xr-x 1 <USER> <USER>   350 Dec 19 17:49 fixtures
+-rw------- 1 <USER> <USER>  8623 Dec 19 17:49 make_fixtures.py
+-rw------- 1 <USER> <USER>  8447 Dec 19 17:49 replay_offline.py
+drwxr-xr-x 1 <USER> <USER>     0 Dec 19 17:48 replay_output
+-rw------- 1 <USER> <USER> 10513 Dec 19 17:49 run_tests.py
+drwxr-xr-x 1 <USER> <USER>     0 Dec 19 17:50 tmp
+-rw-r--r-- 1 <USER> <USER>  6616 Dec 19 17:50 verification.log
+
+$ ls -la fixtures/
+total 32
+drwxr-xr-x 1 <USER> <USER>  350 Dec 19 17:49 .
+drwxr-xr-x 1 <USER> <USER>  234 Dec 19 17:50 ..
+-rw-r--r-- 1 <USER> <USER>  455 Dec 19 17:50 exp_bad_prompt_length.json
+-rw-r--r-- 1 <USER> <USER>  543 Dec 19 17:50 exp_bad_workload_hash.json
+-rw-r--r-- 1 <USER> <USER> 1004 Dec 19 17:50 exp_identity_collision.json
+-rw-r--r-- 1 <USER> <USER> 2130 Dec 19 17:50 exp_valid_dryrun.json
+-rw-r--r-- 1 <USER> <USER> 3087 Dec 19 17:50 run2_valid.json
+-rw-r--r-- 1 <USER> <USER> 3149 Dec 19 17:50 run3_valid.json
+-rw-r--r-- 1 <USER> <USER> 1266 Dec 19 17:50 run_4325_mismatch.json
+-rw-r--r-- 1 <USER> <USER>  218 Dec 19 17:50 run_missing_fields.json

@@ -1,0 +1,9 @@
+[glimmer] converted host selector_predecessor.weight from qtype=8 to BF16 (256x202048)
+[glimmer] converted host selector_successor.weight from qtype=8 to BF16 (256x202048)
+[glimmer] ready: arch=ada kv_global=q4_1(res=9/13,host_mib=80.0) kv_swa=fp16 ctx=65536 parallel=1 chunk=256 swa_ring=2304 draft=1(host_sel=1,ring=2080) suffix=1 fp8_pf=1 nvfp4_pf=1 tile_mib=32 bp_head=0 gpu_emb=1 cpu_ffn=0/0 paged_pages=0
+rank 0 device bytes 11274451795 (10.50 GiB)
+[jobs] 1 prose tf=0 gen=256 pp=751.0tok/s dec=41.8tok/s draft=149/1523
+[jobs] 2 code tf=0 gen=256 pp=871.0tok/s dec=79.1tok/s draft=202/847
+[jobs] 3 edit tf=0 gen=256 pp=1080.1tok/s dec=71.3tok/s draft=198/962
+[jobs] 4 pp8k tf=0 gen=256 pp=1067.9tok/s dec=51.5tok/s draft=175/1250
+[jobs] summary: total=4 ok=4 failed=0 nan=0 out=/tmp/claude-1000/s/730590596502/scratchpad/x-small-k15

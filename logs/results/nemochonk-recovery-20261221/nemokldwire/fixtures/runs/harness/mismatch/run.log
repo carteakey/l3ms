@@ -1,0 +1,18 @@
+== NemoChonk quality gate: candidate (Strata native) vs reference (llama.cpp f16) ==
+model     : <L3MS_ROOT>/.local/nemochonk-recovery/nemokldwire/fixtures/harness/model.gguf
+corpus    : <L3MS_ROOT>/.local/nemochonk-recovery/nemokldwire/fixtures/harness/corpus.txt (41 chars, CHUNKS=2 x 8)
+reference : <L3MS_ROOT>/.local/nemochonk-recovery/nemokldwire/fixtures/harness/bin/llama-perplexity
+candidate : <L3MS_ROOT>/.local/nemochonk-recovery/nemokldwire/fixtures/harness/bin/strata-nemochonk --ctx 8 --expert-profile <L3MS_ROOT>/.local/nemochonk-recovery/nemokldwire/fixtures/harness/profile.eprof --promote 3
+cand env  : NC_RAW_MMAP_EXPERTS=1
+cand src  : <L3MS_ROOT>/.local/nemochonk-recovery/nemokldwire/fixtures/harness/cand-src
+scratch   : <L3MS_ROOT>/.local/nemochonk-recovery/nemokldwire/fixtures/runs/harness/work   results: <L3MS_ROOT>/.local/nemochonk-recovery/nemokldwire/fixtures/runs/harness/mismatch/result
+spill     : none (raw-mmap experts)
+profile   : private copy <L3MS_ROOT>/.local/nemochonk-recovery/nemokldwire/fixtures/runs/harness/mismatch/result/eprof-scored.eprof sha256=d944dc6b38f6c7de9554d3fe27060ba164997b3a04277a8e138ec6f2c83fb000 read_only=1
+[1/5] reference base matches this shape and inputs: <L3MS_ROOT>/.local/nemochonk-recovery/nemokldwire/fixtures/runs/harness/work/ref-nemo-f16.kld
+[2/5] token ids already extracted for this base: <L3MS_ROOT>/.local/nemochonk-recovery/nemokldwire/fixtures/runs/harness/work/tok
+[3/5] reference rerun against its own base (noise floor)
+      floor: top-1 100.00%  KLD 0.000100
+[4/5] candidate chunk 0 -> <L3MS_ROOT>/.local/nemochonk-recovery/nemokldwire/fixtures/runs/harness/mismatch/result/strata-c0.hashes
+[4/5] candidate chunk 1 -> <L3MS_ROOT>/.local/nemochonk-recovery/nemokldwire/fixtures/runs/harness/mismatch/result/strata-c1.hashes
+[5/5] scoring against the reference
+rows scored different token streams (mismatched-digest vs 8334b97b99c49618); not a paired comparison

@@ -200,21 +200,21 @@ models:
 
         payload = json.loads(js.split("window.L3MS_DASHBOARD = ", 1)[1].rsplit(";", 1)[0])
         by_id = {m["id"]: m for m in payload["models"]}
-        self.assertEqual(by_id["qwen4-35b-a3b"]["tps"], 218.2)
+        self.assertEqual(by_id["qwen4-35b-a3b"]["tps"], 229.8)
         self.assertTrue(by_id["qwen4-35b-a3b"]["preload"])
         self.assertEqual(by_id["qwen4-35b-a3b"]["resolvedProfile"]["quant"], "IQ3_XXS")
         self.assertEqual(by_id["qwen4-35b-a3b"]["resolvedProfile"]["drafter"], "dflash2")
         self.assertTrue(
             by_id["qwen4-35b-a3b"]["benchmarkUrl"].endswith(
-                "logs/results/qwen4-iq3xxs-kld-20261211/README.md"
+                "logs/results/qwen4-strp-20261216/README.md"
             )
         )
         archived_q4 = [a for a in payload["archived"] if a.get("profiles") == "qwen4-35b-a3b-q4"]
         self.assertEqual(len(archived_q4), 1)
         self.assertEqual(archived_q4[0]["tps"], 131.2)
-        self.assertEqual(by_id["qwen38-flash-next-plat"]["tps"], 73.0)
+        self.assertEqual(by_id["qwen38-flash-next-plat"]["tps"], 76.7)
         self.assertFalse(by_id["qwen38-flash-next-plat"]["preload"])
-        self.assertEqual(by_id["inkling-2-mini"]["tps"], 109.6)
+        self.assertEqual(by_id["inkling-2-mini"]["tps"], 113.0)
         self.assertEqual(by_id["inkling-2-mini"]["editTps"], 112.5)
         self.assertNotIn("Preload", by_id["gemma-4-26b-qat-mtp"]["tags"])
         self.assertNotIn("startup preload", by_id["gemma-4-26b-qat-mtp"]["description"].lower())

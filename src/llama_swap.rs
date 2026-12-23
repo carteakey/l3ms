@@ -314,7 +314,7 @@ impl SwapClient {
             let response = self
                 .with_timeout(self.client.get(self.endpoint(&path)), timeout)
                 .send()
-                .map_err(|_| anyhow::anyhow!("llama-swap metrics request failed"))?;
+                .map_err(|error| anyhow::anyhow!(metrics_request_error(&error, &self.base_url)))?;
             if !response.status().is_success() {
                 bail!("llama-swap metrics returned {}", response.status().as_u16());
             }
@@ -580,6 +580,27 @@ fn response_summary(status: u16, body: &str) -> String {
     }
 }
 
+/// Say why a metrics request never got a response. A stopped router is the
+/// common case and must not read like a slow one. Only host and port are
+/// shown: the configured URL may carry credentials.
+fn metrics_request_error(error: &reqwest::Error, base_url: &str) -> String {
+    let address = Url::parse(base_url)
+        .ok()
+        .and_then(|url| {
+            let port = url.port_or_known_default()?;
+            Some(format!("{}:{port}", url.host_str()?))
+        })
+        .unwrap_or_else(|| "the configured URL".to_owned());
+    // A connect timeout matches both checks; report it as a timeout.
+    if error.is_timeout() {
+        format!("llama-swap timed out at {address}")
+    } else if error.is_connect() {
+        format!("cannot connect to llama-swap at {address} (is it running?)")
+    } else {
+        "llama-swap metrics request failed".to_owned()
+    }
+}
+
 fn action_result(status: u16, body: &str) -> Result<String> {
     let summary = response_summary(status, body);
     if !(200..300).contains(&status) {
@@ -719,6 +740,38 @@ mod tests {
 
     fn request_line(request: &str) -> &str {
         request.lines().next().expect("HTTP request line")
+    }
+
+    #[test]
+    fn request_activity_names_a_stopped_router_without_url_credentials() {
+        // Bind then drop, so nothing is listening on the port.
+        let address = TcpListener::bind("127.0.0.1:0")
+            .unwrap()
+            .local_addr()
+            .unwrap();
+        let client =
+            SwapClient::local_direct(&format!("http://user:secret@{address}"), None).unwrap();
+        let error = client
+            .request_activity(1, Duration::from_secs(1))
+            .unwrap_err()
+            .to_string();
+        assert_eq!(
+            error,
+            format!("cannot connect to llama-swap at {address} (is it running?)")
+        );
+    }
+
+    #[test]
+    fn request_activity_reports_a_silent_router_as_a_timeout() {
+        // The kernel accepts the connection; nothing ever answers it.
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let address = listener.local_addr().unwrap();
+        let client = SwapClient::local_direct(&format!("http://{address}"), None).unwrap();
+        let error = client
+            .request_activity(1, Duration::from_millis(100))
+            .unwrap_err()
+            .to_string();
+        assert_eq!(error, format!("llama-swap timed out at {address}"));
     }
 
     #[test]

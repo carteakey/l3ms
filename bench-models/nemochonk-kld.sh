@@ -23,7 +23,6 @@
 # Rows: $D/kld.jsonl, read by src/quality_results.rs (profile/date/top1_agree/floor/reference).
 # Usage:
 #   bash bench-models/nemochonk-kld.sh --dry-run          # print every command, touch nothing
-#   REUSE_FLOOR=logs/results/nemochonk-kld-<date> bash bench-models/nemochonk-kld.sh 2   # a ladder arm, paired
 #   bash bench-models/nemochonk-kld.sh 8                  # full gate: 8 chunks, 4,088 scored positions
 #   CHUNKS=2 bash bench-models/nemochonk-kld.sh           # quick pass (~1/4 of the scored positions)
 #   LABEL=evict0 bash bench-models/nemochonk-kld.sh 2     # one arm; results go to ...-<date>-evict0
@@ -64,13 +63,13 @@
 #     another reference is not this arm's floor;
 #   - the shared $BASE carries a .meta keyed on chunks/n_ctx/model size/corpus hash/reference binary, so a later
 #     arm reuses it (and keeps the reference log in $W, copying it into its own D) or rebuilds it, never mixes;
-#   - pair every arm with the control: the arm row carries discordant_b/discordant_c from `compare
-#     --paired-with <row>`, and a REUSE_FLOOR arm picks the partner up automatically from <control D>/kld.jsonl.
-#     Without a partner the row is written unpaired and its README says so; it cannot support a promotion
-#     verdict. PAIRED_WITH=<row.json|row.jsonl> overrides the partner (last line of a .jsonl is used);
-#     a partner without positions_top1, or one scored at another shape, is refused instead of guessed.
-#   - give an arm its own eprof copy if it sets NC_EPROF_SAVE, else it re-calibrates the profile the next arm
-#     scores with;
+#   - the profile needs a private copy per arm, not per ladder run: NcEngine::unload() flushes the hit histogram
+#     to NC_EPROF_SAVE or, when that is unset, to the --expert-profile path itself (nc_engine.cu:3679 -> :3642),
+#     so an arm that sets nothing still re-calibrates the profile it scored with and the next arm starts from
+#     moved bytes. This script copies the profile into its own D and scores that copy (EPROF_INPLACE=1 opts out),
+#     which is why one ladder-level snapshot is a safe frozen *source* but never a shared *scored* file;
+#   - pass PAIRED_WITH=<control D> on the later arms to get discordant_b/discordant_c merged into the row, so
+#     the README can print a paired McNemar verdict instead of the unpaired fallback;
 #   - CHUNKS=2 screens, CHUNKS=8 confirms, and the two shapes need their own reference base.
 #
 # The ablation arms put the same key twice ("$BASE_ENV NC_DEVICE_ROUTE=0"): `env` collapses the duplicates before
@@ -124,6 +123,17 @@ REF_LOG="$D/ref-llama-f16.log"
 # reference pass. The reused log is copied into the arm's own directory, so each D stays self-contained, and it is
 # only accepted when the control's harness.txt says it was built at the same shape (a 2-chunk floor silently
 # borrowed by an 8-chunk arm would make the whole report lie).
+# NemoChonk's model is 31 GB: hashing it costs minutes, but a size alone would accept a re-quantised or
+# re-downloaded file at the same path with the same length. First and last MiB plus the size is the same pattern
+# the corpus and the reference binary already follow, at a cost the pre-flight can pay.
+model_ident() { # model_ident <path>
+  local f="$1" b h t
+  b=$(stat -c %s "$f" 2>/dev/null || echo unknown)
+  h=$(head -c 1048576 "$f" 2>/dev/null | sha256sum | cut -c1-16)
+  t=$(tail -c 1048576 "$f" 2>/dev/null | sha256sum | cut -c1-16)
+  printf 'bytes=%s head16=%s tail16=%s' "$b" "$h" "$t"
+}
+
 REUSE_FLOOR="${REUSE_FLOOR:-}"
 FLOOR_REUSED=0
 if [ -n "$REUSE_FLOOR" ]; then
@@ -137,8 +147,10 @@ if [ -n "$REUSE_FLOOR" ]; then
   fi
   ctl_chunks=$(sed -n 's/^chunks: \([0-9]*\) .*/\1/p' "$REUSE_FLOOR/harness.txt")
   ctl_nctx=$(sed -n 's/^chunks: [0-9]* n_ctx: \([0-9]*\).*/\1/p' "$REUSE_FLOOR/harness.txt")
-  ctl_model=$(sed -n 's/^model: \(.*\) bytes .*/\1/p' "$REUSE_FLOOR/harness.txt")
-  ctl_model_bytes=$(sed -n 's/^model: .* bytes \([0-9]*\)$/\1/p' "$REUSE_FLOOR/harness.txt")
+  ctl_model=$(sed -n 's/^model: \(.*\) bytes=.*/\1/p' "$REUSE_FLOOR/harness.txt")
+  ctl_model_bytes=$(sed -n 's/^model: .* bytes=\([0-9]*\) .*/\1/p' "$REUSE_FLOOR/harness.txt")
+  ctl_model_head=$(sed -n 's/^model: .* head16=\([0-9a-f]*\) .*/\1/p' "$REUSE_FLOOR/harness.txt")
+  ctl_model_tail=$(sed -n 's/^model: .* tail16=\([0-9a-f]*\)$/\1/p' "$REUSE_FLOOR/harness.txt")
   ctl_corpus=$(sed -n 's/^corpus: \(.*\) sha256_16 .*/\1/p' "$REUSE_FLOOR/harness.txt")
   ctl_corpus_sha=$(sed -n 's/^corpus: .* sha256_16 \([0-9a-f]*\)$/\1/p' "$REUSE_FLOOR/harness.txt")
   ctl_ref=$(sed -n 's/^reference_bin: \(.*\) sha256_16 .*/\1/p' "$REUSE_FLOOR/harness.txt")
@@ -146,7 +158,10 @@ if [ -n "$REUSE_FLOOR" ]; then
   # Identity means the CONTENT of the inputs, not the paths: a corpus or model edited in place keeps its path and
   # changes its bytes, and comparing only paths (as this did) let an arm inherit a floor computed from other
   # data while its own harness.txt recorded the new data - a row that cannot be reproduced from either file.
-  cur_model_bytes=$(stat -c %s "$MODEL" 2>/dev/null || echo unknown)
+  _mi="$(model_ident "$MODEL")"
+  cur_model_bytes="${_mi#bytes=}"; cur_model_bytes="${cur_model_bytes%% *}"
+  cur_model_head="${_mi#*head16=}"; cur_model_head="${cur_model_head%% *}"
+  cur_model_tail="${_mi##*tail16=}"
   cur_corpus_sha=$(sha256sum "$CORPUS" 2>/dev/null | cut -c1-16)
   cur_ref_sha=$(sha256sum "$REF_BIN" 2>/dev/null | cut -c1-16)
   bad=""
@@ -156,6 +171,8 @@ if [ -n "$REUSE_FLOOR" ]; then
   [ -n "$ctl_corpus" ] || bad="${bad:-corpus}"
   [ -n "$ctl_ref" ] || bad="${bad:-reference_bin}"
   [ -n "$ctl_model_bytes" ] || bad="${bad:-model-bytes}"
+  [ -n "$ctl_model_head" ] || bad="${bad:-model-head16}"
+  [ -n "$ctl_model_tail" ] || bad="${bad:-model-tail16}"
   [ -n "$ctl_corpus_sha" ] || bad="${bad:-corpus-sha}"
   [ -n "$ctl_ref_sha" ] || bad="${bad:-reference-sha}"
   if [ -n "$bad" ]; then
@@ -165,14 +182,17 @@ if [ -n "$REUSE_FLOOR" ]; then
     fi
   elif [ "$ctl_chunks" != "$CHUNKS" ] || [ "$ctl_nctx" != "$N_CTX" ] \
     || [ "$ctl_model" != "$MODEL" ] || [ "$ctl_model_bytes" != "$cur_model_bytes" ] \
+    || [ "$ctl_model_head" != "$cur_model_head" ] || [ "$ctl_model_tail" != "$cur_model_tail" ] \
     || [ "$ctl_corpus" != "$CORPUS" ] || [ "$ctl_corpus_sha" != "$cur_corpus_sha" ] \
     || [ "$ctl_ref" != "$REF_BIN" ] || [ "$ctl_ref_sha" != "$cur_ref_sha" ]; then
     if [ "${FORCE_FLOOR_REUSE:-0}" != 1 ]; then
       echo "REUSE_FLOOR=$REUSE_FLOOR does not match this arm's inputs: refusing (FORCE_FLOOR_REUSE=1 overrides)" >&2
       echo "  floor : chunks=$ctl_chunks n_ctx=$ctl_nctx model=$(basename "$ctl_model") bytes=$ctl_model_bytes" \
+           "head16=$ctl_model_head tail16=$ctl_model_tail" \
            "corpus=$(basename "$ctl_corpus") sha256_16=$ctl_corpus_sha" \
            "ref=$(basename "$ctl_ref") sha256_16=$ctl_ref_sha" >&2
       echo "  this  : chunks=$CHUNKS n_ctx=$N_CTX model=$(basename "$MODEL") bytes=$cur_model_bytes" \
+           "head16=$cur_model_head tail16=$cur_model_tail" \
            "corpus=$(basename "$CORPUS") sha256_16=$cur_corpus_sha" \
            "ref=$(basename "$REF_BIN") sha256_16=$cur_ref_sha" >&2
       exit 2
@@ -181,53 +201,6 @@ if [ -n "$REUSE_FLOOR" ]; then
   FLOOR_REUSED=1
   FLOOR_LOG="$D/ref-rerun-floor.reused-from-$(basename "$REUSE_FLOOR").log"
 fi
-# ---- paired McNemar partner (--paired-with wiring) -------------------------------------------------
-# discordant b/c only mean something between two rows scored over the SAME token ids, so the partner is normally
-# the ladder's control row: the base, the token files and the floor are shared, so the ids are shared too, and
-# qwen4-strata-kld.py refuses a pair whose position counts or tokens_sha256_16 differ. PAIRED_WITH=<row.json>
-# names one explicitly (a saved row, or a .jsonl whose last line is used). Without a partner the row is written
-# unpaired, and the README says so instead of dressing a one-sample band up as a paired test.
-PAIRED_WITH="${PAIRED_WITH:-}"
-PAIRED_ROW=""
-PAIRED_WHY=""
-if [ -z "$PAIRED_WITH" ] && [ -n "$REUSE_FLOOR" ] && [ -f "$REUSE_FLOOR/kld.jsonl" ]; then
-  PAIRED_WITH="$REUSE_FLOOR/kld.jsonl"   # the ladder default: pair this arm against the control it reuses a floor from
-fi
-if [ -n "$PAIRED_WITH" ] && [ "$DRY" != 1 ]; then
-  if [ ! -f "$PAIRED_WITH" ]; then
-    PAIRED_WHY="no such file: $PAIRED_WITH"
-  else
-    mkdir -p "$D"
-    # kld.jsonl is append-only, so the row to pair against is its last line; a single-row .json passes through.
-    tail -1 "$PAIRED_WITH" > "$D/paired-with.json"
-    if ! check=$( "$PY" -c 'import json,sys
-try:
-    r = json.load(open(sys.argv[1]))
-except Exception as e:
-    print("not JSON: %s" % e); raise SystemExit(1)
-if not r.get("positions_top1"):
-    print("row has no positions_top1 (written by a compare tool older than 49e1fd38)"); raise SystemExit(1)
-print("ok")' "$D/paired-with.json" 2>&1 ); then
-      PAIRED_WHY="$check"
-    elif [ "$check" != "ok" ]; then
-      PAIRED_WHY="$check"
-    else
-      PAIRED_ROW="$D/paired-with.json"
-    fi
-  fi
-fi
-PAIRED_ARGS=()
-if [ -n "$PAIRED_ROW" ]; then PAIRED_ARGS=(--paired-with "$PAIRED_ROW"); fi
-if [ "$DRY" = 1 ] && [ -n "$PAIRED_WITH" ]; then
-  printf '      pairing: would use %s (last row), refused if it carries no positions_top1\n' "$PAIRED_WITH"
-elif [ -n "$PAIRED_WHY" ]; then
-  printf '      pairing: DISABLED (%s): this row will be unpaired\n' "$PAIRED_WHY"
-elif [ -n "$PAIRED_ROW" ]; then
-  printf '      pairing: against %s row %s\n' "$(basename "$PAIRED_WITH")" "$(sha256sum "$PAIRED_ROW" | cut -c1-16)"
-else
-  printf '      pairing: none requested (control arm: pass REUSE_FLOOR or PAIRED_WITH from later arms)\n'
-fi
-
 # Strata candidate: the OMNI-V4 championship recipe (sweep/arms-v4-champ.txt header env + the champion
 # v4_10c_cg args), plus the 2,048-token context this gate scores in.
 EPROF="$REPO/logs/results/nemochonk-20261218/nemochonk-calibrated.eprof"
@@ -316,14 +289,7 @@ if [ "$DRY" = 1 ]; then
   done
   say "-- 5. score: top-1 agreement vs the reference, plus reference/floor in the same row --"
   say "  $PY $REPO/bench-models/qwen4-strata-kld.py compare $BASE $D/strata-c*.hashes --hashes \\"
-  say "     --label strata-nemochonk --reference 'llama.cpp f16, same GGUF' --floor \$FLOOR --out $D/kld.jsonl \\"
-  if [ -n "$PAIRED_ROW" ]; then
-    say "     ${PAIRED_ARGS[*]}"
-  elif [ -n "$PAIRED_WITH" ]; then
-    say "     --paired-with $D/paired-with.json   (last row of $PAIRED_WITH)"
-  else
-    say "     (no --paired-with: this row would be unpaired)"
-  fi
+  say "     --label strata-nemochonk --reference 'llama.cpp f16, same GGUF' --floor \$FLOOR --out $D/kld.jsonl"
   say ""
   say "(no model was loaded; nothing was written)"
   exit 0
@@ -357,6 +323,45 @@ if [ "$need_spill" = 1 ]; then
   }
 fi
 
+# ---- per-arm expert-profile isolation -------------------------------------------------------------
+# NcEngine::unload() flushes the hit histogram unconditionally, to NC_EPROF_SAVE *or, when that is unset, to the
+# --expert-profile path itself* (nc_engine.cu:3679 -> :3642, merge/decay at :3655). So an arm that sets nothing
+# still re-calibrates the profile it scored with: five different contents in fifteen minutes on the shared file,
+# same size throughout. Isolation therefore has to be per invocation, not per ladder run - one copy shared by
+# several arms is rewritten by the first arm before the second scores with it.
+# Each run copies the profile it was given into its own D and scores that copy; the write-back then lands on the
+# copy, and the frozen original is never touched. EPROF_INPLACE=1 restores the old behaviour (one shared file).
+EPROF_SRC=""
+EPROF_SRC_SHA=""
+if [ "$DRY" != 1 ] && [ "${EPROF_INPLACE:-0}" != 1 ]; then
+  idx=-1
+  for i in "${!CAND_ARGS[@]}"; do
+    case "${CAND_ARGS[$i]}" in
+      --expert-profile) idx=$((i + 1)) ;;
+      --expert-profile=*) idx=$i ;;
+    esac
+  done
+  if [ "$idx" -ge 0 ]; then
+    case "${CAND_ARGS[$idx]}" in
+      --expert-profile=*) src="${CAND_ARGS[$idx]#*=}" ;;
+      *)                  src="${CAND_ARGS[$idx]}" ;;
+    esac
+    if [ -f "$src" ]; then
+      mkdir -p "$D"
+      EPROF_SRC="$src"
+      EPROF_SRC_SHA="$(sha256sum "$src" | cut -c1-16)"
+      cp "$src" "$D/eprof-scored.eprof"
+      if [ "$(sha256sum "$D/eprof-scored.eprof" | cut -c1-16)" != "$EPROF_SRC_SHA" ]; then
+        echo "error: profile copy into $D does not match the source; refusing to score with it" >&2; exit 1
+      fi
+      case "${CAND_ARGS[$idx]}" in
+        --expert-profile=*) CAND_ARGS[$idx]="--expert-profile=$D/eprof-scored.eprof" ;;
+        *)                  CAND_ARGS[$idx]="$D/eprof-scored.eprof" ;;
+      esac
+    fi
+  fi
+fi
+
 # Harness provenance: the audit (msg-adc6520e29c5 item 5) asks that a run directory record the exact
 # scripts and binaries that produced it, not only the numbers.
 {
@@ -372,7 +377,7 @@ fi
   printf 'floor: %s\n' "$(if [ "$FLOOR_REUSED" = 1 ]; then printf 'reused from %s' "$REUSE_FLOOR"; else printf 'own reference rerun'; fi)"
   # The reference inputs, so REUSE_FLOOR can prove a borrowed floor came from the same model/corpus/reference
   # rather than only the same chunk count.
-  printf 'model: %s bytes %s\n' "$MODEL" "$(stat -c %s "$MODEL" 2>/dev/null || echo unknown)"
+  printf 'model: %s %s\n' "$MODEL" "$(model_ident "$MODEL")"
   printf 'corpus: %s sha256_16 %s\n' "$CORPUS" "$(sha256sum "$CORPUS" 2>/dev/null | cut -c1-16)"
   printf 'reference_bin: %s sha256_16 %s\n' "$REF_BIN" "$(sha256sum "$REF_BIN" 2>/dev/null | cut -c1-16)"
   printf 'cand_args: %s\ncand_env: %s\ncandidate_src: %s\n' "${CAND_ARGS[*]}" \
@@ -386,15 +391,6 @@ fi
   done
   printf 'score_flags_in_binary: %s\n' "$(strings "$CAND_BIN" 2>/dev/null | grep -c 'score-tokens\|score-out')"
   printf 'label: %s\n' "${LABEL:-default}"
-  # Which row this arm was paired against, so a report can say "b/c vs THAT row" and re-derive it later.
-  if [ -n "$PAIRED_ROW" ]; then
-    printf 'paired_with: %s row_sha256_16 %s source %s\n' "$(basename "$PAIRED_ROW")" \
-      "$(sha256sum "$PAIRED_ROW" | cut -c1-16)" "${PAIRED_WITH:-}"
-  elif [ -n "$PAIRED_WHY" ]; then
-    printf 'paired_with: none (%s)\n' "$PAIRED_WHY"
-  else
-    printf 'paired_with: none (no REUSE_FLOOR kld.jsonl and no PAIRED_WITH)\n'
-  fi
   # Candidate source identity. Claim a revision only when CAND_SRC *is* a checkout root: `git -C` happily walks
   # up, so a plain copy of the sources inside this repo would otherwise report the l3ms HEAD as if it were the
   # engine's own revision. Today src-v3 has its own .git; if that ever disappears the fallback names the
@@ -428,6 +424,12 @@ fi
   if [ -n "$eprof_path" ] && [ -e "$eprof_path" ]; then
     printf 'expert_profile %s sha256_16 %s\n' "$(basename "$eprof_path")" \
       "$(sha256sum "$eprof_path" | cut -c1-16)"
+    if [ -n "$EPROF_SRC" ]; then
+      printf 'expert_profile_isolation: private copy scored; write-back stays in this run directory\n'
+      printf 'expert_profile_source: %s sha256_16 %s\n' "$(basename "$EPROF_SRC")" "$EPROF_SRC_SHA"
+    else
+      printf 'expert_profile_isolation: NONE (shared file; the engine rewrites it on unload, nc_engine.cu:3642)\n'
+    fi
   else
     printf 'expert_profile: %s\n' "${eprof_path:-none}"
   fi
@@ -441,7 +443,7 @@ fi
 # base can never be silently reused by a chunks=8 confirmation arm.
 BASE_META="$BASE.meta"
 REF_LOG_CANON="$W/ref-llama-f16.log"
-want_base_id="chunks=$CHUNKS n_ctx=$N_CTX model=$MODEL bytes=$(stat -c %s "$MODEL" 2>/dev/null || echo unknown) corpus=$CORPUS sha256_16=$(sha256sum "$CORPUS" 2>/dev/null | cut -c1-16) reference_bin=$REF_BIN sha256_16=$(sha256sum "$REF_BIN" 2>/dev/null | cut -c1-16)"
+want_base_id="chunks=$CHUNKS n_ctx=$N_CTX model=$MODEL $(model_ident "$MODEL") corpus=$CORPUS sha256_16=$(sha256sum "$CORPUS" 2>/dev/null | cut -c1-16) reference_bin=$REF_BIN sha256_16=$(sha256sum "$REF_BIN" 2>/dev/null | cut -c1-16)"
 have_base_id="$(cat "$BASE_META" 2>/dev/null || true)"
 BASE_REUSED=0
 if [ -f "$BASE" ] && [ "${RM_BASE:-0}" != 1 ] && [ "$have_base_id" = "$want_base_id" ] && [ -f "$REF_LOG_CANON" ]; then
@@ -516,9 +518,101 @@ ENGINE_BUILD="$(bench_engine_build "$CAND_BIN" 2>/dev/null || true)"
 [ -n "$ENGINE_BUILD" ] && EXTRA+=(--engine-build "$ENGINE_BUILD")
 "$PY" "$REPO/bench-models/qwen4-strata-kld.py" compare "$BASE" "${DUMPS[@]}" --hashes \
   --label "${LABEL:-strata-nemochonk}" --reference "llama.cpp f16, same GGUF" --floor "$FLOOR" \
-  ${PROFILE:+--profile "$PROFILE"} --out "$D/kld.jsonl" "${PAIRED_ARGS[@]+"${PAIRED_ARGS[@]}"}" "${EXTRA[@]}" \
-  || { say "error: scoring failed (a pairing refusal also lands here: mismatched positions or token streams)"; \
-       say "       see the compare output above; the row was not written"; exit 1; }
+  ${PROFILE:+--profile "$PROFILE"} --out "$D/kld.jsonl" "${EXTRA[@]}"
+
+# ---- 5b. paired (McNemar) counts against a control arm -------------------------------------------
+# A row on its own can only say "this arm's agreement is 97.5%". The promotion question is "does this arm differ
+# from the control", and because every arm is teacher-forced on the same token ids the honest test is paired:
+# b = control right & arm wrong, c = control wrong & arm right.
+#
+# The rows already carry per-position top-1 (`positions_top1`), so the counts come straight out of the two
+# kld.jsonl files: no hash dumps and no external tool needed. The external producer is only a fallback for rows
+# without per-position data. Fail-soft on purpose - without the counts the README states the unpaired band and
+# refuses a promotion verdict, which is better than failing a run that already produced its numbers.
+PAIRED_WITH="${PAIRED_WITH:-}"
+PAIRED_TOOL="${PAIRED_TOOL:-/tmp/nemo-next.87wW99cn/wave6/paired-top1.py}"
+if [ -n "$PAIRED_WITH" ]; then
+  say "[5b] paired counts against $PAIRED_WITH"
+  merged=0
+  if [ -f "$PAIRED_WITH/kld.jsonl" ]; then
+    if "$PY" - "$D" "$PAIRED_WITH" <<'PAIREDEOF'
+import json, sys
+from math import comb
+
+d, control = sys.argv[1], sys.argv[2]
+rows = [json.loads(l) for l in open(f"{d}/kld.jsonl").read().strip().splitlines() if l.strip()]
+ctl = [json.loads(l) for l in open(f"{control}/kld.jsonl").read().strip().splitlines() if l.strip()]
+mine, theirs = rows[-1], ctl[-1]
+a, b = theirs.get("positions_top1"), mine.get("positions_top1")
+if not a or not b or len(a) != len(b):
+    print(f"no usable per-position data (control {len(a or [])}, arm {len(b or [])}): row stays unpaired")
+    sys.exit(3)
+# Equal length is not enough: the pairing is only valid on identical token ids. Two arms at the same chunk
+# count but a different corpus (or a different tokenizer path) have the same array length and would otherwise
+# pair position i against position i of different text.
+ta, tb = theirs.get("tokens_sha256_16"), mine.get("tokens_sha256_16")
+if ta != tb:
+    print(f"token ids differ (control {ta}, arm {tb}): refusing to pair")
+    sys.exit(4)
+bb = sum(1 for x, y in zip(a, b) if x == 1 and y == 0)   # control right, arm wrong
+cc = sum(1 for x, y in zip(a, b) if x == 0 and y == 1)   # control wrong, arm right
+m = bb + cc
+k = min(bb, cc)
+p = 1.0 if m == 0 else min(1.0, 2.0 * sum(comb(m, i) for i in range(k + 1)) / 2 ** m)
+mine.update({"discordant_b": bb, "discordant_c": cc, "mcnemar_exact_p": round(p, 6),
+             "paired_with": control, "paired_source": "positions_top1",
+             "verdict": "indistinguishable" if p >= 0.05 else "different"})
+with open(f"{d}/kld.jsonl", "w") as fh:
+    for r in rows:
+        fh.write(json.dumps(r) + chr(10))
+print(f"paired from positions_top1: b={bb} c={cc} m={m} exact p={p:.4f}")
+PAIREDEOF
+    then
+      merged=1
+      printf 'paired_with: %s (from positions_top1)\n' "$PAIRED_WITH" >>"$D/harness.txt"
+    else
+      say "     per-position data unusable: falling back to the producer"
+    fi
+  fi
+  if [ "$merged" = 0 ]; then
+    ctl_dumps=()
+    for f in "$PAIRED_WITH"/strata-c*.hashes; do [ -e "$f" ] && ctl_dumps+=("$f"); done
+    if [ -z "$PAIRED_TOOL" ] || [ ! -f "$PAIRED_TOOL" ]; then
+      say "     no per-position rows and no producer at ${PAIRED_TOOL:-<unset>}: row stays unpaired"
+      printf 'paired_with: unavailable (no per-position rows, no producer)\n' >>"$D/harness.txt"
+    elif [ "${#ctl_dumps[@]}" -eq 0 ]; then
+      say "     no per-position rows and $PAIRED_WITH has no strata-c*.hashes: row stays unpaired"
+      printf 'paired_with: unavailable (no per-position rows, no control dumps)\n' >>"$D/harness.txt"
+    elif "$PY" "$PAIRED_TOOL" --base "$BASE" --control "${ctl_dumps[@]}" --arm "${DUMPS[@]}" \
+           --json "$D/paired.json" >"$D/paired.log" 2>&1; then
+      if "$PY" - "$D" "$PAIRED_WITH" <<'PAIREDEOF'
+import json, sys
+d, control = sys.argv[1], sys.argv[2]
+rows = [json.loads(l) for l in open(f"{d}/kld.jsonl").read().strip().splitlines() if l.strip()]
+paired = json.load(open(f"{d}/paired.json"))
+keep = ("discordant_b", "discordant_c", "positions", "mcnemar_exact_p", "verdict",
+        "control_agree", "arm_agree", "both_right", "both_wrong")
+rows[-1].update({k: paired[k] for k in keep if k in paired})
+rows[-1]["paired_with"] = control
+rows[-1]["paired_source"] = "producer"
+with open(f"{d}/kld.jsonl", "w") as fh:
+    for r in rows:
+        fh.write(json.dumps(r) + chr(10))
+print("merged producer counts into the row")
+PAIREDEOF
+      then
+        say "     paired via producer ($D/paired.json)"
+        printf 'paired_with: %s (producer)\n' "$PAIRED_WITH" >>"$D/harness.txt"
+      else
+        say "     could not merge the producer's counts: row stays unpaired"
+        printf 'paired_with: merge-failed (%s)\n' "$PAIRED_WITH" >>"$D/harness.txt"
+      fi
+    else
+      say "     producer failed (see $D/paired.log): row stays unpaired"
+      printf 'paired_with: failed (%s)\n' "$PAIRED_TOOL" >>"$D/harness.txt"
+    fi
+  fi
+fi
 
 # README.md in the shape the rest of logs/results uses; the numbers come from the row just written.
 "$PY" - "$D" "$FLOOR_PCT" "$FLOOR_KLD" "$CHUNKS" "$N_CTX" <<'PYEOF'
@@ -528,10 +622,10 @@ def paired_lines(row, se):
     c = row.get("discordant_c")
     if b is None or c is None:
         return [
-            "**Unpaired band.** This row carries no `discordant_b`/`discordant_c`, which means no partner row was",
-            "handed to `compare --paired-with`: pass `PAIRED_WITH=<row>`, or `REUSE_FLOOR=<control D>` with its",
-            "`kld.jsonl` present. The interval above is a one-sample binomial on this arm alone.",
-            "Do not use this row for a promotion verdict until it is paired.",
+            "**Unpaired band.** This row carries no `discordant_b`/`discordant_c`, so the interval above is a",
+            "one-sample binomial on this arm alone. Revision 2 wants a paired McNemar comparison against the",
+            "floor over the same token ids; that needs those two counts from `qwen4-strata-kld.py compare`.",
+            "Do not use this row for a promotion verdict until it does.",
             f"The one-sample binomial standard error at {row['positions']} positions is {se:.2f} points,",
             "so on this row alone a gap smaller than about twice that is noise. That is the weakest",
             "statement available and it is not a paired comparison.",
@@ -547,12 +641,12 @@ def paired_lines(row, se):
     paired_se = 100.0 * (m ** 0.5) / max(row["positions"], 1) if row.get("positions") else 0.0
     verdict = "inside noise" if p_exact >= 0.05 else "outside noise"
     return [
-        f"**Paired (McNemar) against `{row.get('paired_label') or 'the partner row'}`:** "
-        f"discordant b={b} c={c}, m={m}, p={row.get('mcnemar_p', p_exact):.4f}"
-        f" ({row.get('mcnemar_method', 'exact binomial')})"
+        f"**Paired (McNemar) against the floor:** discordant b={b} c={c}, m={m}, exact two-sided p={p_exact:.4f}"
         f" -> {verdict}.",
         f"Paired standard error from the discordant pairs is {paired_se:.2f} points at {row['positions']} positions.",
         "Only the paired number may be used to claim an arm differs from the control.",
+        "This is one test. Comparing k arms is k or more tests, so name the single confirmatory comparison in",
+        "advance and correct for multiplicity (Holm or Bonferroni) before calling any of them significant.",
     ]
 
 

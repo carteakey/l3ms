@@ -1,0 +1,58 @@
+# Offline Verification Log - fix round 1
+Date: 2026-12-19T21:06:26Z
+
+## Fixture results
+=== S1: Budget feasibility fixtures ===
+  PASS: S1a: infeasible minimum clamps/falls back
+  PASS: S1b: minimum>uniform clamps to feasible
+  PASS: S1c: zero-byte layer handled
+  PASS: S1c: zero-eb layer stays at min
+  PASS: S1d: MTP head keeps uniform share
+  PASS: S1d: total within budget
+  PASS: S1e: final usage within budget
+
+=== Fix 3: Zero-gain and tie-breaking fixtures ===
+  PASS: Fix 3a: flat profile distributes evenly
+  PASS: Fix 3b: zero profile falls back to uniform
+  PASS: Fix 3c: zero-gain stop prevents over-allocation
+  PASS: Fix 3d: tied layers deterministic
+  PASS: Fix 3e: tie-break distributes evenly
+
+=== Fix 4: MTP cap combination rejection ===
+  PASS: Fix 4a: skew+MTP cap rejected
+  PASS: Fix 4a: falls back to uniform
+  PASS: Fix 4b: skew alone works
+
+=== Fix 5: Scope gating ===
+  PASS: Fix 5a: non-GGUF falls back
+  PASS: Fix 5b: no eprof falls back
+
+=== S2: Compact cap geometry fixtures ===
+  PASS: S2a: cap<32 rejected to default
+  PASS: S2b: cap=2 rejected to default
+  PASS: S2c: non-multiple cap warns
+  PASS: S2c: non-multiple cap still applies
+  PASS: S2d: valid cap no warning
+  PASS: S2e: cap>=tmax no-op
+  PASS: S2f: compact off no-op
+  PASS: S2g: unset env defaults to 512
+
+=== Arithmetic verification (Fix 6) ===
+  PASS: Fix 6: slot size = 3,342,336 bytes
+  PASS: Fix 6: ~1.73 GiB freed = ~19.85 slots/layer (not +24)
+  PASS: Fix 6: +24 slots/layer needs 2.09 GiB
+
+=== Results: 28 passed, 0 failed ===
+
+## git apply --check results
+compact alone: rc=0
+  CLEAN
+skew alone: CLEAN
+combined (compact+skew): CLEAN
+combined (skew+compact): CLEAN
+combined v2: CLEAN
+
+## nvcc syntax check (CPU-only)
+compact: exit 0
+skew: exit 0
+combined: exit 0

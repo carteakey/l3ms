@@ -1,0 +1,26 @@
+nc_prefill_probe: direct pinned-arena converter reads vs bounce path
+  geometry: 28 MoE layers x 512 experts, L=768 I=4096, raw w1/w2 1671168 B each, pair 3342336 B, OCP total 3342336 B
+  converter: nc_convert_mxfp4_raw_to_ocp_gpu (fix2, linked from nemochonk_core), grid 768 x block 256 = 196608 threads/expert, one launch per expert
+  source bytes: deterministic synthetic (mt19937), NOT real GGUF bytes; access sizes and launch geometry match the real model
+  device: NVIDIA GeForce RTX 4070 (sm_89), driver 13050, runtime 13050, host <HOST>
+[size 0] arena=4194304 B experts=1 tail=851968 B exact_span_end=false
+[size 0] parity: byte-exact direct==bounce for all 1 experts
+[size 0] median direct 0.518 ms (6.46 GB/s raw-read) vs bounce 0.732 ms (4.57 GB/s full-path); median delta -0.214 ms; speedup x1.414
+[size 0] components: host_memcpy 0.202 ms, h2d 0.518 ms, convert_from_device 0.228 ms
+[size 1] arena=6684672 B experts=2 tail=0 B exact_span_end=true
+[size 1] parity: byte-exact direct==bounce for all 2 experts
+[size 1] median direct 1.034 ms (6.46 GB/s raw-read) vs bounce 1.256 ms (5.32 GB/s full-path); median delta -0.221 ms; speedup x1.214
+[size 1] components: host_memcpy 0.399 ms, h2d 1.019 ms, convert_from_device 0.237 ms
+[size 2] arena=67108864 B experts=20 tail=262144 B exact_span_end=false
+[size 2] parity: byte-exact direct==bounce for all 20 experts
+[size 2] median direct 10.339 ms (6.47 GB/s raw-read) vs bounce 11.106 ms (6.02 GB/s full-path); median delta -0.770 ms; speedup x1.074
+[size 2] components: host_memcpy 5.221 ms, h2d 9.972 ms, convert_from_device 1.139 ms
+[size 3] arena=268435456 B experts=80 tail=1048576 B exact_span_end=false
+[size 3] parity: byte-exact direct==bounce for all 80 experts
+[size 3] median direct 11.052 ms (24.19 GB/s raw-read) vs bounce 22.706 ms (11.78 GB/s full-path); median delta -11.657 ms; speedup x2.054
+[size 3] components: host_memcpy 19.935 ms, h2d 10.828 ms, convert_from_device 0.565 ms
+[size 4] arena=1073741824 B experts=321 tail=851968 B exact_span_end=false
+[size 4] parity: byte-exact direct==bounce for all 321 experts
+[size 4] median direct 44.454 ms (24.14 GB/s raw-read) vs bounce 90.486 ms (11.86 GB/s full-path); median delta -46.028 ms; speedup x2.036
+[size 4] components: host_memcpy 78.770 ms, h2d 43.396 ms, convert_from_device 2.228 ms
+nc_prefill_probe: PASS (all sizes byte-exact parity, no CUDA/RAM errors)

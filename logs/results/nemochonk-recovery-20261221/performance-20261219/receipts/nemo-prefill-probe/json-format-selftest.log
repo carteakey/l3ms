@@ -1,0 +1,37 @@
+case1_full_pass:
+  OK   valid JSON
+  pass=True stopped_early=False stop_reason=None
+  OK   full pass => pass=true
+  OK   all sizes measurement_complete=true
+  OK   summaries present
+case2_stopped_exit9:
+  OK   valid JSON
+  pass=False stopped_early=True stop_reason=stop_after_secs exceeded during size index 3
+  OK   stopped+exit9 => pass=false
+  OK   stopped_early+reason preserved
+  OK   pairs_completed=3/8 preserved
+  OK   partial size measurement_complete=false
+  OK   stopped_mid_size flag present
+case3_stopped_exit0_defense:
+  OK   valid JSON
+  pass=False stopped_early=True stop_reason=stop between sizes
+  OK   DEFENSE: stopped+exit0 => pass=false (not pass=true)
+case4_zero_pairs:
+  OK   valid JSON
+  pass=False stopped_early=True stop_reason=stop_after_secs exceeded during size index 0
+  OK   zero-pairs run => pass=false
+  OK   zero-pairs => summary is null (no zero-valued measurement)
+  OK   summary_note present
+  OK   measurement_complete=false
+  OK   pairs empty
+  OK   no median keys anywhere in size object
+case5_partial_pairs:
+  OK   valid JSON
+  pass=False stopped_early=True stop_reason=stop_after_secs exceeded during size index 1
+  OK   partial summary present with pairs_completed=3
+  OK   partial => measurement_complete=false
+case6_empty:
+  OK   valid JSON
+  pass=True stopped_early=False stop_reason=None
+  OK   empty sizes valid
+JSON FORMAT SELFTEST: PASS

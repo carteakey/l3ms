@@ -1,0 +1,2 @@
+synthetic eprof flush: <L3MS_ROOT>/.local/nemochonk-recovery/nemokldwire/fixtures/runs/harness/profile-write/result/eprof-scored.eprof force_write=True readonly=1
+synthetic candidate done

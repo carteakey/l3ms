@@ -1,0 +1,10 @@
+68545b65498e634d60212c0fb4a1b6b43c36c3235b4a217b4a3c6bdfd34871c1  <L3MS_ROOT>/bench-models/nemochonk-kld.sh
+49e1fd38d5eea79e3093f82363b51fbb4b4d5e7f6d09707fcaed327cad68612d  <L3MS_ROOT>/bench-models/qwen4-strata-kld.py
+81e72fdd15d712cffbc6b9e125a7340144162fa7528075c1e54e37008c66a786  <L3MS_ROOT>/logs/results/nemochonk-20261218/sweep/steady.py
+925432d9ff6f1273199e2afb93008a1994bec9324b833282e28afd4599f10d76  <L3MS_ROOT>/logs/results/nemochonk-20261218/sweep/summarize_sweep.py
+887c8ab41b1da699a1ed5d8914f33b6a80a6cb1ff2f69bdfef2442a87fcbada7  <L3MS_ROOT>/logs/results/nemochonk-20261218/sweep/champ-v4/table.md
+6c34a1e748beee0d9e55877513e9f6e36940bb270a3dd11c5384cdfde1f71284  <L3MS_ROOT>/logs/results/nemochonk-20261218/sweep/champ-v4/README.md
+db07627b331fcabc637a3f7514cab47e968250f1c2817aca8d6f658eef88f723  <L3MS_ROOT>/vendor/strata-nemochonk-ab/src-pre/engine/src/nemochonk/nc_engine.cu
+54c6b0438f0763d427f48dd3d2d52230b3a7663759d7fb90fccd6abe172c8a12  <L3MS_ROOT>/vendor/strata-nemochonk-ab/src-pre/engine/src/nemochonk/nc_http_server.hpp
+c0bf9c998d0b510a535dec8622eb952545e638d6956358cdcdef89c4ea8b47cb  <L3MS_ROOT>/vendor/strata-nemochonk-ab/src-v3/engine/src/nemochonk/nc_engine.cu
+1a2571086d4d98a4da85ffdca269c1dcf8c91267dfcad2537d3ecb24aceadcb1  <L3MS_ROOT>/vendor/strata-nemochonk-ab/src-v3/engine/src/nemochonk/nc_http_server.hpp

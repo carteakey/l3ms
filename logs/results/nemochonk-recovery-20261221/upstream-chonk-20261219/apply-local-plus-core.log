@@ -1,0 +1,47 @@
+local_apply_rc=0
+error: patch failed: ggml/include/ggml-rpc.h:8
+error: ggml/include/ggml-rpc.h: patch does not apply
+error: patch failed: ggml/include/ggml.h:437
+error: ggml/include/ggml.h: patch does not apply
+error: patch failed: ggml/src/ggml-backend-meta.cpp:1184
+error: ggml/src/ggml-backend-meta.cpp: patch does not apply
+error: patch failed: ggml/src/ggml-cpu/ggml-cpu.c:2284
+error: ggml/src/ggml-cpu/ggml-cpu.c: patch does not apply
+error: patch failed: ggml/src/ggml-cpu/ops.h:104
+error: ggml/src/ggml-cpu/ops.h: patch does not apply
+error: patch failed: ggml/src/ggml-cuda/argmax.cu:16
+error: ggml/src/ggml-cuda/argmax.cu: patch does not apply
+error: patch failed: ggml/src/ggml-cuda/gated_delta_net.cu:660
+error: ggml/src/ggml-cuda/gated_delta_net.cu: patch does not apply
+error: patch failed: ggml/src/ggml-cuda/gated_delta_net.cuh:40
+error: ggml/src/ggml-cuda/gated_delta_net.cuh: patch does not apply
+error: patch failed: ggml/src/ggml-cuda/ggml-cuda.cu:2271
+error: ggml/src/ggml-cuda/ggml-cuda.cu: patch does not apply
+error: patch failed: ggml/src/ggml-cuda/internal-ops.cu:245
+error: ggml/src/ggml-cuda/internal-ops.cu: patch does not apply
+error: patch failed: ggml/src/ggml-cuda/lightning-indexer.cu:334
+error: ggml/src/ggml-cuda/lightning-indexer.cu: patch does not apply
+error: patch failed: ggml/src/ggml.c:1128
+error: ggml/src/ggml.c: patch does not apply
+error: patch failed: src/llama-arch.cpp:1560
+error: src/llama-arch.cpp: patch does not apply
+error: patch failed: src/llama-context.cpp:192
+error: src/llama-context.cpp: patch does not apply
+error: patch failed: src/llama-graph.cpp:2412
+error: src/llama-graph.cpp: patch does not apply
+error: patch failed: src/llama-graph.h:1316
+error: src/llama-graph.h: patch does not apply
+error: patch failed: src/llama-hparams.cpp:274
+error: src/llama-hparams.cpp: patch does not apply
+error: patch failed: src/llama-hparams.h:216
+error: src/llama-hparams.h: patch does not apply
+error: patch failed: src/llama-moe-cache.cpp:1087
+error: src/llama-moe-cache.cpp: patch does not apply
+error: patch failed: src/llama-moe-cache.h:74
+error: src/llama-moe-cache.h: patch does not apply
+error: patch failed: src/models/models.h:1755
+error: src/models/models.h: patch does not apply
+error: patch failed: src/models/nemochonk.cpp:1
+error: src/models/nemochonk.cpp: patch does not apply
+error: tests/test-backend-ops.cpp: does not exist in index
+core_check_rc=1

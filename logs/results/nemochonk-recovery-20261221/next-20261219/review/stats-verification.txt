@@ -1,0 +1,24 @@
+=== current source stats ===
+1726:        log_stats();
+2875:    void log_stats() const {
+2881:            LLAMA_LOG_INFO("llama_moe_cache: %s: hits = %zu, misses = %zu (%zu on the CPU), hit rate = %.2f%%, uploaded = %.2f MiB\n",
+=== run3 env ===
+4:ENV: {'LLAMA_NEMOCHONK_GDP3': 'compact', 'LLAMA_NEMOCHONK_MOE_PREFETCH': '1', 'LLAMA_MOE_CACHE_STATS': '1'}
+24:ENV: {'LLAMA_NEMOCHONK_GDP3': 'compact', 'LLAMA_NEMOCHONK_MOE_PREFETCH': '1', 'LLAMA_MOE_CACHE_STATS': '1'}
+46:ENV: {'LLAMA_NEMOCHONK_GDP3': 'compact', 'LLAMA_NEMOCHONK_MOE_PREFETCH': '1', 'LLAMA_MOE_CACHE_STATS': '1'}
+=== run3 pinned stats ===
+1078:<IP_ADDRESS> I llama_moe_cache: ubatch <= 8: hits = 584001, misses = 149510 (0 on the CPU), hit rate = 79.62%, uploaded = 476563.12 MiB
+1079:<IP_ADDRESS> I llama_moe_cache: ubatch  > 8: hits = 4528, misses = 19471 (0 on the CPU), hit rate = 18.87%, uploaded = 62063.81 MiB
+=== log_stats call context ===
+        // the device is done after the downloads, also with the calls of serve()
+        for (group & g : groups) {
+            download(g);
+        }
+        hp.backend.reset();
+        if (hp.threadpool != nullptr) {
+            hp.threadpool_free(hp.threadpool);
+        }
+        log_stats();
+        if (trace != nullptr) {
+            fclose(trace);
+        }

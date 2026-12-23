@@ -1,0 +1,3 @@
+[glimmer] converted host selector_predecessor.weight from qtype=12 to BF16 (256x202048)
+[glimmer] converted host selector_successor.weight from qtype=12 to BF16 (256x202048)
+FAIL cudaMalloc(&p, bytes) (line 871): out of memory

@@ -41,6 +41,8 @@ jobs:
         run: shellcheck -S error bench-models/*.sh
       - name: Test the shared heavy-job slot and router lifecycle (mocked, no GPU)
         run: bash bench-models/test-heavy-slot.sh
+      - name: Check tracked files for secrets
+        run: python3 maintenance/check-secrets.py --all
       - name: Check serving config invariants and script manifest
         run: python3 maintenance/check-serving-configs.py
       - name: Check formatting

@@ -1,0 +1,197 @@
+{
+  "schema_version": 1,
+  "name": "nemochonk-pinning-wave2",
+  "description": "Declarative S/A/B/C/D arm design for the first approved NemoChonk GPU window. CPU-only definition; do not execute.",
+  "governing_plan": "logs/results/nemochonk-20261218/WORKER-PLAN-20261219.md",
+  "authorization": "Wave 2 approved 2026-12-19 22:38 UTC. CPU-only implementation on isolated copies. No GPU window authorized.",
+
+  "source_identities": {
+    "vendor/llama.cpp-chonk": {
+      "head": "e5d71b5898c758d9eb3f5a1ab464c41848afb9e7",
+      "working_diff_sha256": "92767bf9480a2dd6dd9b0738b62b900cab4c2196b2da85969bbd9004d5125321"
+    },
+    "vendor/strata-nemochonk-ab/src-pre": {
+      "head": "545158e5bb1efe057a134a6117883744731b8b47",
+      "working_diff_sha256": "5ffaa30a5116e465eda7cc3fd60d0715756a96c06800bd811a251e772de64284"
+    }
+  },
+
+  "constraints": {
+    "vram_mib": 12288,
+    "min_available_ram_mib": 8192,
+    "context": 6144,
+    "batch": 4096,
+    "ubatch": 4096,
+    "moe_cache_mib": 4608,
+    "moe_cache_cpu_share": 0.0,
+    "kv_type": "q8_0",
+    "gdp3": "compact",
+    "mtp": false,
+    "pcie_probe_min_gbps": 20.0
+  },
+
+  "workload": {
+    "corpus": "logs/results/qwen4-kld-20261209/corpus.txt",
+    "template": "vendor/llama.cpp-chonk/models/templates/mistralai-NemoChonk.jinja",
+    "prefill_labels": [512, 2048, 4096],
+    "prefill_target_chars": {"512": 1950, "2048": 7900, "4096": 15800},
+    "decode_tokens": 384,
+    "warmups": 6,
+    "measured_decodes": 6,
+    "temperature": 0.0,
+    "seed": 42,
+    "exact_questions": 7,
+    "exact_scored": 6,
+    "require_actual_prompt_tokens": {
+      "pp512": 512,
+      "pp2048": 2048,
+      "pp4096": 4096
+    },
+    "prompt_length_tolerance": 0,
+    "note": "The pp4096 label MUST produce exactly 4096 actual templated tokens. Historical runs recorded 4325 actual tokens under the pp4096 label; this experiment definition rejects that mismatch."
+  },
+
+  "identity_fields_per_arm": [
+    "executable_path",
+    "executable_sha256",
+    "effective_env",
+    "model_shard_hashes",
+    "workload_hash",
+    "load_mode",
+    "cache_mode",
+    "profile_fingerprint",
+    "actual_templated_prompt_tokens",
+    "runtime_identity"
+  ],
+
+  "arms": [
+    {
+      "id": "S",
+      "label": "serving-repro",
+      "description": "Reproduce current launcher fallback (auto load mode, graph lookup default, prefetch on). Separate serving check.",
+      "load_mode": "auto",
+      "cache_mode": "default",
+      "env": {
+        "LLAMA_NEMOCHONK_GDP3": "compact",
+        "LLAMA_NEMOCHONK_MOE_PREFETCH": "1",
+        "LLAMA_MOE_CACHE_IN_GRAPH": null,
+        "LLAMA_MOE_CACHE_STATS": "1"
+      },
+      "args": ["-c", "6144", "-b", "4096", "-ub", "4096", "--load-mode", "auto",
+               "--moe-cache-mib", "4608", "--moe-cache-cpu-share", "0.00"],
+      "runtime_identity": "auto:gdp3-compact:prefetch-1:graph-default",
+      "comparison": "baseline"
+    },
+    {
+      "id": "A",
+      "label": "host-lookup-baseline",
+      "description": "Explicit host-lookup baseline. Auto load mode, graph lookup off, prefetch off. Corrects confound in earlier four-arm sketch.",
+      "load_mode": "auto",
+      "cache_mode": "host",
+      "env": {
+        "LLAMA_NEMOCHONK_GDP3": "compact",
+        "LLAMA_NEMOCHONK_MOE_PREFETCH": "0",
+        "LLAMA_MOE_CACHE_IN_GRAPH": "0",
+        "LLAMA_MOE_CACHE_STATS": "1"
+      },
+      "args": ["-c", "6144", "-b", "4096", "-ub", "4096", "--load-mode", "auto",
+               "--moe-cache-mib", "4608", "--moe-cache-cpu-share", "0.00"],
+      "runtime_identity": "auto:gdp3-compact:prefetch-0:graph-0",
+      "comparison": "S -> A measures explicit host-lookup vs launcher default"
+    },
+    {
+      "id": "B",
+      "label": "pinned-no-graph",
+      "description": "Pinned load mode, graph lookup off, prefetch off. A -> B measures load mode with graph lookup and prefetch held off.",
+      "load_mode": "none",
+      "cache_mode": "host",
+      "env": {
+        "LLAMA_NEMOCHONK_GDP3": "compact",
+        "LLAMA_NEMOCHONK_MOE_PREFETCH": "0",
+        "LLAMA_MOE_CACHE_IN_GRAPH": "0",
+        "LLAMA_MOE_CACHE_STATS": "1"
+      },
+      "args": ["-c", "6144", "-b", "4096", "-ub", "4096", "--load-mode", "none",
+               "--moe-cache-mib", "4608", "--moe-cache-cpu-share", "0.00"],
+      "runtime_identity": "pinned:gdp3-compact:prefetch-0:graph-0",
+      "comparison": "A -> B measures load mode (auto vs pinned)"
+    },
+    {
+      "id": "C",
+      "label": "pinned-graph",
+      "description": "Pinned load mode, graph lookup on, prefetch off. B -> C measures GPU lookup and fill eligibility.",
+      "load_mode": "none",
+      "cache_mode": "graph",
+      "env": {
+        "LLAMA_NEMOCHONK_GDP3": "compact",
+        "LLAMA_NEMOCHONK_MOE_PREFETCH": "0",
+        "LLAMA_MOE_CACHE_IN_GRAPH": "1",
+        "LLAMA_MOE_CACHE_STATS": "1"
+      },
+      "args": ["-c", "6144", "-b", "4096", "-ub", "4096", "--load-mode", "none",
+               "--moe-cache-mib", "4608", "--moe-cache-cpu-share", "0.00"],
+      "runtime_identity": "pinned:gdp3-compact:prefetch-0:graph-1",
+      "comparison": "B -> C measures GPU graph lookup eligibility"
+    },
+    {
+      "id": "D",
+      "label": "pinned-graph-prefetch",
+      "description": "Pinned load mode, graph lookup on, prefetch on. C -> D measures shortcut prefetch.",
+      "load_mode": "none",
+      "cache_mode": "graph",
+      "env": {
+        "LLAMA_NEMOCHONK_GDP3": "compact",
+        "LLAMA_NEMOCHONK_MOE_PREFETCH": "1",
+        "LLAMA_MOE_CACHE_IN_GRAPH": "1",
+        "LLAMA_MOE_CACHE_STATS": "1"
+      },
+      "args": ["-c", "6144", "-b", "4096", "-ub", "4096", "--load-mode", "none",
+               "--moe-cache-mib", "4608", "--moe-cache-cpu-share", "0.00"],
+      "runtime_identity": "pinned:gdp3-compact:prefetch-1:graph-1",
+      "comparison": "C -> D measures shortcut prefetch overlap"
+    }
+  ],
+
+  "adjacent_comparisons": [
+    {"from": "S", "to": "A", "measures": "launcher default vs explicit host-lookup baseline"},
+    {"from": "A", "to": "B", "measures": "load mode (auto vs pinned) with graph+prefetch off"},
+    {"from": "B", "to": "C", "measures": "GPU graph lookup and fill eligibility"},
+    {"from": "C", "to": "D", "measures": "shortcut prefetch overlap"}
+  ],
+
+  "control_candidate_control": {
+    "description": "Each adjacent comparison uses control-candidate-control ordering to detect drift. If controls drift beyond noise, repeat before drawing conclusions.",
+    "pattern": ["control", "candidate", "control"],
+    "max_control_drift_pct": 5.0
+  },
+
+  "skip_rules": [
+    {
+      "condition": "MemAvailable < 56676 MiB before arm start",
+      "action": "skip pinned arms B, C, D",
+      "note": "Never substitute an auto result for a skipped pinned arm. Run S and A only if safe."
+    },
+    {
+      "condition": "PCIe probe < 20 GB/s",
+      "action": "reject run as cold-link",
+      "note": "ASPM cold-probe can cause -15 t/s dips."
+    }
+  ],
+
+  "quality_gate": {
+    "reference": "same-GGUF f16 KV on identical token ids",
+    "noise_floor_rerun": true,
+    "top1_within_binomial_se": true,
+    "kld_max": 0.013,
+    "chunks": 8,
+    "chunk_tokens": 1024,
+    "scored_positions": 4088,
+    "ablation_arms_required": true
+  },
+
+  "targets": {
+    "decode_tps_min": 45.0,
+    "pp4096_tps_min": 750.0,
+    "min_available_ram_mib_during": 8192
+  }
+}

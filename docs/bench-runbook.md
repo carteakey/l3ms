@@ -302,6 +302,42 @@ bench-models/
   archive/                      # retired-model scripts (outside TUI & heavy-slot CI)
 ```
 
+### Manual router pause for testing or maintenance
+
+When the user asks to pause serving for inference optimization, testing, or maintenance, stop the
+router explicitly and record the state instead of assuming a healthy router means a model is ready:
+
+```sh
+# 1. Record the reason and time, then stop serving.
+systemctl --user stop llama-swap.service
+
+# 2. Verify the pause before starting work.
+systemctl --user is-active llama-swap.service   # must print: inactive
+ps -eo pid,comm,args | grep -E '[l]lama-server|[s]trata' || true
+nvidia-smi --query-compute-apps=pid,process_name,used_memory --format=csv,noheader
+free -m
+```
+
+Save those receipts with the experiment log. A router `/health` response alone does not prove that
+an LLM is resident: exclusive media or decision requests can evict the current model, and a failed
+replacement can leave the router healthy with no model running.
+
+Stopping the router does **not** by itself authorize a build, GPU benchmark, or model launch. Follow
+the task's separate approval, the heavy-job lock, the RAM floor, and the quality gates below.
+
+Restore serving only when requested:
+
+```sh
+systemctl --user start llama-swap.service
+# Wait for any startup preload to finish, then:
+maintenance/l3ms-ctl.sh health
+maintenance/l3ms-ctl.sh wake <requested-model>
+maintenance/l3ms-ctl.sh smoke <requested-model>   # uses a 64-token reasoning-safe budget
+```
+
+If the intended end state is "router paused", record that explicitly and do not restart it as an
+automatic cleanup side effect.
+
 ### Shared heavy-job slot and router lifecycle
 
 Two gates in `bench-env.sh` cover what every full-VRAM harness needs, so no harness writes its own
@@ -328,6 +364,23 @@ require_heavy_slot  || exit 1     # re-call before each arm
 `systemctl`, no live service touched): it covers the lock, RAM and GPU gates, the router
 stop/restore paths and a scan that fails if a supported harness re-introduces its own gate. CI runs
 it on every push.
+
+### Who has the GPU, and why
+
+Every `require_heavy_slot` take, wait and refusal is written to `~/.local/state/l3ms/gpu-slot.log`. Jobs without a harness use the
+same slot through `maintenance/gpu-slot.sh`, so agents read the log instead of messaging each other:
+
+```sh
+maintenance/gpu-slot.sh status        # holder, reason, router state, GPU processes, last log lines
+maintenance/gpu-slot.sh log 20
+maintenance/gpu-slot.sh run --who NAME --why "REASON" [--router-down] [--wait SECONDS] -- COMMAND
+```
+
+`run` waits its turn (30 minutes by default), and frees the slot with the job's exit code even if the job is stopped.
+`--router-down` stops `llama-swap.service` and starts it again afterwards only if it was running. Put every step in one script and
+leave no server running at the end. Harnesses can set `L3MS_SLOT_WHO` and `L3MS_SLOT_WHY` to name themselves.
+
+The slot does not see CPU or disk work such as video renders. Speed runs need a quiet machine too.
 
 ### Runner delegation
 

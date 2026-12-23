@@ -1,0 +1,136 @@
+== WY warm-pass recomputation (passes 2 and 3 per prompt) ==
+wy-cand-a-c512-152648.log chunk 512 arm cand-a
+ prompt 512 all [(227.92, 38.78), (197.89, 36.96), (174.82, 32.44)]
+ prompt 2048 all [(161.56, 14.39), (182.32, 39.2), (206.87, 42.5)]
+ flushes ['eprof: flushed 28 x 512 hit counts to <L3MS_ROOT>/logs/results/nemochonk-20261218/nemochonk-calibrated.eprof']
+wy-cand-b-c512-152846.log chunk 512 arm cand-b
+ prompt 512 all [(34.46, 13.44), (153.52, 33.83), (183.51, 39.54)]
+ prompt 2048 all [(181.94, 38.67), (200.0, 41.07), (204.91, 44.38)]
+ flushes ['eprof: flushed 28 x 512 hit counts to <L3MS_ROOT>/logs/results/nemochonk-20261218/nemochonk-calibrated.eprof']
+wy-cand-d-c1024-153314.log chunk 1024 arm cand-d
+ prompt 2048 all [(107.35, 34.26), (183.97, 31.36), (198.17, 37.64)]
+ flushes ['eprof: flushed 28 x 512 hit counts to <L3MS_ROOT>/logs/results/nemochonk-20261218/nemochonk-calibrated.eprof']
+wy-ctl-a-c512-152530.log chunk 512 arm ctl-a
+ prompt 512 all [(27.51, 24.67), (184.12, 43.03), (188.99, 41.55)]
+ prompt 2048 all [(177.91, 42.15), (212.41, 42.44), (203.25, 42.31)]
+ flushes ['eprof: flushed 28 x 512 hit counts to <L3MS_ROOT>/logs/results/nemochonk-20261218/nemochonk-calibrated.eprof']
+wy-ctl-b-c512-152749.log chunk 512 arm ctl-b
+ prompt 512 all [(92.65, 39.22), (197.61, 43.31), (203.32, 42.3)]
+ prompt 2048 all [(211.91, 42.85), (214.29, 45.6), (207.46, 43.52)]
+ flushes ['eprof: flushed 28 x 512 hit counts to <L3MS_ROOT>/logs/results/nemochonk-20261218/nemochonk-calibrated.eprof']
+wy-ctl-c-c512-153105.log chunk 512 arm ctl-c
+ prompt 512 all [(43.41, 24.66), (185.92, 40.75), (196.39, 40.34)]
+ prompt 2048 all [(202.87, 43.36), (216.08, 45.59), (212.44, 44.6)]
+ flushes ['eprof: flushed 28 x 512 hit counts to <L3MS_ROOT>/logs/results/nemochonk-20261218/nemochonk-calibrated.eprof']
+wy-ctl-d-c1024-153213.log chunk 1024 arm ctl-d
+ prompt 2048 all [(87.01, 24.41), (189.55, 39.43), (204.14, 43.9)]
+ flushes ['eprof: flushed 28 x 512 hit counts to <L3MS_ROOT>/logs/results/nemochonk-20261218/nemochonk-calibrated.eprof']
+wy-ctl-e-c1024-153411.log chunk 1024 arm ctl-e
+ prompt 2048 all [(125.05, 26.12), (184.28, 36.7), (196.78, 39.88)]
+ flushes ['eprof: flushed 28 x 512 hit counts to <L3MS_ROOT>/logs/results/nemochonk-20261218/nemochonk-calibrated.eprof']
+wy-plumb-c512-153002.log chunk 512 arm plumb
+ prompt 512 all [(55.66, 40.67), (200.52, 45.96), (190.18, 41.26)]
+ prompt 2048 all [(197.03, 40.1), (210.1, 44.4), (215.12, 43.99)]
+ flushes ['eprof: flushed 28 x 512 hit counts to <L3MS_ROOT>/logs/results/nemochonk-20261218/nemochonk-calibrated.eprof']
+
+-- pooled arms --
+(512, 'cand', 512) pp mean=177.435000 sd=18.565902 n=4 min=153.520000 max=197.890000 tg mean=35.692500 sd=3.186297 n=4 min=32.440000 max=39.540000
+(512, 'cand', 2048) pp mean=198.525000 sd=11.183096 n=4 min=182.320000 max=206.870000 tg mean=41.787500 sd=2.193830 n=4 min=39.200000 max=44.380000
+(512, 'ctl', 512) pp mean=192.725000 sd=7.534637 n=6 min=184.120000 max=203.320000 tg mean=41.880000 sd=1.208404 n=6 min=40.340000 max=43.310000
+(512, 'ctl', 2048) pp mean=210.988333 sd=4.759947 n=6 min=203.250000 max=216.080000 tg mean=44.010000 sd=1.481054 n=6 min=42.310000 max=45.600000
+(512, 'plumb', 512) pp mean=195.350000 sd=7.311484 n=2 min=190.180000 max=200.520000 tg mean=43.610000 sd=3.323402 n=2 min=41.260000 max=45.960000
+(512, 'plumb', 2048) pp mean=212.610000 sd=3.549676 n=2 min=210.100000 max=215.120000 tg mean=44.195000 sd=0.289914 n=2 min=43.990000 max=44.400000
+(1024, 'cand', 2048) pp mean=191.070000 sd=10.040916 n=2 min=183.970000 max=198.170000 tg mean=34.500000 sd=4.440631 n=2 min=31.360000 max=37.640000
+(1024, 'ctl', 2048) pp mean=193.687500 sd=8.649437 n=4 min=184.280000 max=204.140000 tg mean=39.977500 sd=2.968573 n=4 min=36.700000 max=43.900000
+
+-- per-arm means --
+(512, 'cand-a', 'cand', 512) pp mean=186.355000 sd=16.312953 n=2 min=174.820000 max=197.890000 tg mean=34.700000 sd=3.196123 n=2 min=32.440000 max=36.960000
+(512, 'cand-a', 'cand', 2048) pp mean=194.595000 sd=17.359471 n=2 min=182.320000 max=206.870000 tg mean=40.850000 sd=2.333452 n=2 min=39.200000 max=42.500000
+(512, 'cand-b', 'cand', 512) pp mean=168.515000 sd=21.206132 n=2 min=153.520000 max=183.510000 tg mean=36.685000 sd=4.037580 n=2 min=33.830000 max=39.540000
+(512, 'cand-b', 'cand', 2048) pp mean=202.455000 sd=3.471894 n=2 min=200.000000 max=204.910000 tg mean=42.725000 sd=2.340523 n=2 min=41.070000 max=44.380000
+(512, 'ctl-a', 'ctl', 512) pp mean=186.555000 sd=3.443610 n=2 min=184.120000 max=188.990000 tg mean=42.290000 sd=1.046518 n=2 min=41.550000 max=43.030000
+(512, 'ctl-a', 'ctl', 2048) pp mean=207.830000 sd=6.477098 n=2 min=203.250000 max=212.410000 tg mean=42.375000 sd=0.091924 n=2 min=42.310000 max=42.440000
+(512, 'ctl-b', 'ctl', 512) pp mean=200.465000 sd=4.037580 n=2 min=197.610000 max=203.320000 tg mean=42.805000 sd=0.714178 n=2 min=42.300000 max=43.310000
+(512, 'ctl-b', 'ctl', 2048) pp mean=210.875000 sd=4.829539 n=2 min=207.460000 max=214.290000 tg mean=44.560000 sd=1.470782 n=2 min=43.520000 max=45.600000
+(512, 'ctl-c', 'ctl', 512) pp mean=191.155000 sd=7.403408 n=2 min=185.920000 max=196.390000 tg mean=40.545000 sd=0.289914 n=2 min=40.340000 max=40.750000
+(512, 'ctl-c', 'ctl', 2048) pp mean=214.260000 sd=2.573869 n=2 min=212.440000 max=216.080000 tg mean=45.095000 sd=0.700036 n=2 min=44.600000 max=45.590000
+(512, 'plumb', 'plumb', 512) pp mean=195.350000 sd=7.311484 n=2 min=190.180000 max=200.520000 tg mean=43.610000 sd=3.323402 n=2 min=41.260000 max=45.960000
+(512, 'plumb', 'plumb', 2048) pp mean=212.610000 sd=3.549676 n=2 min=210.100000 max=215.120000 tg mean=44.195000 sd=0.289914 n=2 min=43.990000 max=44.400000
+(1024, 'cand-d', 'cand', 2048) pp mean=191.070000 sd=10.040916 n=2 min=183.970000 max=198.170000 tg mean=34.500000 sd=4.440631 n=2 min=31.360000 max=37.640000
+(1024, 'ctl-d', 'ctl', 2048) pp mean=196.845000 sd=10.316688 n=2 min=189.550000 max=204.140000 tg mean=41.665000 sd=3.160767 n=2 min=39.430000 max=43.900000
+(1024, 'ctl-e', 'ctl', 2048) pp mean=190.530000 sd=8.838835 n=2 min=184.280000 max=196.780000 tg mean=38.290000 sd=2.248600 n=2 min=36.700000 max=39.880000
+
+-- leave-one-out deltas, candidate relative to control --
+shape 512 512 pooled delta % -7.933584122454274
+ drop control ctl-a control mean=195.810000 sd=7.252324 n=4 min=185.920000 max=203.320000 delta % -9.384096828558297
+ drop control ctl-b control mean=188.855000 sd=5.410758 n=4 min=184.120000 max=196.390000 delta % -6.046967250006608
+ drop control ctl-c control mean=193.510000 sd=8.595514 n=4 min=184.120000 max=203.320000 delta % -8.30706423440648
+ drop candidate cand-a candidate mean=168.515000 sd=21.206132 n=2 min=153.520000 max=183.510000 delta % -12.561940588922038
+ drop candidate cand-b candidate mean=186.355000 sd=16.312953 n=2 min=174.820000 max=197.890000 delta % -3.305227655986509
+ control arm means {'ctl-a': 186.555, 'ctl-b': 200.465, 'ctl-c': 191.15499999999997} range 13.909999999999997
+ candidate arm means {'cand-a': 186.355, 'cand-b': 168.515} range 17.840000000000003
+shape 512 2048 pooled delta % -5.907119666964212
+ drop control ctl-a control mean=212.567500 sd=3.715170 n=4 min=207.460000 max=216.080000 delta % -6.606136874169377
+ drop control ctl-b control mean=211.045000 sd=5.474867 n=4 min=203.250000 max=216.080000 delta % -5.93238408870147
+ drop control ctl-c control mean=209.352500 sd=4.984953 n=4 min=203.250000 max=214.290000 delta % -5.171899069750774
+ drop candidate cand-a candidate mean=202.455000 sd=3.471894 n=2 min=200.000000 max=204.910000 delta % -4.0444574344553175
+ drop candidate cand-b candidate mean=194.595000 sd=17.359471 n=2 min=182.320000 max=206.870000 delta % -7.7697818994731165
+ control arm means {'ctl-a': 207.82999999999998, 'ctl-b': 210.875, 'ctl-c': 214.26} range 6.430000000000007
+ candidate arm means {'cand-a': 194.595, 'cand-b': 202.45499999999998} range 7.859999999999985
+shape 1024 2048 pooled delta % -1.3514036786060002
+ drop control ctl-d control mean=190.530000 sd=8.838835 n=2 min=184.280000 max=196.780000 delta % 0.28341993386866715
+ drop control ctl-e control mean=196.845000 sd=10.316688 n=2 min=189.550000 max=204.140000 delta % -2.933780385582563
+ drop candidate cand-d not applicable: only one candidate arm
+ control arm means {'ctl-d': 196.845, 'ctl-e': 190.53} range 6.314999999999998
+ candidate arm means {'cand-d': 191.07} range 0.0
+
+-- plumbing deltas vs pooled chunk-512 controls --
+pp 512 control mean=192.725000 sd=7.534637 n=6 min=184.120000 max=203.320000 plumb mean=195.350000 sd=7.311484 n=2 min=190.180000 max=200.520000 plumb delta % 1.36204436373073
+pp 2048 control mean=210.988333 sd=4.759947 n=6 min=203.250000 max=216.080000 plumb mean=212.610000 sd=3.549676 n=2 min=210.100000 max=215.120000 plumb delta % 0.7686048991650374
+
+-- warm vs all-pass extrema (checks cold-pass contamination) --
+(512, 'cand', 512) all pp min/max 34.46 227.92
+(512, 'cand', 2048) all pp min/max 161.56 206.87
+(512, 'ctl', 512) all pp min/max 27.51 203.32
+(512, 'ctl', 2048) all pp min/max 177.91 216.08
+(512, 'plumb', 512) all pp min/max 55.66 200.52
+(512, 'plumb', 2048) all pp min/max 197.03 215.12
+(1024, 'cand', 2048) all pp min/max 107.35 198.17
+(1024, 'ctl', 2048) all pp min/max 87.01 204.14
+warm (512, 'cand', 512) pp min/max 153.52 197.89
+warm (512, 'cand', 2048) pp min/max 182.32 206.87
+warm (512, 'ctl', 512) pp min/max 184.12 203.32
+warm (512, 'ctl', 2048) pp min/max 203.25 216.08
+warm (512, 'plumb', 512) pp min/max 190.18 200.52
+warm (512, 'plumb', 2048) pp min/max 210.1 215.12
+warm (1024, 'cand', 2048) pp min/max 183.97 198.17
+warm (1024, 'ctl', 2048) pp min/max 184.28 204.14
+
+== KLD rows and independent pairs ==
+omni4pre-A positions 1022 ones 959 top1 0.9383561643835616 tokens 934f0b754f0e50f9 floor 1.0
+omni4pre-B positions 1022 ones 954 top1 0.9334637964774951 tokens 934f0b754f0e50f9 floor 1.0
+omni4pre-rawconv0 positions 1022 ones 954 top1 0.9334637964774951 tokens 934f0b754f0e50f9 floor 1.0
+omni4pre positions 1022 ones 947 top1 0.9266144814090019 tokens 934f0b754f0e50f9 floor 1.0
+omni4pre8 positions 4088 ones 3745 top1 0.916095890410959 tokens 504e18d090a25570 floor 0.99976
+omni4pre-A omni4pre-B b 18 c 13 total 31 exact_p 0.47312965989112854 chi2cc 0.5161290322580645 chi_p 0.4724976140006885
+omni4pre-A omni4pre-rawconv0 b 20 c 15 total 35 exact_p 0.49955983320251107 chi2cc 0.45714285714285713 chi_p 0.498962298603761
+omni4pre-B omni4pre-rawconv0 b 18 c 18 total 36 exact_p 1.0 chi2cc 0.027777777777777776 chi_p 0.8676323347781927
+omni4pre omni4pre-A b 12 c 24 total 36 exact_p 0.06524533522315323 chi2cc 3.361111111111111 chi_p 0.0667530151696345
+omni4pre omni4pre-B b 17 c 24 total 41 exact_p 0.34888887944907765 chi2cc 0.8780487804878049 chi_p 0.34873666013880517
+omni4pre omni4pre-rawconv0 b 16 c 23 total 39 exact_p 0.3367836351899314 chi2cc 0.9230769230769231 chi_p 0.3366683676100388
+omni4pre-A omni4pre8 REFUSE position counts 1022 4088
+
+-- 8-chunk per-chunk agreement and exploratory first-two-chunk comparison --
+chunk 0 n 511 ones 497 top1 0.9726027397260274
+chunk 1 n 511 ones 452 top1 0.8845401174168297
+chunk 2 n 511 ones 452 top1 0.8845401174168297
+chunk 3 n 511 ones 492 top1 0.9628180039138943
+chunk 4 n 511 ones 450 top1 0.8806262230919765
+chunk 5 n 511 ones 450 top1 0.8806262230919765
+chunk 6 n 511 ones 498 top1 0.974559686888454
+chunk 7 n 511 ones 454 top1 0.8884540117416829
+8-chunk first two combined ones 949 top1 0.9285714285714286
+first2 vs omni4pre different bits 46 b 24 c 22 exact_p 0.8829959121223965 NOTE row digests differ; exploratory only
+first2 vs omni4pre-A different bits 34 b 12 c 22 exact_p 0.12144948495551944 NOTE row digests differ; exploratory only
+first2 vs omni4pre-B different bits 39 b 17 c 22 exact_p 0.5223973804968409 NOTE row digests differ; exploratory only
+first2 vs omni4pre-rawconv0 different bits 43 b 19 c 24 exact_p 0.542384011856484 NOTE row digests differ; exploratory only

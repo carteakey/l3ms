@@ -1,0 +1,33 @@
+{
+  "synthetic_only": true,
+  "position_set_mismatch": {
+    "start": 1024,
+    "count": 1023,
+    "replacement_position": 9999
+  },
+  "noise_allowance": [
+    {"floor": 0, "expected": 4},
+    {"floor": 20, "expected": 32},
+    {"floor": 70, "expected": 90},
+    {"floor": 77, "expected": 97}
+  ],
+  "default_comparison_pass": {
+    "floor": 70,
+    "candidate_counts": [83, 82],
+    "expected_allowance": 90,
+    "expected_pass": true
+  },
+  "mechanism_comparison_pass": {
+    "floor": 20,
+    "candidate_counts": [24, 20],
+    "expected_allowance": 32,
+    "expected_pass": true
+  },
+  "mechanism_comparison_fail": {
+    "floor": 20,
+    "candidate_counts": [24, 33],
+    "expected_allowance": 32,
+    "expected_pass": false
+  },
+  "wrong_candidate_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+}

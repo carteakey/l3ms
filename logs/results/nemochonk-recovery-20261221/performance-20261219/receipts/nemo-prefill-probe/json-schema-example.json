@@ -1,0 +1,263 @@
+{
+  "_example_notice": "SYNTHETIC EXAMPLE - schema illustration only (post-fix schema, includes measurement_complete). Every timing, throughput, pointer, hash, and memory value below is fabricated compile-time example data, NOT a measurement. The probe was built but NOT run by the builder seat; real values are produced only by the supervisor's GPU-window run. Field names and structure match the probe's actual output. Note: on early stop the probe exits 9 with top-level pass=false; a size stopped before any pair completed emits summary=null with a summary_note instead of zero-valued statistics.",
+  "schema": "nc-prefill-probe/1",
+  "probe": "nc_prefill_probe",
+  "generated_utc": "1970-01-01T00:00:00Z",
+  "hostname": "example-host",
+  "device": {
+    "name": "Synthetic GPU",
+    "capability": "8.9",
+    "total_global_mem_bytes": 12000000000,
+    "driver_version": 57000,
+    "runtime_version": 13500
+  },
+  "hashes": {
+    "binary_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "sizes": [
+    {
+      "arena_bytes": 4194304,
+      "experts": 1,
+      "tail_bytes": 851968,
+      "exact_span_end": false,
+      "mem_available_before_bytes": 49000000000,
+      "mem_available_after_bytes": 48000000000,
+      "uva_identity": true,
+      "arena_host_ptr": "0x7f0000000000",
+      "arena_dev_ptr": "0x7f0000000000",
+      "parity": {
+        "experts_tested": 1,
+        "mismatches": 0,
+        "pass": true
+      },
+      "components": {
+        "host_memcpy_ms": 1.5,
+        "host_memcpy_gbps": 2.228224,
+        "h2d_ms": 2.5,
+        "h2d_gbps": 1.336934,
+        "convert_from_device_ms": 3.5,
+        "convert_from_device_gbps": 0.954953
+      },
+      "pairs": [
+        {
+          "pair": 0,
+          "order": "direct-first",
+          "direct_ms": 10.1,
+          "bounce_ms": 12.1,
+          "delta_ms": -2.0,
+          "direct_host_ms": 0.5,
+          "bounce_host_ms": 1.5
+        },
+        {
+          "pair": 1,
+          "order": "bounce-first",
+          "direct_ms": 10.3,
+          "bounce_ms": 12.3,
+          "delta_ms": -2.0,
+          "direct_host_ms": 0.5,
+          "bounce_host_ms": 1.5
+        },
+        {
+          "pair": 2,
+          "order": "direct-first",
+          "direct_ms": 10.2,
+          "bounce_ms": 12.2,
+          "delta_ms": -2.0,
+          "direct_host_ms": 0.5,
+          "bounce_host_ms": 1.5
+        },
+        {
+          "pair": 3,
+          "order": "bounce-first",
+          "direct_ms": 10.4,
+          "bounce_ms": 12.4,
+          "delta_ms": -2.0,
+          "direct_host_ms": 0.5,
+          "bounce_host_ms": 1.5
+        },
+        {
+          "pair": 4,
+          "order": "direct-first",
+          "direct_ms": 10.2,
+          "bounce_ms": 12.2,
+          "delta_ms": -2.0,
+          "direct_host_ms": 0.5,
+          "bounce_host_ms": 1.5
+        },
+        {
+          "pair": 5,
+          "order": "bounce-first",
+          "direct_ms": 10.3,
+          "bounce_ms": 12.3,
+          "delta_ms": -2.0,
+          "direct_host_ms": 0.5,
+          "bounce_host_ms": 1.5
+        },
+        {
+          "pair": 6,
+          "order": "direct-first",
+          "direct_ms": 10.1,
+          "bounce_ms": 12.1,
+          "delta_ms": -2.0,
+          "direct_host_ms": 0.5,
+          "bounce_host_ms": 1.5
+        },
+        {
+          "pair": 7,
+          "order": "bounce-first",
+          "direct_ms": 10.2,
+          "bounce_ms": 12.2,
+          "delta_ms": -2.0,
+          "direct_host_ms": 0.5,
+          "bounce_host_ms": 1.5
+        }
+      ],
+      "summary": {
+        "warmup": 2,
+        "pairs_requested": 8,
+        "pairs_completed": 8,
+        "median_direct_ms": 10.2,
+        "median_bounce_ms": 12.2,
+        "median_delta_ms": -2.0,
+        "mean_delta_ms": -2.0,
+        "spread_direct_ms": 0.3,
+        "spread_bounce_ms": 0.3,
+        "min_delta_ms": -2.0,
+        "max_delta_ms": -2.0,
+        "direct_raw_read_gbps": 0.32768,
+        "bounce_full_path_gbps": 0.273962,
+        "speedup_bounce_over_direct": 1.196078
+      },
+      "measurement_complete": true,
+      "guards": {
+        "device_guard_bytes_per_ring": 512,
+        "device_guards_intact": true,
+        "host_tail_canary_intact": true
+      }
+    },
+    {
+      "arena_bytes": 4194304,
+      "experts": 1,
+      "tail_bytes": 851968,
+      "exact_span_end": false,
+      "mem_available_before_bytes": 49000000000,
+      "mem_available_after_bytes": 48000000000,
+      "uva_identity": true,
+      "arena_host_ptr": "0x7f0000000000",
+      "arena_dev_ptr": "0x7f0000000000",
+      "parity": {
+        "experts_tested": 1,
+        "mismatches": 0,
+        "pass": true
+      },
+      "components": {
+        "host_memcpy_ms": 1.5,
+        "host_memcpy_gbps": 2.228224,
+        "h2d_ms": 2.5,
+        "h2d_gbps": 1.336934,
+        "convert_from_device_ms": 3.5,
+        "convert_from_device_gbps": 0.954953
+      },
+      "pairs": [
+        {
+          "pair": 0,
+          "order": "direct-first",
+          "direct_ms": 10.1,
+          "bounce_ms": 12.1,
+          "delta_ms": -2.0,
+          "direct_host_ms": 0.5,
+          "bounce_host_ms": 1.5
+        },
+        {
+          "pair": 1,
+          "order": "bounce-first",
+          "direct_ms": 10.3,
+          "bounce_ms": 12.3,
+          "delta_ms": -2.0,
+          "direct_host_ms": 0.5,
+          "bounce_host_ms": 1.5
+        },
+        {
+          "pair": 2,
+          "order": "direct-first",
+          "direct_ms": 10.2,
+          "bounce_ms": 12.2,
+          "delta_ms": -2.0,
+          "direct_host_ms": 0.5,
+          "bounce_host_ms": 1.5
+        },
+        {
+          "pair": 3,
+          "order": "bounce-first",
+          "direct_ms": 10.4,
+          "bounce_ms": 12.4,
+          "delta_ms": -2.0,
+          "direct_host_ms": 0.5,
+          "bounce_host_ms": 1.5
+        },
+        {
+          "pair": 4,
+          "order": "direct-first",
+          "direct_ms": 10.2,
+          "bounce_ms": 12.2,
+          "delta_ms": -2.0,
+          "direct_host_ms": 0.5,
+          "bounce_host_ms": 1.5
+        },
+        {
+          "pair": 5,
+          "order": "bounce-first",
+          "direct_ms": 10.3,
+          "bounce_ms": 12.3,
+          "delta_ms": -2.0,
+          "direct_host_ms": 0.5,
+          "bounce_host_ms": 1.5
+        },
+        {
+          "pair": 6,
+          "order": "direct-first",
+          "direct_ms": 10.1,
+          "bounce_ms": 12.1,
+          "delta_ms": -2.0,
+          "direct_host_ms": 0.5,
+          "bounce_host_ms": 1.5
+        },
+        {
+          "pair": 7,
+          "order": "bounce-first",
+          "direct_ms": 10.2,
+          "bounce_ms": 12.2,
+          "delta_ms": -2.0,
+          "direct_host_ms": 0.5,
+          "bounce_host_ms": 1.5
+        }
+      ],
+      "summary": {
+        "warmup": 2,
+        "pairs_requested": 8,
+        "pairs_completed": 8,
+        "median_direct_ms": 10.2,
+        "median_bounce_ms": 12.2,
+        "median_delta_ms": -2.0,
+        "mean_delta_ms": -2.0,
+        "spread_direct_ms": 0.3,
+        "spread_bounce_ms": 0.3,
+        "min_delta_ms": -2.0,
+        "max_delta_ms": -2.0,
+        "direct_raw_read_gbps": 0.32768,
+        "bounce_full_path_gbps": 0.273962,
+        "speedup_bounce_over_direct": 1.196078
+      },
+      "measurement_complete": true,
+      "guards": {
+        "device_guard_bytes_per_ring": 512,
+        "device_guards_intact": true,
+        "host_tail_canary_intact": true
+      }
+    }
+  ],
+  "stopped_early": false,
+  "stop_reason": null,
+  "errors": [],
+  "pass": true
+}

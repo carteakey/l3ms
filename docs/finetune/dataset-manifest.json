@@ -1,0 +1,135 @@
+{
+  "description": "Metadata-only dataset card for private fine-tuning artifacts. No prompts, messages, tool outputs, host paths, or original JSONL payloads are included.",
+  "privacy": "Original JSONL and stats files are private and intentionally not tracked. Hashes identify the exact private originals for a future approved private-storage move.",
+  "training_plan": "docs/inkling-2-mini-finetune-plan.md",
+  "versions": {
+    "v1": {
+      "input_sessions": 464,
+      "temporal_cutoff_utc": "2026-11-12T18:22:03Z",
+      "max_session_date_utc": "2026-11-26T18:22:03Z",
+      "holdout_days": 14,
+      "train_sessions": 307,
+      "holdout_sessions": 63,
+      "sft_train_windows": 1623,
+      "approx_sft_assistant_tokens": 3318239,
+      "eval_holdout_probes": 97,
+      "dpo_candidate_pairs": 6,
+      "secret_redactions_second_pass": 1080,
+      "gguf_template_passed": 1623,
+      "gguf_template_failed": 0,
+      "stats_sha256": "6557eb0478f4bf1c22f434581f8a55e82015f6f729c35709ed7157f999fc85cf",
+      "files": [
+        {
+          "file": "dpo_candidates.jsonl",
+          "records": 6,
+          "bytes": 98251,
+          "sha256": "02d6fa0825efc17dec4fb9e6a70134fa9c2f6840f938f0bc3d67c462fbea7327",
+          "fields": [
+            "chosen",
+            "machine",
+            "prompt_messages",
+            "rejected",
+            "source_agent",
+            "teacher_model",
+            "trajectory_id",
+            "user_correction"
+          ]
+        },
+        {
+          "file": "eval_holdout.jsonl",
+          "records": 97,
+          "bytes": 416236,
+          "sha256": "77f3ee50fa0df8c54653e3251cefd98cd499748e1399c0a188e9e865e3b94fdc",
+          "fields": [
+            "eval_id",
+            "expected_assistant",
+            "machine",
+            "prompt_messages",
+            "reasoning_effort",
+            "source_agent",
+            "started_at",
+            "teacher_model",
+            "tools"
+          ]
+        },
+        {
+          "file": "sft_train.jsonl",
+          "records": 1623,
+          "bytes": 37616540,
+          "sha256": "9bf9dc67a284e8d5cf9c89ff69af4b7dca26262a50bc661e101c65883a1ee89a",
+          "fields": [
+            "id",
+            "messages",
+            "meta",
+            "reasoning_effort",
+            "tools"
+          ]
+        }
+      ]
+    },
+    "v2-fleet": {
+      "input_sessions": 2193,
+      "temporal_cutoff_utc": "2026-11-13T14:54:59Z",
+      "max_session_date_utc": "2026-11-27T14:54:59Z",
+      "holdout_days": 14,
+      "train_sessions": 1154,
+      "holdout_sessions": 140,
+      "sft_train_windows": 4504,
+      "approx_sft_assistant_tokens": 9897963,
+      "eval_holdout_probes": 220,
+      "dpo_candidate_pairs": 31,
+      "secret_redactions_second_pass": 4966,
+      "gguf_template_passed": 4504,
+      "gguf_template_failed": 0,
+      "stats_sha256": "0bad16427420e06aa442d7d7eb7c0da313c5af8cefb067ad881da2a5673278e4",
+      "files": [
+        {
+          "file": "dpo_candidates.jsonl",
+          "records": 31,
+          "bytes": 276534,
+          "sha256": "81dfba738a7b6c5cec66c1a41cc96d03b280c60b60d48ceb1453227b7fc64b25",
+          "fields": [
+            "chosen",
+            "machine",
+            "prompt_messages",
+            "rejected",
+            "source_agent",
+            "teacher_model",
+            "trajectory_id",
+            "user_correction"
+          ]
+        },
+        {
+          "file": "eval_holdout.jsonl",
+          "records": 220,
+          "bytes": 972311,
+          "sha256": "2435336ee42d2a7fedd349919c80d4cab717cb3672bf3a3939becd0c3faf29de",
+          "fields": [
+            "eval_id",
+            "expected_assistant",
+            "machine",
+            "prompt_messages",
+            "reasoning_effort",
+            "source_agent",
+            "started_at",
+            "teacher_model",
+            "tools"
+          ]
+        },
+        {
+          "file": "sft_train.jsonl",
+          "records": 4504,
+          "bytes": 101856217,
+          "sha256": "c1721927d2d2b7aef25a597bd745cc5e1e4d6508d1202bf95e9cce957d1aecdf",
+          "fields": [
+            "id",
+            "messages",
+            "meta",
+            "reasoning_effort",
+            "tools"
+          ]
+        }
+      ]
+    }
+  }
+}

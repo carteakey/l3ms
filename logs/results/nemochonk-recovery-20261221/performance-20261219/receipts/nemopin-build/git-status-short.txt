@@ -1,0 +1,10 @@
+ M engine/src/nemochonk/nc_cpu_mxfp4.cpp
+ M engine/src/nemochonk/nc_cpu_mxfp4.hpp
+ M engine/src/nemochonk/nc_cpu_mxfp4_avx2.cpp
+ M engine/src/nemochonk/nc_engine.cu
+ M engine/src/nemochonk/nc_engine.hpp
+ M engine/src/nemochonk/nc_http_server.hpp
+ M engine/src/nemochonk/nc_kernels.cu
+ M engine/src/nemochonk/nc_kernels.cuh
+ M engine/src/nemochonk/nc_main.cpp
+ M engine/src/nemochonk/nc_unit_test.cpp

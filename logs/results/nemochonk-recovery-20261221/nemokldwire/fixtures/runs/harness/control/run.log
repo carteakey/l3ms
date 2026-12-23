@@ -1,0 +1,21 @@
+== NemoChonk quality gate: candidate (Strata native) vs reference (llama.cpp f16) ==
+model     : <L3MS_ROOT>/.local/nemochonk-recovery/nemokldwire/fixtures/harness/model.gguf
+corpus    : <L3MS_ROOT>/.local/nemochonk-recovery/nemokldwire/fixtures/harness/corpus.txt (41 chars, CHUNKS=2 x 8)
+reference : <L3MS_ROOT>/.local/nemochonk-recovery/nemokldwire/fixtures/harness/bin/llama-perplexity
+candidate : <L3MS_ROOT>/.local/nemochonk-recovery/nemokldwire/fixtures/harness/bin/strata-nemochonk --ctx 8 --expert-profile <L3MS_ROOT>/.local/nemochonk-recovery/nemokldwire/fixtures/harness/profile.eprof --promote 3
+cand env  : NC_RAW_MMAP_EXPERTS=1
+cand src  : <L3MS_ROOT>/.local/nemochonk-recovery/nemokldwire/fixtures/harness/cand-src
+scratch   : <L3MS_ROOT>/.local/nemochonk-recovery/nemokldwire/fixtures/runs/harness/work   results: <L3MS_ROOT>/.local/nemochonk-recovery/nemokldwire/fixtures/runs/harness/control/result
+spill     : none (raw-mmap experts)
+profile   : private copy <L3MS_ROOT>/.local/nemochonk-recovery/nemokldwire/fixtures/runs/harness/control/result/eprof-scored.eprof sha256=d944dc6b38f6c7de9554d3fe27060ba164997b3a04277a8e138ec6f2c83fb000 read_only=1
+[1/5] reference: llama.cpp f16 K/V, --cpu-moe, writes <L3MS_ROOT>/.local/nemochonk-recovery/nemokldwire/fixtures/runs/harness/work/ref-nemo-f16.kld
+[2/5] extracting the reference's token ids
+n_ctx=8 n_vocab=8 n_chunk=2 scored/chunk=3
+[3/5] reference rerun against its own base (noise floor)
+      floor: top-1 100.00%  KLD 0.000100
+[4/5] candidate chunk 0 -> <L3MS_ROOT>/.local/nemochonk-recovery/nemokldwire/fixtures/runs/harness/control/result/strata-c0.hashes
+[4/5] candidate chunk 1 -> <L3MS_ROOT>/.local/nemochonk-recovery/nemokldwire/fixtures/runs/harness/control/result/strata-c1.hashes
+[5/5] scoring against the reference
+{"label": "control", "profile": "", "date": "2026-12-19", "reference": "llama.cpp f16, same GGUF", "floor": 1.0, "env": "", "metric": "top1-only (window hashes)", "positions": 6, "chunks": 2, "n_ctx": 8, "top1_agree": 1.0, "p_ref_of_pick_mean": 0.3678794205188751, "pick_outside_ref_top5": 0.0, "tokens_sha256_16": "8334b97b99c49618", "positions_top1": [1, 1, 1, 1, 1, 1], "engine_build": "synthetic-cpu-fixture"}
+wrote <L3MS_ROOT>/.local/nemochonk-recovery/nemokldwire/fixtures/runs/harness/control/result/README.md
+done: <L3MS_ROOT>/.local/nemochonk-recovery/nemokldwire/fixtures/runs/harness/control/result/kld.jsonl

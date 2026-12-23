@@ -447,6 +447,32 @@
         "GPU on-demand vision"
       ],
       "benchmark": "logs/results/megachonk-v20-20261221/README.md"
+    },
+    "muse-glimmer-1.5-30b": {
+      "profileSignature": "sha256:976457e662b07e502185b782a14a90d2281045ec8b743222a81b49b0593e3ac3",
+      "displayName": "Muse Glimmer 1.5 30B",
+      "summary": "Optional dense 30B second opinion, text only, GSQ-RCO IQ3_XXS with an 887 MiB DFlash 2 drafter at 64k context. 51 to 84 t/s on short prompts, 35 to 45 t/s at 53k tokens. Single runs.",
+      "role": "Dense Second Opinion",
+      "tier": "burst",
+      "engine": "strata-glimmer 0.1.90",
+      "modalities": [
+        "Language"
+      ],
+      "vramGb": 11.6,
+      "ramGb": null,
+      "diskGb": 12.7,
+      "tps": 50.9,
+      "pp": 1284,
+      "testedContext": "53k",
+      "cacheState": "q4_1 global KV; 9 of 13 global layers in VRAM",
+      "draftAcceptance": null,
+      "llamaCppCommit": null,
+      "quant": "GSQ-RCO IQ3_XXS",
+      "tags": [
+        "Dense",
+        "GSQ-RCO"
+      ],
+      "benchmark": "logs/results/muse-glimmer-kld-20261222/README.md"
     }
   },
   "spotlight": [

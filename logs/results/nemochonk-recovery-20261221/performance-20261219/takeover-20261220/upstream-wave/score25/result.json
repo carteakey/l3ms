@@ -1,0 +1,18 @@
+{
+  "binary": "75d19fb30013cee533c4cf9521004cf2b6cd91aa832f8e14560712047586c134",
+  "tokens": "7149d26b715950ce0058011d5d79495303eb58b27a569748afa205fa269cdc2b",
+  "share": "0.25",
+  "floor": 85,
+  "allowance": 107,
+  "differences": {
+    "prior": 73,
+    "repeat": 77
+  },
+  "next_token_correct": {
+    "prior": 632,
+    "test": 631,
+    "repeat": 630
+  },
+  "total": 1023,
+  "top1_screen": true
+}

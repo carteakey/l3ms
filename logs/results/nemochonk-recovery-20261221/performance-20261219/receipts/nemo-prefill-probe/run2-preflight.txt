@@ -1,0 +1,8 @@
+preflight_utc=2026-12-20T02:06:27Z
+memavailable_kib=46956028
+router=inactive
+governor=performance
+probe_sha256=9e81aa0317f6404b4a8a17bfe6785539d7687bca109ffbba2410fd7fa1b4fb87
+source_sha256=1bafa11b6f55b89b1a6239a211ef0de7964aca249ac749c6245849fac1235667
+kernels_sha256=08b4ed63930c8153a28ae703658a7db59f073459db44c65a5f7584f8db0f60fc
+stop_after_secs=240

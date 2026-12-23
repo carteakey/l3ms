@@ -1,0 +1,85 @@
+## k128-56000
+ready in 16s vram=11819
+  prompt=154 cached=0 out=35 ttft=0.3s decode=113.8t/s vram=11819
+  prompt=612 cached=30 out=82 ttft=0.5s decode=69.8t/s vram=11819
+  prompt=53900 cached=30 out=56 ttft=62.0s decode=59.3t/s vram=11819
+31846 PASS
+  prompt=53979 cached=53955 out=700 ttft=0.6s decode=29.1t/s vram=11825
+  prompt=150 cached=0 out=382 ttft=0.2s decode=72.2t/s vram=11825
+## k128-el-124000
+ready in 11s vram=11675
+  prompt=154 cached=0 out=35 ttft=0.3s decode=113.7t/s vram=11675
+  prompt=612 cached=30 out=82 ttft=0.5s decode=69.7t/s vram=11675
+  prompt=121665 cached=30 out=107 ttft=217.5s decode=27.7t/s vram=11825
+needles: 48213, 90577, 31846 PASS
+  prompt=121795 cached=121771 out=700 ttft=1.8s decode=16.9t/s vram=11825
+  prompt=150 cached=0 out=382 ttft=0.2s decode=72.8t/s vram=11825
+## k128-el-56000
+ready in 11s vram=11675
+  prompt=154 cached=0 out=35 ttft=0.2s decode=112.8t/s vram=11675
+  prompt=612 cached=30 out=82 ttft=0.5s decode=69.6t/s vram=11675
+  prompt=53900 cached=30 out=56 ttft=61.9s decode=59.5t/s vram=11739
+31846 PASS
+  prompt=53979 cached=53955 out=700 ttft=0.6s decode=29.1t/s vram=11745
+  prompt=150 cached=0 out=382 ttft=0.2s decode=72.2t/s vram=11745
+## k128-el7-gpu-124000
+ready in 7s vram=11715
+  prompt=154 cached=0 out=35 ttft=0.2s decode=112.4t/s vram=11715
+  prompt=612 cached=30 out=82 ttft=0.5s decode=69.2t/s vram=11715
+  prompt=None cached=None out=0 ttft=0.9s decode=0.0t/s vram=11891
+needles:  FAIL
+  prompt=None cached=None out=0 ttft=0.9s decode=0.0t/s vram=11891
+  prompt=150 cached=30 out=282 ttft=0.3s decode=83.5t/s vram=11897
+## k128-el7-gpu-56000
+ready in 7s vram=11715
+  prompt=154 cached=0 out=35 ttft=0.2s decode=112.8t/s vram=11715
+  prompt=612 cached=30 out=82 ttft=0.5s decode=69.4t/s vram=11715
+  prompt=53900 cached=30 out=56 ttft=53.9s decode=64.0t/s vram=11799
+31846 PASS
+  prompt=53979 cached=53955 out=700 ttft=0.6s decode=31.9t/s vram=11805
+  prompt=150 cached=0 out=382 ttft=0.2s decode=72.4t/s vram=11805
+## k128-el9-124000
+ready in 12s vram=11585
+  prompt=154 cached=0 out=35 ttft=1.8s decode=50.5t/s vram=11587
+  prompt=612 cached=30 out=82 ttft=4.3s decode=24.9t/s vram=11587
+  prompt=121665 cached=30 out=87 ttft=277.4s decode=17.3t/s vram=11875
+needles: 48213, 90577, 31846 PASS
+  prompt=121775 cached=121751 out=700 ttft=2.1s decode=13.1t/s vram=11875
+  prompt=150 cached=0 out=382 ttft=1.2s decode=32.8t/s vram=11875
+## k128-el9-56000
+ready in 9s vram=11585
+  prompt=154 cached=0 out=35 ttft=1.7s decode=51.2t/s vram=11587
+  prompt=612 cached=30 out=82 ttft=4.5s decode=22.3t/s vram=11587
+  prompt=53900 cached=30 out=83 ttft=106.1s decode=32.9t/s vram=11695
+31846 PASS
+  prompt=54006 cached=53967 out=700 ttft=1.3s decode=16.5t/s vram=11695
+  prompt=150 cached=0 out=382 ttft=1.3s decode=32.6t/s vram=11695
+## k128-el9-gpu-124000
+ready in 9s vram=11731
+  prompt=154 cached=0 out=35 ttft=0.2s decode=112.4t/s vram=11731
+  prompt=612 cached=30 out=82 ttft=0.5s decode=69.4t/s vram=11731
+  prompt=None cached=None out=0 ttft=0.9s decode=0.0t/s vram=11891
+needles:  FAIL
+  prompt=None cached=None out=0 ttft=0.9s decode=0.0t/s vram=11891
+  prompt=150 cached=30 out=282 ttft=0.3s decode=83.7t/s vram=11897
+## k128-el9-gpu-56000
+ready in 11s vram=11731
+  prompt=154 cached=0 out=35 ttft=0.3s decode=112.8t/s vram=11731
+  prompt=612 cached=30 out=82 ttft=0.5s decode=70.1t/s vram=11731
+  prompt=53900 cached=30 out=56 ttft=48.5s decode=67.1t/s vram=11839
+31846 PASS
+  prompt=53979 cached=53955 out=700 ttft=0.5s decode=34.0t/s vram=11845
+  prompt=150 cached=0 out=382 ttft=0.2s decode=72.1t/s vram=11845
+## k128-el.log
+[glimmer] ready: arch=ada kv_global=q4_1(res=4/13,host_mib=360.0) kv_swa=fp16 ctx=131072 parallel=1 chunk=1024 swa_ring=3072 draft=1(host_sel=1,ring=2080) suffix=1 fp8_pf=1 nvfp4_pf=1 tile_mib=32 bp_head=0 gpu_emb=1 cpu_ffn=0/0 paged_pages=0
+## k128-el7-gpu.log
+[glimmer] ready: arch=ada kv_global=q4_1(res=7/13,host_mib=240.0) kv_swa=fp16 ctx=131072 parallel=1 chunk=1024 swa_ring=3072 draft=1(host_sel=1,ring=2080) suffix=1 fp8_pf=1 nvfp4_pf=1 tile_mib=32 bp_head=0 gpu_emb=1 cpu_ffn=0/0 paged_pages=0
+native ERR CUDA VMM elastic KV grow failed on layer 23
+## k128-el9-gpu.log
+[glimmer] ready: arch=ada kv_global=q4_1(res=9/13,host_mib=160.0) kv_swa=fp16 ctx=131072 parallel=1 chunk=1024 swa_ring=3072 draft=1(host_sel=1,ring=2080) suffix=1 fp8_pf=1 nvfp4_pf=1 tile_mib=32 bp_head=0 gpu_emb=1 cpu_ffn=0/0 paged_pages=0
+native ERR CUDA VMM elastic KV grow failed on layer 23
+## k128-el9.log
+[glimmer] hybrid CPU+GPU FFN active: 2 layers split (89 groups, 170.9 MiB RAM, 9 CPU workers)
+[glimmer] ready: arch=ada kv_global=q4_1(res=9/13,host_mib=160.0) kv_swa=fp16 ctx=131072 parallel=1 chunk=1024 swa_ring=3072 draft=1(host_sel=1,ring=2080) suffix=1 fp8_pf=1 nvfp4_pf=1 tile_mib=32 bp_head=0 gpu_emb=1 cpu_ffn=2/89 paged_pages=0
+## k128.log
+[glimmer] ready: arch=ada kv_global=q4_1(res=4/13,host_mib=360.0) kv_swa=fp16 ctx=131072 parallel=1 chunk=1024 swa_ring=3072 draft=1(host_sel=1,ring=2080) suffix=1 fp8_pf=1 nvfp4_pf=1 tile_mib=32 bp_head=0 gpu_emb=1 cpu_ffn=0/0 paged_pages=0
