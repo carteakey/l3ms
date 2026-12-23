@@ -1,0 +1,32 @@
+[
+ {
+  "prompt": 18262,
+  "out": 475,
+  "finish": "stop",
+  "pp": 3504,
+  "tg": 139.7,
+  "found": 5,
+  "repeated": 0.0,
+  "text": "harbor: 4623\nwalnut: 5636\ncopper: 6649\nmeadow: 7662\nfalcon: 8675\n\n---\n\nThis body of documentation describes a comprehensive local AI inference stack running on a single homelab machine (\"Yeti\") equipped with an RTX 4070 12 GB GPU, an Intel i5-12600K, and 64 GB DDR5 RAM. The system serves multiple workloads\u2014large language models, image generation, speech synthesis, and video generation\u2014by switching between mutually exclusive GPU modes managed through systemd services and Tailscale networking.\n\nA central technical theme is hybrid CPU+GPU inference for large Mixture-of-Experts (MoE) models that exceed the 12 GB VRAM ceiling. The documentation systematically benchmarks multiple models (Qwen3-Coder-Next at 80B, Qwen3.5-122B, gpt-oss-120b, Gemma-4-26B) using llama.cpp with expert tensor offloading to system RAM. The key optimization technique involves using `--override-tensor` patterns to keep early transformer blocks on GPU while spilling later expert layers to CPU, combined with q8_0 KV cache quantization to reclaim VRAM. The benchmark results show that active parameter count per token is the dominant factor in generation speed, not total model size\u2014a 3B-active model achieves ~40 t/s while a 10B-active model manages only ~10 t/s on the same hardware.\n\nAnother major theme is remote accessibility and agent integration. Tailscale Funnel exposes ComfyUI on port 443 to bypass cloud sandbox egress restrictions, and the ComfyUI MCP server is registered across multiple AI coding agents (Claude Code, Codex CLI, Gemini) for programmatic image generation. The audio.cpp runtime adds local TTS and voice cloning via BreezeTTS 2, achieving real-time synthesis speeds with sub-2-second latency on short utterances.\n\nThe documentation emphasizes reproducibility: every benchmark includes exact flags, commit hashes, and reproduction commands, with clear separation between bench-context numbers and server-realistic throughput under full context windows."
+ },
+ {
+  "prompt": 41845,
+  "out": 473,
+  "finish": "stop",
+  "pp": 3448,
+  "tg": 142.5,
+  "found": 5,
+  "repeated": 0.0,
+  "text": "harbor: 5367\nwalnut: 6380\ncopper: 7393\nmeadow: 8406\nfalcon: 9419\n\n---\n\nThis documentation set describes a comprehensive local AI inference infrastructure built around a single NVIDIA RTX 4070 12 GB GPU on a CachyOS Linux host, with 64 GB DDR5 system RAM and an Intel i5-12600K CPU. The central challenge is that 12 GB of VRAM is insufficient for most modern models, so the entire stack is designed around hybrid CPU+GPU execution, where attention layers and early transformer blocks stay on the GPU while expert tensors spill to system RAM. Benchmarking across multiple MoE models (Qwen3-Coder-Next, Qwen3.5-122B, gpt-oss-120b, Qwen3.6-35B-A3B) revealed that token generation speed is fundamentally bounded by active parameter count per token, not total model size, and that CPU power state management (governor, EPP, HWP) is a critical and often overlooked variable causing 20-30% throughput variance between boots.\n\nA second major theme is exclusive GPU arbitration. The single GPU must serve either language models via llama-swap or image/video generation via ComfyUI, never both simultaneously. Tailscale Funnel on port 443 exposes whichever service is active to remote cloud agents, since cloud sandboxes restrict outbound traffic to standard HTTPS ports. The ComfyUI MCP integration provides 40 tools for programmatic image generation, workflow discovery, and model management, with symlinks resolving empty workflow directories.\n\nAudio generation through audio.cpp and BreezeTTS 2 achieves real-time speech synthesis with voice cloning and streaming. Blender 5.2 integrates via MCP for interactive 3D scene generation. A planned Colab burst lane addresses fine-tuning and oversized models that exceed local VRAM, with careful cost management around Google's compute unit system. The GGML CUDA VMM memory pool behavior\u2014allocating in 1 GiB chunks\u2014explains otherwise mysterious mid-session OOM failures and drives conservative headroom requirements for production serving configurations."
+ },
+ {
+  "prompt": 110306,
+  "out": 456,
+  "finish": "stop",
+  "pp": 3348,
+  "tg": 136.9,
+  "found": 5,
+  "repeated": 0.0,
+  "text": "harbor: 7227\nwalnut: 8240\ncopper: 9253\nmeadow: 10266\nfalcon: 11279\n\n---\n\nThis documentation set describes a comprehensive local AI inference and media generation platform running on a single workstation with an NVIDIA RTX 4070 (12 GB VRAM), an Intel i5-12600K, and 64 GB DDR5 RAM. The system serves multiple model families through a unified router (`llama-swap`) that hot-swaps between language models, decision models, speech synthesis, and image/video diffusion on demand, respecting the strict VRAM exclusivity imposed by the consumer GPU.\n\nA central technical theme is **hybrid CPU+GPU inference for large mixture-of-experts models** that exceed VRAM. The documentation records extensive benchmarking across models like Qwen3-Coder-Next (80B), Qwen3.5-122B, gpt-oss-120b, and Inkling 2 Mini (26.4B), systematically testing tensor placement strategies (`-ot` regex patterns, `llama-fit-params` auto-placement, expert offloading), KV cache quantization (q8_0 as a universal win), and speculative decoding. The Inkling 2 Mini optimization log is particularly detailed, tracing a journey from 5.9 tok/s to 109.6 tok/s through engine selection (PolyStrata over llama.cpp and upstream Strata), quantization choices (GSQ-RCO IQ3_S), and DFlash 2 drafting.\n\nAnother theme is **operational rigor**: CPU power state management for reproducible benchmarks, negative-result preservation, quality evaluation via teacher-forced KLD measurements, and structured experiment methodology. The platform also integrates ComfyUI for image/video generation, audio.cpp for TTS and music, Blender MCP for 3D modeling, and a Colab burst lane for fine-tuning jobs that exceed local hardware. A fine-tuning plan for Inkling 2 Mini outlines a full pipeline from agent trajectory harvesting through QLoRA training to local serving qualification."
+ }
+]

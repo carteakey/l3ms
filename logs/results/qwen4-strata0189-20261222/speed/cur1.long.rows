@@ -1,0 +1,35 @@
+[
+ {
+  "kt": 16,
+  "prompt": 18250,
+  "out": 467,
+  "found": 5,
+  "finish": "stop",
+  "pp": 3531,
+  "tg": 179.2,
+  "rep4": 0.0,
+  "text": "**Harbor:** 4623\n**Walnut:** 5636\n**Copper:** 6649\n**Meadow:** 7662\n**Falcon:** 8675\n\n---\n\nThis body of documentation describes a comprehensive local AI inference stack running on a single homelab machine (Yeti) with an RTX 4070 12 GB GPU, 64 GB DDR5 RAM, and an Intel i5-12600K CPU. The system serves both large language models and image/audio generation workloads through mutually exclusive GPU modes, switched via systemd services and Tailscale Funnel routing.\n\nThe core serving layer uses `llama-swap` as a model router for LLMs and ComfyUI for image diffusion. Because the 12 GB VRAM cannot hold both simultaneously, the operator maintains a strict switching runbook: stop one service, start the other, and re-point the Tailscale Funnel to the correct local port (8080 for LLMs, 8188 for ComfyUI). Tailscale Funnel on port 443 was specifically chosen because cloud sandbox environments (Claude Code, GitHub Actions) restrict outbound traffic to ports 80 and 443 only.\n\nThe benchmarking effort focuses on hybrid CPU+GPU inference for large Mixture-of-Experts models that exceed VRAM capacity. The key technique is expert tensor offloading: attention and early transformer blocks stay on GPU while later blocks' feed-forward expert weights spill to system RAM via `--override-tensor` patterns. A critical discovery is that shared expert tensors (`_shexp`) must be included alongside routed experts (`_exps`) in offload patterns, or silent VRAM exhaustion causes OOM. KV cache quantization to `q8_0` is a universal win \u2014 it halves KV VRAM with negligible quality loss, freeing space for additional GPU layers.\n\nThe documentation also covers ComfyUI MCP integration for agent-driven image generation, BreezeTTS 2 voice synthesis via `audio.cpp`, and detailed per-model tuning results showing that active parameter count (not total parameters) is the dominant factor in decode speed on this hardware."
+ },
+ {
+  "kt": 40,
+  "prompt": 42140,
+  "out": 443,
+  "found": 5,
+  "finish": "stop",
+  "pp": 3546,
+  "tg": 173.0,
+  "rep4": 0.0,
+  "text": "harbor: 5367\nwalnut: 6380\ncopper: 7393\nmeadow: 8406\nfalcon: 9419\n\n---\n\nThis documentation set describes a comprehensive local AI inference infrastructure built around a single NVIDIA RTX 4070 12 GB GPU on a CachyOS Linux host, with 64 GB DDR5 RAM and an Intel i5-12600K CPU. The system serves large language models, image generation, video synthesis, speech generation, and 3D modeling through a unified operational framework.\n\nThe core serving layer uses `llama-swap` as a model router that manages exclusive GPU access between LLMs and media workloads. Because the 12 GB VRAM cannot hold most target models entirely, a hybrid CPU+GPU strategy is essential: attention layers and early transformer blocks stay on GPU while MoE expert tensors spill to system RAM. The documentation extensively benchmarks multiple models (Qwen3-Coder-Next, Qwen3.6-35B-A3B, Qwen3.5-122B, gpt-oss-120b, Gemma-4-26B) across tensor offload strategies, KV cache quantization (q8_0 is a universal win), and speculative decoding approaches. A critical operational finding is that CPU power state management\u2014specifically the interaction between power-profiles-daemon, the kernel governor, and HWP\u2014causes significant token generation variance between boots unless explicitly pinned to performance mode.\n\nComfyUI handles image and video generation through its MCP protocol integration, exposed publicly via Tailscale Funnel on port 443 to allow cloud-based AI agents to submit workflows remotely. The media lane also includes BreezeTTS 2 for speech synthesis via `audio.cpp`, Cohere Transcribe 2.0 for ASR with speaker diarization, and Blender 5.2 for headless 3D scene generation. A planned Colab burst lane extends capacity beyond the local GPU for fine-tuning and oversized model evaluation."
+ },
+ {
+  "kt": 100,
+  "prompt": 110461,
+  "out": 526,
+  "found": 5,
+  "finish": "stop",
+  "pp": 3373,
+  "tg": 164.7,
+  "rep4": 0.0,
+  "text": "harbor: 7227\nwalnut: 8240\ncopper: 9253\nmeadow: 10266\nfalcon: 11279\n\n---\n\nThis documentation set describes a comprehensive local AI inference platform built around a single consumer workstation: an RTX 4070 12 GB GPU paired with an Intel i5-12600K and 64 GB DDR5. The system serves multiple model families\u2014language models, image/video diffusion models, speech synthesis, decision models, and embeddings\u2014through a unified router (`llama-swap`) that hot-swaps between models on demand, respecting the hard constraint that only one model can occupy VRAM at a time.\n\nA central technical theme is **MoE expert offloading**. Models like Qwen3-Coder-Next (80B total, 3B active) and Qwen3.5-122B (122B total, 10B active) cannot fit entirely in 12 GB VRAM. The platform uses tensor-level override patterns (`-ot`) to keep attention layers and early blocks on GPU while spilling hundreds of expert weight matrices to system RAM. Benchmarks across multiple models establish that decode speed scales with active parameter count, not total parameters, and that KV cache quantization to `q8_0` is a universal free win\u2014halving VRAM usage with negligible quality loss.\n\n**Inkling 2 Mini** received the deepest optimization work. Its looped transformer architecture (24 physical blocks, 48 logical passes per token) required custom VRAM budgeting, elastic MoE cache management, and eventually PolyStrata's Ada-specific INT8 tensor core kernels. The journey from 5.9 tok/s to 109.6 tok/s combined engine selection, quant choice (GSQ-RCO IQ3_S), speculative decoding (DFlash 2), and prefill kernel dispatch tuning.\n\nOther themes include **Tailscale Funnel** for exposing services through cloud firewalls, **ComfyUI MCP integration** for agent-driven image generation, **BreezeTTS 2** for local voice synthesis, **decision models** for fast typed classification, and a **fine-tuning pipeline** targeting personal agent trajectory distillation via Colab burst compute. CPU power state management proved critical\u2014governor resets across reboots caused mysterious 30% decode regressions until `cpupower.service` was made persistent."
+ }
+]

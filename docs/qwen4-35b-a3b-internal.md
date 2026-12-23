@@ -3,7 +3,20 @@
 Canonical internal reference for serving **Qwen4-35B-A3B** on KPC (`RTX 4070 12 GB sm_89`, `i5-12600K`, `64 GB DDR5-5200`, NVMe).
 Captures the architectural differences between ISTA-DASLab's **IQ** and **Scalar K-quant** GSQ-RCO families, the `Q8_0` vs `BF16` PLE n-gram table trade-off, and the complete Before/After receipts from upgrading all four Strata profiles from `0.1.77`/`0.1.74` to **Strata v0.2.32 (`0.1.81` engine / `0.1.82` Control + PR `#9141` `0-ULP` Tier-1)**.
 
+## Version History (add a row at every update)
+
+| Date | Strata release | Engine | Control | Verdict | Evidence |
+|---|---|---|---|---|---|
+| 2026-12-15 | `v0.2.32` | `0.1.81` | `0.1.82` | **Live** (Tier-1 env) | §3.1 to §3.3 |
+| 2026-12-16 | `v0.2.33` | `0.1.83` skipped | - | Only the calibrated `STRP` profile taken | §3.4 |
+| 2026-12-22 | `v0.2.38` (Qwen4 engine unchanged since `v0.2.37`) | `0.1.89` | `0.1.90` | **Candidate**: quality passed twice, clean speed run pending | §3.5 |
+
+Update recipe: unpack the release beside the live version, leave the machine alone, and run
+`bench-models/qwen4-engine-upgrade.sh ENGINE CONTROL`. It runs live / new / new without the env switches / live, then the quality
+gate, and changes nothing live. After a switch, smoke-test all four Strata profiles (they share one Control).
+
 Evidence dirs:
+- [`logs/results/qwen4-strata0189-20261222/`](../logs/results/qwen4-strata0189-20261222/README.md) (Strata `0.1.89` / `0.1.90` round 1: speed, long prompts, quality)
 - [`logs/results/qwen4-strp-20261216/`](../logs/results/qwen4-strp-20261216/README.md) (Strata `v0.2.33` triage + calibrated `STRP` v1 profile A/B & KLD gate)
 - [`logs/results/qwen4-strata0181-20261215/`](../logs/results/qwen4-strata0181-20261215/README.md) (Strata `0.1.81` A/B speed runs + 4,088-pos quality gate)
 - [`logs/results/qwen4-iq3xxs-kld-20261211/`](../logs/results/qwen4-iq3xxs-kld-20261211/README.md) (initial `IQ3_XXS` + DFlash 2 vs `UD-Q4_K_XL` + MTP)
@@ -141,6 +154,50 @@ Evaluated via `--spec-follow` + `--window-hashes` against same-GGUF `llama.cpp` 
   - **VRAM expert slots:** **`6,793`** vs **`6,776`** (**`+17`** extra resident experts in the same `7.46 GiB`).
   - **Throughput:** sampled decode **`217.3 t/s`** vs `212.3 / 215.3` controls (**`+1.6%`**), 8K/16K prefill **`+1.5%` to `+2.1%`** across all four long prompts, warm greedy decode flat within noise (`222.5` vs `221.4 / 225.6`, since `STRATA_ADAPT_FETCH=2` converges uniform to `98.8%` after request #1).
   - **Rollback:** original uniform profile saved alongside as `expert-profile-40x256.bin.uniform.bak`.
+
+### 3.5 Strata `v0.2.38` (`0.1.89` engine / `0.1.90` Control): round 1 (2026-12-22, not live yet)
+
+What changed upstream for this card (release notes, not verified here): per-architecture CUDA defaults including Ada,
+concurrent CPU handling of missed experts, automatic K/V spill to RAM, faster prefill readahead, restored
+`reasoning_content` for prefix reuse, a fix for expert slots left stale after a cancelled long prompt (`v0.2.36`), and a fix for
+stalls when thinking is followed directly by a fenced code block (Control `0.1.90`).
+
+Same model files and launch args in every arm. `new` keeps the eight Tier-1 env switches; `newstock` drops them.
+
+| t/s | `cur1` | `new` | `newstock` | `cur2` |
+|---|---:|---:|---:|---:|
+| Greedy overall | 236.0 | 240.7 | 242.9 | 187.1 |
+| Sampled overall | 207.0 | 211.6 | 234.5 | 201.8 |
+| Decode after 18K / 42K / 110K | 179 / 173 / 165 | 196 / 194 / 179 | 196 / 170 / 168 | 164 / 152 / 155 |
+| Prefill 18K / 42K / 110K | 3,531 / 3,546 / 3,373 | 3,742 / 3,750 / 3,635 | 3,736 / 3,735 / 3,582 | 3,506 / 3,531 / 3,376 |
+
+| Quality (4,088 positions) | `0.1.81` | `new` | `newstock` |
+|---|---:|---:|---:|
+| Next-token accuracy (ref 68.05%, SE 0.73 pp) | 67.86% | 67.49% | 67.69% |
+| Top-1 vs `llama.cpp` f16 | 95.47% | 94.74% | 94.91% |
+| Outside ref top-5 | 0.024% | 0.122% | 0.073% |
+| Paired McNemar p vs `0.1.81` | - | 0.035 | 0.119 |
+
+- **Prefill is about 6% faster.** Decode gain is unproven: the two control arms are 26% apart (cause unknown; file and web
+  searches ran on the machine during `cur2`).
+- **Quality passes on next-token accuracy.** The small top-1 drop is borderline, so the gate is repeated.
+- **The Tier-1 env may be redundant now.** Neither arm wins clearly; on a tie, use the defaults.
+- **Long prompts are fine on `GSQ-RCO-IQ3_XXS`:** 5/5 planted facts at 18K, 42K and 110K in all four arms, no repetition.
+  Betelgeuse's "GSQ degenerates above 32K" note is about its own BasinKV long path, not this quant.
+
+**Round 2 (same day, [`round2/`](../logs/results/qwen4-strata0189-20261222/round2/summary.txt)): quality usable, speed not.**
+Greedy was 237.6 / 204.2 / 198.5 / 221.6 and sampled 215.9 / 200.4 / 167.4 / 164.8 t/s in the order `cur1` / `new` / `stock` / `cur2`.
+A video render started during `stock` and ran through `cur2`. `new` was slow before that render began, cause unknown.
+
+| Quality, round 2 | `cur1` | `new` | `stock` | `cur2` |
+|---|---:|---:|---:|---:|
+| Next-token accuracy | 67.81% | 67.47% | 67.64% | 67.42% |
+| Top-1 vs `llama.cpp` f16 | 95.25% | 94.64% | 94.69% | 95.06% |
+| Paired McNemar p vs `cur1` | - | 0.079 | 0.111 | 0.604 |
+
+Next-token accuracy passes: every arm in both rounds is within one standard error. Top-1 agreement with the reference was 0.2 to
+0.8 pp lower for `0.1.89` in every comparison, and `0.1.81` moves up to 0.4 pp against itself. So a small real difference is possible, but it does not show up in
+next-token accuracy.
 
 ---
 

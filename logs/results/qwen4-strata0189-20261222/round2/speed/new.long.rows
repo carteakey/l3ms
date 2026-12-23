@@ -1,0 +1,32 @@
+[
+ {
+  "prompt": 18261,
+  "out": 476,
+  "finish": "stop",
+  "pp": 3563,
+  "tg": 148.5,
+  "found": 5,
+  "repeated": 0.0,
+  "text": "harbor: 4623\nwalnut: 5636\ncopper: 6649\nmeadow: 7662\nfalcon: 8675\n\n---\n\nThis documentation set covers a comprehensive local AI inference stack running on a single homelab machine (Yeti) with an RTX 4070 12 GB GPU, 64 GB DDR5 RAM, and CachyOS Linux. The primary challenge is running large language models and image generation workloads on consumer-grade hardware that cannot hold everything in VRAM simultaneously.\n\n**GPU mutual exclusion and service switching** is a core operational theme. The 12 GB VRAM budget forces strict alternation between LLM serving (via `llama-swap`) and image diffusion (via ComfyUI). Runbooks document the exact systemctl and Tailscale commands to switch between text and image modes, with port 443 funneling through Tailscale to expose whichever service is active to remote agents and cloud sandboxes.\n\n**Hybrid CPU+GPU MoE inference** dominates the benchmarking work. Models like Qwen3-Coder-Next (80B, 3B active), Qwen3.5-122B (122B, 10B active), and gpt-oss-120b (120B, 4B active) are too large for VRAM alone. The solution is expert tensor offloading to system RAM via `--override-tensor` patterns, keeping attention layers and early blocks on GPU. The `llama-fit-params` tool derives optimal layer splits automatically. A universal finding is that `q8_0` KV cache quantization is a free win across all models\u2014halving VRAM usage with negligible quality loss.\n\n**ComfyUI integration** covers MCP server setup for agent-driven image generation, workflow discovery fixes via symlinks, and Tailscale Funnel configuration to allow cloud-based agents to reach the local GPU. BreezeTTS 2 provides local voice synthesis and cloning through `audio.cpp` with measured sub-real-time-factor performance.\n\nThe overarching philosophy is empirical: every configuration claim is backed by measured throughput numbers, VRAM breakdowns, and reproducible benchmark commands."
+ },
+ {
+  "prompt": 41844,
+  "out": 424,
+  "finish": "stop",
+  "pp": 3662,
+  "tg": 144.3,
+  "found": 5,
+  "repeated": 0.0,
+  "text": "harbor: 5367\nwalnut: 6380\ncopper: 7393\nmeadow: 8406\nfalcon: 9419\n\n---\n\nThis documentation set describes a comprehensive local AI inference infrastructure built around a single consumer workstation (RTX 4070 12 GB, 64 GB DDR5, Intel i5-12600K) running CachyOS Linux. The system serves language models, image generation, audio synthesis, speech transcription, and 3D rendering through a unified orchestration layer called L3MS/L2M2, with llama-swap acting as the model router that enforces exclusive GPU access between competing workloads.\n\nA central technical theme is hybrid CPU+GPU inference for large Mixture-of-Expert models that exceed VRAM. Expert tensors spill to system RAM while attention layers remain on GPU, requiring careful tensor-offload patterns (`-ot` regexes), fit-derived layer placement, and KV cache quantization (q8_0 as a universal win). Benchmarking methodology is rigorous: CPU power state management (governor, EPP, HWP) was identified as a root cause of decode-speed variability, and the runbook documents the full diagnostic chain from sysfs checks through power-profiles-daemon interference.\n\nNetwork exposure uses Tailscale Funnel on port 443 to allow cloud-based AI agents (Claude Code, Codex, Gemini) to reach local ComfyUI and llama-swap endpoints through strict egress firewalls. The ComfyUI MCP integration exposes 40 tools for image generation workflows, with symlinks resolving workflow discovery issues.\n\nAudio generation via audio.cpp and BreezeTTS 2 achieves real-time speech synthesis with voice cloning and streaming. Blender MCP enables AI-driven 3D modeling through a socket bridge. A planned Colab burst lane extends capacity for fine-tuning and oversized models. Decision models (TypeSafe System One) add non-causal classification alongside generative inference."
+ },
+ {
+  "prompt": 110305,
+  "out": 496,
+  "finish": "stop",
+  "pp": 3506,
+  "tg": 129.8,
+  "found": 5,
+  "repeated": 0.0,
+  "text": "harbor: 7227\nwalnut: 8240\ncopper: 9253\nmeadow: 10266\nfalcon: 11279\n\n---\n\nThis documentation set describes a comprehensive local AI inference platform built around a single consumer GPU (NVIDIA RTX 4070, 12 GB VRAM) paired with 64 GB DDR5 RAM on CachyOS Linux. The central challenge is that 12 GB of VRAM is insufficient for most modern models, so the entire stack is engineered around hybrid CPU+GPU execution, where attention layers and hot experts stay on the GPU while the bulk of mixture-of-experts weights spill to system RAM and NVMe storage.\n\nThe platform serves multiple model families through a unified router (`llama-swap`) that hot-swaps between language models, decision models, speech synthesis, transcription, and image/video generation on a single OpenAI-compatible endpoint. Language models span dense and MoE architectures from 26B to 122B parameters, with carefully tuned tensor placement strategies (`-ot` patterns, `llama-fit-params`, visit-weighted cache budgets) that determine which layers reside where. Custom inference engines (Strata, PolyStrata) provide Ada-specific INT8 tensor core kernels, elastic VRAM pools, and speculative decoding that push decode throughput from 5.9 tok/s to over 109 tok/s on the same hardware.\n\nA major operational theme is rigorous experimental methodology: bracketed A/B tests with paired controls, teacher-forced quality evaluation against reference logits, KLD measurements, and systematic rejection of optimizations that fail accuracy gates. Negative results are preserved alongside positive ones. CPU power state management proved critical \u2014 the `power-profiles-daemon` silently resetting EPP caused intermittent 27\u201335 tok/s regressions until diagnosed and fixed.\n\nThe media lane integrates ComfyUI for image/video diffusion, audio.cpp for TTS and music, and speech.cpp for transcription, all requiring exclusive GPU windows. Tailscale Funnel exposes the stack on standard HTTPS port 443 for cloud agent access. A fine-tuning pipeline plans to distill frontier-model agent trajectories into local models via attention-only QLoRA on Colab burst compute, exporting merged LoRA adapters back to the local serving stack without re-quantizing MoE experts."
+ }
+]

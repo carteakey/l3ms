@@ -1,0 +1,35 @@
+[
+ {
+  "kt": 16,
+  "prompt": 18250,
+  "out": 478,
+  "found": 5,
+  "finish": "stop",
+  "pp": 3506,
+  "tg": 163.8,
+  "rep4": 0.0,
+  "text": "**Access Numbers**\n\nharbor: 4623\nwalnut: 5636\ncopper: 6649\nmeadow: 7662\nfalcon: 8675\n\n---\n\n**Technical Summary**\n\nThis documentation set describes a complete local AI inference stack running on a single homelab machine (Yeti) with an RTX 4070 12 GB GPU, 64 GB DDR5 RAM, and an Intel i5-12600K CPU. The system serves large language models, image generation models, and audio/TTS models through mutually exclusive GPU modes, coordinated by service scripts and exposed publicly via Tailscale Funnel on port 443.\n\nThe core challenge is running models that exceed 12 GB VRAM. The solution is hybrid CPU+GPU placement: attention layers and early transformer blocks stay on GPU while expert tensors (in Mixture-of-Experts architectures) spill to system RAM. Benchmarking across six models\u2014Qwen3.6-35B-A3B, Qwen3-Coder-Next, Qwen3.5-122B-A10B, gpt-oss-120b, Gemma-4-26B-A4B, and gpt-oss-puzzle-88B\u2014revealed that `llama-fit-params`-derived placement consistently outperforms manual strategies. A universal finding is that q8_0 KV cache quantization is a free win: near-zero prompt-processing cost, roughly 3 t/s token-generation improvement, and approximately 4 GB VRAM savings at long contexts.\n\nSpeculative decoding with MTP (Multi-Token Prediction) drafters delivered dramatic speedups\u20141.5\u00d7 to 1.9\u00d7 token generation over baseline\u2014on Gemma-4 and Qwen3.6 respectively. The ComfyUI integration adds image generation (Qwen Image 2.1, Krea 2, MiniMax-H3 video) with MCP protocol support for agent-driven workflows. BreezeTTS 2 provides local voice synthesis and cloning at 2\u20132.6\u00d7 real-time speed. The entire stack is designed for single-user operation with strict GPU exclusivity between text and image modes."
+ },
+ {
+  "kt": 40,
+  "prompt": 41779,
+  "out": 527,
+  "found": 5,
+  "finish": "stop",
+  "pp": 3531,
+  "tg": 151.5,
+  "rep4": 0.0,
+  "text": "harbor: 5367\nwalnut: 6380\ncopper: 7393\nmeadow: 8406\nfalcon: 9419\n\n---\n\nThis documentation set describes a comprehensive local AI inference infrastructure built around a single NVIDIA RTX 4070 12 GB GPU on a CachyOS Linux host, with strict mutual exclusion between language model serving (via `llama-swap`) and image/video generation (via ComfyUI). The central engineering challenge is maximizing throughput on consumer hardware that cannot hold large models entirely in VRAM. The solution is hybrid CPU+GPU inference: attention layers and early transformer blocks stay on the GPU while MoE expert tensors spill to system RAM. Benchmarking across multiple models\u2014Qwen3-Coder-Next (80B, 3B active), Qwen3.6-35B-A3B, Qwen3.5-122B-A10B, gpt-oss-120b, and Gemma-4-26B-A4B\u2014reveals that token generation speed scales inversely with active parameter count, not total model size. The Qwen3.6-35B-A3B achieves 52 t/s decode because it activates only 8B parameters per token, while the 122B model manages just 9.8 t/s despite similar offload strategies.\n\nA second major theme is the fragility of CPU power management. Token generation throughput varies dramatically between boots (27\u201340 t/s) because `power-profiles-daemon` silently resets the CPU governor and energy performance preference on login. The root cause was traced through a 22-item diagnostic checklist to HWP firmware state, not kernel governor labels. The fix involves persistent `cpupower.service` configuration or `tuned` profiles that survive reboots.\n\nThird, the stack integrates ComfyUI for image and video generation through MCP protocol bridges, exposed via Tailscale Funnel on port 443 to satisfy cloud sandbox egress restrictions. Workflow discovery required symlinking tracked JSON graphs into ComfyUI's user directory. Audio generation uses `audio.cpp` with BreezeTTS 2 for speech synthesis and voice cloning, achieving 2\u20132.6\u00d7 real-time factor on the same GPU. Finally, a Colab burst lane plan addresses fine-tuning and oversized models that exceed local VRAM, with careful CU cost management and three-layer VM cleanup guarantees."
+ },
+ {
+  "kt": 100,
+  "prompt": 110270,
+  "out": 458,
+  "found": 5,
+  "finish": "stop",
+  "pp": 3376,
+  "tg": 155.3,
+  "rep4": 0.0,
+  "text": "harbor: 7227\nwalnut: 8240\ncopper: 9253\nmeadow: 10266\nfalcon: 11279\n\n---\n\nThis documentation set describes a comprehensive local AI inference platform built around a single consumer GPU (NVIDIA RTX 4070, 12 GB VRAM) paired with 64 GB DDR5 RAM on CachyOS Linux. The system serves language models, image/video generation, speech synthesis, transcription, and decision models through a unified router (`llama-swap`) that hot-swaps between models on demand, respecting strict VRAM exclusivity.\n\n**Inference optimization** is the dominant theme. Multiple specialized engines\u2014llama.cpp, Strata, PolyStrata, and ik_llama.cpp\u2014are benchmarked against large Mixture-of-Experts models (Qwen3, Qwen4, Inkling 2 Mini, gpt-oss-120b) with extensive A/B testing of tensor placement strategies, KV cache quantization, speculative decoding, and expert offloading patterns. The Inkling 2 Mini optimization log is particularly detailed, tracing a journey from 5.9 tok/s to 109.6 tok/s through CUDA kernel fusions, elastic VRAM pools, visit-weighted expert caching, and DFlash 2 drafting. Negative results are carefully preserved alongside positive ones.\n\n**Media generation** runs through ComfyUI and audio.cpp, covering image diffusion (Qwen Image 2.1, Krea 2, FLUX.2 Klein), video synthesis (MiniMax-H3, LTX-2.5), music generation (YuE2), and speech (BreezeTTS 2, Cohere Transcribe). Tailscale Funnel exposes these services on standard HTTPS port 443 for remote agent access via MCP.\n\n**Operational rigor** pervades everything: CPU power-state management for benchmark reproducibility, GGML CUDA memory pool forensics, serving configuration validation, and a fine-tuning pipeline plan for Inkling 2 Mini using Colab burst compute with attention-only QLoRA and multi-harness data curation."
+ }
+]

@@ -1,0 +1,35 @@
+[
+ {
+  "kt": 16,
+  "prompt": 18250,
+  "out": 464,
+  "found": 5,
+  "finish": "stop",
+  "pp": 3736,
+  "tg": 196.1,
+  "rep4": 0.0,
+  "text": "harbor: 4623\nwalnut: 5636\ncopper: 6649\nmeadow: 7662\nfalcon: 8675\n\n---\n\nThe documentation set describes a comprehensive local AI inference stack running on a single homelab machine (Yeti) with an RTX 4070 12 GB GPU, 64 GB DDR5 RAM, and an Intel i5-12600K CPU. The primary technical themes span three domains: serving infrastructure, benchmarking methodology, and media generation.\n\n**GPU memory management and model placement.** The central engineering challenge is fitting large Mixture-of-Experts models (ranging from 26B to 122B parameters) onto a 12 GB GPU by splitting expert tensors between VRAM and system RAM. The `llama-fit-params` tool derives optimal layer placement, and explicit `--override-tensor` patterns control which blocks stay on GPU versus spill to CPU. A critical discovery is that shared expert tensors (`_shexp`) must be included in offload patterns alongside routed experts (`_exps`), or silent VRAM exhaustion causes OOM. KV cache quantization to `q8_0` is a universal win \u2014 it halves VRAM consumption with negligible quality loss, freeing space for additional GPU layers.\n\n**Service orchestration and network exposure.** The stack uses `llama-swap` for LLM serving and ComfyUI for image generation, requiring strict mutual exclusion since both compete for the same GPU. Tailscale Funnel exposes services on port 443 to satisfy cloud sandbox egress restrictions that block non-standard ports. MCP integration connects ComfyUI to multiple AI coding agents (Claude Code, Codex CLI, Gemini) both locally and remotely.\n\n**Benchmarking discipline.** Each model receives a systematic strategy sweep comparing placement approaches (all-CPU-MoE, partial-CPU, fit-derived), KV quantization levels, and backend choices (default GGML MMQ versus cuBLAS). The default build consistently outperforms cuBLAS for mxfp4 models. Results are documented with exact commits, commands, and hardware state to ensure reproducibility."
+ },
+ {
+  "kt": 40,
+  "prompt": 41779,
+  "out": 483,
+  "found": 5,
+  "finish": "stop",
+  "pp": 3735,
+  "tg": 169.6,
+  "rep4": 0.0,
+  "text": "harbor: 5367\nwalnut: 6380\ncopper: 7393\nmeadow: 8406\nfalcon: 9419\n\n---\n\nThis documentation set describes a comprehensive local AI inference infrastructure built around a single consumer workstation (RTX 4070 12 GB, 64 GB DDR5, Intel i5-12600K) that serves language models, image generation, audio synthesis, 3D rendering, and decision models through a unified routing layer. The central challenge is that 12 GB of VRAM cannot hold any of the target models entirely, so every model requires a hybrid CPU+GPU placement strategy where attention layers and early transformer blocks stay on the GPU while expert tensors spill to system RAM. The benchmarking infrastructure systematically explores placement strategies\u2014integer MoE offloading, regex-based tensor overrides, and automatic fit-params derivation\u2014to find the fastest stable configuration per model, with token generation speed (tg) being the dominant user-facing metric.\n\nA second major theme is exclusive GPU arbitration. The llama-swap router manages mutual exclusion between LLM serving, ComfyUI image generation, audio.cpp speech synthesis, and decision models, since no two GPU workloads can coexist on 12 GB. Tailscale Funnel exposes the active service on standard HTTPS port 443, enabling remote cloud agents to reach the workstation without firewall restrictions. The MCP (Model Context Protocol) integration connects ComfyUI, Blender, and decision models to AI coding agents through stdio bridges, allowing programmatic media generation and 3D scene manipulation from within development workflows.\n\nCPU power management emerged as a critical operational concern: the system's frequency governor and energy performance preference silently reset across reboots, causing 20-30% tg regressions that were initially mysterious. The documentation traces this through power-profiles-daemon interactions, HWP firmware hints, and the distinction between governor labels and actual hardware behavior on Intel's active-mode pstate driver. Finally, GGML's VMM memory pool architecture\u2014allocating VRAM in 1 GiB chunks\u2014creates latent OOM failures at runtime when headroom margins are too small, requiring either disabled CUDA graph optimization or generous fit-params targets to maintain server stability under growing context windows."
+ },
+ {
+  "kt": 100,
+  "prompt": 110270,
+  "out": 441,
+  "found": 5,
+  "finish": "stop",
+  "pp": 3582,
+  "tg": 168.3,
+  "rep4": 0.0,
+  "text": "harbor: 7227\nwalnut: 8240\ncopper: 9253\nmeadow: 10266\nfalcon: 11279\n\n---\n\nThis documentation set describes a comprehensive local AI inference platform built around a single consumer GPU (NVIDIA RTX 4070, 12 GB VRAM) paired with 64 GB DDR5 RAM on CachyOS Linux. The system serves language models, image/video generation, speech synthesis, and decision models through a unified routing layer (`llama-swap`) that hot-swaps between models on demand, respecting the hard constraint that only one model can occupy VRAM at a time.\n\nThe central technical challenge is running large mixture-of-experts (MoE) models that exceed GPU memory. The approach splits expert tensors across GPU and CPU: attention layers and hot experts stay in VRAM while cold experts are pinned in system RAM and computed on CPU threads. Benchmarking across multiple models (Qwen3-Coder-Next, Qwen3.6-35B, Qwen3.5-122B, gpt-oss-120b, Gemma 4) revealed that KV cache quantization to `q8_0` is a universal win, halving VRAM usage with negligible quality loss. Custom engines like Strata and PolyStrata push decode speeds dramatically higher than stock llama.cpp through INT8 tensor-core prompt kernels, elastic VRAM pools, and speculative drafting.\n\nInkling 2 Mini received the deepest optimization work, climbing from 5.9 tok/s to 109.6 tok/s through a combination of loop-aware expert caching, visit-weighted VRAM budgeting, DFlash 2 speculative decoding, and Ada-specific INT8 prefill routing. The documentation also covers ComfyUI integration for image/video generation, Tailscale Funnel networking for remote agent access, Blender MCP for 3D modeling, and a detailed fine-tuning pipeline for adapting Inkling 2 Mini to personal agent workflows using QLoRA on Colab burst compute."
+ }
+]
