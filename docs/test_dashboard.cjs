@@ -157,7 +157,7 @@ assert.equal((byId.get("media-list").innerHTML.match(/<article\b/g) || []).lengt
 assert.equal((byId.get("decision-list").innerHTML.match(/<article\b/g) || []).length, dash.decisions.length);
 assert.equal((byId.get("unmeasured-list").innerHTML.match(/<article\b/g) || []).length, dash.unmeasured.length);
 assert.equal((byId.get("embeddings-list").innerHTML.match(/<article\b/g) || []).length, dash.embeddings.length);
-assert.ok(byId.get("unmeasured-list").innerHTML.includes("not measured"));
+if (dash.unmeasured.length) assert.ok(byId.get("unmeasured-list").innerHTML.includes("not measured"));
 assert.ok(!dash.models.some(model => model.tps == null));
 assert.ok(byId.get("media-list").innerHTML.includes("Breeze"));
 assert.ok(byId.get("decision-list").innerHTML.includes("No measured decision benchmark published."));

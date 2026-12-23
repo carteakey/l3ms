@@ -1,0 +1,193 @@
+{
+  "models": {
+    "qwen4-35b-a3b-vision": {
+      "profileSignature": "sha256:86c8fd448dea8040e9b0850f4283460228339ca43a69bd192a5e04bf93339a9d",
+      "displayName": "Qwen4 35B-A3B Vision",
+      "summary": "Multimodal Qwen4-35B-A3B UD-Q4_K_XL + Q8_0 PLE + BF16 mmproj on Strata 0.1.74 with CPU-offloaded vision encoder. Declared in llama-swap.yaml; not benchmarked yet.",
+      "role": "Multimodal Primary (Vision)",
+      "tier": "burst",
+      "engine": "strata-q4",
+      "modalities": [
+        "Language",
+        "Vision"
+      ],
+      "vramGb": 11.4,
+      "ramGb": 25.0,
+      "diskGb": 44.5,
+      "nvmeStream": "20.3 GB Q8_0 PLE",
+      "tps": null,
+      "pp": null,
+      "testedContext": "256k",
+      "quant": "Unsloth UD-Q4_K_XL + Q8_0 PLE + mmproj-BF16",
+      "tags": [
+        "MoE",
+        "Vision",
+        "Strata",
+        "256k"
+      ],
+      "benchmark": null
+    },
+    "qwen38-flash-next-plat-abliterated": {
+      "profileSignature": "sha256:b9b02cbf37e1afc05430b8c6b792b68df6d67b9e39cd2a69fafd4998cedf1be1",
+      "displayName": "Qwen3.8-Flash-Next Plat Abliterated",
+      "summary": "Uncensored SC117 variant of Qwen3.8-Flash-Next on Strata Lean at 128k context, delivering 62.2 t/s steady decode and 1,992 t/s prefill.",
+      "role": "Frontier MoE (Abliterated)",
+      "tier": "burst",
+      "engine": "strata-lean",
+      "modalities": [
+        "Language"
+      ],
+      "vramGb": 11.6,
+      "ramGb": 42.5,
+      "diskGb": 97.0,
+      "nvmeStream": "54.4 GB Q8_0 PLE",
+      "tps": 62.2,
+      "pp": 1992,
+      "testedContext": "128k",
+      "cacheState": "k8v4 KV (--kv-grow); 3,086 hot GPU experts; STRATA_PREFILL_LEND_PCT=40",
+      "draftAcceptance": "70-82% (native Q2_0 MTP, spec 4)",
+      "llamaCppCommit": "strata-lean (Ada sm_89 + SC117 + Q8_0 PLE)",
+      "quant": "SC117 GSQ-RCO IQ3_XXS + Q8_0 PLE",
+      "tags": [
+        "MoE",
+        "Strata",
+        "MTP",
+        "Abliterated",
+        "128k"
+      ],
+      "benchmark": "bench-models/bench-qwen38-refresh-ab.sh"
+    },
+    "qwen38-flash-next-plat-abliterated-vision": {
+      "profileSignature": "sha256:9854ee51c3dd6bc4bfd9de8b766fc24d5c76005e386d0a63d2df839571c89abb",
+      "displayName": "Qwen3.8-Flash-Next Plat Abliterated Vision",
+      "summary": "Uncensored SC117 Qwen3.8-Flash-Next on Strata Lean with CPU-offloaded multimodal vision at 128k context. Declared in llama-swap.yaml; not benchmarked yet.",
+      "role": "Abliterated Vision MoE",
+      "tier": "burst",
+      "engine": "strata-lean",
+      "modalities": [
+        "Language",
+        "Vision"
+      ],
+      "vramGb": 11.6,
+      "ramGb": 42.5,
+      "diskGb": 98.0,
+      "nvmeStream": "54.4 GB Q8_0 PLE",
+      "tps": null,
+      "pp": null,
+      "testedContext": "128k",
+      "quant": "SC117 GSQ-RCO IQ3_XXS + mmproj-F16",
+      "tags": [
+        "MoE",
+        "Vision",
+        "Strata",
+        "Abliterated",
+        "128k"
+      ],
+      "benchmark": null
+    },
+    "qwen38-flash-next": {
+      "profileSignature": "sha256:3b66030c7cfaab327a784db49ff009ef9169a1cc9331bce14a9b5db9abc41cc7",
+      "displayName": "Qwen3.8-Flash-Next (llama.cpp Fallback)",
+      "summary": "Plain upstream llama.cpp fallback at 96k context with n-gram speculation, delivering 22.8 t/s steady decode and 596 t/s prefill.",
+      "role": "llama.cpp Gold Fallback",
+      "tier": "burst",
+      "engine": "llama.cpp-master",
+      "modalities": [
+        "Language"
+      ],
+      "vramGb": 11.4,
+      "ramGb": 42.5,
+      "diskGb": 97.0,
+      "nvmeStream": "PLE on NVMe",
+      "tps": 22.77,
+      "pp": 596,
+      "testedContext": "96k",
+      "cacheState": "q8_0 KV, ngram-mod pool warm",
+      "draftAcceptance": "75-86% (ngram-mod)",
+      "llamaCppCommit": "b12073 d1044bc82 (llama.cpp-master)",
+      "quant": "ISTA-DASLab GSQ-RCO IQ3_XXS",
+      "tags": [
+        "MoE",
+        "Master",
+        "PLE-on-SSD"
+      ],
+      "benchmark": "bench-models/bench-qwen38-refresh-ab.sh"
+    },
+    "qwen38-flash-next-exp": {
+      "profileSignature": "sha256:9cd1fc2f28448ff8a3a5908a55ee945a065c49f0e779e53a6aaceeecaea6f70c",
+      "displayName": "Qwen3.8-Flash-Next (llama.cpp MoE Cache)",
+      "summary": "Experimental llama.cpp fallback with dynamic GPU MoE expert caching at 65k context, delivering 24.5 t/s steady decode.",
+      "role": "llama.cpp MoE Cache",
+      "tier": "burst",
+      "engine": "llama.cpp-master",
+      "modalities": [
+        "Language"
+      ],
+      "vramGb": 11.5,
+      "ramGb": 42.5,
+      "diskGb": 97.0,
+      "nvmeStream": "PLE on NVMe",
+      "tps": 24.53,
+      "pp": 452,
+      "testedContext": "64k",
+      "cacheState": "warm; q8_0 KV; 2,048 MiB MoE LRU cache",
+      "draftAcceptance": "83-100% (ngram-mod)",
+      "llamaCppCommit": "b12100 + #30966 + #30592 (exp-latest)",
+      "quant": "ISTA-DASLab GSQ-RCO IQ3_XXS",
+      "tags": [
+        "MoE",
+        "Experimental",
+        "MoE-Cache"
+      ],
+      "benchmark": "bench-models/bench-qwen38-refresh-ab.sh"
+    },
+    "qwen38-flash-next-vision": {
+      "profileSignature": "sha256:a495e655db97b1b64cd934cec9ce75133dd558d55ec559f22d8d93a65efbabf9",
+      "displayName": "Qwen3.8-Flash-Next Vision (llama.cpp Fallback)",
+      "summary": "Multimodal upstream llama.cpp fallback with vision support at 32k context, delivering 18.4 t/s decode.",
+      "role": "llama.cpp Vision Fallback",
+      "tier": "burst",
+      "engine": "llama.cpp-master",
+      "modalities": [
+        "Language",
+        "Vision"
+      ],
+      "vramGb": 10.8,
+      "ramGb": 42.5,
+      "diskGb": 98.0,
+      "nvmeStream": "PLE on NVMe",
+      "tps": 18.4,
+      "pp": 185,
+      "testedContext": "32k",
+      "cacheState": "warm; q8_0 KV; -ncmoe 45",
+      "draftAcceptance": null,
+      "llamaCppCommit": "b11619 (llama.cpp-master)",
+      "quant": "ISTA-DASLab GSQ-RCO IQ3_XXS + mmproj-F16",
+      "tags": [
+        "MoE",
+        "Vision",
+        "Master",
+        "PLE-on-SSD"
+      ],
+      "benchmark": "bench-models/experimental/bench-llama-qwen38-flash-next-build-ab.sh"
+    }
+  },
+  "engines": [
+    {
+      "id": "llama-cpp-qwen4",
+      "shortName": "llama.cpp",
+      "runs": "Qwen4 35B-A3B",
+      "fallback": true,
+      "name": "llama.cpp b13300 (vendor/llama.cpp-master)",
+      "role": "Qwen4-35B-A3B Mainline Fallback & Quality Reference",
+      "targets": [],
+      "arch": "Ada Lovelace sm_89 · CUDA 13.5 · ggml-org/llama.cpp b13300",
+      "commitStack": [
+        "Mainline vendor/llama.cpp-master b13300",
+        "Native qwen4exp + mmproj-BF16 + --moe-cache-mib 7168 --moe-cache-cpu-share 0.0 + MTP depth 2"
+      ],
+      "highlights": "Mainline llama.cpp GPU-cached fallback (7 GiB LRU MoE cache, 64k q8_0 KV, MTP depth 2) at 71.5-72.7 t/s sampled / 82.3-83.7 t/s greedy, and FP16 KV reference for all quality gates.",
+      "policy": "Unlisted fallback and quality-gate baseline in llama-swap.yaml."
+    }
+  ]
+}

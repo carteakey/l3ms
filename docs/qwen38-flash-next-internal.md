@@ -9,6 +9,9 @@ Internal record of every decision, measurement, and next step for serving
 Status: 2026-09-01 (end of the two-day MTP campaign). Serving live via
 llama-swap, three tiers, all smoke-tested.
 
+**2026-12-23:** the llama.cpp tiers (`qwen38-flash-next`, `-exp`, `-vision`) and both abliterated profiles were removed. Only
+`qwen38-flash-next-plat` and `-plat-vision` are served. Settings and file list: [record](.archive/retired-2026-12-23/README.md).
+
 ---
 
 ## 0. Session summary — where everything stands (2026-09-29)

@@ -14,8 +14,7 @@
 # Arms resolve their engine binary, config, args, and env directly from llama-swap.yaml via
 # maintenance/profile_resolver.py (conversation cache flags dropped):
 #   served      -> currently served primary profile (PROFILE_ID, default: qwen4-35b-a3b)
-#   q4-fallback -> explicit fallback Q4 profile (qwen4-35b-a3b-q4, Strata 0.1.74 + UD-Q4_K_XL + MTP)
-#   det, kvfp16, nonorm, noadapt, sm89off, nocpushare, pleq4, exact -> ablations over PROFILE_ID
+#   det, kvfp16, nonorm, noadapt, sm89off, nocpushare, exact -> ablations over PROFILE_ID
 # Set RESOLVE_ONLY=1 to print the resolved profile contract and exit without running inference.
 #
 # Router must be stopped, and give the box room: each arm pins host memory (require_heavy_slot gate below).
@@ -28,14 +27,7 @@ source "$REPO/bench-models/bench-env.sh"
 ARM="${1:?usage: qwen4-strata-kld.sh ARM [CHUNKS]}"
 CHUNKS="${2:-8}"
 
-case "$ARM" in
-  q4-fallback|q4)
-    TARGET_PROFILE="qwen4-35b-a3b-q4"
-    ;;
-  *)
-    TARGET_PROFILE="${PROFILE_ID:-qwen4-35b-a3b}"
-    ;;
-esac
+TARGET_PROFILE="${PROFILE_ID:-qwen4-35b-a3b}"
 
 # Resolve engine binary, config, args, env, and signature directly from llama-swap.yaml.
 eval "$(python3 "$REPO/maintenance/profile_resolver.py" --root "$REPO" --profile "$TARGET_PROFILE" --format shell)"
@@ -86,11 +78,9 @@ noenv() {
   ENV=("${o[@]}")
 }
 
-PLE_Q4=/mnt/dev/models/unsloth/Qwen4-35B-A3B-GGUF/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf
 LABEL="strata-$ARM"
 case "$ARM" in
   served)         ;;                                          # exact active profile resolved from llama-swap.yaml
-  q4-fallback|q4) LABEL="strata-q4-fallback" ;;               # explicit fallback Q4 profile (qwen4-35b-a3b-q4)
   det)            SERVED+=(--deterministic) ;;                # missed experts on the GPU, not the CPU pool
   kvfp16)         set_arg --kv fp16 ;;                        # exact K/V instead of int8 K + rotated Q4_0 V
   nonorm)         noenv STRATA_GR_NORM_FAST ;;                # without STRATA_GR_NORM_FAST
@@ -102,12 +92,10 @@ case "$ARM" in
   tail0)          ENV+=(STRATA_ROUTE_TAIL_SKIP=0) ;;
   tail6)          ENV+=(STRATA_ROUTE_TAIL_SKIP=6) ;;
   tail7)          ENV+=(STRATA_ROUTE_TAIL_SKIP=7) ;;
-  pleq4)          set_arg --ple-gguf "$PLE_Q4" ;;             # the PLE table llama.cpp reads (Q4_K_XL shard 2, not Q8_0)
   exact)          noenv STRATA_GR_NORM_FAST
                   ENV+=(STRATA_SM89_PERF=0 STRATA_ADAPT_FETCH=0 STRATA_PREFILL_CPU_SHARE=0)
                   set_arg --kv fp16
-                  SERVED+=(--deterministic)
-                  set_arg --ple-gguf "$PLE_Q4" ;;
+                  SERVED+=(--deterministic) ;;
   *) echo "unknown arm $ARM" >&2; exit 1 ;;
 esac
 set_arg --max-context 2048
@@ -150,7 +138,7 @@ for c in $(seq 0 $((CHUNKS-1))); do
 done
 EXTRA_COMPARE=()
 case "$ARM" in
-  served|q4-fallback|q4)
+  served)
     FP_FILE="$D/fingerprint-$ARM.json"
     bench_profile_fingerprint "$RESOLVED_PROFILE_ID" "$FP_FILE" "$REPO"
     EXTRA_COMPARE+=(--profile-signature "$RESOLVED_SIGNATURE" --fingerprint-file "$FP_FILE")

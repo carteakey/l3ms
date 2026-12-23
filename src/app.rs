@@ -13257,7 +13257,7 @@ mod tests {
         let q4_llama = tune_prompt("qwen4-35b-a3b-llama", false, None);
         assert!(q4_llama.contains(".agents/skills/inference-optimisation/SKILL.md"));
         assert!(q4_llama.contains(".agents/skills/refresh-llama/SKILL.md"));
-        assert!(q4_llama.contains("bench-models/bench-llama-qwen4-fallback.sh"));
+        assert!(q4_llama.contains("bench-models/archive/bench-llama-qwen4-fallback.sh"));
 
         let inkling = tune_prompt(
             "inkling-2-mini",

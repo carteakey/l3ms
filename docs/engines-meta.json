@@ -8,10 +8,7 @@
       "name": "Strata 0.1.81 (strata-q4-next unified engine)",
       "role": "Primary Qwen4-35B-A3B Engine (all four Qwen4 tiers)",
       "targets": [
-        "qwen4-35b-a3b",
-        "qwen4-35b-a3b-q4",
-        "qwen4-35b-a3b-vision",
-        "qwen4-35b-a3b-loop"
+        "qwen4-35b-a3b"
       ],
       "arch": "Ada Lovelace sm_89 · CUDA 13 · vendor/strata-q4-next/components/shapes/q4_lite/engine/0.1.89-linux-x86_64-cuda-cuda13/strata (0.1.89), control 0.1.90; the -q4, -vision and -loop tiers stay on 0.1.81 / 0.1.82",
       "commitStack": [
@@ -31,8 +28,6 @@
       "targets": [
         "qwen38-flash-next-plat",
         "qwen38-flash-next-plat-vision",
-        "qwen38-flash-next-plat-abliterated",
-        "qwen38-flash-next-plat-abliterated-vision",
         "inkling-2-mini"
       ],
       "arch": "Ada sm_89 · CUDA 13.5 · PolyStrata v0.2.20-poly.12 pruned (Metal/SYCL removed) · builds strata 0.1.66 and strata-poly",
@@ -57,10 +52,7 @@
         "gemma-4-26b-qat",
         "humanizer-12b",
         "nemotron-3.5-bolt",
-        "qwen38-flash-next",
-        "qwen38-flash-next-exp",
         "qwen38-flash-next-mtp",
-        "qwen38-flash-next-vision",
         "embeddinggemma-2"
       ],
       "arch": "Ada sm_89 CUDA + AVX2/AVX-VNNI CPU (E-core mode for embeddings)",
@@ -189,24 +181,6 @@
       "policy": "Use `systemctl --user restart llama-swap.service` rather than SIGHUP on fixed port 8089."
     },
     {
-      "id": "llama-cpp-qwen4",
-      "shortName": "llama.cpp",
-      "runs": "Qwen4 35B-A3B",
-      "fallback": true,
-      "name": "llama.cpp b13300 (vendor/llama.cpp-master)",
-      "role": "Qwen4-35B-A3B Mainline Fallback & Quality Reference",
-      "targets": [
-        "qwen4-35b-a3b-llama"
-      ],
-      "arch": "Ada Lovelace sm_89 · CUDA 13.5 · ggml-org/llama.cpp b13300",
-      "commitStack": [
-        "Mainline vendor/llama.cpp-master b13300",
-        "Native qwen4exp + mmproj-BF16 + --moe-cache-mib 7168 --moe-cache-cpu-share 0.0 + MTP depth 2"
-      ],
-      "highlights": "Mainline llama.cpp GPU-cached fallback (7 GiB LRU MoE cache, 64k q8_0 KV, MTP depth 2) at 71.5-72.7 t/s sampled / 82.3-83.7 t/s greedy, and FP16 KV reference for all quality gates.",
-      "policy": "Unlisted fallback and quality-gate baseline in llama-swap.yaml."
-    },
-    {
       "id": "llama.cpp-inkling2-lean",
       "shortName": "llama.cpp-inkling2-lean",
       "runs": "Inkling 2 Mini",
@@ -236,9 +210,7 @@
       "role": "Archived Qwen3.8-Flash-Next fallback and bench reference (not served)",
       "targets": [
         "qwen38-flash-next-plat",
-        "qwen38-flash-next-plat-vision",
-        "qwen38-flash-next-plat-abliterated",
-        "qwen38-flash-next-plat-abliterated-vision"
+        "qwen38-flash-next-plat-vision"
       ],
       "arch": "Ada sm_89 · CUDA 13.5 · strata 0.1.45 lean binary (73 MB)",
       "commitStack": [

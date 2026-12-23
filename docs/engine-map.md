@@ -25,17 +25,11 @@ vendor/polystrata-lean/build/strata --version
 | tier | engine binary | engine | control | config |
 | :--- | :--- | :--- | :--- | :--- |
 | `qwen4-35b-a3b` | `strata-q4-next/components/shapes/q4_lite/engine/0.1.89-linux-x86_64-cuda-cuda13/strata` | **0.1.89** | 0.1.90 | `strata-q4-next/strata-qwen4-35b-a3b-iq3xxs-df2-k8v4.json` |
-| `qwen4-35b-a3b-q4` | `strata-q4-next/components/shapes/q4_lite/engine/0.1.81-linux-x86_64-cuda-cuda13/strata` | **0.1.81** | 0.1.82 | `strata-q4/strata-qwen4-35b-a3b.json` |
-| `qwen4-35b-a3b-vision` | same | **0.1.81** | 0.1.82 | `strata-q4/strata-qwen4-35b-a3b-vision.json` |
-| `qwen4-35b-a3b-loop` | same | **0.1.81** | 0.1.82 | `strata-q4/strata-qwen4-35b-a3b-loop.json` |
 | `qwen38-flash-next-plat` | `polystrata-lean/build/strata` | **0.1.66** | poly.12 | `polystrata-lean/strata-ud-iq2_xs-ple_q8.json` |
 | `qwen38-flash-next-plat-vision` | `polystrata-lean/build/strata` | **0.1.66** | poly.12 | `polystrata-lean/strata-vision-ple_q8.json` |
-| `qwen38-flash-next-plat-abliterated` | `polystrata-lean/build/strata` | **0.1.66** | poly.12 | `polystrata-lean/strata-sc117-iq3_xxs-ple_q8.json` |
-| `qwen38-flash-next-plat-abliterated-vision` | `polystrata-lean/build/strata` | **0.1.66** | poly.12 | `polystrata-lean/strata-sc117-vision-ple_q8.json` |
 | `inkling-2-mini` | `polystrata-lean/build/strata-poly` | **0.1.66** (poly engine) | poly.12 | `polystrata-lean/polystrata-inkling2-iq3s-256k.json` |
-| `qwen38-flash-next`, `-exp`, `-vision` | `llama.cpp-master/build/bin/llama-server` | build 13300 | - | llama.cpp |
 | `gemma-4-26b-qat`, `gemma-4-26b-qat-mtp` | `llama.cpp/build/bin/llama-server` | build 13300 | - | `vendor/llama.cpp` → `llama.cpp-master` |
-| `humanizer-12b`, `qwen4-35b-a3b-llama`, `vllm-d3-*`, `cloudflare-clef-flash` | `llama.cpp-master/build/bin/llama-server` | build 13300 | - | llama.cpp |
+| `humanizer-12b`, `vllm-d3-*`, `cloudflare-clef-flash` | `llama.cpp-master/build/bin/llama-server` | build 13300 | - | llama.cpp |
 | `embeddinggemma-2` | `llama.cpp-master/build/bin/llama-server` (E-cores) | build 13300 | - | llama.cpp |
 | `liquid-d1-2b` | `llama.cpp/build/bin/llama-server` | build 13300 | - | llama.cpp |
 | `kokoro-82m` | `audio.cpp-v0.9.6/build/bin/audiocpp_server` | v0.9.6 | - | audio.cpp |
@@ -48,11 +42,10 @@ vendor/polystrata-lean/build/strata --version
 | our engine | upstream | our version | upstream newest (2026-12-16) | gap |
 | :--- | :--- | :--- | :--- | :--- |
 | `qwen4-35b-a3b` | `Niko1221/Strata` | **0.1.89** (`v0.2.37`) | `v0.2.38` (same Qwen4 engine) | **current** |
-| `qwen4-35b-a3b-q4`, `-vision`, `-loop` | `Niko1221/Strata` | **0.1.81** (`v0.2.32`) | `v0.2.38`, engine `0.1.89` | needs a `UD-Q4_K_XL` quality gate first |
 | `qwen38-flash-next-plat` family | `simplexai-labs/PolyStrata` (our lean cut) | **0.1.66** = poly.12, core Strata `0.2.20` | Strata `v0.2.32` engine `0.1.81`; PolyStrata `poly.16-rc.2` (core still `0.2.20`) | **11 engine releases behind** |
 | `inkling-2-mini` | `simplexai-labs/PolyStrata` (our lean cut) | `strata-poly` poly.12 | PolyStrata `poly.16-rc.2` (DMTP, BasinKV) | 4 poly releases behind |
 
-Read the third row carefully, because it is the trap: `poly.16-rc.2` is the newest *PolyStrata*
+Read the second row carefully, because it is the trap: `poly.16-rc.2` is the newest *PolyStrata*
 label, but PolyStrata's own engine core has not moved past Strata `0.2.20`, so PolyStrata cannot
 carry the Qwen3.8 kernels added in `0.2.21` to `0.2.32`. The newest engine available anywhere is
 upstream Strata `v0.2.32` (`0.1.81`), which is what the Qwen4 tiers already run.

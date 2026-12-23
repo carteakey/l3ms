@@ -37,7 +37,7 @@ All scripts under `bench-models/` and `maintenance/` are classified in [`../main
 
 - [`bench-qwen4-speed-ab.sh`](bench-qwen4-speed-ab.sh) — Canonical 16-prompt decode speed A/B across quants, drafters, and engines.
 - [`bench-qwen4-dflash2-direct.sh`](bench-qwen4-dflash2-direct.sh) — Direct `strata-q4` DFlash 2 engine harness.
-- [`bench-llama-qwen4-fallback.sh`](bench-llama-qwen4-fallback.sh) — `qwen4-35b-a3b-llama` fallback tier (`llama.cpp`) A/B harness.
+- [`bench-llama-qwen4-fallback.sh`](archive/bench-llama-qwen4-fallback.sh) — retired `qwen4-35b-a3b-llama` tier (`llama.cpp`) A/B harness.
 - [`qwen4-strata-kld.sh`](qwen4-strata-kld.sh) & [`qwen4-strata-kld.py`](qwen4-strata-kld.py) — Mandatory teacher-forced KLD / top-1 quality gate against `llama.cpp` f16 KV.
 
 ### Qwen3.8-Flash-Next (`Strata` Platinum & `llama.cpp` Gold/Exp)

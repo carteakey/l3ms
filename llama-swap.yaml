@@ -37,29 +37,19 @@ macros:
   "strata_python":         "${env.L3MS_ROOT}/vendor/strata/.venv/bin/python"
   "strata_server":         "${env.L3MS_ROOT}/vendor/polystrata-lean/terminal/serve/server.py"
   "strata_ud_iq2_config":  "${env.L3MS_ROOT}/vendor/polystrata-lean/strata-ud-iq2_xs-ple_q8.json"
-  "strata_abliterated_config":        "${env.L3MS_ROOT}/vendor/polystrata-lean/strata-sc117-iq3_xxs-ple_q8.json"
   "strata_vision_config":             "${env.L3MS_ROOT}/vendor/polystrata-lean/strata-vision-ple_q8.json"
-  "strata_abliterated_vision_config": "${env.L3MS_ROOT}/vendor/polystrata-lean/strata-sc117-vision-ple_q8.json"
   # humanizer: master binary with full Gemma 4 support & jinja chat template
   "humanizer_server":      "${env.L3MS_ROOT}/vendor/llama.cpp-master/build/bin/llama-server"
   # master binary (b12621+): Nemotron 3.5 Bolt (nemotron_h_moe + DFlash) & general latest mainline models
   "llama_master_server":   "${env.L3MS_ROOT}/vendor/llama.cpp-master/build/bin/llama-server"
-  # strata-q4 configs: UD-Q4_K_XL + Q8_0 PLE + MTP / Vision / Loop (served on unified Strata 0.1.82/0.1.81 + Tier-1)
-  "strata_q4_config":        "${env.L3MS_ROOT}/vendor/strata-q4/strata-qwen4-35b-a3b.json"
-  "strata_q4_vision_config": "${env.L3MS_ROOT}/vendor/strata-q4/strata-qwen4-35b-a3b-vision.json"
-  "strata_q4_loop_config":   "${env.L3MS_ROOT}/vendor/strata-q4/strata-qwen4-35b-a3b-loop.json"
   # qwen4-35b-a3b: Control 0.1.90 + engine 0.1.89 (engine path is in the config JSON)
   "strata_q4_main_python":        "${env.L3MS_ROOT}/vendor/strata-q4-next/components/control/0.1.90/python/bin/python3.12"
   "strata_q4_main_server":        "${env.L3MS_ROOT}/vendor/strata-q4-next/components/control/0.1.90/serve/server.py"
-  # -q4, -vision and -loop stay on Control 0.1.82 + engine 0.1.81 until UD-Q4_K_XL passes its own quality gate
-  "strata_q4_next_python":        "${env.L3MS_ROOT}/vendor/strata-q4-next/components/control/0.1.82/python/bin/python3.12"
-  "strata_q4_next_server":        "${env.L3MS_ROOT}/vendor/strata-q4-next/components/control/0.1.82/serve/server.py"
   "strata_q4_next_iq3xxs_config": "${env.L3MS_ROOT}/vendor/strata-q4-next/strata-qwen4-35b-a3b-iq3xxs-df2-k8v4.json"
   # strata-glimmer: Strata v0.2.38 control + strata-glimmer 0.1.90 engine (Muse Glimmer IQ3_XXS + DFlash 2 Q2_K_S mix)
   "strata_glimmer_python":  "${env.L3MS_ROOT}/vendor/strata-glimmer/control-0.1.90/python/bin/python3.12"
   "strata_glimmer_server":  "${env.L3MS_ROOT}/vendor/strata-glimmer/control-0.1.90/serve/server.py"
   "strata_glimmer_config":  "${env.L3MS_ROOT}/vendor/strata-glimmer/strata-muse-glimmer-iq3xxs-df2.json"
-  "qwen4_llama_server":      "${env.L3MS_ROOT}/vendor/llama.cpp-master/build/bin/llama-server"
   # inkling2: custom lean Ada sm_89 llama.cpp build (fallback) + adastrata strata-poly (primary, 256k elastic)
   "inkling2_server":                 "${env.L3MS_ROOT}/vendor/llama.cpp-inkling2-lean/build/bin/llama-server"
   "polystrata_server":               "${env.L3MS_ROOT}/vendor/polystrata-lean/terminal/serve/server.py"
@@ -228,80 +218,6 @@ models:
       --chat-template-file ${env.L3MS_ROOT}/vendor/llama.cpp-chonk-v21/models/templates/mistralai-NemoChonk.jinja
       --host 0.0.0.0 --port ${inference_port}
 
-  "qwen4-35b-a3b-q4":
-    name: "Qwen4 35B-A3B Q4 (Fallback)"
-    description: "4-bit fallback: UD-Q4_K_XL + Q8_0 PLE + MTP on Strata, 256k context. Results and history: docs/qwen4-35b-a3b-internal.md"
-    unlisted: true
-    aliases:
-      - "qwen4-q4"
-    ttl: 3600
-    proxy: http://127.0.0.1:${inference_port}
-    cmd: |
-      taskset -c ${cpu_range} ${strata_q4_next_python}
-      ${strata_q4_next_server}
-      --engine strata
-      --config ${strata_q4_config}
-      --fit-max-tokens
-      --host 0.0.0.0
-      --port ${inference_port}
-
-  "qwen4-35b-a3b-vision":
-    name: "Qwen4 35B-A3B Vision (Strata)"
-    description: "Qwen4-35B-A3B with images: UD-Q4_K_XL + Q8_0 PLE + BF16 vision encoder on the CPU, on Strata. Results and history: docs/qwen4-35b-a3b-internal.md"
-    aliases:
-      - "qwen4-vision"
-      - "qwen4-35b-vision"
-    ttl: 3600
-    proxy: http://127.0.0.1:${inference_port}
-    cmd: |
-      taskset -c ${cpu_range} ${strata_q4_next_python}
-      ${strata_q4_next_server}
-      --engine strata
-      --config ${strata_q4_vision_config}
-      --fit-max-tokens
-      --host 0.0.0.0
-      --port ${inference_port}
-
-  "qwen4-35b-a3b-loop":
-    name: "Qwen4 35B-A3B Loop (Strata)"
-    description: "Qwen4-35B-A3B with Strata's Loop add-on (2-pass recurrent-depth adapter, closer to the BF16 model) + MTP. Loop bypasses itself when reasoning_effort is off. Results and history: docs/qwen4-35b-a3b-internal.md"
-    unlisted: true
-    aliases:
-      - "qwen4-loop"
-    ttl: 3600
-    proxy: http://127.0.0.1:${inference_port}
-    cmd: |
-      taskset -c ${cpu_range} ${strata_q4_next_python}
-      ${strata_q4_next_server}
-      --engine strata
-      --config ${strata_q4_loop_config}
-      --fit-max-tokens
-      --host 0.0.0.0
-      --port ${inference_port}
-
-  "qwen4-35b-a3b-llama":
-    name: "Qwen4 35B-A3B (llama.cpp fallback)"
-    description: "llama.cpp fallback with images: UD-Q4_K_XL + BF16 vision encoder, CPU experts + GPU expert cache, MTP."
-    unlisted: true
-    proxy: http://127.0.0.1:${inference_port}
-    cmd: |
-      taskset -c ${cpu_range} ${qwen4_llama_server}
-      -m /mnt/dev/models/unsloth/Qwen4-35B-A3B-GGUF/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf
-      --mmproj /mnt/dev/models/unsloth/Qwen4-35B-A3B-GGUF/mmproj-BF16.gguf
-      --no-mmproj-offload
-      --alias qwen4-35b-a3b-llama
-      --jinja --flash-attn on
-      -c 65536 --parallel 1
-      -ngl 99 --cpu-moe --moe-cache-mib 7168 --moe-cache-cpu-share 0.0
-      -ot "per_layer_token_embd\.weight=CPU"
-      -ctk q8_0 -ctv q8_0
-      --spec-type draft-mtp --spec-draft-n-max 2
-      --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0.0
-      --batch-size 2048 --ubatch-size 512
-      --threads 10 --threads-batch 12 --prio 2
-      --no-warmup
-      --host 0.0.0.0 --port ${inference_port}
-
   "qwen38-flash-next-plat":
     name: "Qwen3.8-Flash-Next Plat (Deep Reasoning)"
     description: "Deep reasoning 180B MoE on adastrata, 128k context. Results and history: docs/qwen38-flash-next-internal.md"
@@ -341,38 +257,6 @@ models:
       --host 0.0.0.0
       --port ${inference_port}
 
-  "qwen38-flash-next-plat-abliterated":
-    name: "Qwen3.8-Flash-Next Plat Abliterated"
-    description: "Uncensored SC117 variant of Qwen3.8-Flash-Next on Strata Lean at 128k context."
-    aliases:
-      - "abliterated"
-    ttl: 3600
-    proxy: http://127.0.0.1:${inference_port}
-    cmd: |
-      taskset -c ${cpu_range} ${strata_python}
-      ${strata_server}
-      --engine strata
-      --config ${strata_abliterated_config}
-      --fit-max-tokens
-      --host 0.0.0.0
-      --port ${inference_port}
-
-  "qwen38-flash-next-plat-abliterated-vision":
-    name: "Qwen3.8-Flash-Next Plat Abliterated Vision"
-    description: "Uncensored SC117 Qwen3.8-Flash-Next on Strata Lean with CPU-offloaded multimodal image understanding."
-    aliases:
-      - "abliterated-vision"
-    ttl: 3600
-    proxy: http://127.0.0.1:${inference_port}
-    cmd: |
-      taskset -c ${cpu_range} ${strata_python}
-      ${strata_server}
-      --engine strata
-      --config ${strata_abliterated_vision_config}
-      --fit-max-tokens
-      --host 0.0.0.0
-      --port ${inference_port}
-
   "inkling-2-mini":
     name: "Inkling 2 Mini (GSQ-RCO IQ3_S + DFlash 2 + Vision)"
     description: "Prose, second opinions and images, 256k context: GSQ-RCO IQ3_S + DFlash 2 on adastrata. Results and history: docs/inkling-2-mini-optimization.md"
@@ -392,78 +276,6 @@ models:
   # ===========================================================================
   # Fallback & Specialized Local LLMs
   # ===========================================================================
-
-  "qwen38-flash-next":
-    name: "Qwen3.8-Flash-Next (llama.cpp Fallback)"
-    description: "Upstream llama.cpp fallback for Qwen3.8-Flash-Next at 96k context."
-    aliases:
-      - "qwen38-flash-next-ple-q8"
-      - "gold-q8"
-    proxy: http://127.0.0.1:${inference_port}
-    cmd: |
-      taskset -c ${cpu_range} ${qwen38_master_server}
-      -m /mnt/dev/models/unsloth/UD-IQ2_XS-llama/Qwen3.8-Flash-Next-UD-IQ2_XS-00001-of-00003.gguf
-      --ple /mnt/dev/models/PLE-Q8/Qwen3.8-Flash-Next-GSQ-RCO-Q8_0-PLE-00002-of-00002.gguf
-      --alias Qwen3.8-Flash-Next
-      --fit on --fit-target 512
-      -c 98304 --parallel 1
-      -b 4096 -ub 2048
-      -fa on --jinja
-      -ctk q8_0 -ctv q8_0
-      -t 10 --threads-batch 12 --prio 2
-      --lazy-mode on
-      --spec-type ngram-mod
-      --spec-ngram-mod-n-match 60 --spec-ngram-mod-n-min 12 --spec-ngram-mod-n-max 24
-      --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0.0
-      --reasoning-effort xhigh --reasoning-budget -1 --reasoning-preserve
-      --no-warmup
-      --host 0.0.0.0 --port ${inference_port}
-
-  "qwen38-flash-next-exp":
-    name: "Qwen3.8-Flash-Next (llama.cpp MoE Cache)"
-    description: "Experimental llama.cpp fallback with GPU MoE expert caching at 65k context."
-    proxy: http://127.0.0.1:${inference_port}
-    cmd: |
-      taskset -c ${cpu_range} ${qwen38_master_server}
-      -m /mnt/dev/models/unsloth/UD-IQ2_XS-llama/Qwen3.8-Flash-Next-UD-IQ2_XS-00001-of-00003.gguf
-      --ple /mnt/dev/models/PLE-Q8/Qwen3.8-Flash-Next-GSQ-RCO-Q8_0-PLE-00002-of-00002.gguf
-      --alias Qwen3.8-Flash-Next-Exp
-      --fit on --fit-target 512
-      -c 65536 --parallel 1
-      -b 4096 -ub 1024
-      -fa on --jinja
-      -ctk q8_0 -ctv q8_0
-      -t 10 --threads-batch 12 --prio 2
-      --lazy-mode on
-      --moe-cache-mib 2048
-      --spec-type ngram-mod
-      --spec-ngram-mod-n-match 60 --spec-ngram-mod-n-min 12 --spec-ngram-mod-n-max 24
-      --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0.0
-      --reasoning-effort xhigh --reasoning-budget 4000 --reasoning-preserve
-      --no-warmup
-      --host 0.0.0.0 --port ${inference_port}
-
-  "qwen38-flash-next-vision":
-    name: "Qwen3.8-Flash-Next Vision (llama.cpp Fallback)"
-    description: "Multimodal upstream llama.cpp fallback with vision support at 32k context."
-    proxy: http://127.0.0.1:${inference_port}
-    cmd: |
-      taskset -c ${cpu_range} ${qwen38_master_server}
-      -m /mnt/dev/models/unsloth/UD-IQ2_XS-llama/Qwen3.8-Flash-Next-UD-IQ2_XS-00001-of-00003.gguf
-      --ple /mnt/dev/models/PLE-Q8/Qwen3.8-Flash-Next-GSQ-RCO-Q8_0-PLE-00002-of-00002.gguf
-      --mmproj /home/kchauhan/models/unsloth/Qwen3.8-Flash-Next-GGUF/mmproj-F16.gguf
-      --alias Qwen3.8-Flash-Next-Vision
-      -ngl 99 -ncmoe 45
-      -c 32768 --parallel 1
-      -b 2048 -ub 1024
-      -fa on --jinja
-      -ctk q8_0 -ctv q8_0
-      -t 10 --threads-batch 12 --prio 2
-      --lazy-mode on
-      --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0.0
-      --reasoning-effort xhigh --reasoning-budget 4000 --reasoning-preserve
-      --no-warmup
-      --host 0.0.0.0 --port ${inference_port}
 
   "gemma-4-26b-qat":
     name: "Gemma 4 26B QAT (VLM)"

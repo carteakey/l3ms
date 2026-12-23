@@ -46,7 +46,7 @@ Architecture, quant formats, and per-lane setup guides:
 - **[Decision Models Guide](decision-models.md)**, **[Decision Toolkit](decision-toolkit.md)** & **[Decision Models CLI](decision-models-cli.md)** - TypeSafe System One non-causal decision model runtimes (`liquid-d1-2b`, `vllm-d3-flash`, `cloudflare-clef-flash`, `vllm-d3-27b` on `llama.cpp-master` `b13300`). Feed-filtering thresholds and client-fork notes live with the fork, in `rotk9`, not here.
 - **[Classifier Triage (Jev / pi codemode)](pi-jev-classifier-workflow.md)** - Automated benchmark and log triage via `/jev-bench` and `/jev-log`.
 - **[Media Models Overview](media-models.md)** & **[Media Generation Runbook](media-generation-runbook.md)** - ComfyUI (`comfyui_auto`) and `audio.cpp` (`audiocpp_auto`) routing through `llama-swap`.
-- **[ComfyUI Setup](comfyui-setup.md)**, **[LTX-2.5 / YuE2 ComfyUI Notes](comfyui-ltx-yue2.md)**, **[Qwen Image 2.1](qwen-image-2.1-setup.md)**, **[Qwen Image 2.1 Turbo](qwen-image-2.1-turbo-setup.md)**, **[Krea 2](krea-2-setup.md)**, **[FLUX.2 Klein 9B](flux-2-klein-9b-setup.md)**, **[Z-Image Turbo](z-image-turbo-setup.md)** - Image and video workflow runbooks.
+- **[ComfyUI Setup](comfyui-setup.md)**, **[LTX-2.5 / YuE2 ComfyUI Notes](comfyui-ltx-yue2.md)**, **[Qwen Image 2.1](qwen-image-2.1-setup.md)**, **[Qwen Image 2.1 Turbo](qwen-image-2.1-turbo-setup.md)**, **[Krea 2](krea-2-setup.md)**, **[Z-Image Turbo](z-image-turbo-setup.md)** - Image and video workflow runbooks.
 - **[audio.cpp Runtimes](audio-cpp-runtimes.md)**, **[YuE2 Notes](yue2-setup.md)**, **[MiniMax-H3 Quality Notes](minimax-h3-quality-notes.md)** - Audio, TTS, and music generation notes.
 - **[Blender MCP Setup](blender-mcp-setup.md)** - Headless and interactive Blender 5.2 LTS MCP workflows.
 - **[CPU-Native Workflows](cpu-native-workflows.md)** & **[Native GPU Workflows](native-gpu-workflows.md)** - Direct runtime profiles and GPU handoff constraints.
@@ -65,6 +65,7 @@ Day-to-day operations, service supervision, and benchmarking guides:
 - **[Bench Troubleshooting](bench-troubleshooting.md)** - Diagnosing SSD read thrashing, memory spills, and thermal throttling during sweeps.
 - **[Model Onboarding Playbook](model-onboarding-playbook.md)** - Step-by-step checklist for bringing a new model into `llama-swap.yaml`.
 - **[GPU Inference Switching](gpu-inference-switching.md)** & **[GPU Unlock Evaluation](gpu-unlock-evaluation.md)** - GPU handoff and exclusive access notes.
+- **[Session Retrospective (2026-12-23)](retro-2026-12-23.md)** - NemoChonk v2.1.0, disk cleanup, retired models, and the copy that stalled Qwen4.
 - **[Agent Environment Retrospective (2026-11-25)](retro-2026-11-25.md)** - Session audit covering `AGENTS.md` trimming, serving guardrails, `l3ms-ctl.sh`, and wiki deduplication.
 - **[Benchmark Harnesses Index](../bench-models/README.md)** - Supported benchmark scripts vs `bench-models/experimental/` and `bench-models/archive/`.
 - **[Maintenance Scripts Index](../maintenance/README.md)** - Supported operational/CI scripts vs `maintenance/experimental/` and `maintenance/archive/` (checked via [`scripts-manifest.json`](../maintenance/scripts-manifest.json)).

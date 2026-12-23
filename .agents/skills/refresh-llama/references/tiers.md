@@ -6,6 +6,8 @@ This document outlines the four router tiers configured in `llama-swap.yaml` for
 
 ## 1. Tier Specifications
 
+> Removed from serving on 2026-12-23 (`docs/.archive/retired-2026-12-23/`). Kept as build notes; smoke-test llama.cpp with `gemma-4-26b-qat`.
+
 | Tier ID | Role | Source Tree | Binary Macro | Key Optimizations | Peak VRAM |
 |---|---|---|---|---|---|
 | `qwen38-flash-next` | **Gold** (Production Base) | `vendor/llama.cpp-master` | `qwen38_master_server` | Upstream master (sparse Flash Attention #28770, RMS_NORM+SCALE #29393, kernel fusions #28896/#28901) | ~11.2 GB |

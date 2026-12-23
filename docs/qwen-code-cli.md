@@ -18,10 +18,8 @@ All tiers use AgentionAI's recommended sampling guardrails:
 
 | Model ID | Runtime | Context | Purpose |
 | --- | --- | --- | --- |
-| `qwen38-flash-next-plat-abliterated-vision` | Strata v0.1.45 | 128k | Default driver: uncensored SC117 weights + CPU-offloaded vision + tool calling |
 | `qwen38-flash-next-plat` | Strata v0.1.45 | 128k | Fast language tier: 60 to 90 t/s decode, K8V4 KV cache, 4-slot conversation parking |
-| `qwen38-flash-next-plat-vision` | Strata v0.1.45 | 128k | Standard aligned weights with CPU vision encoder (`mmproj-F16.gguf`) |
-| `qwen38-flash-next-plat-abliterated` | Strata v0.1.45 | 128k | Pure text SC117 weights |
+| `qwen38-flash-next-plat-vision` | Strata v0.1.45 | 128k | Default driver: CPU vision encoder (`mmproj-F16.gguf`) |
 | `qwen38-flash-next-gold` | llama.cpp master (b11241) | 96k | Upstream reference tier (20.5 to 22.1 t/s) |
 | `qwen38-flash-next-mtp` | llama.cpp PR #28243 | 16k | MTP speculative decoding tier (25.3 to 27.1 t/s) |
 

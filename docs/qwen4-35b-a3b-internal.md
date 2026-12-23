@@ -7,13 +7,14 @@ Captures the architectural differences between ISTA-DASLab's **IQ** and **Scalar
 
 | Date | Strata release | Engine | Control | Verdict | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-15 | `v0.2.32` | `0.1.81` | `0.1.82` | Live on `-q4`, `-vision`, `-loop` (Tier-1 env); replaced on `qwen4-35b-a3b` 2026-12-23 | §3.1 to §3.3 |
+| 2026-12-15 | `v0.2.32` | `0.1.81` | `0.1.82` | Retired: ran `-q4`, `-vision`, `-loop` until those profiles were removed on 2026-12-23 | §3.1 to §3.3 |
 | 2026-12-16 | `v0.2.33` | `0.1.83` skipped | - | Only the calibrated `STRP` profile taken | §3.4 |
 | 2026-12-23 | `v0.2.38` (Qwen4 engine unchanged since `v0.2.37`) | `0.1.89` | `0.1.90` | **Live on `qwen4-35b-a3b` only**: engine defaults, no Tier-1 env, no `--pcie-frac` | §3.5 |
+| 2026-12-23 | - | - | - | `-q4`, `-vision`, `-loop`, `-llama` and the `UD-Q4_K_XL` files removed; numbers for them below are history | [record](.archive/retired-2026-12-23/README.md) |
 
 Update recipe: unpack the release beside the live version, leave the machine alone, and run
 `bench-models/qwen4-engine-upgrade.sh ENGINE CONTROL`. It runs live / new / new without the env switches / live, then the quality
-gate, and changes nothing live. After a switch, smoke-test all four Strata profiles (they share one Control).
+gate, and changes nothing live. After a switch, smoke-test `qwen4-35b-a3b`.
 
 Evidence dirs:
 - [`logs/results/qwen4-strata0189-20261222/`](../logs/results/qwen4-strata0189-20261222/README.md) (Strata `0.1.89` / `0.1.90` round 1: speed, long prompts, quality)

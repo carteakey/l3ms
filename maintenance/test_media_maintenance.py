@@ -189,7 +189,7 @@ target = pathlib.Path(sys.argv[sys.argv.index('--local-dir') + 1])
     def test_shared_comfy_setup_pins_are_consistent(self):
         revision = re.search(r"^comfy_ref=([0-9a-f]{40})$",
                              (HERE / "setup-comfyui.sh").read_text(), re.M).group(1)
-        for model in ("flux-2-klein-9b", "flux-3-klein", "krea-2",
+        for model in ("flux-3-klein", "krea-2",
                       "qwen-image-2.1", "qwen-image-2.1-turbo", "z-image-turbo"):
             with self.subTest(model=model):
                 script = (HERE / f"setup-{model}-comfyui.sh").read_text()
