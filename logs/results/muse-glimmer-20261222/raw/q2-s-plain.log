@@ -1,0 +1,8 @@
+[glimmer] iq_repack: 14/161 IQ* matrices -> R4 TC tiles (0.59 GiB headroom shadow, 97.3 ms)
+[glimmer] ready: arch=ada kv_global=fp16(res=13/13,host_mib=0.0) kv_swa=fp16 ctx=65536 parallel=1 chunk=256 swa_ring=2304 draft=0(host_sel=0,ring=0) suffix=0 fp8_pf=1 nvfp4_pf=1 tile_mib=128 bp_head=0 gpu_emb=1 cpu_ffn=0/0 paged_pages=0
+rank 0 device bytes 10981725196 (10.23 GiB)
+[jobs] 1 prose tf=256 gen=256 pp=875.0tok/s dec=39.2tok/s draft=0/0
+[jobs] 2 code tf=256 gen=256 pp=918.1tok/s dec=38.9tok/s draft=0/0
+[jobs] 3 edit tf=256 gen=256 pp=1149.3tok/s dec=38.3tok/s draft=0/0
+[jobs] 4 pp8k tf=256 gen=256 pp=1151.0tok/s dec=38.4tok/s draft=0/0
+[jobs] summary: total=4 ok=4 failed=0 nan=0 out=/tmp/claude-1000/s/730590596502/scratchpad/q2-s-plain

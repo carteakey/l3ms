@@ -40,7 +40,7 @@ vendor/polystrata-lean/build/strata --version
 | `liquid-d1-2b` | `llama.cpp/build/bin/llama-server` | build 13300 | - | llama.cpp |
 | `kokoro-82m` | `audio.cpp-v0.9.6/build/bin/audiocpp_server` | v0.9.6 | - | audio.cpp |
 | `ace-step-1.5` | `acestep.cpp/build/ace-server` | ace-step-1.5 | - | acestep.cpp |
-| `nemotron-3.5-transcribe`, `cohere-transcribe-2.0` | `~/.local/share/lytte-nemotron/runtime/speech` | speech.cpp | - | speech.cpp |
+| `nemotron-3.5-transcribe`, `cohere-transcribe-2.0` | `/mnt/media/models/asr/nemotron/runtime/speech` | speech.cpp | - | speech.cpp |
 | `comfyui_auto` | ComfyUI | v0.46.3 | - | ComfyUI |
 
 ## Lineage: which upstream each engine follows

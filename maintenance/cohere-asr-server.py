@@ -236,6 +236,9 @@ class CohereASRRuntime:
             self.model_dir,
             device_map="cuda",
             dtype=torch.bfloat16,
+            # Serve from local files only: Hub kernels would be fetched at
+            # startup, which needs the network and trust in remote code.
+            use_kernels=False,
         )
         self.model.eval()
         logger.info("Cohere Transcribe 2.0 ready on %s (%s)", self.model.device, self.model.dtype)
@@ -401,11 +404,11 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Cohere Transcribe 2.0 OpenAI-compat ASR server")
     parser.add_argument(
         "--model-dir",
-        default=os.path.expanduser("~/.local/share/lytte-cohere/models/cohere-transcribe-2.0"),
+        default="/mnt/media/models/asr/cohere/models/cohere-transcribe-2.0",
     )
     parser.add_argument(
         "--speech-bin",
-        default=os.path.expanduser("~/.local/share/lytte-nemotron/runtime/speech"),
+        default="/mnt/media/models/asr/nemotron/runtime/speech",
     )
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8089)

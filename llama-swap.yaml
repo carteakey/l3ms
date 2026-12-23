@@ -52,6 +52,10 @@ macros:
   "strata_q4_next_python":        "${env.L3MS_ROOT}/vendor/strata-q4-next/components/control/0.1.82/python/bin/python3.12"
   "strata_q4_next_server":        "${env.L3MS_ROOT}/vendor/strata-q4-next/components/control/0.1.82/serve/server.py"
   "strata_q4_next_iq3xxs_config": "${env.L3MS_ROOT}/vendor/strata-q4-next/strata-qwen4-35b-a3b-iq3xxs-df2-k8v4.json"
+  # strata-glimmer: Strata v0.2.38 control + strata-glimmer 0.1.90 engine (Muse Glimmer IQ3_XXS + DFlash 2 Q2_K_S mix)
+  "strata_glimmer_python":  "${env.L3MS_ROOT}/vendor/strata-glimmer/control-0.1.90/python/bin/python3.12"
+  "strata_glimmer_server":  "${env.L3MS_ROOT}/vendor/strata-glimmer/control-0.1.90/serve/server.py"
+  "strata_glimmer_config":  "${env.L3MS_ROOT}/vendor/strata-glimmer/strata-muse-glimmer-iq3xxs-df2.json"
   "qwen4_llama_server":      "${env.L3MS_ROOT}/vendor/llama.cpp-master/build/bin/llama-server"
   # inkling2: custom lean Ada sm_89 llama.cpp build (fallback) + adastrata strata-poly (primary, 256k elastic)
   "inkling2_server":                 "${env.L3MS_ROOT}/vendor/llama.cpp-inkling2-lean/build/bin/llama-server"
@@ -61,7 +65,7 @@ macros:
   # media engines owned by llama-swap (reserved model ids audiocpp_auto / comfyui_auto)
   "audiocpp_server":       "${env.L3MS_ROOT}/vendor/audio.cpp-v0.9.6/build/bin/audiocpp_server"
   "acestep_server":        "${env.L3MS_ROOT}/vendor/acestep.cpp/build/ace-server"
-  "speech_cpp_server":     "${env.HOME}/.local/share/lytte-nemotron/runtime/speech"
+  "speech_cpp_server":     "/mnt/media/models/asr/nemotron/runtime/speech"
   "comfy_root":            "${env.L3MS_ROOT}"
 
   # --- Alder Lake CPU pinning (i5-12600K: 6P/12T on 0-11, 4E on 12-15) ---
@@ -508,6 +512,19 @@ models:
       --batch-size 1024 --ubatch-size 512
       --prio 2 --no-warmup
 
+  "muse-glimmer-1.5-30b":
+    name: "Muse Glimmer 1.5 30B (Dense · 50-80 t/s)"
+    proxy: http://127.0.0.1:${inference_port}
+    description: "Optional dense 30B second opinion, text only, 64k context: GSQ-RCO IQ3_XXS + 887 MiB DFlash 2 drafter on strata-glimmer 0.1.90, q4_1 global KV. 35-43 t/s at 53k tokens."
+    cmd: |
+      taskset -c ${cpu_range} ${strata_glimmer_python}
+      ${strata_glimmer_server}
+      --engine strata
+      --config ${strata_glimmer_config}
+      --fit-max-tokens
+      --host 0.0.0.0
+      --port ${inference_port}
+
   "humanizer-12b":
     name: "Humanizer 12B (Rewrite · 29 t/s)"
     description: "Fine-tuned Gemma 4 12B rewriter that turns AI drafts into natural prose while preserving facts and numbers."
@@ -580,7 +597,7 @@ models:
     unlisted: true
     cmd: >-
       ${speech_cpp_server} serve
-      ${env.HOME}/.local/share/lytte-nemotron/models/NVIDIA-Nemotron-3.5-Transcribe-30B-A4B-IQ4_NL.gguf
+      /mnt/media/models/asr/nemotron/models/NVIDIA-Nemotron-3.5-Transcribe-30B-A4B-IQ4_NL.gguf
       silero-vad nemotron-3-diarization --device Vulkan1 --threads 10
       --host 127.0.0.1 --port ${PORT}
     proxy: http://127.0.0.1:${PORT}
@@ -593,9 +610,9 @@ models:
     useModelName: "cohere-transcribe-2.0"
     unlisted: true
     cmd: >-
-      ${env.HOME}/.local/share/lytte-cohere/.venv/bin/python
+      /mnt/media/models/asr/cohere/.venv/bin/python
       ${env.HOME}/repos/l3ms/maintenance/cohere-asr-server.py
-      --model-dir ${env.HOME}/.local/share/lytte-cohere/models/cohere-transcribe-2.0
+      --model-dir /mnt/media/models/asr/cohere/models/cohere-transcribe-2.0
       --speech-bin ${speech_cpp_server}
       --host 127.0.0.1 --port ${PORT}
     proxy: http://127.0.0.1:${PORT}

@@ -1,6 +1,6 @@
 import concurrent.futures, hashlib, json, os, pathlib, threading, time, urllib.request
 
-root = pathlib.Path.home() / '.local/share/lytte-nemotron/models'
+root = pathlib.Path('/mnt/media/models/asr/nemotron/models')
 path = root / 'NVIDIA-Nemotron-3.5-Transcribe-30B-A4B-IQ4_NL.gguf.part'
 state_path = root / 'download-ranges.json'
 url = 'https://huggingface.co/sakasegawa/NVIDIA-Nemotron-3.5-Transcribe-30B-A4B-GGUF/resolve/main/NVIDIA-Nemotron-3.5-Transcribe-30B-A4B-IQ4_NL.gguf'

@@ -19,8 +19,8 @@ Install the Cohere Python runtime and weights (~4.1 GB):
 bash maintenance/install-cohere-transcribe.sh
 ```
 
-This creates `~/.local/share/lytte-cohere/.venv` and downloads the model to
-`~/.local/share/lytte-cohere/models/cohere-transcribe-2.0`.
+This creates `/mnt/media/models/asr/cohere/.venv` and downloads the model to
+`/mnt/media/models/asr/cohere/models/cohere-transcribe-2.0`.
 
 Because local VAD and diarization run via `speech.cpp`, ensure the Nemotron
 assets (`speech.cpp`, `silero-vad`, and `nemotron-3-diarization`) are also

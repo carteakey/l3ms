@@ -2,7 +2,7 @@
 # Install the Cohere Transcribe 2.0 runtime venv and download model weights.
 set -euo pipefail
 
-root="${COHERE_ROOT:-$HOME/.local/share/lytte-cohere}"
+root="${COHERE_ROOT:-/mnt/media/models/asr/cohere}"
 venv="$root/.venv"
 model_dir="$root/models/cohere-transcribe-2.0"
 

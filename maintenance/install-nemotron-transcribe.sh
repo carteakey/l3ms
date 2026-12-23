@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Install the pinned speech.cpp runtime and its Nemotron Transcribe models.
 set -euo pipefail
-root="$HOME/.local/share/lytte-nemotron"
+root="${NEMOTRON_ROOT:-/mnt/media/models/asr/nemotron}"
 version=0.9.1
 archive="speech-${version}-linux-x64-vulkan.zip"
 model="NVIDIA-Nemotron-3.5-Transcribe-30B-A4B-IQ4_NL.gguf"
