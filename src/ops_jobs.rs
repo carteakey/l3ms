@@ -55,7 +55,7 @@ pub const OPS_JOBS: &[OpsJobSpec] = &[
     OpsJobSpec {
         id: "llama-staged-build",
         label: "Build llama.cpp (staged)",
-        summary: "Fetch & compile latest master into vendor/llama.cpp-master-next",
+        summary: "Build in existing vendor/llama.cpp-master-next; no live promotion",
         script_rel: "maintenance/refresh-llama.sh",
         args: &["--gold", "--staged"],
         risk: OpsRisk::Mutating,
@@ -101,6 +101,22 @@ pub const OPS_JOBS: &[OpsJobSpec] = &[
         risk: OpsRisk::ReadOnly,
     },
     OpsJobSpec {
+        id: "serve-bench-drift-check",
+        label: "Check serve/bench drift",
+        summary: "Compare serving flags with supported bench entry points",
+        script_rel: "maintenance/check-serve-bench-drift.sh",
+        args: &[],
+        risk: OpsRisk::ReadOnly,
+    },
+    OpsJobSpec {
+        id: "cpu-power-check",
+        label: "Check CPU power state",
+        summary: "Run cpu-power-state.sh check without changing the host",
+        script_rel: "maintenance/cpu-power-state.sh",
+        args: &["check"],
+        risk: OpsRisk::ReadOnly,
+    },
+    OpsJobSpec {
         id: "host-tuning-check",
         label: "Host tuning & CPU power check",
         summary: "Verify performance governor & host bench readiness",
@@ -140,6 +156,28 @@ pub fn build_argv(repo_root: &Path, spec: &OpsJobSpec) -> anyhow::Result<Vec<OsS
     if !script_path.is_file() {
         anyhow::bail!("ops script not found: {}", script_path.display());
     }
+    if spec.id == "llama-staged-build" {
+        let slot_path = repo_root.join("maintenance/gpu-slot.sh");
+        if !slot_path.is_file() {
+            anyhow::bail!("GPU slot wrapper not found: {}", slot_path.display());
+        }
+        let mut argv = vec![
+            OsString::from("bash"),
+            slot_path.into_os_string(),
+            OsString::from("run"),
+            OsString::from("--who"),
+            OsString::from("l3ms-ops"),
+            OsString::from("--why"),
+            OsString::from("staged llama.cpp build requested from Jobs"),
+            OsString::from("--"),
+            OsString::from("bash"),
+            script_path.into_os_string(),
+        ];
+        for arg in spec.args {
+            argv.push(OsString::from(arg));
+        }
+        return Ok(argv);
+    }
     let mut argv: Vec<OsString> = if script_path
         .extension()
         .and_then(|ext| ext.to_str())
@@ -170,5 +208,25 @@ mod tests {
                 .unwrap_or_else(|e| panic!("ops job {} missing script: {e}", spec.id));
             assert!(argv.len() >= 2);
         }
+    }
+
+    #[test]
+    fn staged_build_uses_gpu_slot_and_never_promotes_live_engine() {
+        let repo = Path::new(env!("CARGO_MANIFEST_DIR"));
+        let spec = OPS_JOBS
+            .iter()
+            .find(|spec| spec.id == "llama-staged-build")
+            .unwrap();
+        let argv = build_argv(repo, spec).unwrap();
+        let words: Vec<String> = argv
+            .iter()
+            .map(|word| word.to_string_lossy().into_owned())
+            .collect();
+        assert!(words.windows(2).any(|pair| pair == ["run", "--who"]));
+        assert!(words
+            .iter()
+            .any(|word| word.ends_with("maintenance/gpu-slot.sh")));
+        assert!(words.iter().any(|word| word == "--staged"));
+        assert!(!words.iter().any(|word| word == "--smoke"));
     }
 }

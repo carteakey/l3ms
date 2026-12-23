@@ -312,11 +312,38 @@ mod tests {
             activity_title: "Activity",
             errors_only: false,
             headless: None,
+            timers: &[],
         };
         check(
             "jobs-120x30",
             &render(120, 30, |frame| jobs::draw(frame, frame.area(), &data)),
         );
+        let timers = [
+            crate::telemetry::HostTimer {
+                name: "l3ms-engine-check.timer".into(),
+                active: Some(true),
+            },
+            crate::telemetry::HostTimer {
+                name: "desktop-back.timer".into(),
+                active: Some(false),
+            },
+        ];
+        let timer_data = JobsViewData {
+            jobs: &jobs,
+            running: 1,
+            selected: Some(0),
+            activity: &activity,
+            activity_title: "Activity",
+            errors_only: false,
+            headless: Some(false),
+            timers: &timers,
+        };
+        let text = render(150, 30, |frame| {
+            jobs::draw(frame, frame.area(), &timer_data)
+        });
+        assert!(text.contains("desktop"), "{text}");
+        assert!(text.contains("l3ms-engine-check active"), "{text}");
+        assert!(text.contains("desktop-back inactive"), "{text}");
     }
 
     /// Every widget once: the rendered reference for the design language.
@@ -545,7 +572,9 @@ mod tests {
                     engines: &engines,
                     ..overview::tests::inputs(&gpu, &memory, Some(&records))
                 };
-                let ov = render(120, 32, |frame| overview::draw(frame, frame.area(), &inputs));
+                let ov = render(120, 32, |frame| {
+                    overview::draw(frame, frame.area(), &inputs)
+                });
                 let non_ascii: Vec<char> = ov.chars().filter(|c| !c.is_ascii()).collect();
                 assert!(
                     non_ascii.is_empty(),
@@ -587,7 +616,7 @@ mod tests {
                 assert!(sb.is_ascii(), "Statusbar emitted non-ASCII: {sb:?}");
 
                 let ops = render(100, 24, |frame| {
-                    jobs::draw_ops_modal(frame, frame.area(), 0, Some(true));
+                    jobs::draw_ops_modal(frame, frame.area(), 0, Some(true), false);
                 });
                 assert!(ops.is_ascii(), "Ops modal emitted non-ASCII: {ops:?}");
                 assert!(ops.contains("Run ops job (headless)"), "{ops}");

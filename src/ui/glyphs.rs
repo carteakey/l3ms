@@ -78,6 +78,8 @@ pub fn detect_caps(
     let color_override = env_color
         .map(|v| v.trim().to_ascii_lowercase())
         .filter(|v| !v.is_empty());
+    let ansi_colorterm = matches!(colorterm_lower.as_str(), "16" | "ansi" | "ansi16");
+    let truecolor_colorterm = matches!(colorterm_lower.as_str(), "truecolor" | "24bit");
     let color = if no_color {
         ColorMode::NoColor
     } else if let Some(ref mode) = color_override {
@@ -88,12 +90,17 @@ pub fn detect_caps(
             _ if is_limited_term => ColorMode::Ansi16,
             _ => ColorMode::TrueColor,
         }
-    } else if is_limited_term || term_lower == "xterm" {
-        ColorMode::Ansi16
-    } else if matches!(colorterm_lower.as_str(), "truecolor" | "24bit") {
+    } else if !is_limited_term
+        && term_lower != "xterm"
+        && !ansi_colorterm
+        && (truecolor_colorterm || !term_lower.is_empty())
+    {
+        // Do not drop a modern SSH session to 16 colours merely because the
+        // terminal did not forward COLORTERM. Limited VTs and explicit
+        // L3MS_COLOR=ansi16 still take the conservative path below.
         ColorMode::TrueColor
     } else {
-        ColorMode::TrueColor
+        ColorMode::Ansi16
     };
 
     TerminalCaps { ascii, color }
@@ -103,7 +110,7 @@ pub fn detect_caps(
 pub fn init_from_env(force_ascii: bool) -> TerminalCaps {
     let term = std::env::var("TERM").ok();
     let colorterm = std::env::var("COLORTERM").ok();
-    let no_color = std::env::var_os("NO_COLOR").is_some_and(|v| !v.is_empty());
+    let no_color = std::env::var_os("NO_COLOR").is_some();
     let env_ascii = std::env::var("L3MS_ASCII").ok();
     let env_glyphs = std::env::var("L3MS_GLYPHS").ok();
     let env_color = std::env::var("L3MS_COLOR").ok();
@@ -152,23 +159,43 @@ pub fn border_set() -> border::Set {
 }
 
 pub fn rule_str() -> &'static str {
-    if is_ascii() { "-" } else { "─" }
+    if is_ascii() {
+        "-"
+    } else {
+        "─"
+    }
 }
 
 pub fn meter_filled() -> &'static str {
-    if is_ascii() { "=" } else { "━" }
+    if is_ascii() {
+        "="
+    } else {
+        "━"
+    }
 }
 
 pub fn meter_empty() -> &'static str {
-    if is_ascii() { "-" } else { "─" }
+    if is_ascii() {
+        "-"
+    } else {
+        "─"
+    }
 }
 
 pub fn bar_filled() -> &'static str {
-    if is_ascii() { "#" } else { "█" }
+    if is_ascii() {
+        "#"
+    } else {
+        "█"
+    }
 }
 
 pub fn bar_empty() -> &'static str {
-    if is_ascii() { "." } else { "░" }
+    if is_ascii() {
+        "."
+    } else {
+        "░"
+    }
 }
 
 pub fn spark_chars() -> [char; 8] {
@@ -180,107 +207,270 @@ pub fn spark_chars() -> [char; 8] {
 }
 
 pub fn dot_ok() -> &'static str {
-    if is_ascii() { "*" } else { "●" }
+    if is_ascii() {
+        "*"
+    } else {
+        "●"
+    }
 }
 
 pub fn dot_warn() -> &'static str {
-    if is_ascii() { "!" } else { "◐" }
+    if is_ascii() {
+        "!"
+    } else {
+        "◐"
+    }
 }
 
 pub fn dot_crit() -> &'static str {
-    if is_ascii() { "x" } else { "✕" }
+    if is_ascii() {
+        "x"
+    } else {
+        "✕"
+    }
 }
 
 pub fn dot_empty() -> &'static str {
-    if is_ascii() { "o" } else { "○" }
+    if is_ascii() {
+        "o"
+    } else {
+        "○"
+    }
 }
 
 pub fn dot_dim() -> &'static str {
-    if is_ascii() { "-" } else { "·" }
+    if is_ascii() {
+        "-"
+    } else {
+        "·"
+    }
 }
 
 pub fn check() -> &'static str {
-    if is_ascii() { "+" } else { "✓" }
+    if is_ascii() {
+        "+"
+    } else {
+        "✓"
+    }
 }
 
 pub fn cross() -> &'static str {
-    if is_ascii() { "x" } else { "✗" }
+    if is_ascii() {
+        "x"
+    } else {
+        "✗"
+    }
 }
 
 pub fn sep() -> &'static str {
-    if is_ascii() { " | " } else { " · " }
+    if is_ascii() {
+        " | "
+    } else {
+        " · "
+    }
 }
 
 pub fn dash() -> &'static str {
-    if is_ascii() { "-" } else { "–" }
+    if is_ascii() {
+        "-"
+    } else {
+        "–"
+    }
 }
 
 pub fn em_dash() -> &'static str {
-    if is_ascii() { "-" } else { "—" }
+    if is_ascii() {
+        "-"
+    } else {
+        "—"
+    }
 }
 
 pub fn ellipsis() -> &'static str {
-    if is_ascii() { "..." } else { "…" }
+    if is_ascii() {
+        "..."
+    } else {
+        "…"
+    }
 }
 
 pub fn deg_c() -> &'static str {
-    if is_ascii() { "C" } else { "°C" }
+    if is_ascii() {
+        "C"
+    } else {
+        "°C"
+    }
 }
 
 pub fn times() -> &'static str {
-    if is_ascii() { "x" } else { "×" }
+    if is_ascii() {
+        "x"
+    } else {
+        "×"
+    }
 }
 
 pub fn crumb() -> &'static str {
-    if is_ascii() { " > " } else { " › " }
+    if is_ascii() {
+        " > "
+    } else {
+        " › "
+    }
 }
 
 pub fn prompt_prefix() -> &'static str {
-    if is_ascii() { "> " } else { "› " }
+    if is_ascii() {
+        "> "
+    } else {
+        "› "
+    }
 }
 
 pub fn pipe() -> &'static str {
-    if is_ascii() { " |" } else { " │" }
+    if is_ascii() {
+        " |"
+    } else {
+        " │"
+    }
 }
 
 pub fn fold_closed() -> &'static str {
-    if is_ascii() { ">" } else { "▸" }
+    if is_ascii() {
+        ">"
+    } else {
+        "▸"
+    }
 }
 
 pub fn fold_open() -> &'static str {
-    if is_ascii() { "v" } else { "▾" }
+    if is_ascii() {
+        "v"
+    } else {
+        "▾"
+    }
 }
 
 pub fn cursor_bar() -> &'static str {
-    if is_ascii() { "_" } else { "▏" }
+    if is_ascii() {
+        "_"
+    } else {
+        "▏"
+    }
 }
 
 pub fn arrow_up() -> &'static str {
-    if is_ascii() { "^" } else { "↑" }
+    if is_ascii() {
+        "^"
+    } else {
+        "↑"
+    }
 }
 
 pub fn arrow_up_down() -> &'static str {
-    if is_ascii() { "up/dn" } else { "↑/↓" }
+    if is_ascii() {
+        "up/dn"
+    } else {
+        "↑/↓"
+    }
 }
 
 pub fn play_marker() -> &'static str {
-    if is_ascii() { "> " } else { "▶ " }
+    if is_ascii() {
+        "> "
+    } else {
+        "▶ "
+    }
 }
 
 pub fn bullet() -> &'static str {
-    if is_ascii() { "- " } else { "• " }
+    if is_ascii() {
+        "- "
+    } else {
+        "• "
+    }
 }
 
 pub fn fence_top() -> &'static str {
-    if is_ascii() { "+" } else { "┌" }
+    if is_ascii() {
+        "+"
+    } else {
+        "┌"
+    }
 }
 
 pub fn fence_mid() -> &'static str {
-    if is_ascii() { "| " } else { "│ " }
+    if is_ascii() {
+        "| "
+    } else {
+        "│ "
+    }
 }
 
 pub fn fence_bot() -> &'static str {
-    if is_ascii() { "+" } else { "└" }
+    if is_ascii() {
+        "+"
+    } else {
+        "└"
+    }
+}
+
+/// Replace one non-ASCII buffer cell with one printable ASCII cell.
+///
+/// This is deliberately a cell-boundary operation, not a string-wide
+/// transliteration: expanding a glyph to several characters would shift every
+/// later cell in the frame. Unknown scripts become `?`, while the Construct
+/// punctuation and block glyphs get useful ASCII equivalents.
+fn ascii_cell(symbol: &str) -> String {
+    if symbol.is_ascii() {
+        return symbol.to_owned();
+    }
+    let Some(character) = symbol.chars().next() else {
+        return "?".to_owned();
+    };
+    let mapped = match character {
+        '─' | '━' | '‐' | '‑' | '‒' | '–' | '—' | '−' => '-',
+        '│' | '┃' | '¦' => '|',
+        '╭' | '╮' | '╰' | '╯' | '┌' | '┐' | '└' | '┘' | '├' | '┤' | '┬' | '┴' | '┼' | '╻' | '╸'
+        | '╹' | '┏' | '┓' | '┗' | '┛' | '┳' | '┫' => '+',
+        '█' | '▓' | '▒' | '▄' | '▅' | '▆' | '▇' => '#',
+        '░' | '▁' | '▂' | '▃' => '.',
+        '▉' | '▊' | '▋' | '▌' | '▍' | '▎' | '▏' => '=',
+        '●' | '◉' | '•' => '*',
+        '○' | '◌' => 'o',
+        '◐' | '◑' => '!',
+        '✕' | '✗' | '×' => 'x',
+        '✓' | '✔' => '+',
+        '…' | '·' | '‧' => '.',
+        '↑' => '^',
+        '↓' | '⇩' => 'v',
+        '←' => '<',
+        '→' | '›' | '»' | '▸' | '▶' | '▷' => '>',
+        '⟳' => 'R',
+        '⚙' => 'g',
+        '°' => ' ',
+        '“' | '”' => '"',
+        '‘' | '’' => '"',
+        _ if character.is_ascii() => character,
+        _ => '?',
+    };
+    mapped.to_string()
+}
+
+fn sanitize_buffer(buffer: &mut ratatui::buffer::Buffer) {
+    for cell in &mut buffer.content {
+        if !cell.symbol().is_ascii() {
+            let replacement = ascii_cell(cell.symbol());
+            cell.set_symbol(&replacement);
+        }
+    }
+}
+
+/// Enforce the ASCII contract for the complete frame, including status text,
+/// help modals, user content, and widgets that predate the glyph table.
+pub fn sanitize_frame(frame: &mut ratatui::Frame) {
+    if is_ascii() {
+        sanitize_buffer(frame.buffer_mut());
+    }
 }
 
 #[cfg(test)]
@@ -361,5 +551,29 @@ mod tests {
         });
         assert!(!is_ascii());
         assert_eq!(dot_ok(), "●");
+    }
+
+    #[test]
+    fn unknown_terminal_defaults_to_conservative_colour() {
+        let caps = detect_caps(None, None, false, false, None, None, None);
+        assert_eq!(caps.color, ColorMode::Ansi16);
+        let modern_ssh = detect_caps(Some("xterm-256color"), None, false, false, None, None, None);
+        assert_eq!(modern_ssh.color, ColorMode::TrueColor);
+    }
+
+    #[test]
+    fn frame_sanitizer_covers_raw_unicode_without_adding_cells() {
+        use ratatui::{buffer::Buffer, layout::Rect, style::Style};
+
+        let mut buffer = Buffer::empty(Rect::new(0, 0, 12, 1));
+        buffer.set_string(0, 0, "● · … ╭─╮", Style::default());
+        let before = buffer.content.len();
+        with_ascii_mode(true, || sanitize_buffer(&mut buffer));
+        assert_eq!(buffer.content.len(), before);
+        assert!(buffer.content.iter().all(|cell| cell.symbol().is_ascii()));
+        assert_eq!(ascii_cell("…"), ".");
+        assert_eq!(ascii_cell("╭"), "+");
+        assert_eq!(ascii_cell("ｱ"), "?");
+        assert_eq!(ascii_cell("plain"), "plain");
     }
 }

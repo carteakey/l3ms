@@ -36,7 +36,11 @@ pub fn clip(text: &str, width: usize) -> String {
         return String::new();
     }
     let suffix = if glyphs::is_ascii() {
-        if width >= 4 { "..." } else { "." }
+        if width >= 4 {
+            "..."
+        } else {
+            "."
+        }
     } else {
         "…"
     };
@@ -116,8 +120,14 @@ pub fn state_strip(
     let state = states.get(active).copied().unwrap_or("?");
     let (glyph, style) = match level {
         Level::Ok => (glyphs::dot_ok(), theme::title()),
-        Level::Warn => (glyphs::dot_warn(), Level::Warn.style().add_modifier(Modifier::BOLD)),
-        Level::Critical => (glyphs::dot_crit(), Level::Critical.style().add_modifier(Modifier::BOLD)),
+        Level::Warn => (
+            glyphs::dot_warn(),
+            Level::Warn.style().add_modifier(Modifier::BOLD),
+        ),
+        Level::Critical => (
+            glyphs::dot_crit(),
+            Level::Critical.style().add_modifier(Modifier::BOLD),
+        ),
     };
     let spans = vec![
         Span::styled(format!("{label}  "), theme::dim()),
@@ -390,7 +400,9 @@ pub fn draw_tile(frame: &mut Frame, area: Rect, tile: &Tile) {
         match &tile.gauge {
             Gauge::Meter(fraction) => meter(*fraction, width, tile.level),
             Gauge::Spark(values, max) => spark(values, *max, width, tile.level),
-            Gauge::Empty => Line::from(Span::styled(glyphs::rule_str().repeat(width), theme::dim())),
+            Gauge::Empty => {
+                Line::from(Span::styled(glyphs::rule_str().repeat(width), theme::dim()))
+            }
         },
     ];
     frame.render_widget(Paragraph::new(lines), inner);

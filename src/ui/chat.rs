@@ -179,7 +179,9 @@ pub fn draw_enhanced(frame: &mut Frame, area: Rect, data: &ChatViewData, extras:
     let sep = glyphs::sep();
     let model_label = data.selected_model.unwrap_or(glyphs::em_dash());
     let tail = match data.connection {
-        ChatConnection::Connected(n) => format!("{model_label}{sep}{n} models{sep}{}", data.endpoint),
+        ChatConnection::Connected(n) => {
+            format!("{model_label}{sep}{n} models{sep}{}", data.endpoint)
+        }
         ChatConnection::Connecting => {
             format!(
                 "{} connecting{sep}{}",
@@ -498,13 +500,14 @@ fn draw_conversation(frame: &mut Frame, area: Rect, data: &ChatViewData, extras:
         }
         note_parts.push(note);
     } else if data.scroll_from_bottom > 0 {
-        note_parts.push(format!("scrolled {}{}", glyphs::arrow_up(), data.scroll_from_bottom));
+        note_parts.push(format!(
+            "scrolled {}{}",
+            glyphs::arrow_up(),
+            data.scroll_from_bottom
+        ));
     }
     frame.render_widget(
-        Paragraph::new(widgets::section(
-            "Conversation",
-            Some(note_parts.join(sep)),
-        )),
+        Paragraph::new(widgets::section("Conversation", Some(note_parts.join(sep)))),
         Rect { height: 1, ..area },
     );
     let body = Rect {
@@ -595,7 +598,11 @@ fn draw_conversation(frame: &mut Frame, area: Rect, data: &ChatViewData, extras:
         lines.extend(stream_lines);
     } else if data.pending && !extras.streaming_reasoning.is_empty() {
         lines.push(Line::from(Span::styled(
-            format!("{spin} assistant{}thinking{}", glyphs::sep(), glyphs::ellipsis()),
+            format!(
+                "{spin} assistant{}thinking{}",
+                glyphs::sep(),
+                glyphs::ellipsis()
+            ),
             theme::speaker_assistant(),
         )));
         lines.push(Line::from(brand::thinking_wave(data.tick, 18)));
@@ -605,7 +612,11 @@ fn draw_conversation(frame: &mut Frame, area: Rect, data: &ChatViewData, extras:
         ));
     } else if data.pending {
         lines.push(Line::from(Span::styled(
-            format!("{spin} assistant{}thinking{}", glyphs::sep(), glyphs::ellipsis()),
+            format!(
+                "{spin} assistant{}thinking{}",
+                glyphs::sep(),
+                glyphs::ellipsis()
+            ),
             theme::speaker_assistant(),
         )));
         let mut sweep = brand::loading_sweep(data.tick, 20);
@@ -617,7 +628,11 @@ fn draw_conversation(frame: &mut Frame, area: Rect, data: &ChatViewData, extras:
     if lines.is_empty() {
         if data.connection == ChatConnection::Connecting {
             lines.push(Line::from(Span::styled(
-                format!("{spin} Connecting to {}{}", data.endpoint, glyphs::ellipsis()),
+                format!(
+                    "{spin} Connecting to {}{}",
+                    data.endpoint,
+                    glyphs::ellipsis()
+                ),
                 theme::warning(),
             )));
             lines.push(Line::from(brand::loading_sweep(data.tick, 22)));
@@ -709,7 +724,10 @@ fn render_markdown_lines(content: &str, base_style: Style) -> Vec<Line<'static>>
         let trimmed = raw_line.trim_start();
         if let Some(rest) = trimmed.strip_prefix("```") {
             if in_fence {
-                lines.push(Line::from(Span::styled(glyphs::fence_bot(), theme::code_fence())));
+                lines.push(Line::from(Span::styled(
+                    glyphs::fence_bot(),
+                    theme::code_fence(),
+                )));
                 in_fence = false;
             } else {
                 let language = rest.trim();
@@ -750,7 +768,10 @@ fn render_markdown_lines(content: &str, base_style: Style) -> Vec<Line<'static>>
         lines.push(Line::from(inline_spans(raw_line, base_style)));
     }
     if in_fence {
-        lines.push(Line::from(Span::styled(glyphs::fence_bot(), theme::code_fence())));
+        lines.push(Line::from(Span::styled(
+            glyphs::fence_bot(),
+            theme::code_fence(),
+        )));
     }
     if lines.is_empty() {
         lines.push(Line::raw(""));

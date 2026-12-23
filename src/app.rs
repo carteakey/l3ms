@@ -405,7 +405,7 @@ impl Cancellation for DirectNativeCancellation {
 
 enum BackgroundEvent {
     Models(Result<Vec<SwapModel>, String>),
-    EngineLive(Option<crate::activity::EngineLive>),
+    EngineLive(Result<Option<crate::activity::EngineLive>, String>),
     /// A one-line outcome from a helper thread, shown in the status bar.
     Notice(String),
     /// The serve-config apply step: a progress line, then `done` with the
@@ -498,6 +498,7 @@ struct App {
     jobs_inspect_log: Option<(u64, String)>,
     jobs_ops_open: bool,
     jobs_ops_selected: usize,
+    jobs_ops_confirm: Option<usize>,
     sender: mpsc::SyncSender<BackgroundEvent>,
     receiver: mpsc::Receiver<BackgroundEvent>,
 
@@ -732,6 +733,7 @@ impl App {
             jobs_inspect_log: None,
             jobs_ops_open: false,
             jobs_ops_selected: 0,
+            jobs_ops_confirm: None,
             sender,
             receiver,
             models: Vec::new(),
@@ -1431,9 +1433,22 @@ impl App {
                         self.refresh_models();
                     }
                 }
-                BackgroundEvent::EngineLive(live) => {
-                    self.engine_live = live;
-                }
+                BackgroundEvent::EngineLive(result) => match result {
+                    Ok(live) => {
+                        self.engine_live = live;
+                        self.error_log.clear_dedup("engine_live");
+                    }
+                    Err(error) => {
+                        self.engine_live = None;
+                        self.error_log.record_dedup(
+                            "engine_live",
+                            crate::error_log::LogLevel::Error,
+                            "telemetry",
+                            format!("Model metrics unavailable: {error}"),
+                            None,
+                        );
+                    }
+                },
                 BackgroundEvent::RequestActivity(result) => {
                     self.request_activity_pending = false;
                     match result {
@@ -1461,6 +1476,7 @@ impl App {
                     self.telemetry_pending = false;
                     match result {
                         Ok(snapshot) => {
+                            self.error_log.clear_dedup("telemetry");
                             self.telemetry = snapshot.resource_summary;
                             if let Some(gpu) = &snapshot.gpu {
                                 self.gpu_util_history.push_back(gpu.gpu_util_percent as u64);
@@ -1494,6 +1510,13 @@ impl App {
                         }
                         Err(error) => {
                             self.telemetry = format!("Resources: unavailable ({error})");
+                            self.error_log.record_dedup(
+                                "telemetry",
+                                crate::error_log::LogLevel::Error,
+                                "telemetry",
+                                format!("Host telemetry unavailable: {error}"),
+                                None,
+                            );
                         }
                     }
                 }
@@ -1525,13 +1548,12 @@ impl App {
         let resident = self.loaded_model_id.is_some();
         thread::spawn(move || {
             // Straight to the inference port, never via the router: cannot load.
-            let live = resident
-                .then(|| {
-                    crate::llama_swap::engine_live(INFERENCE_PORT, Duration::from_millis(800))
-                        .ok()
-                        .flatten()
-                })
-                .flatten();
+            let live = if resident {
+                crate::llama_swap::engine_live(INFERENCE_PORT, Duration::from_millis(800))
+                    .map_err(|error| format!("{error:#}"))
+            } else {
+                Ok(None)
+            };
             let _ = sender.send(BackgroundEvent::EngineLive(live));
             let result = SwapClient::from_env()
                 .and_then(|client| {
@@ -2927,6 +2949,7 @@ impl App {
     }
 
     fn launch_selected_ops_job(&mut self) {
+        self.jobs_ops_confirm = None;
         let Some(spec) = crate::ops_jobs::OPS_JOBS.get(self.jobs_ops_selected) else {
             return;
         };
@@ -2941,12 +2964,8 @@ impl App {
                 self.jobs_ops_open = false;
                 let msg = format!("Ops job {}: {error:#}", spec.id);
                 self.status = msg.clone();
-                self.error_log.record(
-                    crate::error_log::LogLevel::Error,
-                    "ops",
-                    msg.clone(),
-                    None,
-                );
+                self.error_log
+                    .record(crate::error_log::LogLevel::Error, "ops", msg.clone(), None);
                 self.push_log(msg);
             }
         }
@@ -2956,16 +2975,33 @@ impl App {
         if self.jobs_ops_open {
             let count = crate::ops_jobs::OPS_JOBS.len();
             match key.code {
-                KeyCode::Esc | KeyCode::Char('q') => self.jobs_ops_open = false,
+                KeyCode::Esc | KeyCode::Char('q') => {
+                    self.jobs_ops_open = false;
+                    self.jobs_ops_confirm = None;
+                }
                 KeyCode::Up | KeyCode::Char('k') => {
                     self.jobs_ops_selected = self.jobs_ops_selected.saturating_sub(1);
+                    self.jobs_ops_confirm = None;
                 }
                 KeyCode::Down | KeyCode::Char('j') => {
                     if self.jobs_ops_selected + 1 < count {
                         self.jobs_ops_selected += 1;
                     }
+                    self.jobs_ops_confirm = None;
                 }
-                KeyCode::Enter => self.launch_selected_ops_job(),
+                KeyCode::Enter => {
+                    let Some(spec) = crate::ops_jobs::OPS_JOBS.get(self.jobs_ops_selected) else {
+                        return;
+                    };
+                    if spec.risk == crate::ops_jobs::OpsRisk::Mutating
+                        && self.jobs_ops_confirm != Some(self.jobs_ops_selected)
+                    {
+                        self.jobs_ops_confirm = Some(self.jobs_ops_selected);
+                        self.status = format!("Confirm {}: press Enter again", spec.label);
+                    } else {
+                        self.launch_selected_ops_job();
+                    }
+                }
                 _ => {}
             }
             return;
@@ -2979,6 +3015,7 @@ impl App {
             }
             KeyCode::Char('n') | KeyCode::Char('o') => {
                 self.jobs_ops_open = true;
+                self.jobs_ops_confirm = None;
             }
             KeyCode::Enter | KeyCode::Char('l') => {
                 if self.jobs_inspect_log.is_some() {
@@ -3829,6 +3866,12 @@ impl App {
             Ok(child) => child,
             Err(error) => {
                 self.status = format!("Could not start {name}");
+                self.error_log.record(
+                    crate::error_log::LogLevel::Error,
+                    "job",
+                    format!("Could not start {name}: {error}"),
+                    None,
+                );
                 if kind == "download" {
                     self.record_download_message(format!("{error:#}"));
                 } else {
@@ -4170,6 +4213,7 @@ impl App {
         } else if self.input_mode == InputMode::TaskForm {
             self.draw_task_form(frame);
         }
+        crate::ui::glyphs::sanitize_frame(frame);
     }
 
     fn status_inputs(&self) -> StatusInputs {
@@ -6020,9 +6064,7 @@ impl App {
                     .read_job_log(job_id, job_name, 80)
                     .map(|(_, lines)| lines.into_iter().collect::<VecDeque<_>>())
                     .unwrap_or_else(|| {
-                        VecDeque::from([format!(
-                            "No saved output for job #{job_id} ({job_name})."
-                        )])
+                        VecDeque::from([format!("No saved output for job #{job_id} ({job_name}).")])
                     });
                 title_owned = format!("Job #{job_id} log · {job_name}");
                 custom_lines = tail;
@@ -6041,10 +6083,17 @@ impl App {
             activity_title,
             errors_only: self.jobs_errors_only,
             headless: self.host.headless,
+            timers: &self.host.timers,
         };
         jobs::draw(frame, area, &data);
         if self.jobs_ops_open {
-            jobs::draw_ops_modal(frame, area, self.jobs_ops_selected, self.host.headless);
+            jobs::draw_ops_modal(
+                frame,
+                area,
+                self.jobs_ops_selected,
+                self.host.headless,
+                self.jobs_ops_confirm == Some(self.jobs_ops_selected),
+            );
         }
     }
 
@@ -12789,6 +12838,38 @@ mod tests {
     }
 
     #[test]
+    fn ascii_mode_sanitizes_the_complete_shell() {
+        let fixture = AppFixture::new();
+        let mut app = fixture.app();
+        app.status = "Ready · 1–4 …".into();
+        crate::ui::glyphs::with_ascii_mode(true, || {
+            let backend = TestBackend::new(100, 30);
+            let mut terminal = Terminal::new(backend).unwrap();
+            terminal.draw(|frame| app.draw(frame)).unwrap();
+            let rendered = terminal_text(&terminal);
+            assert!(rendered.is_ascii(), "{rendered}");
+        });
+    }
+
+    #[test]
+    fn mutating_ops_job_requires_a_second_enter() {
+        let fixture = AppFixture::new();
+        let mut app = fixture.app();
+        app.jobs_ops_open = true;
+        app.jobs_ops_selected = crate::ops_jobs::OPS_JOBS
+            .iter()
+            .position(|spec| spec.id == "clean-tmp-apply")
+            .unwrap();
+        app.handle_jobs_key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE));
+        assert!(app.jobs_ops_open);
+        assert_eq!(app.jobs_ops_confirm, Some(app.jobs_ops_selected));
+        assert!(app.running_process.is_none());
+        app.handle_jobs_key(KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE));
+        assert!(!app.jobs_ops_open);
+        assert_eq!(app.jobs_ops_confirm, None);
+    }
+
+    #[test]
     fn shell_and_every_view_render_readably_at_80x24_and_60x18() {
         let fixture = AppFixture::new();
         write_stack_fixture(&fixture);
@@ -13671,7 +13752,9 @@ models:
                 },
             }
         );
-        assert_eq!(app.overview_engines[0].label(), "strata-q4 0.1.74 2/2 kld?");
+        let label = app.overview_engines[0].label();
+        assert!(label.contains("1/2 kld stale"), "{label}");
+        assert!(label.contains("1/2 no-kld"), "{label}");
         assert_eq!(
             app.overview_engines[1],
             crate::ui::overview::OverviewEngine {

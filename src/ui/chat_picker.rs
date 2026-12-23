@@ -290,7 +290,11 @@ fn row_line(option: &ChatModelOption, width: usize, is_selected: bool) -> Line<'
         "loading" => (glyphs::dot_warn(), theme::warning()),
         _ => (glyphs::dot_empty(), theme::dim()),
     };
-    let marker = if is_selected { glyphs::play_marker() } else { "  " };
+    let marker = if is_selected {
+        glyphs::play_marker()
+    } else {
+        "  "
+    };
     let badge_text = if option.is_current {
         format!(" {}", glyphs::check())
     } else {

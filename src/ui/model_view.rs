@@ -11,7 +11,10 @@ use ratatui::{
 };
 
 use crate::theme;
-use crate::ui::{glyphs, widgets::{self, Cell, Column, Table}};
+use crate::ui::{
+    glyphs,
+    widgets::{self, Cell, Column, Table},
+};
 
 /// Flags worth showing, with their label. Long and short spellings share a
 /// label; the first occurrence wins.
@@ -261,10 +264,15 @@ fn state_span(state: Option<&str>, routed: bool) -> Span<'static> {
     }
     match state {
         Some("loaded") => Span::styled(format!("{} loaded", glyphs::dot_ok()), theme::title()),
-        Some("loading") => Span::styled(format!("{} loading", glyphs::dot_warn()), theme::warning()),
+        Some("loading") => {
+            Span::styled(format!("{} loading", glyphs::dot_warn()), theme::warning())
+        }
         Some("unloaded") => Span::styled(format!("{} unloaded", glyphs::dot_empty()), theme::dim()),
         Some(other) => Span::styled(other.to_owned(), theme::dim()),
-        None => Span::styled(format!("{} not listed by the router", glyphs::dot_dim()), theme::dim()),
+        None => Span::styled(
+            format!("{} not listed by the router", glyphs::dot_dim()),
+            theme::dim(),
+        ),
     }
 }
 

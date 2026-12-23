@@ -209,8 +209,10 @@ fn segments(inputs: &StatusInputs) -> Vec<Vec<Span<'static>>> {
             governor_level(governor).style(),
         )]);
     }
-    if inputs.headless == Some(true) {
-        segments.push(vec![Span::styled("HEADLESS", theme::accent())]);
+    match inputs.headless {
+        Some(true) => segments.push(vec![Span::styled("HEADLESS", theme::accent())]),
+        Some(false) => segments.push(vec![Span::styled("DESKTOP", theme::dim())]),
+        None => {}
     }
     if inputs.error_count > 0 {
         segments.push(vec![Span::styled(

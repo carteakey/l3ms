@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+### Added (headless TUI, telemetry and operations, 2026-12-23)
+
+- The TUI now has explicit `--ascii` / `L3MS_ASCII` / `L3MS_GLYPHS` controls, automatic Linux-VT detection, an ANSI-16 palette, and a whole-frame ASCII sanitizer. Overview, the status bar and Jobs report both headless and desktop states, including installed L3MS and `desktop-back` timers.
+- Overview adds live and recent prefill speed, prompt progress, CPU temperature, Strata PCIe receive bandwidth and expert-cache statistics. Memory and disk now includes reclaimable model RAM, physical zram usage, `/tmp` tmpfs usage and low-headroom warnings.
+- Engine quality badges distinguish `no-kld`, `kld stale` and `kld regressed`, including mixed-state counts instead of the old opaque `unchecked` / `kld?` labels.
+- Errors and panics persist to rotated JSONL, job stdout/stderr has bounded per-job logs and a Jobs viewer, and router, metrics, telemetry and non-2xx inference failures feed the unread error badge and error filter.
+- Jobs has a curated Ops launcher with read-only hygiene checks, two-step confirmation for mutating actions, GPU-slot-gated staged llama.cpp builds and systemd timer templates. Staged builds never promote the live engine; a staged `--smoke` is refused rather than testing the live router by mistake.
+- Terminal captures for the Unicode Overview, ASCII Overview and Jobs Ops launcher are in `docs/screenshots/`.
+
 ### Removed (nine model profiles and FLUX.2 Klein, 2026-12-23)
 
 - Removed `qwen4-35b-a3b-q4`, `-vision`, `-loop` and `-llama`, both `qwen38-flash-next-plat-abliterated` profiles, and the llama.cpp fallbacks `qwen38-flash-next`, `-exp` and `-vision`. FLUX.2 Klein's weights and setup are gone too; FLUX.3 Klein stays.

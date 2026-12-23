@@ -81,6 +81,13 @@ pub struct SystemTelemetrySnapshot {
 
 /// Local machine readings the router does not report: CPU time counters,
 /// the CPU frequency governor and free space on watched mounts.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct HostTimer {
+    pub name: String,
+    /// None when systemd cannot answer the state query.
+    pub active: Option<bool>,
+}
+
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct HostTelemetry {
     /// Aggregate `/proc/stat` CPU counters as (busy, total) jiffies. Usage is
@@ -94,6 +101,8 @@ pub struct HostTelemetry {
     pub cpu_temp_label: Option<String>,
     /// True when systemd `display-manager` is inactive (headless inference mode).
     pub headless: Option<bool>,
+    /// Installed L3MS user timers and the system desktop-back timer.
+    pub timers: Vec<HostTimer>,
     pub disks: Vec<DiskFree>,
 }
 
@@ -164,12 +173,14 @@ pub fn query_host_telemetry(watched: &[String]) -> HostTelemetry {
         }
         let (cpu_temp_c, cpu_temp_label) = query_cpu_temp().unzip();
         let headless = query_headless_state();
+        let timers = query_host_timers();
         HostTelemetry {
             cpu_jiffies,
             governor,
             cpu_temp_c,
             cpu_temp_label,
             headless,
+            timers,
             disks,
         }
     }
@@ -643,27 +654,97 @@ fn query_cpu_temp() -> Option<(f64, String)> {
 }
 
 #[cfg(target_os = "linux")]
-fn query_headless_state() -> Option<bool> {
-    if !std::path::Path::new("/run/systemd/system").exists() {
-        return None;
+fn systemctl_output(user: bool, args: &[&str]) -> Option<std::process::Output> {
+    let mut command = Command::new("systemctl");
+    if user {
+        command.arg("--user");
     }
     let output = {
         #[cfg(test)]
         let _fixture_guard = crate::control::process::executable_fixture_guard();
-        Command::new("systemctl")
-            .args(["is-active", "display-manager"])
+        command
+            .args(args)
             .env("LC_ALL", "C")
             .stdin(Stdio::null())
             .stderr(Stdio::null())
             .output()
+    };
+    output.ok()
+}
+
+#[cfg(target_os = "linux")]
+fn query_headless_state() -> Option<bool> {
+    if !std::path::Path::new("/run/systemd/system").exists() {
+        return None;
     }
-    .ok()?;
-    let state = String::from_utf8_lossy(&output.stdout).trim().to_owned();
-    match state.as_str() {
+    let output = systemctl_output(false, &["is-active", "display-manager"])?;
+    let state = String::from_utf8_lossy(&output.stdout);
+    match state.trim() {
         "active" | "activating" => Some(false),
         "inactive" | "deactivating" | "failed" => Some(true),
         _ => None,
     }
+}
+
+/// Select only the timers L3MS owns or deliberately reports. `user` selects
+/// l3ms-*.timer user units; system scope selects desktop-back.timer.
+fn parse_timer_units(text: &str, user: bool) -> Vec<String> {
+    let mut names: Vec<String> = text
+        .lines()
+        .filter_map(|line| line.split_whitespace().next())
+        .filter(|name| name.ends_with(".timer"))
+        .filter(|name| {
+            if user {
+                name.starts_with("l3ms-")
+            } else {
+                *name == "desktop-back.timer"
+            }
+        })
+        .map(str::to_owned)
+        .collect();
+    names.sort();
+    names.dedup();
+    names
+}
+
+#[cfg(target_os = "linux")]
+fn query_timer_units(user: bool) -> Vec<HostTimer> {
+    if !std::path::Path::new("/run/systemd/system").exists() {
+        return Vec::new();
+    }
+    let Some(output) = systemctl_output(
+        user,
+        &[
+            "list-unit-files",
+            "--type=timer",
+            "--no-legend",
+            "--no-pager",
+        ],
+    ) else {
+        return Vec::new();
+    };
+    let text = String::from_utf8_lossy(&output.stdout);
+    parse_timer_units(&text, user)
+        .into_iter()
+        .map(|name| {
+            let active = systemctl_output(user, &["is-active", &name]).and_then(|output| {
+                let state = String::from_utf8_lossy(&output.stdout);
+                match state.trim() {
+                    "active" | "activating" => Some(true),
+                    "inactive" | "deactivating" | "failed" => Some(false),
+                    _ => None,
+                }
+            });
+            HostTimer { name, active }
+        })
+        .collect()
+}
+
+#[cfg(target_os = "linux")]
+fn query_host_timers() -> Vec<HostTimer> {
+    let mut timers = query_timer_units(true);
+    timers.extend(query_timer_units(false));
+    timers
 }
 
 #[cfg(target_os = "linux")]
@@ -961,6 +1042,22 @@ RssShmem:	102400 kB
         assert_eq!(
             select_cpu_temp(&readings),
             Some((56.0, "Package id 0".into()))
+        );
+    }
+
+    #[test]
+    fn timer_inventory_separates_user_and_system_units() {
+        let text = "l3ms-engine-check.timer enabled enabled\n\
+                    arch-update.timer enabled enabled\n\
+                    desktop-back.timer disabled enabled\n\
+                    l3ms-engine-check.timer enabled enabled\n";
+        assert_eq!(
+            parse_timer_units(text, true),
+            vec!["l3ms-engine-check.timer".to_owned()]
+        );
+        assert_eq!(
+            parse_timer_units(text, false),
+            vec!["desktop-back.timer".to_owned()]
         );
     }
 

@@ -56,8 +56,16 @@ pub fn signal_wave(tick: u64, active: bool, offline: bool, width: usize) -> Stri
     if offline {
         return glyphs::rule_str().repeat(width);
     }
-    let active_wave = if glyphs::is_ascii() { &ACTIVE_WAVE_ASCII } else { &ACTIVE_WAVE };
-    let idle_wave = if glyphs::is_ascii() { &IDLE_WAVE_ASCII } else { &IDLE_WAVE };
+    let active_wave = if glyphs::is_ascii() {
+        &ACTIVE_WAVE_ASCII
+    } else {
+        &ACTIVE_WAVE
+    };
+    let idle_wave = if glyphs::is_ascii() {
+        &IDLE_WAVE_ASCII
+    } else {
+        &IDLE_WAVE
+    };
     if active {
         (0..width)
             .map(|i| {
@@ -326,7 +334,11 @@ pub fn loading_sweep(tick: u64, width: usize) -> Vec<Span<'static>> {
 pub fn thinking_wave(tick: u64, width: usize) -> Vec<Span<'static>> {
     const FRAMES: [&str; 4] = ["◇", "◈", "◆", "◈"];
     const FRAMES_ASCII: [&str; 4] = [".", "o", "O", "o"];
-    let frames = if glyphs::is_ascii() { &FRAMES_ASCII } else { &FRAMES };
+    let frames = if glyphs::is_ascii() {
+        &FRAMES_ASCII
+    } else {
+        &FRAMES
+    };
     (0..width)
         .map(|i| {
             let index = (i + tick as usize) % frames.len();
@@ -345,7 +357,7 @@ pub fn thinking_wave(tick: u64, width: usize) -> Vec<Span<'static>> {
 /// through the full block shapes.
 pub fn stream_cursor(tick: u64) -> &'static str {
     if glyphs::is_ascii() {
-        return if tick % 2 == 0 { "|" } else { "#" };
+        return if tick.is_multiple_of(2) { "|" } else { "#" };
     }
     const FRAMES: [&str; 6] = ["█", "▉", "▊", "▋", "▊", "▉"];
     if tick == 0 {

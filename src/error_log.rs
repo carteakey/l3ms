@@ -322,7 +322,13 @@ mod tests {
         assert_eq!(log.unread_errors(), 1);
 
         log.clear_dedup("router");
-        log.record_dedup("router", LogLevel::Error, "router", "timeout", Some("retry".into()));
+        log.record_dedup(
+            "router",
+            LogLevel::Error,
+            "router",
+            "timeout",
+            Some("retry".into()),
+        );
         assert_eq!(log.entries().len(), 2);
         assert_eq!(log.unread_errors(), 2);
 

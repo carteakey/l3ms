@@ -16,11 +16,11 @@ use unicode_width::UnicodeWidthStr;
 use crate::activity::{EngineLive, RequestRecord, RequestStats};
 use crate::telemetry::{DiskFree, GpuTelemetry, SystemMemoryTelemetry};
 use crate::theme::{self, Level};
-use crate::ui::{brand, glyphs};
 use crate::ui::statusbar::{level, Metric};
 use crate::ui::widgets::{
     self, bar, compact, ratio, section, state_strip, Cell, Column, Gauge, Table, Tile,
 };
+use crate::ui::{brand, glyphs};
 
 /// What the router is doing, from its model list.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -89,27 +89,24 @@ impl EngineQuality {
     }
 
     pub fn badge(self) -> Option<String> {
+        let label = |count: usize, text: &str| {
+            if self.total > 1 {
+                format!("{count}/{} {text}", self.total)
+            } else {
+                text.to_owned()
+            }
+        };
+        let mut parts = Vec::new();
         if self.regressed > 0 {
-            return Some(if self.total > 1 {
-                format!("{}/{} kld regressed", self.regressed, self.total)
-            } else {
-                "kld regressed".into()
-            });
+            parts.push(label(self.regressed, "kld regressed"));
         }
-        match (self.stale, self.unmeasured) {
-            (0, 0) => None,
-            (s, 0) => Some(if self.total > 1 {
-                format!("{s}/{} kld stale", self.total)
-            } else {
-                "kld stale".into()
-            }),
-            (0, u) => Some(if self.total > 1 {
-                format!("{u}/{} no-kld", self.total)
-            } else {
-                "no-kld".into()
-            }),
-            (s, u) => Some(format!("{}/{} kld?", s + u, self.total)),
+        if self.stale > 0 {
+            parts.push(label(self.stale, "kld stale"));
         }
+        if self.unmeasured > 0 {
+            parts.push(label(self.unmeasured, "no-kld"));
+        }
+        (!parts.is_empty()).then(|| parts.join(glyphs::sep()))
     }
 }
 
@@ -365,8 +362,10 @@ fn draw_hero(
         .gpu
         .map(|gpu| gpu.name.trim_start_matches("NVIDIA GeForce ").to_owned())
         .unwrap_or_else(|| "local inference workbench".into());
-    if inputs.headless == Some(true) {
-        hw_note.push_str(&format!("{}headless", glyphs::sep()));
+    match inputs.headless {
+        Some(true) => hw_note.push_str(&format!("{}headless", glyphs::sep())),
+        Some(false) => hw_note.push_str(&format!("{}desktop", glyphs::sep())),
+        None => {}
     }
     let mut status_spans = Vec::new();
     let mut room = cols[1].width as usize;
@@ -457,7 +456,11 @@ fn clip_segments(segments: &[(String, ratatui::style::Style)], width: usize) -> 
         );
     }
     let ell = if glyphs::is_ascii() {
-        if width >= 4 { "..." } else { "." }
+        if width >= 4 {
+            "..."
+        } else {
+            "."
+        }
     } else {
         "…"
     };
@@ -615,7 +618,11 @@ fn prefill_tile(inputs: &OverviewInputs) -> Tile {
     if let Some(live) = inputs.engine {
         if live.state != "idle" {
             if let Some(rate) = live.prefill_tok_s {
-                let detail = match (live.state.as_str(), live.prompt_read, live.live_prompt_tokens) {
+                let detail = match (
+                    live.state.as_str(),
+                    live.prompt_read,
+                    live.live_prompt_tokens,
+                ) {
                     ("reading", Some(read), Some(total)) if total > 0 => {
                         format!("reading {}/{}", compact(read), compact(total))
                     }
@@ -687,11 +694,17 @@ fn vram_tile(inputs: &OverviewInputs) -> Tile {
     let fraction = ratio(gpu.used_vram_mib, gpu.total_vram_mib);
     let mut detail = format!("{} MiB free", gpu.free_vram_mib);
     if let Some(slots) = inputs.engine.and_then(|live| live.expert_slots) {
-        let experts = match inputs.engine.and_then(|live| live.expert_total) {
+        detail = match inputs.engine.and_then(|live| live.expert_total) {
             Some(total) if total > 0 => format!("{slots}/{total} exp"),
             _ => format!("{slots} exp"),
         };
-        detail.push_str(&format!("{}{experts}", glyphs::sep()));
+    }
+    if let Some(cache_mib) = inputs.engine.and_then(|live| live.expert_cache_mib) {
+        if detail.contains("exp") {
+            detail.push_str(&format!("{}{}G cache", glyphs::sep(), gib(cache_mib)));
+        } else {
+            detail = format!("{}G expert cache", gib(cache_mib));
+        }
     }
     Tile {
         title: "VRAM",
@@ -786,7 +799,9 @@ fn tiles(inputs: &OverviewInputs) -> Vec<Tile> {
             title: "CPU",
             value: format!("{cpu:.0} %"),
             detail: match inputs.governor {
-                Some(governor) => format!("{} threads{}{governor}", inputs.cpu_threads, glyphs::sep()),
+                Some(governor) => {
+                    format!("{} threads{}{governor}", inputs.cpu_threads, glyphs::sep())
+                }
                 None => format!("{} threads", inputs.cpu_threads),
             },
             // The bench runbook gates on the performance governor.
@@ -804,10 +819,7 @@ fn tiles(inputs: &OverviewInputs) -> Vec<Tile> {
         Some(temp) => Tile {
             title: "CPU temp",
             value: format!("{temp:.0} {}", glyphs::deg_c()),
-            detail: inputs
-                .cpu_temp_label
-                .unwrap_or("package sensor")
-                .to_owned(),
+            detail: inputs.cpu_temp_label.unwrap_or("package sensor").to_owned(),
             level: level(Metric::CpuTemperatureC, temp),
             gauge: Gauge::Meter((temp / 100.0).min(1.0)),
         },
@@ -829,7 +841,9 @@ fn tiles(inputs: &OverviewInputs) -> Vec<Tile> {
                 gauge: Gauge::Meter((mb / 500.0).min(1.0)),
             }
         }
-        ServerRead::Measuring => Tile::missing("Disk read", &format!("measuring{}", glyphs::ellipsis())),
+        ServerRead::Measuring => {
+            Tile::missing("Disk read", &format!("measuring{}", glyphs::ellipsis()))
+        }
         ServerRead::NoServer => Tile::missing("Disk read", "no model server running"),
     });
     // With the router down most readings are blank; show the ones that
@@ -1349,6 +1363,21 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn mixed_quality_badge_keeps_every_state_visible() {
+        let badge = EngineQuality {
+            total: 3,
+            unmeasured: 1,
+            stale: 1,
+            regressed: 1,
+        }
+        .badge()
+        .unwrap();
+        assert!(badge.contains("1/3 kld regressed"), "{badge}");
+        assert!(badge.contains("1/3 kld stale"), "{badge}");
+        assert!(badge.contains("1/3 no-kld"), "{badge}");
+    }
+
+    #[test]
     fn strata_prefill_cpu_temp_headless_and_inference_ram_math_render() {
         let gpu = gpu();
         let memory = SystemMemoryTelemetry {
@@ -1370,6 +1399,7 @@ pub(crate) mod tests {
             live_prompt_tokens: Some(32_000),
             expert_slots: Some(142),
             expert_total: Some(256),
+            expert_cache_mib: Some(6_400),
             pcie_rx_mb: Some(920.0),
             ..EngineLive::default()
         };
@@ -1380,6 +1410,7 @@ pub(crate) mod tests {
             engine: Some(&live),
             ..inputs(&gpu, &memory, None)
         };
+        assert!(vram_tile(&inputs).detail.contains("6.2G cache"));
         let text = render(150, 36, &inputs);
         for needle in [
             "RTX 4070 · headless",
@@ -1387,6 +1418,7 @@ pub(crate) mod tests {
             "Prefill",
             "1840 tok/s",
             "142/256 exp",
+            "6.2G cache",
             "to GPU 920 MB/s",
             "CPU temp",
             "56 °C",

@@ -5,7 +5,10 @@ use std::collections::VecDeque;
 use ratatui::{layout::Rect, style::Style, text::Line, widgets::Paragraph, Frame};
 
 use crate::theme;
-use crate::ui::{glyphs, widgets::{self, Cell, Column, Table}};
+use crate::ui::{
+    glyphs,
+    widgets::{self, Cell, Column, Table},
+};
 
 pub struct JobTableRow<'a> {
     pub id: u64,
@@ -27,6 +30,7 @@ pub struct JobsViewData<'a> {
     pub activity_title: &'a str,
     pub errors_only: bool,
     pub headless: Option<bool>,
+    pub timers: &'a [crate::telemetry::HostTimer],
 }
 
 const COLUMNS: &[Column] = &[
@@ -73,8 +77,19 @@ pub fn draw(frame: &mut Frame, area: Rect, data: &JobsViewData) {
                         glyphs::sep(),
                         data.running
                     );
-                    if data.headless == Some(true) {
-                        note.push_str(&format!("{}headless", glyphs::sep()));
+                    match data.headless {
+                        Some(true) => note.push_str(&format!("{}headless", glyphs::sep())),
+                        Some(false) => note.push_str(&format!("{}desktop", glyphs::sep())),
+                        None => {}
+                    }
+                    for timer in data.timers {
+                        let name = timer.name.strip_suffix(".timer").unwrap_or(&timer.name);
+                        let state = match timer.active {
+                            Some(true) => "active",
+                            Some(false) => "inactive",
+                            None => "unknown",
+                        };
+                        note.push_str(&format!("{}{name} {state}", glyphs::sep()));
                     }
                     note
                 }),
@@ -171,7 +186,13 @@ pub fn draw(frame: &mut Frame, area: Rect, data: &JobsViewData) {
 }
 
 /// Centered modal listing curated operational jobs runnable from Jobs (`n`).
-pub fn draw_ops_modal(frame: &mut Frame, area: Rect, selected: usize, headless: Option<bool>) {
+pub fn draw_ops_modal(
+    frame: &mut Frame,
+    area: Rect,
+    selected: usize,
+    headless: Option<bool>,
+    confirm: bool,
+) {
     use ratatui::text::Span;
     use ratatui::widgets::Clear;
 
@@ -190,10 +211,14 @@ pub fn draw_ops_modal(frame: &mut Frame, area: Rect, selected: usize, headless: 
         height,
     };
     frame.render_widget(Clear, modal);
-    let title = match headless {
-        Some(true) => "Run ops job (headless)",
-        Some(false) => "Run ops job (desktop)",
-        None => "Run ops job",
+    let title = if confirm {
+        "Confirm ops job (Enter again)"
+    } else {
+        match headless {
+            Some(true) => "Run ops job (headless)",
+            Some(false) => "Run ops job (desktop)",
+            None => "Run ops job",
+        }
     };
     let block = widgets::modal_block(title);
     let inner = block.inner(modal);
@@ -232,10 +257,11 @@ pub fn draw_ops_modal(frame: &mut Frame, area: Rect, selected: usize, headless: 
             ..inner
         },
     );
+    let run_action = if confirm { "confirm" } else { "run" };
     frame.render_widget(
         Paragraph::new(widgets::key_hints(&[
             ("j/k", "select"),
-            ("Enter", "run"),
+            ("Enter", run_action),
             ("Esc", "close"),
         ])),
         Rect {

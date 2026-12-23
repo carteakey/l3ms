@@ -4,16 +4,16 @@
 # Operational script to inspect, refresh, build, and smoke-test llama.cpp
 # binaries in L3MS:
 #   - Gold tier:        vendor/llama.cpp-master (upstream master)
-#   - MTP / Exp tier:   vendor/llama.cpp-pr-test-28770-28699-28213 (Unified QSA + MTP)
+#   - MTP / Exp tier:   vendor/llama.cpp-exp-stack-v2
 #
 # Usage:
 #   maintenance/refresh-llama.sh [OPTIONS]
 #
 # Options:
 #   --gold           Refresh and rebuild only the gold tier (vendor/llama.cpp-master)
-#   --mtp            Refresh and rebuild only the MTP tier (vendor/llama.cpp-pr-test-28770-28699-28213)
+#   --mtp            Refresh and rebuild only the MTP / experimental tier
 #   --all            Refresh and rebuild both tiers (default)
-#   --staged         Target vendor/llama.cpp-master-next instead of live llama.cpp-master
+#   --staged         Build only in an existing vendor/llama.cpp-master-next checkout; never promote
 #   --dry-run        Check upstream status and PRs without modifying files or building
 #   --check-prs      Query GitHub for active upstream Qwen/MTP/QSA pull requests
 #   --smoke          Run chat completion smoke tests against llama-swap after build
@@ -24,11 +24,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 MASTER_DIR="${ROOT}/vendor/llama.cpp-master"
 STAGED_DIR="${ROOT}/vendor/llama.cpp-master-next"
-if [ -d "${ROOT}/vendor/llama.cpp-exp-stack-v2/.git" ]; then
-    MTP_DIR="${ROOT}/vendor/llama.cpp-exp-stack-v2"
-else
-    MTP_DIR="${ROOT}/vendor/llama.cpp-pr-test-28770-28699-28213"
-fi
+MTP_DIR="${ROOT}/vendor/llama.cpp-exp-stack-v2"
 
 TARGET="all"
 STAGED=0
@@ -94,6 +90,11 @@ while [[ $# -gt 0 ]]; do
     esac
 done
 
+if [ "${STAGED}" = "1" ] && [ "${DO_SMOKE}" = "1" ]; then
+    err "--staged --smoke is refused: the existing smoke helper targets the live router, not the staged binary"
+    exit 2
+fi
+
 # -----------------------------------------------------------------------------
 # PR Audit
 # -----------------------------------------------------------------------------
@@ -158,10 +159,10 @@ refresh_gold() {
 }
 
 # -----------------------------------------------------------------------------
-# MTP Tier Refresh (vendor/llama.cpp-pr-test-28770-28699-28213)
+# MTP Tier Refresh (vendor/llama.cpp-exp-stack-v2)
 # -----------------------------------------------------------------------------
 refresh_mtp() {
-    log "Inspecting MTP / Exp tier (vendor/llama.cpp-pr-test-28770-28699-28213)..."
+    log "Inspecting MTP / Exp tier (vendor/llama.cpp-exp-stack-v2)..."
     if [ ! -d "${MTP_DIR}/.git" ]; then
         err "Directory not found: ${MTP_DIR}"
         return 1
