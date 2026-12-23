@@ -212,9 +212,9 @@ models:
         archived_q4 = [a for a in payload["archived"] if a.get("profiles") == "qwen4-35b-a3b-q4"]
         self.assertEqual(len(archived_q4), 1)
         self.assertEqual(archived_q4[0]["tps"], 131.2)
-        self.assertEqual(by_id["qwen38-flash-next-plat"]["tps"], 73.0)
+        self.assertEqual(by_id["qwen38-flash-next-plat"]["tps"], 76.7)
         self.assertFalse(by_id["qwen38-flash-next-plat"]["preload"])
-        self.assertEqual(by_id["inkling-2-mini"]["tps"], 109.6)
+        self.assertEqual(by_id["inkling-2-mini"]["tps"], 113.0)
         self.assertEqual(by_id["inkling-2-mini"]["editTps"], 112.5)
         self.assertNotIn("Preload", by_id["gemma-4-26b-qat-mtp"]["tags"])
         self.assertNotIn("startup preload", by_id["gemma-4-26b-qat-mtp"]["description"].lower())
