@@ -1342,6 +1342,13 @@
       "status": "supported",
       "kind": "test",
       "summary": "Unit tests for L3MS serving config and model inventory guardrails."
+    },
+    {
+      "path": "maintenance/nemochonk-chonk-serve.sh",
+      "area": "maintenance",
+      "status": "supported",
+      "kind": "ops",
+      "summary": "llama-swap launcher for NemoChonk 95B-A7B on chonk.cpp with a RAM preflight before pinning experts."
     }
   ]
 }
