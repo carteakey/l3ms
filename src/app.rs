@@ -493,6 +493,9 @@ struct App {
     palette_state: TableState,
     status: String,
     log: VecDeque<String>,
+    error_log: crate::error_log::ErrorLog,
+    jobs_errors_only: bool,
+    jobs_inspect_log: Option<(u64, String)>,
     sender: mpsc::SyncSender<BackgroundEvent>,
     receiver: mpsc::Receiver<BackgroundEvent>,
 
@@ -708,6 +711,7 @@ impl App {
                 )),
             ),
         };
+        let error_log = crate::error_log::ErrorLog::new(data_root.clone());
         let mut app = Self {
             root,
             data_root,
@@ -721,6 +725,9 @@ impl App {
             palette_state: TableState::default().with_selected(Some(0)),
             status: "Starting Rust workbench…".into(),
             log: VecDeque::new(),
+            error_log,
+            jobs_errors_only: false,
+            jobs_inspect_log: None,
             sender,
             receiver,
             models: Vec::new(),
@@ -1097,6 +1104,7 @@ impl App {
                             }
                             self.models_refresh_failing = false;
                             self.models_refresh_error = None;
+                            self.error_log.clear_dedup("models");
                         }
                         Err(error) => {
                             // Background polls report a failure once, not every tick.
@@ -1107,6 +1115,13 @@ impl App {
                             if announced || !self.models_refresh_failing {
                                 self.push_log(format!("Model refresh failed: {error}"));
                             }
+                            self.error_log.record_dedup(
+                                "models",
+                                crate::error_log::LogLevel::Error,
+                                "router",
+                                format!("Model refresh failed: {error}"),
+                                None,
+                            );
                             self.models_refresh_failing = true;
                             self.models_refresh_error = Some(format!("{error:#}"));
                         }
@@ -1215,6 +1230,12 @@ impl App {
                         continue;
                     }
                     self.status = format!("Chat {operation} failed");
+                    self.error_log.record(
+                        crate::error_log::LogLevel::Error,
+                        "chat",
+                        format!("Chat {operation} failed: {error}"),
+                        None,
+                    );
                     self.push_log(error);
                 }
                 BackgroundEvent::ChatDelta { request_id, delta } => {
@@ -1229,6 +1250,12 @@ impl App {
                         Some(Ok(status)) => self.status = status,
                         Some(Err(error)) => {
                             self.status = "Chat request failed".into();
+                            self.error_log.record(
+                                crate::error_log::LogLevel::Error,
+                                "chat",
+                                format!("Chat request failed: {error}"),
+                                None,
+                            );
                             self.push_log(error);
                         }
                     }
@@ -1290,13 +1317,14 @@ impl App {
                     }
                 }
                 BackgroundEvent::ProcessLine { job_id, line } => {
-                    let is_download = self
+                    let found = self
                         .job_history
                         .records()
                         .iter()
                         .find(|job| job.id == job_id)
-                        .map(|job| job.kind == "download");
-                    if let Some(is_download) = is_download {
+                        .map(|job| (job.kind == "download", job.name.clone()));
+                    if let Some((is_download, job_name)) = found {
+                        self.error_log.append_job_line(job_id, &job_name, &line);
                         if is_download {
                             self.update_download_progress(&line);
                             self.push_download_log(line.clone());
@@ -1406,12 +1434,22 @@ impl App {
                     self.request_activity_pending = false;
                     match result {
                         Ok((records, stats)) => {
+                            self.error_log.clear_dedup("request_activity");
+                            self.error_log.observe_request_records(&records);
                             self.request_records = Some(records);
                             self.request_stats = Some(stats);
                             self.requests_error = None;
                         }
                         Err(error) => {
-                            self.requests_error = Some(format!("Request log unavailable: {error}"));
+                            let msg = format!("Request log unavailable: {error}");
+                            self.error_log.record_dedup(
+                                "request_activity",
+                                crate::error_log::LogLevel::Error,
+                                "router",
+                                msg.clone(),
+                                None,
+                            );
+                            self.requests_error = Some(msg);
                         }
                     }
                 }
@@ -1793,6 +1831,7 @@ impl App {
             }
             View::Browser => self.ensure_browser_scan(),
             View::Model if self.stack_catalog.is_none() => self.refresh_stack_catalog(),
+            View::Jobs => self.error_log.mark_seen(),
             _ => {}
         }
     }
@@ -2887,6 +2926,29 @@ impl App {
             KeyCode::Down | KeyCode::Char('j') => {
                 select_next_table(&mut self.jobs_state, self.job_history.records().len())
             }
+            KeyCode::Enter | KeyCode::Char('l') => {
+                if self.jobs_inspect_log.is_some() {
+                    self.jobs_inspect_log = None;
+                } else if let Some(selected) = self.jobs_state.selected() {
+                    if let Some(job) = self.job_history.records().get(selected) {
+                        self.jobs_inspect_log = Some((job.id, job.name.clone()));
+                        self.jobs_errors_only = false;
+                    }
+                }
+            }
+            KeyCode::Char('e') => {
+                self.jobs_inspect_log = None;
+                self.jobs_errors_only = !self.jobs_errors_only;
+                self.error_log.mark_seen();
+                self.status = if self.jobs_errors_only {
+                    format!(
+                        "Showing captured errors ({})",
+                        self.error_log.log_path().display()
+                    )
+                } else {
+                    "Showing all activity".into()
+                };
+            }
             KeyCode::Char('s') => self.stop_active_job(),
             KeyCode::Char('r') => self.retry_selected_job(),
             KeyCode::Char('C') => self.clear_activity_log("Activity"),
@@ -3964,6 +4026,15 @@ impl App {
         });
         if let Some((name, elapsed, exit)) = summary {
             self.status = format!("{name} exited with {exit} after {elapsed}");
+            if exit_code != 0 {
+                let log_file = crate::error_log::job_log_path(&self.data_root, job_id, &name);
+                self.error_log.record(
+                    crate::error_log::LogLevel::Error,
+                    "job",
+                    format!("{name} exited with {exit} after {elapsed}"),
+                    Some(log_file.display().to_string()),
+                );
+            }
             self.persist_jobs("finish");
         }
     }
@@ -4082,6 +4153,7 @@ impl App {
                 .iter()
                 .max_by_key(|disk| disk.used_percent())
                 .map(|disk| (disk.path.clone(), disk.used_percent())),
+            error_count: self.error_log.unread_errors(),
             endpoint,
         }
     }
@@ -5883,11 +5955,35 @@ impl App {
                 }
             })
             .collect();
+        let (title_owned, custom_lines);
+        let (activity_title, activity_ref): (&str, &VecDeque<String>) =
+            if let Some((job_id, ref job_name)) = self.jobs_inspect_log {
+                let tail = self
+                    .error_log
+                    .read_job_log(job_id, job_name, 80)
+                    .map(|(_, lines)| lines.into_iter().collect::<VecDeque<_>>())
+                    .unwrap_or_else(|| {
+                        VecDeque::from([format!(
+                            "No saved output for job #{job_id} ({job_name})."
+                        )])
+                    });
+                title_owned = format!("Job #{job_id} log · {job_name}");
+                custom_lines = tail;
+                (&title_owned, &custom_lines)
+            } else if self.jobs_errors_only {
+                custom_lines = self.error_log.error_lines();
+                ("Errors (persisted)", &custom_lines)
+            } else {
+                ("Activity", &self.log)
+            };
         let data = JobsViewData {
             jobs: &rows,
             running,
             selected: self.jobs_state.selected(),
-            activity: &self.log,
+            activity: activity_ref,
+            activity_title,
+            errors_only: self.jobs_errors_only,
+            headless: self.host.headless,
         };
         jobs::draw(frame, area, &data);
     }

@@ -24,6 +24,9 @@ pub struct JobsViewData<'a> {
     pub running: usize,
     pub selected: Option<usize>,
     pub activity: &'a VecDeque<String>,
+    pub activity_title: &'a str,
+    pub errors_only: bool,
+    pub headless: Option<bool>,
 }
 
 const COLUMNS: &[Column] = &[
@@ -63,12 +66,18 @@ pub fn draw(frame: &mut Frame, area: Rect, data: &JobsViewData) {
         Paragraph::new(vec![
             widgets::section(
                 "Jobs",
-                Some(format!(
-                    "{} recorded{}{} running",
-                    rows.len(),
-                    glyphs::sep(),
-                    data.running
-                )),
+                Some({
+                    let mut note = format!(
+                        "{} recorded{}{} running",
+                        rows.len(),
+                        glyphs::sep(),
+                        data.running
+                    );
+                    if data.headless == Some(true) {
+                        note.push_str(&format!("{}headless", glyphs::sep()));
+                    }
+                    note
+                }),
             ),
             widgets::rule(inner.width),
         ]),
@@ -117,25 +126,36 @@ pub fn draw(frame: &mut Frame, area: Rect, data: &JobsViewData) {
         let mut lines = vec![
             widgets::rule(inner.width),
             widgets::section(
-                "Activity",
-                Some(format!("{} messages", data.activity.len())),
+                data.activity_title,
+                Some(format!("{} lines", data.activity.len())),
             ),
         ];
         if data.activity.is_empty() {
-            lines.push(Line::styled("No activity yet.", theme::dim()));
+            let empty = if data.errors_only {
+                "No errors captured."
+            } else {
+                "No activity yet."
+            };
+            lines.push(Line::styled(empty, theme::dim()));
         }
         let skip = data.activity.len().saturating_sub(shown);
-        lines.extend(
-            data.activity
-                .iter()
-                .skip(skip)
-                .map(|line| Line::styled(widgets::clip(line, inner.width as usize), theme::dim())),
-        );
+        lines.extend(data.activity.iter().skip(skip).map(|line| {
+            let style = if line.starts_with("[error:") {
+                theme::error()
+            } else if line.starts_with("[warn:") {
+                theme::warning()
+            } else {
+                theme::dim()
+            };
+            Line::styled(widgets::clip(line, inner.width as usize), style)
+        }));
         frame.render_widget(Paragraph::new(lines), activity);
     }
     frame.render_widget(
         Paragraph::new(widgets::key_hints(&[
             ("j/k", "move"),
+            ("Enter", "log"),
+            ("e", if data.errors_only { "all" } else { "errors" }),
             ("s", "stop"),
             ("r", "retry"),
             ("c", "clear jobs"),

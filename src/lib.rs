@@ -14,6 +14,7 @@ pub mod download_preflight;
 pub mod download_ui;
 pub mod downloader_command;
 pub mod engine_build;
+pub mod error_log;
 pub(crate) mod fs_util;
 pub mod gguf;
 pub mod job_history;

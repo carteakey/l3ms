@@ -128,6 +128,8 @@ pub struct StatusInputs {
     pub headless: Option<bool>,
     /// (watched path, used percent) of the fullest watched filesystem.
     pub fullest_disk: Option<(String, u64)>,
+    /// Unread error count captured in `ErrorLog` (shown in red when > 0).
+    pub error_count: usize,
     /// Router host and port as shown to the user, e.g. `:8080`.
     pub endpoint: String,
 }
@@ -210,6 +212,12 @@ fn segments(inputs: &StatusInputs) -> Vec<Vec<Span<'static>>> {
     if inputs.headless == Some(true) {
         segments.push(vec![Span::styled("HEADLESS", theme::accent())]);
     }
+    if inputs.error_count > 0 {
+        segments.push(vec![Span::styled(
+            format!("{} {} err", glyphs::dot_crit(), inputs.error_count),
+            theme::error(),
+        )]);
+    }
     if !inputs.endpoint.is_empty() {
         segments.push(vec![Span::styled(inputs.endpoint.clone(), theme::dim())]);
     }
@@ -272,6 +280,7 @@ mod tests {
             governor: Some("powersave".into()),
             headless: None,
             fullest_disk: Some(("/home".into(), 91)),
+            error_count: 0,
             endpoint: ":8080".into(),
         }
     }

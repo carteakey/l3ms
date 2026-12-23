@@ -19,7 +19,7 @@
 
 
  ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
- Activity  2 messages
+ Activity  2 lines
  14:48:03 Router reloaded · qwen38-flash-next-plat loaded
  14:52:10 Started bench-models/bench-strata-tuning-ab.sh
 
@@ -27,4 +27,4 @@
 
 
 
- j/k move  s stop  r retry  c clear jobs  C clear activity
+ j/k move  Enter log  e errors  s stop  r retry  c clear jobs  C clear activity

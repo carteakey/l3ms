@@ -309,6 +309,9 @@ mod tests {
             running: 1,
             selected: Some(0),
             activity: &activity,
+            activity_title: "Activity",
+            errors_only: false,
+            headless: None,
         };
         check(
             "jobs-120x30",
@@ -574,6 +577,7 @@ mod tests {
                     governor: Some("performance".into()),
                     headless: Some(true),
                     fullest_disk: Some(("/mnt/dev".into(), 91)),
+                    error_count: 1,
                     endpoint: ":8080".into(),
                 };
                 let sb = render(120, 1, |frame| {
