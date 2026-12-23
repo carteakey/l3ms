@@ -187,6 +187,10 @@ runs used were scored: 0.09 gives next-token 67.81%, top-1 95.03%; 0.55 gives 67
 A plain restart of `0.1.89` gave 215 to 252. Cause unknown. It is not the measured link speed: a launcher that waited for an idle link made
 the engine pick the idle split every time, but two of three loads were still slow, so it was removed.
 
+**Live server, 2026-12-23** (not restarted, nothing else busy, `bench-qwen38-refresh-probe.py`): greedy code 201.6 t/s (180 to 218),
+sampled prose 135.0, prefill 3,284 at 2K and 3,942 at 8K. These prompts differ from the paired runs above, so the two do not compare
+directly; the model was loaded after a switch, which also fits the slower case. Row: `logs/results/qwen4-live-20261223.jsonl`.
+
 **Rollback:** copy `vendor/strata-q4-next/rollback-0181-iq3xxs-df2-k8v4.json.bak` over the live config, change the two
 `strata_q4_main_*` macros to Control `0.1.82`, then restart `llama-swap`.
 

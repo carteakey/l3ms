@@ -26,7 +26,7 @@ serve_flags="$(
 )"
 bench_flags="$(
   grep -RhoE -- '(^|[[:space:]])(--override-tensor|-ot|-ngl)([[:space:]]|$)' \
-    "$BENCH_DIR"/bench-*.sh 2>/dev/null \
+    "$BENCH_DIR"/bench-*.sh "$BENCH_DIR"/run-*.sh 2>/dev/null \
     | sed -E 's/^[[:space:]]*//; s/[[:space:]]+$//' \
     | sed 's/^-ot$/--override-tensor/' \
     | sort -u || true

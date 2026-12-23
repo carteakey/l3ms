@@ -13,6 +13,7 @@
 - Chat shows how full the model's context is (amber at 80%, red at 95%), and asks for a second Enter before a message unloads the running model.
 - The Jobs list (`n`) is five entries instead of 14: `maintenance/health-check.sh` runs the read-only checks side by side and prints one result.
 - The engine version on Overview comes from the binary a profile runs; it showed `0.1.74` while `0.1.89` was serving.
+- The serve/bench drift check also reads the `run-*.sh` runners; it reported `-ngl` and `--override-tensor` as missing when they were not.
 - Chat no longer offers or preselects models that cannot chat (embeddings, music, speech, decisions, engines).
 - Chat has a one-line header; the address and system prompt show only when changed.
 - Overview shows who holds the GPU slot, when the model unloads and the model's newest bench beside its speed.

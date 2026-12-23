@@ -397,6 +397,18 @@ class ResolvedProfileContractTests(unittest.TestCase):
             self.assertIn("unknown model 'nonexistent-preload'", joined)
             self.assertIn("drifted from tracked mirror", joined)
 
+    def test_serve_bench_drift_reads_the_generic_runners(self) -> None:
+        script = ROOT / "maintenance" / "check-serve-bench-drift.sh"
+        with tempfile.TemporaryDirectory() as tmp:
+            bench = Path(tmp) / "bench-models"
+            bench.mkdir()
+            (Path(tmp) / "llama-swap.yaml").write_text("cmd: |\n  server -ngl 99 -ot a=CPU\n")
+            run = lambda: subprocess.run(["bash", str(script), tmp], capture_output=True, text=True)
+            (bench / "run-llama-bench.sh").write_text("bench -ngl 99\n")
+            self.assertIn("missing in bench scripts: --override-tensor", run().stdout)
+            (bench / "run-llama-bench.sh").write_text("bench -ngl 99 -ot a=CPU\n")
+            self.assertEqual(run().returncode, 0)
+
     def test_qwen4_kld_harness_resolves_served_profile(self) -> None:
         env = dict(os.environ, RESOLVE_ONLY="1")
         served = subprocess.run(
