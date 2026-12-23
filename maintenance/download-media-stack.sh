@@ -14,7 +14,7 @@ log "2/2: Downloading LTX-2.5 synchronized video model (INT8 ConvRot DiT, Gemma 
 bash "$ROOT/maintenance/setup-ltx-2.5.sh"
 
 log "All downloads completed! Generating storage and audit report..."
-df -h /home /mnt/dev /run/media/kchauhan/Games 2>/dev/null || true
+df -h /home /mnt/dev /mnt/media 2>/dev/null || true
 python3 "$ROOT/.agents/skills/model-inventory-manager/scripts/audit_models.py"
 
 log "Media stack download and verification complete."

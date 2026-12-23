@@ -11,11 +11,7 @@ py="$root/.venv-comfy/bin/python"
 
 model_root="$(printenv L2M2_Z_IMAGE_TURBO_ROOT || true)"
 if [[ -z "$model_root" ]]; then
-    if [[ -d "/run/media/kchauhan/Games/models/media" ]]; then
-        model_root="/run/media/kchauhan/Games/models/media/Z-Image-Turbo"
-    else
-        model_root="$HOME/models/media/Z-Image-Turbo"
-    fi
+    model_root="$HOME/models/media/Z-Image-Turbo"
 fi
 case "$model_root" in
     /*) ;;
