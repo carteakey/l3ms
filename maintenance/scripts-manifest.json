@@ -821,14 +821,14 @@
       "area": "maintenance",
       "status": "supported",
       "kind": "ops",
-      "summary": "Multi-account wrapper for google-colab-cli (isolates Pro/Ultra OAuth credentials)."
+      "summary": "Multi-account wrapper for google-colab-cli (isolates the pro and pro2 OAuth credentials)."
     },
     {
       "path": "maintenance/colab/run-job.sh",
       "area": "maintenance",
       "status": "supported",
       "kind": "ops",
-      "summary": "Colab burst lane job runner with 503 retry, hard timeout, and guaranteed VM stop on exit."
+      "summary": "Colab burst lane job runner: 503 retry, detached job with polling, CU cap, results always returned, VM always stopped."
     },
     {
       "path": "maintenance/colab/smoke-l4.sh",

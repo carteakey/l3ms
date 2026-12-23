@@ -11,7 +11,7 @@ System design, silicon bounds, remote burst compute, and stack audits:
 - **[Repository Review (2026-12-14)](../REPO-REVIEW.md)** - Priorities for serving reliability, reproducible benchmarks, and the Rust workbench.
 - **[Stack Audit, Website & Dashboard Redesign (2026-11-26)](stack-audit-and-redesign-2026-11-26.md)** - Empirical audit of the live `L3MS` stack on `yeti-cachy`, public site redesign, local dashboard plan, and monorepo cleanup.
 - **[RTX 4070 12 GB Inference Roofline](rtx4070-inference-ceilings.md)** - Measured VRAM/PCIe/DDR5/compute ceilings and theoretical decode/prefill bounds on `yeti-cachy`.
-- **[Colab Burst Lane Plan](colab-burst-lane.md)** - On-demand Google Colab compute (`pro`/`ultra`, L4/A100/G4/H100) for fine-tuning, oversized models, and non-evicting remote endpoints.
+- **[Colab Burst Lane Plan](colab-burst-lane.md)** - On-demand Google Colab compute (`pro`/`pro2`, T4/L4/G4/A100) for fine-tuning, oversized models, and non-evicting remote endpoints.
 - **[Local Live Control Dashboard](local-dashboard.md)** - Tailscale live control plane (`:8085`) for hardware telemetry, `llama-swap` model switching, active engine config, and smoke runs.
 - **[Workbench Design](workbench-design.md)** - Sidebar, toolbar, tabs, and sections proposal for the L3MS TUI/GUI shell.
 - **[Platform Portability](platform-portability.md)** - Notes on Linux/Windows path and runtime portability.

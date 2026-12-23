@@ -2,21 +2,21 @@
 # Multi-account wrapper for google-colab-cli (verified against v0.8.0).
 #
 # The CLI keeps ONE OAuth token in the OS keyring (service "google-colab-cli"),
-# so two Google accounts (Ultra 5x + Pro) would clobber each other. This wrapper
+# so two Google accounts would clobber each other. This wrapper
 # gives each account its own authorized_user credential file and session file
 # and drives the CLI with `--auth adc`, so both accounts can run concurrently
 # without touching the keyring.
 #
-#   maintenance/colab/colab-acct.sh <ultra|pro> login             # print sign-in URL
-#   maintenance/colab/colab-acct.sh <ultra|pro> login-code <code> # finish sign-in
-#   maintenance/colab/colab-acct.sh <ultra|pro> whoami    # which Google account + balance
-#   maintenance/colab/colab-acct.sh <ultra|pro> <colab args...>
+#   maintenance/colab/colab-acct.sh <pro|pro2> login             # print sign-in URL
+#   maintenance/colab/colab-acct.sh <pro|pro2> login-code <code> # finish sign-in
+#   maintenance/colab/colab-acct.sh <pro|pro2> whoami    # which Google account + balance
+#   maintenance/colab/colab-acct.sh <pro|pro2> <colab args...>
 #
 # Credentials live outside the repo at ~/.config/colab-cli/accounts/<profile>.json
 # (mode 0600) and are never printed. Account emails are not stored in the repo.
 set -euo pipefail
 
-PROFILES=(ultra pro)
+PROFILES=(pro pro2)
 ACCT_DIR="${L3MS_COLAB_ACCT_DIR:-$HOME/.config/colab-cli/accounts}"
 STATE_DIR="$HOME/.config/colab-cli"
 

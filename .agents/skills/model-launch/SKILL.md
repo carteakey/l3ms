@@ -108,7 +108,7 @@ Follow `.agents/skills/inference-optimisation/SKILL.md` and `.agents/skills/stra
 Run the new model against incumbent daily drivers (`inkling-2-mini`, `qwen38-flash-next-plat`) through `http://127.0.0.1:8080/v1/chat/completions` on real workloads:
 
 1. **Agentic / Tool Calling (Hermes + Home Assistant):** multi-entity scenes, `--user` systemd shell diagnostics, conditional state-before-act checks, and critical-switch refusal.
-2. **CRTBench / MarioBench (`xhigh` unbounded):** `~/repos/qualms/benchmarks/crtbench/prompts/super_mario_detailed.txt` with `reasoning_effort: "xhigh"` and `max_tokens` omitted (unbounded so `xhigh` reasoning never truncates HTML); check `finish_reason == "stop"`, `</html>`, `node --check` JS syntax, zero external CDNs, mechanics coverage, and end-to-end tok/s.
+2. **CRTBench / MarioBench (`xhigh` unbounded):** `~/repos/qualms/tasks/build/mario_detailed.txt` with `reasoning_effort: "xhigh"` and `max_tokens` omitted (unbounded so `xhigh` reasoning never truncates HTML); check `finish_reason == "stop"`, `</html>`, `node --check` JS syntax, zero external CDNs, mechanics coverage, and end-to-end tok/s.
 3. **Prose (`human-writer`):** evaluate against `~/repos/carteakey.dev/.agents/skills/human-writer/SKILL.md` targets (zero em dashes, contraction rate, first-person voice, zero banned AI-slop words).
 
 **Done when:** comparison table with latency, throughput, and task quality across all 3 models is recorded and reported to the user.

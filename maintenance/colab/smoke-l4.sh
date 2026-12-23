@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Phase 0 smoke test: boot an L4 on a Colab profile, confirm it is Ada sm_89
 # (same arch as the local RTX 4070), sample the real CU/hr rate, then stop it.
-#   maintenance/colab/smoke-l4.sh [pro|ultra]   (default: pro)
+#   maintenance/colab/smoke-l4.sh [pro|pro2]   (default: pro)
 set -euo pipefail
 profile="${1:-pro}"
 gpu="${COLAB_GPU:-L4}"

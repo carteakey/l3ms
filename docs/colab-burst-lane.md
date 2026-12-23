@@ -9,17 +9,29 @@ one VM per job, not a cluster: think "burst lane", not "fleet".
 
 ## Accounts
 
-There are two Google AI subscriptions on separate accounts. Their pools never merge.
+Updated 2026-12-22. Neither account is Ultra any more. Pools never merge.
 
-| | `ultra` (AI Ultra 5x) | `pro` (AI Pro) |
+| | `pro` | `pro2` |
 |---|---|---|
-| Colab CCU / month | 1,000 **or** 2,000 (Google's pages disagree; verify with `colab usage`) | 200 |
-| CCU rollover | 90 days, oldest burned first | 90 days |
-| Runs on after you disconnect (24 h max) | yes | no |
-| GDP Cloud credits | $40/mo (12-month expiry) | $10/mo |
-| Role | long/background jobs, A100/H100, backup endpoint | short L4 smoke tests, kernel checks |
+| Role | main account, used for everything | only once `pro` runs out of CU, with a CU cap agreed per job |
+| Balance on 2026-12-22 | 196.58 CU | 280 CU |
+| GPUs allowed | G4, A100, L4, T4 (not H100) | not checked |
 
-Free trials receive 0 CCU. Every VM is wiped at 24 h (`/content` is lost).
+Pro gives 200 CU a month according to third-party pages. Colab's [FAQ](https://research.google.com/colaboratory/faq.html) disallows
+"using multiple accounts to work around access or resource usage restrictions", so never run both at once or switch because a
+GPU was refused. Every VM is wiped at 24 h (`/content` is lost), and jobs need this machine to stay connected.
+
+Sections below that mention `ultra` date from November, when one account was Ultra. Its background execution and 1,000+ CU are gone.
+Current work: full precision vs quants, planned and run from qualms (`benchmarks/quantbench`).
+
+### Runner behaviour (`maintenance/colab/run-job.sh`, rewritten 2026-12-22)
+
+- Runs the job detached on the VM and polls it, because `colab exec` stops after 30 s without output.
+- Stops at `COLAB_MAX_CU` (default 10), using the larger of the balance change and rate x time, since the balance lags.
+- Sends and fetches files in 32 MB parts with retries and a hash check. Results come back after a failure or timeout too.
+- A timer inside the VM releases it if this machine disappears. Tested on a T4.
+- Checks `colab sessions`, not `colab status`, which exits 0 when the VM was refused.
+- Measured rates: T4 1.32 CU/h, L4 2.73 CU/h. Run history: qualms `benchmarks/quantbench/LOG.md`.
 
 ## Why the L4 matters
 
