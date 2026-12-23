@@ -19,7 +19,7 @@ import urllib.request
 import subprocess
 
 API_URL = "http://127.0.0.1:8080/v1/chat/completions"
-API_KEY = "l3ms-615d796a0853c66da3d5e59be648e4a0203f5d8267f8a0b4"
+API_KEY = os.environ["LLAMA_SWAP_API_KEY"]
 MODEL = "strata"
 
 def get_vram_used_mb():

@@ -34,7 +34,7 @@ class BuildInklingDatasetTests(unittest.TestCase):
         self.assertEqual(canonical_tool_name("view_file"), "read_file")
 
         cnt: Counter = Counter()
-        raw = "export MY_KEY=abc123 sk-proj-1234567890abcdefghij1234567890"
+        raw = "export MY_KEY=abc123 sk-proj-1234567890abcdefghij1234567890"  # secret-ok
         cleaned = scrub_text(raw, cnt)
         self.assertNotIn("abc123", cleaned)
         self.assertNotIn("1234567890abcdefghij", cleaned)
