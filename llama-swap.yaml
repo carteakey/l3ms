@@ -197,8 +197,8 @@ models:
       --host 0.0.0.0 --port ${inference_port}
 
   "nemochonk-95b-a7b-vision":
-    name: "NemoChonk 95B-A7B Vision (MegaChonk v2.1.0 · 128K)"
-    description: "NemoChonk 95B-A7B with images. Same weights and engine as nemochonk-95b-a7b plus the AtomicChat BF16 vision encoder, loaded onto the GPU only while an image is read (--mmproj-on-demand). The CPU/PCIe split is off here because it is untested with images. Keeps 9,444 MiB of RAM free, so it pins fewer layers and writes slower than the text profile. Results and history: docs/nemochonk-95b-a7b-internal.md"
+    name: "NemoChonk 95B-A7B Vision (MegaChonk v2.1.0 · 128K · CPU mmproj)"
+    description: "NemoChonk 95B-A7B with images. Same weights and engine as nemochonk-95b-a7b plus the AtomicChat BF16 vision encoder, kept on host RAM (--no-mmproj-offload) so image encodes run on the CPU and spend no GPU VRAM. The CPU/PCIe split is off here because it is untested with images. Keeps 9,444 MiB of RAM free, so it pins fewer layers and writes slower than the text profile. Results and history: docs/nemochonk-95b-a7b-internal.md"
     aliases:
       - "nemochonk-vision"
       - "megachonk-vision"
@@ -208,13 +208,13 @@ models:
       ${env.L3MS_ROOT}/maintenance/nemochonk-chonk-serve.sh
       -m /mnt/media/models/NemoChonk-Nano-95B-A7B-Preview-MXFP4_MOE-00001-of-00002.gguf
       --mmproj /home/kchauhan/models/AtomicChat/mmproj-NemoChonk-Nano-95B-A7B-Preview-BF16.gguf
-      --mmproj-on-demand
+      --no-mmproj-offload
       --alias nemochonk-95b-a7b-vision
       -ngl 99 --fit off -fa on -ctk q8_0 -ctv q8_0
       -c 131072 -np 1 -b 4096 -ub 2048
       --cache-ram 0
       --cpu-moe -ot token_embd\.weight=CPU
-      --moe-cache-fit -fitt 768 --moe-cache-cpu-share 0.00
+      --moe-cache-fit -fitt 512 --moe-cache-cpu-share 0.00
       --reasoning-effort high --no-warmup -lv 4
       -t 10 -tb 16 --jinja
       --chat-template-file ${env.L3MS_ROOT}/vendor/llama.cpp-chonk-v21/models/templates/mistralai-NemoChonk.jinja

@@ -52,12 +52,21 @@ Evidence:
 | Weights | AtomicChat `MXFP4_MOE` GGUF, 49.72 GiB | same + BF16 vision encoder, 3.14 GiB |
 | Context, K/V | 128K, `q8_0` | same |
 | Batch | `-b 4096 -ub 2048` | same |
-| Expert cache | about 1,181 slots (`-fitt 512`) | about 1,101 slots (`-fitt 768`), encoder loaded on demand |
+| Expert cache | about 1,181 slots (`-fitt 512`) | about 1,181 slots (`-fitt 512`, 3,815 MiB), encoder on host (`--no-mmproj-offload`) |
 | Free-RAM reserve | 6,144 MiB | 9,444 MiB |
 | CPU/PCIe miss split (§5.6) | 50%, 4 threads | off, untested with images |
 | Token guessing | off | off |
 | Aliases | `nemochonk`, `megachonk` | `nemochonk-vision`, `megachonk-vision` |
 
+- **Vision switched to host-RAM encoder (2026-12-23):** `nemochonk-95b-a7b-vision` moved from `--mmproj-on-demand`
+  to `--no-mmproj-offload`, and `-fitt 768` to `-fitt 512` (matching the text profile), after a live CUDA OOM: a
+  72,628-token pi request with three images failed on the third encode when the GPU compute graph requested
+  647 MiB against ~594 MiB free VRAM (surfaced as `failed to process mtmd chunk`, task 3147, 18:23; first
+  occurrence since Dec 1). In host-RAM mode the encode runs on the CPU and holds no GPU VRAM, so that failure
+  class cannot recur. Router smoke after the switch: known-answer image returned exactly `TEXT: ZEBRA-7241` /
+  `COLOR: red` in 10.7 s with VRAM flat (+48 MiB across the whole request), decode 42.2 t/s. Evidence:
+  `logs/results/nemochonk-vision-ram-20261223/`. Open: multi-image long-context re-qual (the original 72K
+  three-image shape) and a speed re-bench in this mode.
 - **Engine (since 2026-12-23):** `vendor/llama.cpp-chonk-v21`, branch `megachonk-v2.1.0-ada`, local `aab16ac`: chonk.cpp v2.1.0 + our patches + checkpoint before
   the last user message. On `carteakey/megachonk` as `c9fca8d` (same files, base commit without parents; local branch `megachonk-v2.1.0-ada-public`) [E13].
 - **Rollback to the v2.0.0 build:** set `ENGINE` in the launcher to `vendor/llama.cpp-chonk` (`5355c51`) and reload the model.

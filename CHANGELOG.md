@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed (NemoChonk vision mtmd OOM: encoder back on host RAM, 2026-12-23)
+
+- `nemochonk-95b-a7b-vision` switched from `--mmproj-on-demand` to `--no-mmproj-offload`, and `-fitt 768` to `-fitt 512` (now matching the text profile, about 1,181 expert slots). A 72.6K-token three-image pi request OOMed the GPU encode graph (647 MiB alloc against ~594 MiB free VRAM, surfaced as `failed to process mtmd chunk`); with the encoder on host RAM the encode runs on the CPU and spends no GPU VRAM. Router smoke passed: exact known-answer image, VRAM flat (+48 MiB). Evidence: `logs/results/nemochonk-vision-ram-20261223/`; model page updated. Dashboard speed figures pending re-bench in this mode.
+
 ### Changed (docs and archive, 2026-12-23)
 
 - Restored the 2026-09-14 code review and the TUI redesign sketch into `docs/.archive/` from personal notes (privacy pass on restore; originals unchanged), and cross-linked them from the 2026-09-28 review and `docs/workbench-design.md`.

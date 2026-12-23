@@ -1,0 +1,12 @@
+{
+  "elapsed_s": 10.7,
+  "finish_reason": "stop",
+  "content": "TEXT: ZEBRA-7241\nCOLOR: red",
+  "zebra_ok": true,
+  "color_ok": true,
+  "predicted_per_second": 42.22753495140585,
+  "prompt_per_second": 40.91612305358132,
+  "prompt_n": 259,
+  "gpu_before_mib": 11428,
+  "gpu_after_mib": 11476
+}

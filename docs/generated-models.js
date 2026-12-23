@@ -1096,10 +1096,10 @@ window.L3MS_DASHBOARD = {
       "benchmarkUrl": "https://github.com/carteakey/l3ms/blob/main/logs/results/nemochonk-dflash2-20261222/README.md"
     },
     {
-      "profileSignature": "sha256:247e4e8728c7b68d8f70cfc4701765ff6be7094032d8f65da085bacef98dc52e",
-      "displayName": "NemoChonk 95B-A7B Vision (MegaChonk v2.1-p0 \u00b7 128K)",
-      "summary": "Multimodal peer for nemochonk-95b-a7b on MegaChonk v2.0 (b6a31fc) with AtomicChat mmproj-BF16 (3.14 GiB) using V3sr/chonk.cpp#13 --mmproj-on-demand plus our #35356 VRAM-fit fix. Streams the BF16 vision encoder to GPU only during image encoding (~2.18 s per 512x512 PNG vs ~50 s on CPU) and immediately frees VRAM, preserving 1,101 MoE cache slots (-ub 2048, --moe-cache-fit -fitt 768, BORROW=0). Automatic B1-fixed partial pinning with 9,444 MiB reserve keeps 7,522 MiB free RAM, 11,383 MiB peak VRAM, 39.55 t/s warm decode, and zero swap.",
-      "role": "Large multimodal MoE (native MXFP4 \u00b7 128K \u00b7 on-demand vision)",
+      "profileSignature": "sha256:323c257c01d2d303808a282c1c5fab074d19a3aa97f0fd3ede7972aeeabb741a",
+      "displayName": "NemoChonk 95B-A7B Vision (MegaChonk v2.1.0 \u00b7 128K \u00b7 CPU mmproj)",
+      "summary": "Multimodal peer for nemochonk-95b-a7b on MegaChonk v2.1.0 with the AtomicChat BF16 mmproj kept on host RAM (--no-mmproj-offload): image encodes run on the CPU and spend no GPU VRAM, so multi-image requests cannot exhaust the card. Switched from --mmproj-on-demand on 2026-12-23 after a CUDA out-of-memory in the GPU encode graph; -fitt 512 now matches the text profile. Speed figures pending re-bench in this mode. Results: docs/nemochonk-95b-a7b-internal.md",
+      "role": "Large multimodal MoE (native MXFP4 \u00b7 128K \u00b7 CPU vision)",
       "tier": "burst",
       "engine": "llama.cpp-chonk",
       "modalities": [
@@ -1112,7 +1112,7 @@ window.L3MS_DASHBOARD = {
       "tps": 39.6,
       "pp": 671.8,
       "testedContext": "128k",
-      "cacheState": "q8_0 KV; 131,072 context; -b 4096 -ub 2048; --mmproj-on-demand (GPU stream, #35356 fit fix); auto B1-fixed partial CUDA_Host pin (9,444 MiB reserve, direct I/O off); --cache-ram 0; --moe-cache-fit -fitt 768; BORROW=0",
+      "cacheState": "q8_0 KV; 131,072 context; -b 4096 -ub 2048; --no-mmproj-offload (BF16 encoder on host RAM, CPU encode); auto B1-fixed partial CUDA_Host pin (9,444 MiB reserve, direct I/O off); --cache-ram 0; --moe-cache-fit -fitt 512; BORROW=0",
       "llamaCppCommit": "carteakey/megachonk megachonk-v21-p0 (5355c51: chonk.cpp v2.0.0 + partial pinning + streaming prefill + sparse attention + chat parser)",
       "quant": "MXFP4_MOE + mmproj-BF16",
       "tags": [
@@ -1125,8 +1125,8 @@ window.L3MS_DASHBOARD = {
       ],
       "benchmark": "logs/results/megachonk-v20-20261221/README.md",
       "id": "nemochonk-95b-a7b-vision",
-      "name": "NemoChonk 95B-A7B Vision (MegaChonk v2.1-p0 \u00b7 128K)",
-      "description": "Multimodal peer for nemochonk-95b-a7b on MegaChonk v2.0 (b6a31fc) with AtomicChat mmproj-BF16 (3.14 GiB) using V3sr/chonk.cpp#13 --mmproj-on-demand plus our #35356 VRAM-fit fix. Streams the BF16 vision encoder to GPU only during image encoding (~2.18 s per 512x512 PNG vs ~50 s on CPU) and immediately frees VRAM, preserving 1,101 MoE cache slots (-ub 2048, --moe-cache-fit -fitt 768, BORROW=0). Automatic B1-fixed partial pinning with 9,444 MiB reserve keeps 7,522 MiB free RAM, 11,383 MiB peak VRAM, 39.55 t/s warm decode, and zero swap.",
+      "name": "NemoChonk 95B-A7B Vision (MegaChonk v2.1.0 \u00b7 128K \u00b7 CPU mmproj)",
+      "description": "Multimodal peer for nemochonk-95b-a7b on MegaChonk v2.1.0 with the AtomicChat BF16 mmproj kept on host RAM (--no-mmproj-offload): image encodes run on the CPU and spend no GPU VRAM, so multi-image requests cannot exhaust the card. Switched from --mmproj-on-demand on 2026-12-23 after a CUDA out-of-memory in the GPU encode graph; -fitt 512 now matches the text profile. Speed figures pending re-bench in this mode. Results: docs/nemochonk-95b-a7b-internal.md",
       "preload": false,
       "aliases": [
         "nemochonk-vision",
@@ -1148,14 +1148,14 @@ window.L3MS_DASHBOARD = {
         "pp": 671.8,
         "tg": 39.6,
         "testedContext": "128k",
-        "cacheState": "q8_0 KV; 131,072 context; -b 4096 -ub 2048; --mmproj-on-demand (GPU stream, #35356 fit fix); auto B1-fixed partial CUDA_Host pin (9,444 MiB reserve, direct I/O off); --cache-ram 0; --moe-cache-fit -fitt 768; BORROW=0",
+        "cacheState": "q8_0 KV; 131,072 context; -b 4096 -ub 2048; --no-mmproj-offload (BF16 encoder on host RAM, CPU encode); auto B1-fixed partial CUDA_Host pin (9,444 MiB reserve, direct I/O off); --cache-ram 0; --moe-cache-fit -fitt 512; BORROW=0",
         "draftAcceptance": null,
         "llamaCppCommit": "carteakey/megachonk megachonk-v21-p0 (5355c51: chonk.cpp v2.0.0 + partial pinning + streaming prefill + sparse attention + chat parser)",
         "benchmarkCommand": "logs/results/megachonk-v20-20261221/README.md"
       },
       "recipeKind": "llama.cpp",
       "recipeLabel": "Portable llama.cpp command",
-      "command": "MODEL_PATH=\"/path/to/model.gguf\"\nCPU_RANGE=\"${CPU_RANGE:-0-11}\"\nPORT=\"${PORT:-8080}\"\nL3MS_ROOT=\"/path/to/l3ms_root\"\nMMPROJ_PATH=\"/path/to/mmproj.gguf\"\n\n${L3MS_ROOT}/maintenance/nemochonk-chonk-serve.sh \\\n  -m \"$MODEL_PATH\" \\\n  --mmproj \"$MMPROJ_PATH\" \\\n  --mmproj-on-demand \\\n  --alias nemochonk-95b-a7b-vision \\\n  -ngl 99 --fit off -fa on -ctk q8_0 -ctv q8_0 \\\n  -c 131072 -np 1 -b 4096 -ub 2048 \\\n  --cache-ram 0 \\\n  --cpu-moe -ot token_embd\\.weight=CPU \\\n  --moe-cache-fit -fitt 768 --moe-cache-cpu-share 0.00 \\\n  --reasoning-effort high --no-warmup -lv 4 \\\n  -t 10 -tb 16 --jinja \\\n  --chat-template-file ${L3MS_ROOT}/vendor/llama.cpp-chonk-v21/models/templates/mistralai-NemoChonk.jinja \\\n  --host 127.0.0.1 --port \"$PORT\"",
+      "command": "MODEL_PATH=\"/path/to/model.gguf\"\nCPU_RANGE=\"${CPU_RANGE:-0-11}\"\nPORT=\"${PORT:-8080}\"\nL3MS_ROOT=\"/path/to/l3ms_root\"\nMMPROJ_PATH=\"/path/to/mmproj.gguf\"\n\n${L3MS_ROOT}/maintenance/nemochonk-chonk-serve.sh \\\n  -m \"$MODEL_PATH\" \\\n  --mmproj \"$MMPROJ_PATH\" \\\n  --no-mmproj-offload \\\n  --alias nemochonk-95b-a7b-vision \\\n  -ngl 99 --fit off -fa on -ctk q8_0 -ctv q8_0 \\\n  -c 131072 -np 1 -b 4096 -ub 2048 \\\n  --cache-ram 0 \\\n  --cpu-moe -ot token_embd\\.weight=CPU \\\n  --moe-cache-fit -fitt 512 --moe-cache-cpu-share 0.00 \\\n  --reasoning-effort high --no-warmup -lv 4 \\\n  -t 10 -tb 16 --jinja \\\n  --chat-template-file ${L3MS_ROOT}/vendor/llama.cpp-chonk-v21/models/templates/mistralai-NemoChonk.jinja \\\n  --host 127.0.0.1 --port \"$PORT\"",
       "engineConfig": null,
       "sourceUrl": "https://github.com/carteakey/l3ms/blob/main/llama-swap.yaml",
       "benchmarkUrl": "https://github.com/carteakey/l3ms/blob/main/logs/results/megachonk-v20-20261221/README.md"
