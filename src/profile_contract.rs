@@ -842,7 +842,7 @@ mod tests {
 
         assert_eq!(
             fallback.contract.engine.id.as_deref(),
-            Some("strata-q4-strata")
+            Some("strata-q4-next-strata")
         );
         assert_eq!(
             fallback.contract.weights.quant.as_deref(),
