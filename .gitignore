@@ -60,7 +60,8 @@ vendor-forks
 # macOS
 .DS_Store
 
-# Local backup snapshots & workspace runtime clutter
+# Disposable per-host scratch & backups. Durable docs/evidence belong in docs/ or logs/.
+# See docs/local-workspace-policy.md; cleanup requires preservation checks and explicit approval.
 *.bak*
 scratch/
 .local/

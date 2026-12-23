@@ -659,6 +659,29 @@
       "heavy_slot": true
     },
     {
+      "path": "bench-models/qwen4-engine-upgrade.py",
+      "area": "bench-models",
+      "status": "supported",
+      "kind": "helper",
+      "summary": "Config and scoring half of qwen4-engine-upgrade.sh."
+    },
+    {
+      "path": "bench-models/qwen4-engine-upgrade.sh",
+      "area": "bench-models",
+      "status": "supported",
+      "kind": "harness",
+      "summary": "Compare a new Strata engine and Control with the live Qwen4 profile: speed, long prompts and quality.",
+      "bench_env": true,
+      "heavy_slot": true
+    },
+    {
+      "path": "bench-models/qwen4-long-suite.py",
+      "area": "bench-models",
+      "status": "supported",
+      "kind": "harness",
+      "summary": "qwen4-quick-suite.py plus a planted-fact check at about 18K, 42K and 110K tokens."
+    },
+    {
       "path": "bench-models/qwen4-pretokenize.py",
       "area": "bench-models",
       "status": "supported",
@@ -792,6 +815,13 @@
       "status": "supported",
       "kind": "ops",
       "summary": "Read-only MCP handshake and server-info check; never submits a workflow."
+    },
+    {
+      "path": "maintenance/check-secrets.py",
+      "area": "maintenance",
+      "status": "supported",
+      "kind": "checker",
+      "summary": "Refuse commits that contain API keys or private keys (pre-commit hook and CI)."
     },
     {
       "path": "maintenance/check-serve-bench-drift.sh",
@@ -1083,6 +1113,13 @@
       "summary": "Minimal GGUF v3 header parser: print tensor types grouped by role."
     },
     {
+      "path": "maintenance/gpu-slot.sh",
+      "area": "maintenance",
+      "status": "supported",
+      "kind": "ops",
+      "summary": "Take the shared GPU slot for one job and log who has it and why."
+    },
+    {
       "path": "maintenance/grade-images-with-vision-tier.py",
       "area": "maintenance",
       "status": "supported",
@@ -1131,7 +1168,7 @@
       "area": "maintenance",
       "status": "supported",
       "kind": "ops",
-      "summary": "Operational helper for llama-swap.service on KPC."
+      "summary": "Operational helper for llama-swap.service on KPC, including confirmed maintenance status/on/off with dry-run, safety preflights, and audit logging."
     },
     {
       "path": "maintenance/prepare-nagi-smol-env.sh",
@@ -1321,6 +1358,13 @@
       "status": "supported",
       "kind": "test",
       "summary": "Offline safety tests for the explicitly pinned Nagi-Smol fetcher."
+    },
+    {
+      "path": "maintenance/test_l3ms_ctl.py",
+      "area": "maintenance",
+      "status": "supported",
+      "kind": "test",
+      "summary": "Mocked l3ms-ctl maintenance lifecycle tests; no live systemd, router, or GPU access."
     },
     {
       "path": "maintenance/test_media_maintenance.py",
