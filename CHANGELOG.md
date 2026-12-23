@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Changed (docs and archive, 2026-12-23)
+
+- Restored the 2026-09-14 code review and the TUI redesign sketch into `docs/.archive/` from personal notes (privacy pass on restore; originals unchanged), and cross-linked them from the 2026-09-28 review and `docs/workbench-design.md`.
+- Added `docs/deepseek-v41-flash-1214-internal.md`: parked on storage, nothing downloaded; preferred build and comparison notes recorded.
+- Parked the Muse Glimmer outside-work read in `docs/muse-glimmer-1-5-30b-internal.md` section 8: YURI 1M not adopted (does not fit 12 GB as published), KVQSA worth testing at 53k/122k, glimmer-turbo idea only.
+- Regenerated `docs/generated-models.js` after the `--reasoning-effort high` change to both NemoChonk profiles.
+- Added the missing NemoChonk recovery fixtures (calibrated and per-arm `profile.eprof` copies, `ref-nemo-f16.kld`) under `logs/results/nemochonk-recovery-20261221/`.
+
 ### Fixed (Pi thinking levels reach the local models, 2026-12-23)
 
 - Pi sent Strata models only thinking on or off; it now sends the level (`~/.pi/agent/models.json`, copy in agentk `configs/pi/`). The default level is `high`, was `xhigh`. Checked live on Qwen4 only. `docs/model-onboarding-playbook.md` section 9 has the new setup.

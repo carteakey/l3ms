@@ -387,5 +387,6 @@ These are not code changes; they need an answer before the corresponding phase.
 ## Related documents
 
 - `docs/monorepo-consolidation-plan.md` — the consolidation phases this review is sequenced against.
+- [code-review-2026-09-14.md](code-review-2026-09-14.md) — the earlier 2026-09-14 review (historical; restored 2026-12-23). Its line numbers refer to that date's codebase.
 - `docs/code-review-2026-09-03.md` — the previous review. Four of its five findings are confirmed fixed: `swap_yaml::snapshot` now uses a pure-Rust timestamp (`swap_yaml.rs:174,245`) instead of spawning `/bin/date`; `reload_router` has the `pid > 1` filter (`swap_yaml.rs:278`); `print_quickstart` numbering is now sequential 1–7 (`cli.rs:177`); and `swap_yaml::atomic_write` exists (`swap_yaml.rs:196`) for the `llama-swap.yaml` write path. The fifth — double `group_shard_sets` cloning in `draw_browser` — is moot, because `visible_browser_sets` and `ShardSet` are no longer referenced in `app.rs` at all (see B5). That refactor is itself worth confirming, since it silently changed a documented Model Browser capability.
 - `ARCHITECTURE.md`, `AGENTS.md`, `docs/bench-runbook.md`.

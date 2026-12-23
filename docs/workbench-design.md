@@ -2,6 +2,8 @@
 
 Proposal, 2026-10-15. Not implemented. Supersedes the tab layout; keeps the
 Signal / 03 look from [interface direction](.archive/interface-direction.md).
+An earlier tab-layout alternative, [TUI redesign: unified ops & nested tabs](.archive/tui-redesign-ops-nested-tabs.md)
+(circa 2026-09), is kept in the archive for history; this proposal supersedes it.
 
 ## Problem
 
