@@ -11,7 +11,7 @@ Without --yes nothing changes. Skill: .agents/skills/inference-mode/SKILL.md"""
 import argparse, os, re, shutil, subprocess, sys, time
 from pathlib import Path
 
-NEED = 48696        # MiB a NemoChonk run needs with the router down: 28 layers x 1,632 + 3,000
+NEED = 52340        # MiB free NemoChonk needs to start, as checked by nemochonk-chonk-serve.sh: 28 layers x 1,632 + 6,144 + 500
 ENGINES = ('strata', 'llama-')   # how the names of model processes start
 UID = os.getuid(); CG = Path(f'/sys/fs/cgroup/user.slice/user-{UID}.slice/user@{UID}.service')
 REPO = Path(__file__).resolve().parent.parent

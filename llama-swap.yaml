@@ -23,7 +23,9 @@ startPort: 10001
 # per-model with ttl: 0 to pin.
 globalTTL: 600
 
-sendLoadingState: true
+# Off: injecting loading banners into reasoning_content pollutes turn-1 preserved
+# [THINK] blocks in coding harnesses (e.g. Pi) and gets replayed on every turn.
+sendLoadingState: false
 
 macros:
   "inference_port":        "8089"
@@ -189,7 +191,7 @@ models:
       --cache-ram 0
       --cpu-moe -ot token_embd\.weight=CPU
       --moe-cache-fit -fitt 512 --moe-cache-cpu-share 0.00
-      --reasoning-effort low --no-warmup -lv 4
+      --reasoning-effort high --no-warmup -lv 4
       -t 10 -tb 16 --jinja
       --chat-template-file ${env.L3MS_ROOT}/vendor/llama.cpp-chonk-v21/models/templates/mistralai-NemoChonk.jinja
       --host 0.0.0.0 --port ${inference_port}
@@ -213,7 +215,7 @@ models:
       --cache-ram 0
       --cpu-moe -ot token_embd\.weight=CPU
       --moe-cache-fit -fitt 768 --moe-cache-cpu-share 0.00
-      --reasoning-effort low --no-warmup -lv 4
+      --reasoning-effort high --no-warmup -lv 4
       -t 10 -tb 16 --jinja
       --chat-template-file ${env.L3MS_ROOT}/vendor/llama.cpp-chonk-v21/models/templates/mistralai-NemoChonk.jinja
       --host 0.0.0.0 --port ${inference_port}

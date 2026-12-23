@@ -127,6 +127,28 @@ Use targeted download (preferred over enabling all config rows):
   --max-workers 2
 ```
 
+## 9) Wire the model into Pi (`~/.pi/agent/models.json`) — Gotchas
+
+When adding a new reasoning model to `~/.pi/agent/models.json` under the `llama-swap` provider:
+
+1. **Check that the thinking level reaches the model.**
+   The `llama-swap` provider uses `"thinkingFormat": "chat-template"` with `chatTemplateKwargs`, which sends `enable_thinking`, `preserve_thinking` and `reasoning_effort` inside `chat_template_kwargs`. Strata reads the level from there. (Until 2026-12-23 it was `"qwen-chat-template"`, which only sends on or off, so every level was the same request.)
+   - A new model needs `"reasoning": true`, and `"thinkingLevelMap": { "xhigh": "xhigh" }` if it knows `xhigh`; without that entry Pi sends `high`.
+   - A model that takes top-level `reasoning_effort` (like NemoChonk) needs per-model `"compat": { "thinkingFormat": "openai" }` and a `thinkingLevelMap` matching its template (e.g. `off→none`, `minimal/low→low`, `medium/high→high`, `xhigh/max→max`).
+   - To see what Pi really sends, point a copy of `models.json` (`PI_CODING_AGENT_DIR`) at a dummy server that prints the request body.
+
+2. **Always leave answer room below `maxTokens` (critical for preserved thinking).**
+   Do not leave `maxTokens` at `16384` with an uncapped thinking budget on high/max-effort reasoning models. If a turn hits `stopReason: "length"` while still inside `[THINK]` / `<think>` (zero `text` and zero `toolCall` blocks), Pi's `openai-completions` `convertMessages` silently drops the entire assistant turn (`content: null` and no `tool_calls`), wiping its preserved thinking from the next request. Set `maxTokens: 32768` (or higher) and, on llama.cpp profiles, cap thinking below it via `samplingParamsByThinkingLevel` (e.g. `"reasoning_budget_tokens": 24576` on `medium`/`high`/`xhigh`/`max`, leaving 8,192 tokens for the answer or tool call — verify first that the server's parser populates `thinking_start_tag` and `thinking_end_tags`). Strata profiles need no cap: they keep a quarter of the reply limit for the answer by themselves.
+
+3. **Keep `sendLoadingState: false` in `llama-swap.yaml`.**
+   When `sendLoadingState: true`, `llama-swap` streams its loading status banner into `delta.reasoning_content` during a cold load. Pi saves that banner inside turn 1's `thinking` block and replays it inside `[THINK]...[/THINK]` on every subsequent turn, which visibly distracts the model.
+
+4. **Align the `llama-swap.yaml` CLI `--reasoning-effort` default with the template default.**
+   Per-request `reasoning_effort` from Pi overrides `--reasoning-effort` on `llama-server`, so a `--reasoning-effort low` flag only affects callers that omit the field — but it prints `"low"` in startup logs (misleading during debugging) and silently downgrades non-Pi / curl calls. Match it to the template default (e.g. `high`).
+
+5. **Reload and sanity-check real thinking output.**
+   Opening `/model` in Pi reloads `~/.pi/agent/models.json` live without restarting the session. Verify template rendering against `/apply-template` and inspect a real `[THINK]` trace on the first run to confirm thinking is preserved across turns (check `cacheRead` vs prior `totalTokens`) and spot model-specific reasoning quirks early (for example, NemoChonk intentionally thinks in telegraphic "caveman" English with articles and prepositions dropped, while writing normal prose in the final answer).
+
 ## Worked example: gpt-oss-puzzle-88B
 
 - Build wrapper: `maintenance/archive/build-gpt-oss-puzzle-llama-cpp.sh` (PR `#21032`)

@@ -2,6 +2,28 @@
 
 ## [Unreleased]
 
+### Fixed (Pi thinking levels reach the local models, 2026-12-23)
+
+- Pi sent Strata models only thinking on or off; it now sends the level (`~/.pi/agent/models.json`, copy in agentk `configs/pi/`). The default level is `high`, was `xhigh`. Checked live on Qwen4 only. `docs/model-onboarding-playbook.md` section 9 has the new setup.
+
+### Fixed (NemoChonk says why it did not start, 2026-12-23)
+
+- When there is too little free RAM, clients now get the reason (needed, free, what to free, biggest users) as one HTTP 400 instead of repeated `500: upstream command exited prematurely`. Pi shows it once and does not retry. New `maintenance/refuse-start-server.py`, used by `maintenance/nemochonk-chonk-serve.sh` only when llama-swap starts it; by hand the launcher still prints the reason and exits 1.
+- `maintenance/l3ms-ctl.sh wake` prints the server's reason when loading fails.
+
+### Fixed (NemoChonk Pi thinking truncation, default effort, and loading-banner replay, 2026-12-23)
+
+- Raised `maxTokens` from `16384` to `32768` for `nemochonk-95b-a7b` and `nemochonk-95b-a7b-vision` in `~/.pi/agent/models.json`, with `reasoning_budget_tokens: 24576` on `medium`/`high`/`xhigh`/`max` so `max`-effort thinking closes `[/THINK]` with 8,192 tokens of answer room instead of truncating mid-thought (and getting dropped by Pi's thinking-only message filter).
+- Changed the `llama-swap.yaml` CLI fallback for both NemoChonk profiles from `--reasoning-effort low` to `--reasoning-effort high` (matching the template default for callers that omit `reasoning_effort`; Pi continues overriding per request).
+- Set `sendLoadingState: false` in `llama-swap.yaml` so llama-swap stops injecting loading banners into `reasoning_content`, where coding harnesses preserve and replay them inside turn-1 `[THINK]` blocks.
+- Updated `docs/nemochonk-95b-a7b-internal.md` with the Pi thinking/budget details and marked `--chat-template-file` (`mistralai-NemoChonk.jinja`) live.
+- Added a Pi integration gotchas section (`models.json` `thinkingFormat`/`thinkingLevelMap`, thinking budget answer-room headroom, `sendLoadingState: false`, and inspecting real `[THINK]` traces) to `docs/model-onboarding-playbook.md`.
+
+### Fixed (NemoChonk crashes in long replies, 2026-12-23)
+
+- NemoChonk no longer runs out of GPU memory about 5,000 tokens into a reply: `LLAMA_CHONK_GRAPH_CACHE` is off.
+- NemoChonk refuses to start unless the whole model fits in RAM (52,340 MiB free, 55,640 with images). `maintenance/inference-mode.py status` uses the same limit.
+
 ### Fixed (TUI queue and readings, 2026-12-23)
 
 - Jobs shows `waiting` with who holds the GPU slot, and `refused`, instead of `running` and a plain failure. One read-only check can run beside another job.

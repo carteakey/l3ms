@@ -8,6 +8,9 @@ description: Free as much RAM as possible on this PC before a large model or a b
 Large models here keep experts in RAM. When they no longer fit, they are read from disk on every pass. NemoChonk read a 40K chat at about
 300 t/s with 5.7 GB free, and 650 to 800 with 8 GB or more. More RAM than the model needs does not make it faster.
 
+For the full 28-layer NemoChonk load, the verified squeeze runbook (ledger, exact steps, 2026-12-23 numbers) is in
+`docs/nemochonk-95b-a7b-internal.md` section 1, "Freeing RAM for the full 28-layer load".
+
 Everything goes through `maintenance/inference-mode.py`. It changes nothing without `--yes`.
 
 ## Steps
@@ -23,6 +26,25 @@ Everything goes through `maintenance/inference-mode.py`. It changes nothing with
    not part of the desktop session. This has not been tried yet (2026-12-23), so save work first the first time.
 5. **Check again:** `status`, then run the model through `maintenance/gpu-slot.sh`.
 6. **Afterwards:** `desktop --yes`, or `sudo systemctl start display-manager`. Tell the user which apps were closed.
+
+## RAM reclaim sources (this box, verified 2026-12-23)
+
+Present these to the user and reclaim what they approve. The resident model is the biggest single item
+(it returns to RAM when stopped, and `status` already counts it). Sizes are what each gave back on KPC.
+
+| Source | RAM/swap back | How |
+|---|---|---|
+| Resident model (qwen4 etc.) | ~15 GiB | stops when NemoChonk is woken; `status` counts it |
+| Stale zsh orphans (parent=systemd, CWD=/) | ~0.16 GiB swap + RAM | list `pgrep -x zsh` with parent+cwd; keep any whose parent is herdr-core/login or CWD is a project; SIGTERM, SIGKILL stragglers |
+| Leftover duplicate daemons (e.g. old brew `herdr` tree) | ~0.1 GiB | SIGTERM the whole tree plus its child shells; `brew uninstall` does not kill running processes |
+| Coding-agent daemon + bg-pty spares (`claude daemon run`) | ~0.2 GiB | SIGTERM the daemon; spares may ignore SIGTERM and need SIGKILL |
+| Idle coding agents | 0.2-0.6 GiB each | `close NAME --yes`; record session IDs first; never a working agent |
+| Stale /tmp folders (>12 h, unrecognised) | 0.2-0.5 GiB each | look inside, ask, then `rm -rf` |
+| Orphaned agent session dirs (`/tmp/<agent>/s/*`) | 0.2-0.3 GiB each | confirm the owner process is gone (no open fds), then `rm -rf` |
+| Optional daemons (expressvpn, tokemon) | 0.2-0.3 GiB | only if the user does not need them |
+
+Never reclaim by: `swapoff` (freezes the PC), dropping page cache (already counts as available), or
+deleting /tmp wholesale (open agent sessions use it).
 
 ## Do not
 

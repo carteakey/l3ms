@@ -119,12 +119,17 @@ so Jev has no governor/RAM/VRAM context to compare against.
   (`const MODEL_ID = (typeof MODEL_ID !== "undefined" …)`) — QuickJS throws
   `ReferenceError` from the temporal dead zone. Use `ARGS` / `PROVIDER_ID` /
   `MODEL_OVERRIDE` as the external names.
-- llama-swap models are **not** classifier models here. `~/.pi/agent/models.json`
+- llama-swap models are **not** classifier models here yet. `~/.pi/agent/models.json`
   declares llama-swap as a custom `openai-completions` provider, so it contributes
   chat models only. The "every chat model is also a classifier" behavior belongs
   to pi's built-in llama.cpp provider (`/login llama.cpp`, `llama-cpp-classify`).
-  Local classification through this router would need a custom provider that
-  registers a classifier API.
+  Since Pi 1.11 a custom provider no longer needs to register a classifier API:
+  a `models.json` entry with `"type": "classifier"` and its own `api` declares a
+  decision model on any provider. The local decision models in
+  `decision-runtimes.json` are llama.cpp `/v1/systemone` servers, so they can be
+  declared on the `llama-swap` provider with `"api": "typesafe-system-one"`
+  (e.g. `vllm-d3-flash`). Untested in l3ms as of 2026-12-23; see Pi's
+  `docs/models.md#declare-decision-and-image-models`.
 
 ## Extending
 

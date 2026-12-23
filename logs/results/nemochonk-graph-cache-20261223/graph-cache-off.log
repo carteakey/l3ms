@@ -1,0 +1,47 @@
+unload 200
+first token after 54s
+   0s n=1 free=520 MiB tg=0.0
+   5s n=190 free=502 MiB tg=37.7
+  10s n=393 free=502 MiB tg=39.1
+  15s n=599 free=502 MiB tg=39.8
+  20s n=836 free=502 MiB tg=41.7
+  25s n=1061 free=502 MiB tg=42.3
+  30s n=1312 free=502 MiB tg=43.6
+  35s n=1569 free=502 MiB tg=44.7
+  40s n=1824 free=502 MiB tg=45.5
+  45s n=2069 free=502 MiB tg=45.9
+  50s n=2305 free=502 MiB tg=46.0
+  55s n=2455 free=502 MiB tg=44.5
+  60s n=2688 free=502 MiB tg=44.7
+  65s n=2918 free=502 MiB tg=44.8
+  70s n=3161 free=502 MiB tg=45.0
+  75s n=3394 free=502 MiB tg=45.1
+  80s n=3624 free=502 MiB tg=45.2
+  85s n=3881 free=500 MiB tg=45.5
+  90s n=4137 free=500 MiB tg=45.8
+  95s n=4393 free=500 MiB tg=46.1
+ 100s n=4623 free=500 MiB tg=46.1
+ 105s n=4819 free=500 MiB tg=45.8
+ 110s n=5013 free=500 MiB tg=45.5
+ 115s n=5169 free=500 MiB tg=44.8
+ 120s n=5341 free=500 MiB tg=44.4
+ 125s n=5511 free=500 MiB tg=44.0
+ 130s n=5679 free=500 MiB tg=43.6
+ 135s n=5853 free=500 MiB tg=43.2
+ 140s n=6028 free=500 MiB tg=42.9
+ 145s n=6221 free=500 MiB tg=42.8
+ 150s n=6406 free=500 MiB tg=42.6
+ 155s n=6593 free=500 MiB tg=42.4
+ 160s n=6786 free=500 MiB tg=42.3
+ 165s n=6969 free=500 MiB tg=42.1
+ 171s n=7150 free=500 MiB tg=42.0
+ 175s n=7336 free=500 MiB tg=41.8
+ 180s n=7520 free=500 MiB tg=41.7
+ 185s n=7701 free=500 MiB tg=41.5
+ 190s n=7902 free=500 MiB tg=41.5
+ 195s n=8119 free=500 MiB tg=41.5
+ 200s n=8351 free=500 MiB tg=41.7
+ 206s n=8533 free=500 MiB tg=41.5
+ 211s n=8757 free=500 MiB tg=41.6
+ 216s n=8965 free=500 MiB tg=41.6
+END n=9000 lowest_free=500 final={"cache_n": 0, "prompt_n": 47, "prompt_ms": 1273.283, "prompt_per_token_ms": 27.091127659574465, "prompt_per_second": 36.91245386924981, "predicted_n": 9000, "predicted_ms": 216876.383, "predicted_per_token_ms": 24.100053672630292, "predicted_per_second": 41.49368352385331}

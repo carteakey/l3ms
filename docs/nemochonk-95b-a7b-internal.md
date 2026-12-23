@@ -19,6 +19,7 @@ Canonical internal reference for serving **Mistral NemoChonk Nano 95B-A7B Previe
 | 12-22 | + chat parser `e9ecaac` | 128K | 41.4 | 1,095 (pp14k) | Promoted | [E6] |
 | 12-22 | + CPU/PCIe miss split, 4 threads, idle CPU fix `5355c51` | 128K, 25 pinned | **48.6** | 1,037 (pp14k) | Promoted; fallback now (split for text only) | [E11], §5.6 |
 | 12-23 | v2.1.0 port + checkpoint before user messages, `faf0e49` | 128K, 24 pinned | 52.3, 52.2 (live beside it: 51.3, 51.1) | 1,125 to 1,174 (pp14k) | **Live** since 2026-12-23 as `c9fca8d` (one more server fix) | [E13] |
+| 12-23 | same engine, graph cache off, all 28 layers in RAM or no start | 128K, now 28 pinned (27 in the speed test) | 41.5 over 9,000 tokens | - | **Live**: fixes the abort near 5,000 tokens. Quality gate not rerun | [E15] |
 
 Rows differ in context, prompt and pinned layers, so they show history, not a controlled comparison. §3 has the controlled ones.
 
@@ -40,6 +41,7 @@ Evidence:
 - **[E12]** [`logs/results/nemochonk-user-marker-20261223/`](../logs/results/nemochonk-user-marker-20261223/README.md) (checkpoint before a user message)
 - **[E13]** [`logs/results/megachonk-v2.1.0-20261223/`](../logs/results/megachonk-v2.1.0-20261223/README.md) (v2.1.0 port: quality, recall, speed)
 - **[E14]** [`logs/results/nemochonk-less-copy-20261223/`](../logs/results/nemochonk-less-copy-20261223/README.md) (scratch size, cache borrow, drafter at 256 MiB)
+- **[E15]** [`logs/results/nemochonk-graph-cache-20261223/`](../logs/results/nemochonk-graph-cache-20261223/README.md) (out of GPU memory in long replies, RAM check at start)
 
 ---
 
@@ -64,6 +66,65 @@ Evidence:
 - **CPU/PCIe split only:** `NEMOCHONK_CPU_SPLIT=0` turns it off.
 - **Rollback to v2.0:** `git -C vendor/llama.cpp-chonk switch megachonk-v20-ada`, move `build-v20-pre-p0` back to `build`, restore the
   launcher from `.local/backups/`.
+- **Pi effort mapping, output ceiling, and preserved thinking (2026-12-23):** both `nemochonk` entries in
+  `~/.pi/agent/models.json` are `reasoning: true` with `thinkingLevelMap` (off→none, minimal/low→low,
+  medium/high→high, xhigh/max→max), per-model `compat.thinkingFormat: "openai"`, `maxTokens: 32768`, and
+  `samplingParamsByThinkingLevel` setting `reasoning_budget_tokens: 24576` on `medium`/`high`/`xhigh`/`max`.
+  - Pi sends top-level `reasoning_effort`, which `llama-server` overrides over its CLI default (`--reasoning-effort high`
+    in `llama-swap.yaml`, used by non-Pi callers that omit `reasoning_effort`).
+  - Leaving 8,192 tokens of answer room (`24,576` thinking cap out of `32,768`) prevents `max`-effort turns from hitting
+    `stopReason: "length"` mid-`[THINK]` (previously `maxTokens: 16384` with no thinking cap truncated mid-thought).
+    Capping thinking also avoids a Pi `openai-completions` edge case where thinking-only assistant turns (`content: null`,
+    no `tool_calls`) are dropped from subsequent prompts; normal turns with text or tool calls preserve `[THINK]...[/THINK]`
+    end-to-end (`preserve_reasoning=true` by default on `llama-server`).
+  - `sendLoadingState: false` in `llama-swap.yaml` stops llama-swap from streaming its loading banner into
+    `delta.reasoning_content`, which Pi otherwise saves into turn 1's `[THINK]` block and replays on every turn.
+- **Chat template (live):** the GGUF embeds the strict v1 chat template (787 chars, no tools). Both profiles in
+  `llama-swap.yaml` override it with `--chat-template-file vendor/llama.cpp-chonk-v21/models/templates/mistralai-NemoChonk.jinja`,
+  which renders tools, preserves `reasoning_content`, and maps effort aliases (`minimal→low`, `medium→high`, `xhigh→max`,
+  `none`/`off` → empty `[THINK][/THINK]`).
+
+### Freeing RAM for the full 28-layer load (runbook, verified 2026-12-23)
+
+The launcher refuses to start unless MemAvailable is at least 52,340 MiB (28 x 1,632 + 6,144 reserve + 500).
+With images it needs 55,640 MiB. A refusal reaches the client as one HTTP 400 with the numbers and the biggest RAM users
+(`maintenance/refuse-start-server.py`), and the next request checks RAM again. The model that was running is already unloaded by then.
+The squeeze on 2026-12-23, with the desktop already stopped: idle agents, the claude daemon, and stale /tmp
+folders. Ledger before it (61.6 GiB total): qwen4 anon 14.8 GiB (returns on unload), /tmp 5.3 GiB (mostly
+claude session data, part of it compressed inside zram), zram store 5.6 GiB of real RAM holding 9.2 GiB of
+data, agents/daemons ~2 GiB, slab+kernel ~2.5 GiB. Page cache (9.9 GiB) is reclaimable and already counts as
+available. `inference-mode.py status` then said 51,442 MiB with the model stopped: 902 MiB short.
+
+Runbook (everything through `maintenance/inference-mode.py`; nothing changes without `--yes`):
+
+1. `status` — read the ledger and the "with the model stopped" shortfall.
+2. `clean-tmp`, read the list, then `clean-tmp --yes`. Auto-clean only deletes what can be made again
+   (Python environments, marked caches, CUDA compiler leftovers, clean git clones); anything in use or
+   changed in the last 12 h stays. Unrecognised stale folders need look-then-ask: 2026-12-23 removed
+   `/tmp/18d-shot` (0.5 GiB, Dec 22 asset shots/logs) and `/tmp/courtyard-qa` (0.2 GiB, Dec 21 QA scripts/logs).
+   Claude session dirs (`/tmp/claude-1000/s/*`) belong to live agents; one was being served by
+   `python3 -m http.server 8192`. Delete only after confirming the owner agent is gone.
+3. Close named idle agents (`close NAME --yes`, record session IDs first so they stay resumable).
+   The claude daemon (`claude daemon run --origin transient`) plus its `bg-pty-host` spares can be
+   SIGTERMed; a spare may need SIGKILL. Working agents stay open.
+4. Unload the resident model by waking NemoChonk through the router (llama-swap evicts qwen4; the launcher
+   waits up to 10 s for the RAM to come back). Pi sessions riding qwen4 pay a reload afterwards unless
+   switched to another tier first.
+5. `status` again: need at least 52,340 MiB with the model stopped.
+6. Load through the GPU slot per repo rule:
+   `maintenance/gpu-slot.sh run --who NAME --why "REASON" -- maintenance/l3ms-ctl.sh wake nemochonk-95b-a7b`,
+   then confirm the launcher pinned 28/28 layers.
+
+Result 2026-12-23: after killing two claude agents, the daemon and two spares, the two stale /tmp
+folders, two orphaned claude session dirs, 33 stale zsh orphans (parent=systemd, CWD=/), and the leftover
+brew `herdr` tree still running on tty2 (a `brew uninstall` does not kill running processes), `status`
+said **enough (53,159 MiB)** with the model stopped — 819 MiB of margin. Still reclaimable on request:
+3 remaining claude agents (~0.6 GiB), expressvpn-daem (~0.3 GiB), tokemon (~0.2 GiB). The full source
+list with sizes and commands lives in the `inference-mode` skill.
+
+Do NOT: `swapoff` to gain RAM (it unpacks everything into RAM; the skill warns it can freeze the PC),
+drop the page cache (already counts as available), delete /tmp wholesale (open agent sessions use it),
+or turn on `CHONK_TURBO`.
 
 ### Speed today depends on free RAM
 
@@ -369,6 +430,7 @@ That is **39.2 to 46.2 t/s, +18%**. Reading speed did not change clearly.
 | 7 | Report the 12 GB streaming fallback upstream | Others with 12 GB cards never stream and get no warning | Approval to post |
 | 8 | ~~Update names and speeds in `llama-swap.yaml`~~ | Done 2026-12-22; speeds removed | - |
 | 9 | Open GitHub issues for the items kept | None exist for NemoChonk | Approval |
+| 10 | ~~Serve the full NemoChonk template (`--chat-template-file vendor/llama.cpp-chonk-v21/models/templates/mistralai-NemoChonk.jinja`)~~ | Done 2026-12-23; live on both NemoChonk profiles in `llama-swap.yaml` | - |
 
 **Waiting:** the next chonk.cpp release. v2.1.0 is live since 2026-12-23 [E13]. PR #15 (partial pinning) is
 still open, and v2.1 only pins every layer. Use the `chonk-refresh` skill for the next one.
@@ -382,7 +444,8 @@ more than 128K.
 ## 7. Rules Learned
 
 - **Equal pins in every arm**, or the test measures free RAM.
-- **Enough RAM first:** 48.7 GB available before start with the router down, over 7 GB while serving. Below that the unpinned layers come from disk
+- **Enough RAM first:** the start script refuses to load below 52,340 MiB available (55,640 with images), so all 28 layers are in RAM [E15].
+  `NEMOCHONK_FORCE_PIN_LAYERS` skips the check for tests. Below that the unpinned layers come from disk
   on every pass, and reading falls to 200 to 310 t/s on any build [E13]. The test harness refuses to start; `maintenance/inference-mode.py` helps free RAM.
 - **Record page-cache reads.** Several early "wins" had controls that drifted 8 to 18%.
 - Benchmark with nothing else running. Do not clear zram swap: it cost about 12 GB of free RAM before a load.
@@ -390,6 +453,15 @@ more than 128K.
 - The chat template is read from `vendor/`, so editing it there changes serving at the next load.
 - `--no-chat-input-special` reduces forged instructions; the server does not call it a security feature.
 - Count acceptance **and** cost per checked token. High acceptance alone did not make MTP faster.
+
+### Post / Reddit note: "caveman" internal thinking (2026-12-23)
+
+- **Observation (for the NemoChonk blog post `carteakey.dev/src/posts/local-inference/2026-12-18-nemochonk-95b-on-an-rtx-4070.md` and a possible Reddit post):** NemoChonk's `[THINK]` trace reads like telegraphic "caveman" English — systematically dropping articles and prepositions while writing normal, polished English outside `[THINK]`. Almost certainly intentional CoT token-compression training, and genuinely funny/interesting to read in a live coding session.
+- **Verbatim examples from the 2026-12-23 Pi session (`2026-12-23T20-05-31-287Z_01a2a482-4817-751c-913c-ab866644bc8f.jsonl`):**
+  - `"I need respond to user request. Should consider context..."`
+  - `"I have dirty repo unrelated. Should not touch."`
+  - `"Should avoid bugs in collision and game loop."`
+  - `"I need respond to user asking can you see previous internal chain of thought yes/no. Should not provide internal chain."`
 
 ## 8. Source Pages
 

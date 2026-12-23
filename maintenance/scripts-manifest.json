@@ -1388,6 +1388,13 @@
       "summary": "Unit tests for L3MS serving config and model inventory guardrails."
     },
     {
+      "path": "maintenance/refuse-start-server.py",
+      "area": "maintenance",
+      "status": "supported",
+      "kind": "ops",
+      "summary": "Answers requests with the reason a model launcher refused to start, instead of llama-swap's generic 500."
+    },
+    {
       "path": "maintenance/nemochonk-chonk-serve.sh",
       "area": "maintenance",
       "status": "supported",

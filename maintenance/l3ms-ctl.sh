@@ -609,10 +609,18 @@ case "$cmd" in
   wake)
     model="${2:?Usage: l3ms-ctl.sh wake <model>}"
     key="$(load_api_key)"
-    curl -sS --max-time 240 -o /dev/null \
-      -w "wake ${model}: HTTP %{http_code} (%{time_total}s)\n" \
+    body="$(mktemp)"
+    trap 'rm -f "$body"' EXIT
+    code="$(curl -sS --max-time 240 -o "$body" \
+      -w "%{http_code} (%{time_total}s)" \
       -H "Authorization: Bearer $key" \
-      "$ROUTER_URL/upstream/${model}/"
+      "$ROUTER_URL/upstream/${model}/")"
+    echo "wake ${model}: HTTP $code"
+    # On an error, show the reason the server gave.
+    if [[ "$code" == [45]* ]]; then
+      head -c 2000 "$body"
+      echo
+    fi
     ;;
   smoke)
     model="${2:?Usage: l3ms-ctl.sh smoke <model>}"

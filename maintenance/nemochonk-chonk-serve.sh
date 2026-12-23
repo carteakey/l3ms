@@ -8,9 +8,9 @@
 # whenever MemAvailable < NEMOCHONK_PIN_MIN_MIB (default 55000 MiB, i.e. all 64 GB
 # hosts). It pins as many routed MoE layers into CUDA_Host (in_graph=1) as fit
 # under the unified RAM budget while keeping >= LLAMA_MOE_PIN_RESERVE_MIB free
-# (default 6144 MiB; +3300 MiB = 9444 MiB when --mmproj is active), with remaining
-# layers served over OS page cache (LLAMA_MOE_CACHE_DIRECT_IO=0) instead of the
-# 8 t/s O_DIRECT cliff.
+# (default 6144 MiB; +3300 MiB = 9444 MiB when --mmproj is active). It refuses to
+# start unless all 28 layers fit; only NEMOCHONK_FORCE_PIN_LAYERS allows fewer, with the
+# rest served over OS page cache (LLAMA_MOE_CACHE_DIRECT_IO=0).
 #
 # NEMOCHONK_FORCE_PIN_LAYERS=1..28 overrides automatic sizing to cap CUDA_Host
 # pinning to an exact layer count.
@@ -29,6 +29,7 @@ BIN="$ENGINE/build/bin/llama-server"
 export LD_LIBRARY_PATH="$ENGINE/build/bin:${LD_LIBRARY_PATH:-}"
 MIN_MIB="${NEMOCHONK_PIN_MIN_MIB:-55000}"
 RESERVE_MIB="${LLAMA_MOE_PIN_RESERVE_MIB:-6144}"
+BASE_RESERVE_MIB="$RESERVE_MIB"
 FORCE_PIN_LAYERS="${NEMOCHONK_FORCE_PIN_LAYERS:-}"
 if [[ -n "$FORCE_PIN_LAYERS" ]] && [[ ! "$FORCE_PIN_LAYERS" =~ ^([1-9]|1[0-9]|2[0-8])$ ]]; then
   echo "[megachonk] NEMOCHONK_FORCE_PIN_LAYERS must be an integer from 1 to 28 (got '${FORCE_PIN_LAYERS}')" >&2
@@ -42,7 +43,49 @@ if [[ " $* " == *" --mmproj "* ]] || [[ " $* " == *" -mm "* ]]; then
   RESERVE_MIB=$(( RESERVE_MIB + 3300 ))
 fi
 
-avail=$(awk '/^MemAvailable:/ {print int($2/1024)}' /proc/meminfo)
+# Says what is short and what uses the RAM. Under llama-swap the client gets the text too, through
+# refuse-start-server.py; run by hand or from a benchmark, this only prints it and exits 1.
+refuse_start() {
+  local msg top port="" prev="" arg
+  gib() { awk -v m="$1" 'BEGIN {printf "%.1f", m/1024}'; }
+  # Private memory per program name (RssAnon), largest three.
+  # Read through cat: awk stops if a program exits while its file is being read.
+  top=$({ cat /proc/[0-9]*/status 2>/dev/null || true; } | awk '/^Name:/ {n=$2} /^RssAnon:/ {a[n]+=$2; c[n]++}
+      END {for (n in a) printf "%d\t%s %.1f GiB (%d)\n", a[n], n, a[n]/1048576, c[n]}' \
+    | sort -rn | awk -F'\t' 'NR<=3 {printf "%s%s", (NR>1 ? ", " : ""), $2}') || true
+  msg="NemoChonk did not start: not enough free RAM. It needs $(gib "$need") GiB free and $(gib "$avail") GiB is free, so free $(gib $(( need - avail + 52 ))) GiB more."
+  if (( RESERVE_MIB > BASE_RESERVE_MIB && avail >= need - (RESERVE_MIB - BASE_RESERVE_MIB) )); then
+    msg+=" The text-only model nemochonk-95b-a7b would fit now."
+  fi
+  msg+=" Biggest users: ${top:-unknown}. To see what can be closed: maintenance/inference-mode.py status --need ${need} (in ${ROOT}). Then send the message again, or switch model."
+  echo "[megachonk] NOT STARTED: $msg" >&2
+  for arg in "$@"; do
+    [[ "$prev" == --port ]] && port="$arg"
+    prev="$arg"
+  done
+  if [[ -n "$port" && "$(ps -o comm= -p "$PPID")" == llama-swap ]]; then
+    exec python3 "$ROOT/maintenance/refuse-start-server.py" --port "$port" --message "$msg"
+  fi
+  exit 1
+}
+
+# All 28 expert layers in RAM, or do not start: layers left on disk are reread for every reply.
+# 28 x 1632 MiB + the reserve + 500 MiB, because free RAM dips by up to 420 MiB before the engine reads it.
+# Waits up to 10 s, since the model that was just unloaded may still be giving its RAM back.
+# NEMOCHONK_FORCE_PIN_LAYERS skips this check.
+need=$(( 28 * 1632 + RESERVE_MIB + 500 ))
+mem_available() { awk '/^MemAvailable:/ {print int($2/1024)}' /proc/meminfo; }
+avail=$(mem_available)
+if [[ -z "$FORCE_PIN_LAYERS" ]]; then
+  for _ in {1..10}; do
+    (( avail >= need )) && break
+    sleep 1
+    avail=$(mem_available)
+  done
+  if (( avail < need )); then
+    refuse_start "$@"
+  fi
+fi
 if [[ -n "$FORCE_PIN_LAYERS" ]]; then
   mode=auto
   echo "[megachonk] forced partial CUDA_Host pin: layers=${FORCE_PIN_LAYERS}/28 reserve=${RESERVE_MIB} MiB (MemAvailable check overridden)" >&2
@@ -57,7 +100,9 @@ echo "[megachonk] load-mode=${mode} avail=${avail} MiB reserve=${RESERVE_MIB} Mi
 export LLAMA_NEMOCHONK_GDP3=compact
 export LLAMA_NEMOCHONK_MOE_PREFETCH=1
 export LLAMA_CHONK_MOE_PREFETCH=1
-export LLAMA_CHONK_GRAPH_CACHE=1
+# Off: with 1 the engine keeps old CUDA graphs for 10 minutes instead of 10 seconds. GPU memory
+# then climbs during long replies until the server aborts (out of memory near 5,000 tokens, 2026-12-23).
+export LLAMA_CHONK_GRAPH_CACHE="${LLAMA_CHONK_GRAPH_CACHE:-0}"
 export LLAMA_MOE_CACHE_FILL_CTAS=4
 export LLAMA_MOE_CACHE_MAX_IN_GRAPH=8
 export LLAMA_MOE_CACHE_BORROW="${LLAMA_MOE_CACHE_BORROW:-0}"
