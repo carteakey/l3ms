@@ -1249,8 +1249,15 @@ impl App {
                     request_id,
                     endpoint,
                     client,
-                    inventory,
+                    mut inventory,
                 } => {
+                    // ComfyUI and audio.cpp sit in the same list with no task label.
+                    let engines = inventory.models.iter().map(|model| &model.id);
+                    let engines: Vec<_> = engines
+                        .filter(|id| self.is_engine_entry(id))
+                        .cloned()
+                        .collect();
+                    inventory.non_chat_model_ids.extend(engines);
                     if !self
                         .chat
                         .apply_connected(request_id, endpoint.clone(), client, inventory)

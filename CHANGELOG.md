@@ -12,6 +12,7 @@
 - Usage view (`5`) and Overview tiles: requests, tokens in, cached and out, speed and busy time for today, 7 days, 30 days or all, per model and per day. `l3ms --usage-record` with `l3ms-usage.timer` keeps the history across router restarts.
 - Chat shows how full the model's context is (amber at 80%, red at 95%), and asks for a second Enter before a message unloads the running model.
 - The Jobs list (`n`) is five entries instead of 14: `maintenance/health-check.sh` runs the read-only checks side by side and prints one result.
+- Chat no longer offers or preselects models that cannot chat (embeddings, music, speech, decisions, engines).
 - Chat has a one-line header; the address and system prompt show only when changed.
 - Overview shows who holds the GPU slot, when the model unloads and the model's newest bench beside its speed.
 - Key hints appear once, on the message line; each view gets a row back for content.

@@ -545,7 +545,7 @@ pub(crate) fn parse_models_with_non_chat_ids(body: &str) -> Result<(Vec<SwapMode
             continue;
         };
 
-        if has_known_non_chat_output_modalities(entry) {
+        if has_known_non_chat_output_modalities(entry) || has_non_chat_task(entry) {
             non_chat_model_ids.push(id.to_owned());
         }
 
@@ -564,6 +564,16 @@ pub(crate) fn parse_models_with_non_chat_ids(body: &str) -> Result<(Vec<SwapMode
     non_chat_model_ids.sort();
     non_chat_model_ids.dedup();
     Ok((models, non_chat_model_ids))
+}
+
+/// `metadata.task` from llama-swap.yaml, as the router repeats it: embeddings,
+/// music, tts, decision. Chat models leave it out.
+fn has_non_chat_task(entry: &serde_json::Map<String, Value>) -> bool {
+    entry
+        .get("meta")
+        .and_then(|meta| meta.pointer("/llamaswap/task"))
+        .and_then(Value::as_str)
+        .is_some_and(|task| task != "chat")
 }
 
 fn has_known_non_chat_output_modalities(entry: &serde_json::Map<String, Value>) -> bool {
@@ -1169,6 +1179,17 @@ mod tests {
                 .count(),
             200
         );
+    }
+
+    #[test]
+    fn models_with_another_task_are_not_offered_for_chat() {
+        let body = r#"{"data":[
+            {"id":"embed","status":{"value":"loaded"},"meta":{"llamaswap":{"task":"embeddings"}}},
+            {"id":"plain","meta":{"llamaswap":{"type":"model"}}},
+            {"id":"talk","meta":{"llamaswap":{"task":"chat"}}}]}"#;
+        let (models, non_chat) = parse_models_with_non_chat_ids(body).unwrap();
+        assert_eq!(models.len(), 3);
+        assert_eq!(non_chat, ["embed"]);
     }
 
     #[test]
