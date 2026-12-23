@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Changed (NemoChonk on chonk.cpp v2.1.0, 2026-12-23)
+
+- `nemochonk-95b-a7b` and `-vision` now run MegaChonk on chonk.cpp v2.1.0 (`carteakey/megachonk`, branch `megachonk-v2.1.0-ada`). Speed and quality are level with before. A new question after the same long system prompt starts in about 0.23 s instead of 2 to 3 s. `NEMOCHONK_ENGINE=vendor/llama.cpp-chonk` goes back.
+
+### Added (inference mode, 2026-12-23)
+
+- `maintenance/inference-mode.py` and the `inference-mode` skill free RAM before a large model runs: what uses it, safe cleanup of `/tmp`, closing desktop apps, and headless mode. Nothing changes without `--yes`.
+
 ### Changed (Qwen4 engine, GPU slot and secret checks, 2026-12-23)
 
 - `qwen4-35b-a3b` now runs Strata engine `0.1.89` with Control `0.1.90` and the engine's own defaults: about 6% faster prompt reading, quality gate passed. `-q4`, `-vision` and `-loop` stay on `0.1.81`. Details: `docs/qwen4-35b-a3b-internal.md` §3.5.

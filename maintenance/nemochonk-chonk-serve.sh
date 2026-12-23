@@ -1,10 +1,8 @@
 #!/usr/bin/env bash
-# Launch NemoChonk 95B-A7B on MegaChonk v2.0 (carteakey/megachonk @ megachonk-v20-ada,
-# tag v2.0.0-ada / b6a31fc + local P0 chat parser e9ecaac + DFlash 2 port d4f8359 + idle CPU fix 5355c51 (branch megachonk-v21-p0): V3sr/chonk.cpp v2.0.0 on llama.cpp 80ca635e +
-# llama.cpp #35176 sparse attention / V3sr/chonk.cpp#14 + B1-fixed RAM-safe partial
-# CUDA_Host MoE pinning / V3sr/chonk.cpp#15 + mixed-group streaming prefill +
-# V3sr/chonk.cpp#13 --mmproj-on-demand with #35356 VRAM-fit fix +
-# upstream CUDA cherry-picks #35314/#33995/#34667/#35356/#35301).
+# Launch NemoChonk 95B-A7B on MegaChonk (carteakey/megachonk, branch megachonk-v2.1.0-ada): V3sr/chonk.cpp v2.1.0
+# on llama.cpp 80ca635e, plus our partial CUDA_Host pinning, mixed-group streaming prefill, chat parser,
+# checkpoint before the last user message, idle CPU fix, DFlash 2 port and CUDA cherry-picks.
+# Back to the v2.0.0 build (5355c51): NEMOCHONK_ENGINE=vendor/llama.cpp-chonk, or change ENGINE below.
 #
 # Automatic B1-fixed partial CUDA_Host pinning (--load-mode auto) is selected
 # whenever MemAvailable < NEMOCHONK_PIN_MIN_MIB (default 55000 MiB, i.e. all 64 GB
@@ -26,8 +24,9 @@
 set -euo pipefail
 
 ROOT="${L3MS_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}"
-BIN="$ROOT/vendor/llama.cpp-chonk/build/bin/llama-server"
-export LD_LIBRARY_PATH="$ROOT/vendor/llama.cpp-chonk/build/bin:${LD_LIBRARY_PATH:-}"
+ENGINE="$ROOT/${NEMOCHONK_ENGINE:-vendor/llama.cpp-chonk-v21}"
+BIN="$ENGINE/build/bin/llama-server"
+export LD_LIBRARY_PATH="$ENGINE/build/bin:${LD_LIBRARY_PATH:-}"
 MIN_MIB="${NEMOCHONK_PIN_MIN_MIB:-55000}"
 RESERVE_MIB="${LLAMA_MOE_PIN_RESERVE_MIB:-6144}"
 FORCE_PIN_LAYERS="${NEMOCHONK_FORCE_PIN_LAYERS:-}"

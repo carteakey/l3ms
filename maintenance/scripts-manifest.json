@@ -1134,6 +1134,13 @@
       "summary": "host-tuning-check.sh \u2014 non-destructive read-only host audit for L3MS on yeti-cachy"
     },
     {
+      "path": "maintenance/inference-mode.py",
+      "area": "maintenance",
+      "status": "supported",
+      "kind": "ops",
+      "summary": "Free RAM for a large model: status, safe /tmp cleanup, closing desktop apps, headless mode."
+    },
+    {
       "path": "maintenance/install-cohere-transcribe.sh",
       "area": "maintenance",
       "status": "supported",
