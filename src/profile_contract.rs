@@ -826,11 +826,11 @@ mod tests {
     }
 
     #[test]
-    fn resolves_primary_qwen4_and_fallback_distinctly() {
+    fn resolves_primary_qwen4_and_plat_distinctly() {
         let root = Path::new(env!("CARGO_MANIFEST_DIR"));
         let profiles = resolve_all(root).expect("resolve llama-swap.yaml");
         let primary = &profiles["qwen4-35b-a3b"];
-        let fallback = &profiles["qwen4-35b-a3b-q4"];
+        let plat = &profiles["qwen38-flash-next-plat"];
 
         assert_eq!(
             primary.contract.engine.id.as_deref(),
@@ -840,18 +840,11 @@ mod tests {
         assert_eq!(primary.contract.drafter.kind, "dflash2");
         assert!(primary.contract.preload);
 
-        assert_eq!(
-            fallback.contract.engine.id.as_deref(),
-            Some("strata-q4-next-strata")
-        );
-        assert_eq!(
-            fallback.contract.weights.quant.as_deref(),
-            Some("UD-Q4_K_XL")
-        );
-        assert_eq!(fallback.contract.drafter.kind, "mtp");
-        assert!(!fallback.contract.preload);
+        assert_eq!(plat.contract.weights.quant.as_deref(), Some("UD-IQ2_XS"));
+        assert_eq!(plat.contract.drafter.kind, "mtp");
+        assert!(!plat.contract.preload);
 
-        assert_ne!(primary.signature, fallback.signature);
+        assert_ne!(primary.signature, plat.signature);
     }
 
     #[test]

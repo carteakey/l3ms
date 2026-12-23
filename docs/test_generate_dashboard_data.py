@@ -102,7 +102,6 @@ models:
     def test_unmeasured_profiles_are_listed_but_never_ranked(self):
         meta = json.loads((ROOT / "docs" / "dashboard-meta.json").read_text())
         unmeasured_ids = {k for k, v in meta["models"].items() if v.get("tps") is None}
-        self.assertGreaterEqual(len(unmeasured_ids), 2)
         text = (ROOT / "docs" / "generated-models.js").read_text()
         payload = json.loads(text.split("window.L3MS_DASHBOARD = ", 1)[1].rsplit(";", 1)[0])
         ranked = {m["id"] for m in payload["models"]}
@@ -218,7 +217,7 @@ models:
         self.assertEqual(by_id["inkling-2-mini"]["editTps"], 112.5)
         self.assertNotIn("Preload", by_id["gemma-4-26b-qat-mtp"]["tags"])
         self.assertNotIn("startup preload", by_id["gemma-4-26b-qat-mtp"]["description"].lower())
-        self.assertEqual(len(payload["engines"]["engines"]), 12)
+        self.assertEqual(len(payload["engines"]["engines"]), 13)
         self.assertGreaterEqual(len(payload["inklingProgression"]), 8)
         self.assertEqual(payload["roofline"]["hardwareBaselines"][0]["measured"], 455.8)
         self.assertEqual(payload["roofline"]["hardwareBaselines"][1]["measured"], 78.2)

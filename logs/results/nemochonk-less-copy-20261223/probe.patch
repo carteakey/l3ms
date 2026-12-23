@@ -1,0 +1,85 @@
+diff --git a/src/llama-context.cpp b/src/llama-context.cpp
+index 5e5c615..c7974b2 100644
+--- a/src/llama-context.cpp
++++ b/src/llama-context.cpp
+@@ -1176,6 +1176,26 @@ void llama_context::sched_reserve() {
+         graph_has_logits = get_gf_res_reserve()->get_logits() != nullptr;
+     }
+ 
++    // diagnostic: compute buffer size per ubatch width, with scheduler copies of the experts and without them
++    if (moe_cache && !model.no_alloc() && getenv("LLAMA_CHONK_RESERVE_PROBE")) {
++        for (const uint32_t width : { 1u, 8u, 31u, 32u, 64u, 127u, 512u, 1024u, 2048u }) {
++            if (width > n_tokens || width % n_seqs != 0) {
++                continue;
++            }
++            for (const bool pool : { false, true }) {
++                if (moe_cache->set_reserve_probe(pool) != pool) {
++                    LLAMA_LOG_WARN("%s: reserve probe: no pool holds a full layer\n", __func__);
++                    continue;
++                }
++                std::vector<size_t> sizes(backend_ptrs.size(), 0);
++                const bool ok = graph_reserve(width, n_seqs, std::min(width, n_outputs_pp), mctx.get(), true, sizes.data()) != nullptr;
++                LLAMA_LOG_INFO("%s: reserve probe: width=%u experts=%s ok=%d %s=%.2f MiB\n", __func__, width, pool ? "pool" : "copy", ok,
++                        ggml_backend_name(backend_ptrs[0]), sizes[0]/1024.0/1024.0);
++            }
++        }
++        moe_cache->set_reserve_probe(false);
++    }
++
+     // the margin covers the small graphs that need more than the measured one, and the alignment and padding of the banks
+     const size_t borrow_margin_div = [&]() -> size_t {
+         if (const char * env = getenv("LLAMA_MOE_CACHE_BORROW_MARGIN_DIV"); env != nullptr && *env != '\0') {
+diff --git a/src/llama-moe-cache.cpp b/src/llama-moe-cache.cpp
+index 310aa56..077dc05 100644
+--- a/src/llama-moe-cache.cpp
++++ b/src/llama-moe-cache.cpp
+@@ -2737,6 +2737,7 @@ struct llama_moe_cache::impl {
+     // the banks of the graph being built: build_borrow sets it at the start of each graph, read it only until that graph is reset
+     const borrow_input * borrow_build = nullptr;
+     bool borrow_warned = false; // the banks moved between small ubatches
++    int32_t probe_pool = -1; // see set_reserve_probe
+ 
+     int32_t n_layer_main = 0; // without the nextn layers
+ 
+@@ -6158,8 +6159,28 @@ bool llama_moe_cache::begin_prefill(ggml_backend_sched_t sched, uint32_t tokens,
+ #endif
+ }
+ 
++bool llama_moe_cache::set_reserve_probe(bool on) {
++    auto & c = *pimpl;
++    c.probe_pool = -1;
++    for (size_t ig = 0; on && ig < c.groups.size(); ++ig) {
++        const auto & g = c.groups[ig];
++        if (g.banks.size() == 2 && g.n_slots >= g.lru.n_expert && (c.probe_pool < 0 || g.n_slots > c.groups[c.probe_pool].n_slots)) {
++            c.probe_pool = (int32_t) ig;
++        }
++    }
++    return c.probe_pool >= 0;
++}
++
+ ggml_tensor * llama_moe_cache::prefill_weight(const llm_graph_context & g, ggml_tensor * w, int32_t il) const {
+ #ifdef GGML_USE_CUDA
++    if (pimpl->probe_pool >= 0 && !pimpl->plan && il >= 0 && size_t(il) < pimpl->layers.size()) {
++        const auto & experts = pimpl->layers[il].experts;
++        for (size_t ip = 0; ip < experts.size() && ip < 2; ++ip) {
++            if (experts[ip] == w) {
++                return ggml_view_3d(g.ctx0, pimpl->groups[pimpl->probe_pool].banks[ip], w->ne[0], w->ne[1], w->ne[2], w->nb[1], w->nb[2], 0);
++            }
++        }
++    }
+     if (pimpl->plan) {
+         auto & p = *pimpl->plan;
+         for (size_t j = 0; j < p.routes.size(); ++j) {
+diff --git a/src/llama-moe-cache.h b/src/llama-moe-cache.h
+index cb5b248..1c7c4e2 100644
+--- a/src/llama-moe-cache.h
++++ b/src/llama-moe-cache.h
+@@ -184,6 +184,8 @@ public:
+     bool begin_prefill(ggml_backend_sched_t sched, uint32_t tokens, bool eligible,
+             int32_t seq_id = -1, int32_t pos_begin = -1, int32_t pos_end = -1);
+     ggml_tensor * prefill_weight(const llm_graph_context & g, ggml_tensor * w, int32_t il) const;
++    // size probe only: graphs built while set read the experts from the largest pool instead of scheduler copies
++    bool set_reserve_probe(bool on);
+     bool prepare_prefill(ggml_cgraph * graph);
+     bool prestage_layer(size_t ordinal);
+     bool stage_layer(size_t ordinal);

@@ -397,7 +397,7 @@ class ResolvedProfileContractTests(unittest.TestCase):
             self.assertIn("unknown model 'nonexistent-preload'", joined)
             self.assertIn("drifted from tracked mirror", joined)
 
-    def test_qwen4_kld_harness_resolves_served_and_q4_fallback_distinctly(self) -> None:
+    def test_qwen4_kld_harness_resolves_served_profile(self) -> None:
         env = dict(os.environ, RESOLVE_ONLY="1")
         served = subprocess.run(
             ["bash", str(ROOT / "bench-models" / "qwen4-strata-kld.sh"), "served"],
@@ -406,25 +406,12 @@ class ResolvedProfileContractTests(unittest.TestCase):
             check=True,
             env=env,
         ).stdout
-        fallback = subprocess.run(
-            ["bash", str(ROOT / "bench-models" / "qwen4-strata-kld.sh"), "q4-fallback"],
-            capture_output=True,
-            text=True,
-            check=True,
-            env=env,
-        ).stdout
-
         self.assertIn("profile=qwen4-35b-a3b\n", served)
         self.assertIn("config=vendor/strata-q4-next/strata-qwen4-35b-a3b-iq3xxs-df2-k8v4.json\n", served)
         self.assertIn("quant=IQ3_XXS\n", served)
         self.assertIn("drafter=dflash2\n", served)
         self.assertNotIn("strata-qwen4-35b-a3b.json", served)
 
-        self.assertIn("profile=qwen4-35b-a3b-q4\n", fallback)
-        self.assertIn("label=strata-q4-fallback\n", fallback)
-        self.assertIn("config=vendor/strata-q4/strata-qwen4-35b-a3b.json\n", fallback)
-        self.assertIn("quant=UD-Q4_K_XL\n", fallback)
-        self.assertIn("drafter=mtp\n", fallback)
 
 
 profile_resolver = _load_module(

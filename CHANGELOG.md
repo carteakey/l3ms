@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Removed (nine model profiles and FLUX.2 Klein, 2026-12-23)
+
+- Removed `qwen4-35b-a3b-q4`, `-vision`, `-loop` and `-llama`, both `qwen38-flash-next-plat-abliterated` profiles, and the llama.cpp fallbacks `qwen38-flash-next`, `-exp` and `-vision`. FLUX.2 Klein's weights and setup are gone too; FLUX.3 Klein stays.
+- Profiles, configs, speeds, scripts and download sources are kept in `docs/.archive/retired-2026-12-23/`.
+- `qwen38-flash-next-plat-vision` reads an 11 MB header file instead of a 44 GB model for its image encoder. The encoding is byte-identical.
+
 ### Changed (NemoChonk on chonk.cpp v2.1.0, 2026-12-23)
 
 - `nemochonk-95b-a7b` and `-vision` now run MegaChonk on chonk.cpp v2.1.0 (`carteakey/megachonk`, branch `megachonk-v2.1.0-ada`). Speed and quality are level with before. A new question after the same long system prompt starts in about 0.23 s instead of 2 to 3 s. `NEMOCHONK_ENGINE=vendor/llama.cpp-chonk` goes back.

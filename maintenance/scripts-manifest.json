@@ -322,9 +322,9 @@
       "heavy_slot": false
     },
     {
-      "path": "bench-models/bench-llama-qwen4-fallback.sh",
+      "path": "bench-models/archive/bench-llama-qwen4-fallback.sh",
       "area": "bench-models",
-      "status": "supported",
+      "status": "archive",
       "kind": "harness",
       "summary": "bench-llama-qwen4-fallback.sh - A/B the qwen4-35b-a3b-llama fallback tier (llama.cpp, vendor/llama.cpp-qwen4).",
       "bench_env": true,
@@ -889,13 +889,6 @@
       "summary": "cpu-power-state.sh - put this box in the CPU power state a bench run needs, from a script."
     },
     {
-      "path": "maintenance/download-abliterated.py",
-      "area": "maintenance",
-      "status": "supported",
-      "kind": "downloader",
-      "summary": "Resumable HTTP downloader & pack setup for SC117 abliterated IQ3_XXS."
-    },
-    {
       "path": "maintenance/download-media-stack.sh",
       "area": "maintenance",
       "status": "supported",
@@ -1267,13 +1260,6 @@
       "status": "supported",
       "kind": "setup",
       "summary": "Install the local ComfyUI + official MCP toolchain, without model downloads."
-    },
-    {
-      "path": "maintenance/setup-flux-2-klein-9b-comfyui.sh",
-      "area": "maintenance",
-      "status": "supported",
-      "kind": "setup",
-      "summary": "Download pinned official FLUX.2 Klein 9B ComfyUI weights and setup workflows."
     },
     {
       "path": "maintenance/setup-flux-3-klein-comfyui.sh",

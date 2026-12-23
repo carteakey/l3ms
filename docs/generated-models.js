@@ -15,7 +15,9 @@ window.L3MS_DASHBOARD = {
     {
       "modelId": "qwen4-35b-a3b",
       "name": "Qwen4 35B-A3B",
-      "use": "Fastest, best all-rounder. The one that loads at startup.",
+      "bestFor": "everyday work",
+      "use": "The fastest all-rounder, and the one that loads at startup.",
+      "quant": "GSQ-RCO-IQ3_XXS",
       "guideUrl": "https://carteakey.dev/blog/local-inference/running-qwen4-35b-a3b-on-an-rtx-4070/",
       "downloads": [
         {
@@ -41,7 +43,9 @@ window.L3MS_DASHBOARD = {
     {
       "modelId": "inkling-2-mini",
       "name": "Inkling 2 Mini",
-      "use": "Close second, great for building things.",
+      "bestFor": "writing and prose",
+      "use": "Also a quick second opinion on Qwen4's answers.",
+      "quant": "GSQ-RCO IQ3_S",
       "guideUrl": "https://carteakey.dev/blog/local-inference/optimizing-inkling-2-mini-on-an-rtx-4070/",
       "downloads": [
         {
@@ -67,7 +71,9 @@ window.L3MS_DASHBOARD = {
     {
       "modelId": "gemma-4-26b-qat-mtp",
       "name": "Gemma 4 26B",
-      "use": "Reading images and fast general chat.",
+      "bestFor": "reading images",
+      "use": "Fast at general chat too.",
+      "quant": "UD-Q4_K_XL (QAT)",
       "guideUrl": "https://carteakey.dev/blog/local-inference/gemma-4-26b-qat-mtp/",
       "downloads": [
         {
@@ -93,7 +99,9 @@ window.L3MS_DASHBOARD = {
     {
       "modelId": "qwen38-flash-next-plat",
       "name": "Qwen3.8-Flash-Next",
-      "use": "Slower, but the most thorough.",
+      "bestFor": "the hardest problems",
+      "use": "The most thorough one here. Slower, so save it for hard questions.",
+      "quant": "UD-IQ2_XS",
       "guideUrl": "https://carteakey.dev/blog/local-inference/strata-on-an-rtx-4070/",
       "downloads": [
         {
@@ -119,7 +127,9 @@ window.L3MS_DASHBOARD = {
     {
       "modelId": "muse-glimmer-1.5-30b",
       "name": "Muse Glimmer 1.5 30B",
-      "use": "Second opinion, text only. Needs nearly all the GPU memory.",
+      "bestFor": "a text-only second opinion",
+      "use": "Needs nearly all the GPU memory. Not compared with the others yet.",
+      "quant": "GSQ-RCO IQ3_XXS",
       "guideUrl": "https://carteakey.dev/blog/local-inference/muse-glimmer-30b-on-an-rtx-4070/",
       "downloads": [
         {
@@ -139,7 +149,9 @@ window.L3MS_DASHBOARD = {
     {
       "modelId": "nemochonk-95b-a7b",
       "name": "NemoChonk 95B",
-      "use": "A 95B second opinion.",
+      "bestFor": "a second opinion on long documents",
+      "use": "Found 8 of 8 hidden codes in a 122K-token test.",
+      "quant": "MXFP4_MOE",
       "guideUrl": "https://carteakey.dev/blog/local-inference/nemochonk-95b-on-an-rtx-4070/",
       "downloads": [
         {
@@ -801,131 +813,6 @@ window.L3MS_DASHBOARD = {
       "benchmarkUrl": "https://github.com/carteakey/l3ms/blob/main/mtp_bench_gemma.py"
     },
     {
-      "profileSignature": "sha256:b9b02cbf37e1afc05430b8c6b792b68df6d67b9e39cd2a69fafd4998cedf1be1",
-      "displayName": "Qwen3.8-Flash-Next Plat Abliterated",
-      "summary": "Uncensored SC117 variant of Qwen3.8-Flash-Next on Strata Lean at 128k context, delivering 62.2 t/s steady decode and 1,992 t/s prefill.",
-      "role": "Frontier MoE (Abliterated)",
-      "tier": "burst",
-      "engine": "strata-lean",
-      "modalities": [
-        "Language"
-      ],
-      "vramGb": 11.6,
-      "ramGb": 42.5,
-      "diskGb": 97.0,
-      "nvmeStream": "54.4 GB Q8_0 PLE",
-      "tps": 62.2,
-      "pp": 1992,
-      "testedContext": "128k",
-      "cacheState": "k8v4 KV (--kv-grow); 3,086 hot GPU experts; STRATA_PREFILL_LEND_PCT=40",
-      "draftAcceptance": "70-82% (native Q2_0 MTP, spec 4)",
-      "llamaCppCommit": "strata-lean (Ada sm_89 + SC117 + Q8_0 PLE)",
-      "quant": "SC117 GSQ-RCO IQ3_XXS + Q8_0 PLE",
-      "tags": [
-        "MoE",
-        "Strata",
-        "MTP",
-        "Abliterated",
-        "128k"
-      ],
-      "benchmark": "bench-models/bench-qwen38-refresh-ab.sh",
-      "id": "qwen38-flash-next-plat-abliterated",
-      "name": "Qwen3.8-Flash-Next Plat Abliterated",
-      "description": "Uncensored SC117 variant of Qwen3.8-Flash-Next on Strata Lean at 128k context, delivering 62.2 t/s steady decode and 1,992 t/s prefill.",
-      "preload": false,
-      "aliases": [
-        "abliterated"
-      ],
-      "context": "128k",
-      "resolvedProfile": {
-        "engineId": "polystrata-lean-strata",
-        "engineKind": "strata",
-        "quant": "IQ3_XXS",
-        "drafter": "mtp",
-        "kvType": "k8v4",
-        "context": "128k",
-        "preload": false,
-        "env": {
-          "STRATA_ADAPT_FETCH": "1",
-          "STRATA_HC_Q8": "1",
-          "STRATA_PREFILL_CPU_SHARE_MAX": "3072",
-          "STRATA_PREFILL_LEND_PCT": "40"
-        }
-      },
-      "evidence": {
-        "scope": "local",
-        "pp": 1992,
-        "tg": 62.2,
-        "testedContext": "128k",
-        "cacheState": "k8v4 KV (--kv-grow); 3,086 hot GPU experts; STRATA_PREFILL_LEND_PCT=40",
-        "draftAcceptance": "70-82% (native Q2_0 MTP, spec 4)",
-        "llamaCppCommit": "strata-lean (Ada sm_89 + SC117 + Q8_0 PLE)",
-        "benchmarkCommand": "bash bench-models/bench-qwen38-refresh-ab.sh"
-      },
-      "recipeKind": "strata",
-      "recipeLabel": "Portable Strata / PolyStrata Recipe",
-      "command": "# Active engine runtime switches\nexport STRATA_ADAPT_FETCH=\"1\"\nexport STRATA_HC_Q8=\"1\"\nexport STRATA_PREFILL_CPU_SHARE_MAX=\"3072\"\nexport STRATA_PREFILL_LEND_PCT=\"40\"\n\n# Launch server\nCPU_RANGE=\"${CPU_RANGE:-0-11}\"\nPORT=\"${PORT:-8080}\"\nSTRATA_ABLITERATED_CONFIG=\"/path/to/strata_abliterated_config\"\nSTRATA_PYTHON=\"/path/to/strata_python\"\nSTRATA_SERVER=\"/path/to/strata_server\"\n\ntaskset -c \"$CPU_RANGE\" \"$STRATA_PYTHON\" \\\n  \"$STRATA_SERVER\" \\\n  --engine strata \\\n  --config \"$STRATA_ABLITERATED_CONFIG\" \\\n  --fit-max-tokens \\\n  --host 127.0.0.1 \\\n  --port \"$PORT\"\n\n# Portable engine JSON config excerpt\n{\n  \"exe\": \"./vendor/polystrata-lean/build/strata\",\n  \"args\": [\n    \"--pack\",\n    \"/path/to/strata-pack\",\n    \"--native\",\n    \"/path/to/model.gguf\",\n    \"--ple-gguf\",\n    \"/path/to/ple-q8.gguf\",\n    \"--expert-profile\",\n    \"/path/to/expert-profile.bin\",\n    \"--expert-cache\",\n    \"auto\",\n    \"--pcie-frac\",\n    \"0.30\",\n    \"--prefill\",\n    \"auto\",\n    \"--spec\",\n    \"4\",\n    \"--spec-min-p\",\n    \"0.5\",\n    \"--mtp\",\n    \"/path/to/mtp-draft-dir\",\n    \"--max-context\",\n    \"131072\",\n    \"--kv\",\n    \"k8v4\",\n    \"--conversation-cache-mib\",\n    \"3072\",\n    \"--conversation-cache-slots\",\n    \"4\",\n    \"--conversation-cache-min-free-mib\",\n    \"1024\",\n    \"--conversation-cache-min-tokens\",\n    \"1000\",\n    \"--kv-grow\"\n  ],\n  \"env\": {\n    \"STRATA_PREFILL_CPU_SHARE_MAX\": \"3072\",\n    \"STRATA_ADAPT_FETCH\": \"1\",\n    \"STRATA_PREFILL_LEND_PCT\": \"40\",\n    \"STRATA_HC_Q8\": \"1\"\n  },\n  \"sampling\": {\n    \"temperature\": 1.0,\n    \"top_p\": 0.95,\n    \"top_k\": 20,\n    \"min_p\": 0.05,\n    \"presence_penalty\": 0.0,\n    \"repetition_penalty\": 1.0\n  },\n  \"fit_max_tokens\": true,\n  \"reasoning_loop_recovery\": \"recover\",\n  \"reasoning_close_retry\": true,\n  \"reasoning_budget_tokens\": 0,\n  \"repeat_stop_tokens\": 48\n}",
-      "engineConfig": {
-        "exe": "./vendor/polystrata-lean/build/strata",
-        "args": [
-          "--pack",
-          "/path/to/strata-pack",
-          "--native",
-          "/path/to/model.gguf",
-          "--ple-gguf",
-          "/path/to/ple-q8.gguf",
-          "--expert-profile",
-          "/path/to/expert-profile.bin",
-          "--expert-cache",
-          "auto",
-          "--pcie-frac",
-          "0.30",
-          "--prefill",
-          "auto",
-          "--spec",
-          "4",
-          "--spec-min-p",
-          "0.5",
-          "--mtp",
-          "/path/to/mtp-draft-dir",
-          "--max-context",
-          "131072",
-          "--kv",
-          "k8v4",
-          "--conversation-cache-mib",
-          "3072",
-          "--conversation-cache-slots",
-          "4",
-          "--conversation-cache-min-free-mib",
-          "1024",
-          "--conversation-cache-min-tokens",
-          "1000",
-          "--kv-grow"
-        ],
-        "env": {
-          "STRATA_PREFILL_CPU_SHARE_MAX": "3072",
-          "STRATA_ADAPT_FETCH": "1",
-          "STRATA_PREFILL_LEND_PCT": "40",
-          "STRATA_HC_Q8": "1"
-        },
-        "sampling": {
-          "temperature": 1.0,
-          "top_p": 0.95,
-          "top_k": 20,
-          "min_p": 0.05,
-          "presence_penalty": 0.0,
-          "repetition_penalty": 1.0
-        },
-        "fit_max_tokens": true,
-        "reasoning_loop_recovery": "recover",
-        "reasoning_close_retry": true,
-        "reasoning_budget_tokens": 0,
-        "repeat_stop_tokens": 48
-      },
-      "sourceUrl": "https://github.com/carteakey/l3ms/blob/main/llama-swap.yaml",
-      "benchmarkUrl": "https://github.com/carteakey/l3ms/blob/main/bench-models/bench-qwen38-refresh-ab.sh"
-    },
-    {
       "profileSignature": "sha256:fbf6f4f561b3ae8616cad181a869e28029087e548ee47a6d2bc15044a9284375",
       "displayName": "Qwen3.8-Flash-Next Plat Vision",
       "summary": "Multimodal Qwen3.8-Flash-Next on Strata Lean with pure-CPU image encoding so 100% of VRAM stays dedicated to experts at 128k context (58.0 t/s).",
@@ -1146,7 +1033,7 @@ window.L3MS_DASHBOARD = {
     },
     {
       "profileSignature": "sha256:ec03d4ab95913885949e151ba54805d752c8aa484cdfd02a6413bbd755631615",
-      "displayName": "NemoChonk 95B-A7B (MegaChonk v2.1-p0 \u00b7 128K)",
+      "displayName": "NemoChonk 95B-A7B (MegaChonk v2.1.0 \u00b7 128K)",
       "summary": "Mistral's 95B-A7B MoE in its native MXFP4 format on an RTX 4070 12 GB, 128K context. Missing experts are split between the CPU and PCIe: 48.6 t/s on short prompts with 25 pinned layers. In a same-run comparison the split wrote about 24% faster. Quality gate: KLD 0.0033, limit 0.013. Finds 8 of 8 codes at 122K.",
       "role": "Large MoE (native MXFP4 \u00b7 128K \u00b7 CPU/PCIe split)",
       "tier": "burst",
@@ -1161,7 +1048,7 @@ window.L3MS_DASHBOARD = {
       "pp": 1037.0,
       "testedContext": "128k",
       "cacheState": "q8_0 KV; 131,072 context; -b 4096 -ub 2048; auto B1-fixed partial CUDA_Host pin (6 GiB reserve, direct I/O off); --cache-ram 0; --moe-cache-fit -fitt 512; BORROW=0; prefill stream + warmup",
-      "llamaCppCommit": "carteakey/megachonk megachonk-v21-p0 (5355c51: chonk.cpp v2.0.0 + partial pinning + streaming prefill + sparse attention + chat parser)",
+      "llamaCppCommit": "carteakey/megachonk megachonk-v2.1.0 (c9fca8d: chonk.cpp v2.1.0 + partial pinning + streaming prefill + sparse attention + chat parser). Speeds above were measured on 5355c51 (v2.0.0)",
       "quant": "MXFP4_MOE (Q8_0 trunk)",
       "tags": [
         "MoE",
@@ -1172,7 +1059,7 @@ window.L3MS_DASHBOARD = {
       ],
       "benchmark": "logs/results/nemochonk-dflash2-20261222/README.md",
       "id": "nemochonk-95b-a7b",
-      "name": "NemoChonk 95B-A7B (MegaChonk v2.1-p0 \u00b7 128K)",
+      "name": "NemoChonk 95B-A7B (MegaChonk v2.1.0 \u00b7 128K)",
       "description": "Mistral's 95B-A7B MoE in its native MXFP4 format on an RTX 4070 12 GB, 128K context. Missing experts are split between the CPU and PCIe: 48.6 t/s on short prompts with 25 pinned layers. In a same-run comparison the split wrote about 24% faster. Quality gate: KLD 0.0033, limit 0.013. Finds 8 of 8 codes at 122K.",
       "preload": false,
       "aliases": [
@@ -1198,7 +1085,7 @@ window.L3MS_DASHBOARD = {
         "testedContext": "128k",
         "cacheState": "q8_0 KV; 131,072 context; -b 4096 -ub 2048; auto B1-fixed partial CUDA_Host pin (6 GiB reserve, direct I/O off); --cache-ram 0; --moe-cache-fit -fitt 512; BORROW=0; prefill stream + warmup",
         "draftAcceptance": null,
-        "llamaCppCommit": "carteakey/megachonk megachonk-v21-p0 (5355c51: chonk.cpp v2.0.0 + partial pinning + streaming prefill + sparse attention + chat parser)",
+        "llamaCppCommit": "carteakey/megachonk megachonk-v2.1.0 (c9fca8d: chonk.cpp v2.1.0 + partial pinning + streaming prefill + sparse attention + chat parser). Speeds above were measured on 5355c51 (v2.0.0)",
         "benchmarkCommand": "logs/results/nemochonk-dflash2-20261222/README.md"
       },
       "recipeKind": "llama.cpp",
@@ -1333,429 +1220,9 @@ window.L3MS_DASHBOARD = {
       "engineConfig": null,
       "sourceUrl": "https://github.com/carteakey/l3ms/blob/main/llama-swap.yaml",
       "benchmarkUrl": "https://github.com/carteakey/l3ms/blob/main/bench-models/bench-llama-humanizer.sh"
-    },
-    {
-      "profileSignature": "sha256:9cd1fc2f28448ff8a3a5908a55ee945a065c49f0e779e53a6aaceeecaea6f70c",
-      "displayName": "Qwen3.8-Flash-Next (llama.cpp MoE Cache)",
-      "summary": "Experimental llama.cpp fallback with dynamic GPU MoE expert caching at 65k context, delivering 24.5 t/s steady decode.",
-      "role": "llama.cpp MoE Cache",
-      "tier": "burst",
-      "engine": "llama.cpp-master",
-      "modalities": [
-        "Language"
-      ],
-      "vramGb": 11.5,
-      "ramGb": 42.5,
-      "diskGb": 97.0,
-      "nvmeStream": "PLE on NVMe",
-      "tps": 24.53,
-      "pp": 452,
-      "testedContext": "64k",
-      "cacheState": "warm; q8_0 KV; 2,048 MiB MoE LRU cache",
-      "draftAcceptance": "83-100% (ngram-mod)",
-      "llamaCppCommit": "b12100 + #30966 + #30592 (exp-latest)",
-      "quant": "ISTA-DASLab GSQ-RCO IQ3_XXS",
-      "tags": [
-        "MoE",
-        "Experimental",
-        "MoE-Cache"
-      ],
-      "benchmark": "bench-models/bench-qwen38-refresh-ab.sh",
-      "id": "qwen38-flash-next-exp",
-      "name": "Qwen3.8-Flash-Next (llama.cpp MoE Cache)",
-      "description": "Experimental llama.cpp fallback with dynamic GPU MoE expert caching at 65k context, delivering 24.5 t/s steady decode.",
-      "preload": false,
-      "aliases": [],
-      "context": "64k",
-      "resolvedProfile": {
-        "engineId": "llama.cpp-master",
-        "engineKind": "llama.cpp",
-        "quant": "UD-IQ2_XS",
-        "drafter": "ngram-mod",
-        "kvType": "q8_0",
-        "context": "64k",
-        "preload": false,
-        "env": {}
-      },
-      "evidence": {
-        "scope": "local",
-        "pp": 452,
-        "tg": 24.53,
-        "testedContext": "64k",
-        "cacheState": "warm; q8_0 KV; 2,048 MiB MoE LRU cache",
-        "draftAcceptance": "83-100% (ngram-mod)",
-        "llamaCppCommit": "b12100 + #30966 + #30592 (exp-latest)",
-        "benchmarkCommand": "bash bench-models/bench-qwen38-refresh-ab.sh"
-      },
-      "recipeKind": "llama.cpp",
-      "recipeLabel": "Portable llama.cpp command",
-      "command": "MODEL_PATH=\"/path/to/model.gguf\"\nCPU_RANGE=\"${CPU_RANGE:-0-11}\"\nPORT=\"${PORT:-8080}\"\nQWEN38_MASTER_SERVER=\"/path/to/qwen38_master_server\"\nPLE_MODEL_PATH=\"/path/to/ple-q8.gguf\"\n\ntaskset -c \"$CPU_RANGE\" \"$QWEN38_MASTER_SERVER\" \\\n  -m \"$MODEL_PATH\" \\\n  --ple \"$PLE_MODEL_PATH\" \\\n  --alias Qwen3.8-Flash-Next-Exp \\\n  --fit on --fit-target 512 \\\n  -c 65536 --parallel 1 \\\n  -b 4096 -ub 1024 \\\n  -fa on --jinja \\\n  -ctk q8_0 -ctv q8_0 \\\n  -t 10 --threads-batch 12 --prio 2 \\\n  --lazy-mode on \\\n  --moe-cache-mib 2048 \\\n  --spec-type ngram-mod \\\n  --spec-ngram-mod-n-match 60 --spec-ngram-mod-n-min 12 --spec-ngram-mod-n-max 24 \\\n  --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0.0 \\\n  --reasoning-effort xhigh --reasoning-budget 4000 --reasoning-preserve \\\n  --no-warmup \\\n  --host 127.0.0.1 --port \"$PORT\"",
-      "engineConfig": null,
-      "sourceUrl": "https://github.com/carteakey/l3ms/blob/main/llama-swap.yaml",
-      "benchmarkUrl": "https://github.com/carteakey/l3ms/blob/main/bench-models/bench-qwen38-refresh-ab.sh"
-    },
-    {
-      "profileSignature": "sha256:3b66030c7cfaab327a784db49ff009ef9169a1cc9331bce14a9b5db9abc41cc7",
-      "displayName": "Qwen3.8-Flash-Next (llama.cpp Fallback)",
-      "summary": "Plain upstream llama.cpp fallback at 96k context with n-gram speculation, delivering 22.8 t/s steady decode and 596 t/s prefill.",
-      "role": "llama.cpp Gold Fallback",
-      "tier": "burst",
-      "engine": "llama.cpp-master",
-      "modalities": [
-        "Language"
-      ],
-      "vramGb": 11.4,
-      "ramGb": 42.5,
-      "diskGb": 97.0,
-      "nvmeStream": "PLE on NVMe",
-      "tps": 22.77,
-      "pp": 596,
-      "testedContext": "96k",
-      "cacheState": "q8_0 KV, ngram-mod pool warm",
-      "draftAcceptance": "75-86% (ngram-mod)",
-      "llamaCppCommit": "b12073 d1044bc82 (llama.cpp-master)",
-      "quant": "ISTA-DASLab GSQ-RCO IQ3_XXS",
-      "tags": [
-        "MoE",
-        "Master",
-        "PLE-on-SSD"
-      ],
-      "benchmark": "bench-models/bench-qwen38-refresh-ab.sh",
-      "id": "qwen38-flash-next",
-      "name": "Qwen3.8-Flash-Next (llama.cpp Fallback)",
-      "description": "Plain upstream llama.cpp fallback at 96k context with n-gram speculation, delivering 22.8 t/s steady decode and 596 t/s prefill.",
-      "preload": false,
-      "aliases": [
-        "qwen38-flash-next-ple-q8",
-        "gold-q8"
-      ],
-      "context": "96k",
-      "resolvedProfile": {
-        "engineId": "llama.cpp-master",
-        "engineKind": "llama.cpp",
-        "quant": "UD-IQ2_XS",
-        "drafter": "ngram-mod",
-        "kvType": "q8_0",
-        "context": "96k",
-        "preload": false,
-        "env": {}
-      },
-      "evidence": {
-        "scope": "local",
-        "pp": 596,
-        "tg": 22.77,
-        "testedContext": "96k",
-        "cacheState": "q8_0 KV, ngram-mod pool warm",
-        "draftAcceptance": "75-86% (ngram-mod)",
-        "llamaCppCommit": "b12073 d1044bc82 (llama.cpp-master)",
-        "benchmarkCommand": "bash bench-models/bench-qwen38-refresh-ab.sh"
-      },
-      "recipeKind": "llama.cpp",
-      "recipeLabel": "Portable llama.cpp command",
-      "command": "MODEL_PATH=\"/path/to/model.gguf\"\nCPU_RANGE=\"${CPU_RANGE:-0-11}\"\nPORT=\"${PORT:-8080}\"\nQWEN38_MASTER_SERVER=\"/path/to/qwen38_master_server\"\nPLE_MODEL_PATH=\"/path/to/ple-q8.gguf\"\n\ntaskset -c \"$CPU_RANGE\" \"$QWEN38_MASTER_SERVER\" \\\n  -m \"$MODEL_PATH\" \\\n  --ple \"$PLE_MODEL_PATH\" \\\n  --alias Qwen3.8-Flash-Next \\\n  --fit on --fit-target 512 \\\n  -c 98304 --parallel 1 \\\n  -b 4096 -ub 2048 \\\n  -fa on --jinja \\\n  -ctk q8_0 -ctv q8_0 \\\n  -t 10 --threads-batch 12 --prio 2 \\\n  --lazy-mode on \\\n  --spec-type ngram-mod \\\n  --spec-ngram-mod-n-match 60 --spec-ngram-mod-n-min 12 --spec-ngram-mod-n-max 24 \\\n  --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0.0 \\\n  --reasoning-effort xhigh --reasoning-budget -1 --reasoning-preserve \\\n  --no-warmup \\\n  --host 127.0.0.1 --port \"$PORT\"",
-      "engineConfig": null,
-      "sourceUrl": "https://github.com/carteakey/l3ms/blob/main/llama-swap.yaml",
-      "benchmarkUrl": "https://github.com/carteakey/l3ms/blob/main/bench-models/bench-qwen38-refresh-ab.sh"
-    },
-    {
-      "profileSignature": "sha256:a495e655db97b1b64cd934cec9ce75133dd558d55ec559f22d8d93a65efbabf9",
-      "displayName": "Qwen3.8-Flash-Next Vision (llama.cpp Fallback)",
-      "summary": "Multimodal upstream llama.cpp fallback with vision support at 32k context, delivering 18.4 t/s decode.",
-      "role": "llama.cpp Vision Fallback",
-      "tier": "burst",
-      "engine": "llama.cpp-master",
-      "modalities": [
-        "Language",
-        "Vision"
-      ],
-      "vramGb": 10.8,
-      "ramGb": 42.5,
-      "diskGb": 98.0,
-      "nvmeStream": "PLE on NVMe",
-      "tps": 18.4,
-      "pp": 185,
-      "testedContext": "32k",
-      "cacheState": "warm; q8_0 KV; -ncmoe 45",
-      "draftAcceptance": null,
-      "llamaCppCommit": "b11619 (llama.cpp-master)",
-      "quant": "ISTA-DASLab GSQ-RCO IQ3_XXS + mmproj-F16",
-      "tags": [
-        "MoE",
-        "Vision",
-        "Master",
-        "PLE-on-SSD"
-      ],
-      "benchmark": "bench-models/experimental/bench-llama-qwen38-flash-next-build-ab.sh",
-      "id": "qwen38-flash-next-vision",
-      "name": "Qwen3.8-Flash-Next Vision (llama.cpp Fallback)",
-      "description": "Multimodal upstream llama.cpp fallback with vision support at 32k context, delivering 18.4 t/s decode.",
-      "preload": false,
-      "aliases": [],
-      "context": "32k",
-      "resolvedProfile": {
-        "engineId": "llama.cpp-master",
-        "engineKind": "llama.cpp",
-        "quant": "UD-IQ2_XS",
-        "drafter": "none",
-        "kvType": "q8_0",
-        "context": "32k",
-        "preload": false,
-        "env": {}
-      },
-      "evidence": {
-        "scope": "local",
-        "pp": 185,
-        "tg": 18.4,
-        "testedContext": "32k",
-        "cacheState": "warm; q8_0 KV; -ncmoe 45",
-        "draftAcceptance": null,
-        "llamaCppCommit": "b11619 (llama.cpp-master)",
-        "benchmarkCommand": "bash bench-models/experimental/bench-llama-qwen38-flash-next-build-ab.sh"
-      },
-      "recipeKind": "llama.cpp",
-      "recipeLabel": "Portable llama.cpp command",
-      "command": "MODEL_PATH=\"/path/to/model.gguf\"\nCPU_RANGE=\"${CPU_RANGE:-0-11}\"\nPORT=\"${PORT:-8080}\"\nQWEN38_MASTER_SERVER=\"/path/to/qwen38_master_server\"\nMMPROJ_PATH=\"/path/to/mmproj.gguf\"\nPLE_MODEL_PATH=\"/path/to/ple-q8.gguf\"\n\ntaskset -c \"$CPU_RANGE\" \"$QWEN38_MASTER_SERVER\" \\\n  -m \"$MODEL_PATH\" \\\n  --ple \"$PLE_MODEL_PATH\" \\\n  --mmproj \"$MMPROJ_PATH\" \\\n  --alias Qwen3.8-Flash-Next-Vision \\\n  -ngl 99 -ncmoe 45 \\\n  -c 32768 --parallel 1 \\\n  -b 2048 -ub 1024 \\\n  -fa on --jinja \\\n  -ctk q8_0 -ctv q8_0 \\\n  -t 10 --threads-batch 12 --prio 2 \\\n  --lazy-mode on \\\n  --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0.0 \\\n  --reasoning-effort xhigh --reasoning-budget 4000 --reasoning-preserve \\\n  --no-warmup \\\n  --host 127.0.0.1 --port \"$PORT\"",
-      "engineConfig": null,
-      "sourceUrl": "https://github.com/carteakey/l3ms/blob/main/llama-swap.yaml",
-      "benchmarkUrl": "https://github.com/carteakey/l3ms/blob/main/bench-models/experimental/bench-llama-qwen38-flash-next-build-ab.sh"
     }
   ],
-  "unmeasured": [
-    {
-      "id": "qwen4-35b-a3b-vision",
-      "name": "Qwen4 35B-A3B Vision",
-      "description": "Multimodal Qwen4-35B-A3B UD-Q4_K_XL + Q8_0 PLE + BF16 mmproj on Strata 0.1.74 with CPU-offloaded vision encoder. Declared in llama-swap.yaml; not benchmarked yet.",
-      "role": "Multimodal Primary (Vision)",
-      "tier": "burst",
-      "engine": "strata-q4",
-      "modalities": [
-        "Language",
-        "Vision"
-      ],
-      "vramGb": 11.4,
-      "ramGb": 25.0,
-      "diskGb": 44.5,
-      "nvmeStream": "20.3 GB Q8_0 PLE",
-      "context": "256k",
-      "quant": "Unsloth UD-Q4_K_XL + Q8_0 PLE + mmproj-BF16",
-      "tags": [
-        "MoE",
-        "Vision",
-        "Strata",
-        "256k"
-      ],
-      "aliases": [
-        "qwen4-vision",
-        "qwen4-35b-vision"
-      ],
-      "profileSignature": "sha256:86c8fd448dea8040e9b0850f4283460228339ca43a69bd192a5e04bf93339a9d",
-      "resolvedProfile": {
-        "engineId": "strata-q4-next-strata",
-        "engineKind": "strata",
-        "quant": "UD-Q4_K_XL",
-        "drafter": "mtp",
-        "kvType": "k8v4",
-        "context": "256k",
-        "preload": false,
-        "env": {
-          "STRATA_CUDA_STACK_BYTES": "256",
-          "STRATA_EVICT_VRAM_PAGE_CACHE": "1",
-          "STRATA_GDN_PIPE_T8": "1",
-          "STRATA_GR_NORM_FAST": "1",
-          "STRATA_HC_SOA128": "1",
-          "STRATA_NATIVE_DENSE_ARENA": "1",
-          "STRATA_ROPE_TABLE_SKIP": "1",
-          "STRATA_SLOT_KV_ELASTIC": "1"
-        }
-      },
-      "recipeKind": "strata",
-      "recipeLabel": "Portable Strata / PolyStrata Recipe",
-      "command": "# Active engine runtime switches\nexport STRATA_CUDA_STACK_BYTES=\"256\"\nexport STRATA_EVICT_VRAM_PAGE_CACHE=\"1\"\nexport STRATA_GDN_PIPE_T8=\"1\"\nexport STRATA_GR_NORM_FAST=\"1\"\nexport STRATA_HC_SOA128=\"1\"\nexport STRATA_NATIVE_DENSE_ARENA=\"1\"\nexport STRATA_ROPE_TABLE_SKIP=\"1\"\nexport STRATA_SLOT_KV_ELASTIC=\"1\"\n\n# Launch server\nCPU_RANGE=\"${CPU_RANGE:-0-11}\"\nPORT=\"${PORT:-8080}\"\nSTRATA_Q4_NEXT_PYTHON=\"/path/to/strata_q4_next_python\"\nSTRATA_Q4_NEXT_SERVER=\"/path/to/strata_q4_next_server\"\nSTRATA_Q4_VISION_CONFIG=\"/path/to/strata_q4_vision_config\"\n\ntaskset -c \"$CPU_RANGE\" \"$STRATA_Q4_NEXT_PYTHON\" \\\n  \"$STRATA_Q4_NEXT_SERVER\" \\\n  --engine strata \\\n  --config \"$STRATA_Q4_VISION_CONFIG\" \\\n  --fit-max-tokens \\\n  --host 127.0.0.1 \\\n  --port \"$PORT\"\n\n# Portable engine JSON config excerpt\n{\n  \"exe\": \"./vendor/strata-q4-next/components/shapes/q4_lite/engine/0.1.81-linux-x86_64-cuda-cuda13/strata\",\n  \"args\": [\n    \"--pack\",\n    \"/path/to/strata-pack\",\n    \"--native\",\n    \"/path/to/model.gguf\",\n    \"--native-dense-gguf\",\n    \"/path/to/model.gguf\",\n    \"--ple-gguf\",\n    \"/path/to/ple-q8.gguf\",\n    \"--expert-profile\",\n    \"/path/to/expert-profile.bin\",\n    \"--expert-cache\",\n    \"auto\",\n    \"--pcie-frac\",\n    \"0.55\",\n    \"--prefill\",\n    \"auto\",\n    \"--spec\",\n    \"3\",\n    \"--spec-min-p\",\n    \"0.5\",\n    \"--mtp\",\n    \"/path/to/mtp-draft-dir\",\n    \"--max-context\",\n    \"262144\",\n    \"--kv\",\n    \"k8v4\",\n    \"--vision\",\n    \"--conversation-cache-mib\",\n    \"3072\",\n    \"--conversation-cache-slots\",\n    \"4\",\n    \"--conversation-cache-min-free-mib\",\n    \"1024\",\n    \"--conversation-cache-min-tokens\",\n    \"1000\",\n    \"--kv-grow\"\n  ],\n  \"env\": {\n    \"STRATA_GR_NORM_FAST\": \"1\",\n    \"STRATA_NATIVE_DENSE_ARENA\": \"1\",\n    \"STRATA_CUDA_STACK_BYTES\": \"256\",\n    \"STRATA_ROPE_TABLE_SKIP\": \"1\",\n    \"STRATA_EVICT_VRAM_PAGE_CACHE\": \"1\",\n    \"STRATA_HC_SOA128\": \"1\",\n    \"STRATA_GDN_PIPE_T8\": \"1\",\n    \"STRATA_SLOT_KV_ELASTIC\": \"1\"\n  },\n  \"sampling\": {\n    \"temperature\": 1.0,\n    \"top_p\": 0.95,\n    \"top_k\": 20,\n    \"min_p\": 0.0,\n    \"presence_penalty\": 0.0,\n    \"repetition_penalty\": 1.0\n  },\n  \"vision\": {\n    \"exe\": \"./vendor/strata/engine/strata-vision\",\n    \"mmproj\": \"/path/to/mmproj-F16.gguf\",\n    \"model\": \"/path/to/model.gguf\",\n    \"threads\": 8\n  },\n  \"fit_max_tokens\": true,\n  \"reasoning_loop_recovery\": \"recover\",\n  \"reasoning_close_retry\": true,\n  \"reasoning_budget_tokens\": 0,\n  \"repeat_stop_tokens\": 48\n}",
-      "engineConfig": {
-        "exe": "./vendor/strata-q4-next/components/shapes/q4_lite/engine/0.1.81-linux-x86_64-cuda-cuda13/strata",
-        "args": [
-          "--pack",
-          "/path/to/strata-pack",
-          "--native",
-          "/path/to/model.gguf",
-          "--native-dense-gguf",
-          "/path/to/model.gguf",
-          "--ple-gguf",
-          "/path/to/ple-q8.gguf",
-          "--expert-profile",
-          "/path/to/expert-profile.bin",
-          "--expert-cache",
-          "auto",
-          "--pcie-frac",
-          "0.55",
-          "--prefill",
-          "auto",
-          "--spec",
-          "3",
-          "--spec-min-p",
-          "0.5",
-          "--mtp",
-          "/path/to/mtp-draft-dir",
-          "--max-context",
-          "262144",
-          "--kv",
-          "k8v4",
-          "--vision",
-          "--conversation-cache-mib",
-          "3072",
-          "--conversation-cache-slots",
-          "4",
-          "--conversation-cache-min-free-mib",
-          "1024",
-          "--conversation-cache-min-tokens",
-          "1000",
-          "--kv-grow"
-        ],
-        "env": {
-          "STRATA_GR_NORM_FAST": "1",
-          "STRATA_NATIVE_DENSE_ARENA": "1",
-          "STRATA_CUDA_STACK_BYTES": "256",
-          "STRATA_ROPE_TABLE_SKIP": "1",
-          "STRATA_EVICT_VRAM_PAGE_CACHE": "1",
-          "STRATA_HC_SOA128": "1",
-          "STRATA_GDN_PIPE_T8": "1",
-          "STRATA_SLOT_KV_ELASTIC": "1"
-        },
-        "sampling": {
-          "temperature": 1.0,
-          "top_p": 0.95,
-          "top_k": 20,
-          "min_p": 0.0,
-          "presence_penalty": 0.0,
-          "repetition_penalty": 1.0
-        },
-        "vision": {
-          "exe": "./vendor/strata/engine/strata-vision",
-          "mmproj": "/path/to/mmproj-F16.gguf",
-          "model": "/path/to/model.gguf",
-          "threads": 8
-        },
-        "fit_max_tokens": true,
-        "reasoning_loop_recovery": "recover",
-        "reasoning_close_retry": true,
-        "reasoning_budget_tokens": 0,
-        "repeat_stop_tokens": 48
-      },
-      "sourceUrl": "https://github.com/carteakey/l3ms/blob/main/llama-swap.yaml"
-    },
-    {
-      "id": "qwen38-flash-next-plat-abliterated-vision",
-      "name": "Qwen3.8-Flash-Next Plat Abliterated Vision",
-      "description": "Uncensored SC117 Qwen3.8-Flash-Next on Strata Lean with CPU-offloaded multimodal vision at 128k context. Declared in llama-swap.yaml; not benchmarked yet.",
-      "role": "Abliterated Vision MoE",
-      "tier": "burst",
-      "engine": "strata-lean",
-      "modalities": [
-        "Language",
-        "Vision"
-      ],
-      "vramGb": 11.6,
-      "ramGb": 42.5,
-      "diskGb": 98.0,
-      "nvmeStream": "54.4 GB Q8_0 PLE",
-      "context": "128k",
-      "quant": "SC117 GSQ-RCO IQ3_XXS + mmproj-F16",
-      "tags": [
-        "MoE",
-        "Vision",
-        "Strata",
-        "Abliterated",
-        "128k"
-      ],
-      "aliases": [
-        "abliterated-vision"
-      ],
-      "profileSignature": "sha256:9854ee51c3dd6bc4bfd9de8b766fc24d5c76005e386d0a63d2df839571c89abb",
-      "resolvedProfile": {
-        "engineId": "polystrata-lean-strata",
-        "engineKind": "strata",
-        "quant": "IQ3_XXS",
-        "drafter": "mtp",
-        "kvType": "k8v4",
-        "context": "128k",
-        "preload": false,
-        "env": {
-          "STRATA_ADAPT_FETCH": "1",
-          "STRATA_HC_Q8": "1",
-          "STRATA_PREFILL_CPU_SHARE_MAX": "3072",
-          "STRATA_PREFILL_LEND_PCT": "40"
-        }
-      },
-      "recipeKind": "strata",
-      "recipeLabel": "Portable Strata / PolyStrata Recipe",
-      "command": "# Active engine runtime switches\nexport STRATA_ADAPT_FETCH=\"1\"\nexport STRATA_HC_Q8=\"1\"\nexport STRATA_PREFILL_CPU_SHARE_MAX=\"3072\"\nexport STRATA_PREFILL_LEND_PCT=\"40\"\n\n# Launch server\nCPU_RANGE=\"${CPU_RANGE:-0-11}\"\nPORT=\"${PORT:-8080}\"\nSTRATA_ABLITERATED_VISION_CONFIG=\"/path/to/strata_abliterated_vision_config\"\nSTRATA_PYTHON=\"/path/to/strata_python\"\nSTRATA_SERVER=\"/path/to/strata_server\"\n\ntaskset -c \"$CPU_RANGE\" \"$STRATA_PYTHON\" \\\n  \"$STRATA_SERVER\" \\\n  --engine strata \\\n  --config \"$STRATA_ABLITERATED_VISION_CONFIG\" \\\n  --fit-max-tokens \\\n  --host 127.0.0.1 \\\n  --port \"$PORT\"\n\n# Portable engine JSON config excerpt\n{\n  \"exe\": \"./vendor/polystrata-lean/build/strata\",\n  \"args\": [\n    \"--pack\",\n    \"/path/to/strata-pack\",\n    \"--native\",\n    \"/path/to/model.gguf\",\n    \"--ple-gguf\",\n    \"/path/to/ple-q8.gguf\",\n    \"--expert-profile\",\n    \"/path/to/expert-profile.bin\",\n    \"--expert-cache\",\n    \"auto\",\n    \"--pcie-frac\",\n    \"0.30\",\n    \"--prefill\",\n    \"auto\",\n    \"--spec\",\n    \"4\",\n    \"--spec-min-p\",\n    \"0.5\",\n    \"--mtp\",\n    \"/path/to/mtp-draft-dir\",\n    \"--max-context\",\n    \"131072\",\n    \"--kv\",\n    \"k8v4\",\n    \"--vision\",\n    \"--conversation-cache-mib\",\n    \"3072\",\n    \"--conversation-cache-slots\",\n    \"4\",\n    \"--conversation-cache-min-free-mib\",\n    \"1024\",\n    \"--conversation-cache-min-tokens\",\n    \"1000\",\n    \"--kv-grow\"\n  ],\n  \"env\": {\n    \"STRATA_PREFILL_CPU_SHARE_MAX\": \"3072\",\n    \"STRATA_ADAPT_FETCH\": \"1\",\n    \"STRATA_PREFILL_LEND_PCT\": \"40\",\n    \"STRATA_HC_Q8\": \"1\"\n  },\n  \"sampling\": {\n    \"temperature\": 1.0,\n    \"top_p\": 0.95,\n    \"top_k\": 20,\n    \"min_p\": 0.05,\n    \"presence_penalty\": 0.0,\n    \"repetition_penalty\": 1.0\n  },\n  \"vision\": {\n    \"exe\": \"./vendor/strata/engine/strata-vision\",\n    \"mmproj\": \"/path/to/mmproj-F16.gguf\",\n    \"model\": \"/path/to/model.gguf\",\n    \"threads\": 8\n  },\n  \"fit_max_tokens\": true,\n  \"reasoning_loop_recovery\": \"recover\",\n  \"reasoning_close_retry\": true,\n  \"reasoning_budget_tokens\": 0,\n  \"repeat_stop_tokens\": 48\n}",
-      "engineConfig": {
-        "exe": "./vendor/polystrata-lean/build/strata",
-        "args": [
-          "--pack",
-          "/path/to/strata-pack",
-          "--native",
-          "/path/to/model.gguf",
-          "--ple-gguf",
-          "/path/to/ple-q8.gguf",
-          "--expert-profile",
-          "/path/to/expert-profile.bin",
-          "--expert-cache",
-          "auto",
-          "--pcie-frac",
-          "0.30",
-          "--prefill",
-          "auto",
-          "--spec",
-          "4",
-          "--spec-min-p",
-          "0.5",
-          "--mtp",
-          "/path/to/mtp-draft-dir",
-          "--max-context",
-          "131072",
-          "--kv",
-          "k8v4",
-          "--vision",
-          "--conversation-cache-mib",
-          "3072",
-          "--conversation-cache-slots",
-          "4",
-          "--conversation-cache-min-free-mib",
-          "1024",
-          "--conversation-cache-min-tokens",
-          "1000",
-          "--kv-grow"
-        ],
-        "env": {
-          "STRATA_PREFILL_CPU_SHARE_MAX": "3072",
-          "STRATA_ADAPT_FETCH": "1",
-          "STRATA_PREFILL_LEND_PCT": "40",
-          "STRATA_HC_Q8": "1"
-        },
-        "sampling": {
-          "temperature": 1.0,
-          "top_p": 0.95,
-          "top_k": 20,
-          "min_p": 0.05,
-          "presence_penalty": 0.0,
-          "repetition_penalty": 1.0
-        },
-        "vision": {
-          "exe": "./vendor/strata/engine/strata-vision",
-          "mmproj": "/path/to/mmproj-F16.gguf",
-          "model": "/path/to/model.gguf",
-          "threads": 8
-        },
-        "fit_max_tokens": true,
-        "reasoning_loop_recovery": "recover",
-        "reasoning_close_retry": true,
-        "reasoning_budget_tokens": 0,
-        "repeat_stop_tokens": 48
-      },
-      "sourceUrl": "https://github.com/carteakey/l3ms/blob/main/llama-swap.yaml"
-    }
-  ],
+  "unmeasured": [],
   "embeddings": [
     {
       "id": "embeddinggemma-2",
@@ -2143,21 +1610,18 @@ window.L3MS_DASHBOARD = {
         "id": "strata-q4",
         "shortName": "Strata",
         "runs": "Qwen4 35B-A3B",
-        "name": "Strata 0.1.81 (strata-q4-next unified engine)",
-        "role": "Primary Qwen4-35B-A3B Engine (all four Qwen4 tiers)",
+        "name": "Strata 0.1.89 (strata-q4-next)",
+        "role": "Qwen4-35B-A3B engine",
         "targets": [
-          "qwen4-35b-a3b",
-          "qwen4-35b-a3b-q4",
-          "qwen4-35b-a3b-vision",
-          "qwen4-35b-a3b-loop"
+          "qwen4-35b-a3b"
         ],
-        "arch": "Ada Lovelace sm_89 \u00b7 CUDA 13 \u00b7 vendor/strata-q4-next/components/shapes/q4_lite/engine/0.1.89-linux-x86_64-cuda-cuda13/strata (0.1.89), control 0.1.90; the -q4, -vision and -loop tiers stay on 0.1.81 / 0.1.82",
+        "arch": "Ada Lovelace sm_89 \u00b7 CUDA 13 \u00b7 vendor/strata-q4-next/components/shapes/q4_lite/engine/0.1.89-linux-x86_64-cuda-cuda13/strata (0.1.89), control 0.1.90",
         "commitStack": [
-          "Niko1221/Strata engine 0.1.89 (upstream v0.2.37), control 0.1.90 (v0.2.38); engine 0.1.81 / control 0.1.82 for the UD-Q4_K_XL tiers",
-          "Primary tier: engine defaults, 6,173 resident GPU experts + concurrent CPU pool, calibrated STRP profile (qwen4_strp_ranks.bin). UD-Q4_K_XL tiers: PR #9141 0-ULP Tier-1 env",
+          "Niko1221/Strata engine 0.1.89 (upstream v0.2.37), control 0.1.90 (v0.2.38)",
+          "Primary tier: engine defaults, 6,173 resident GPU experts + concurrent CPU pool, calibrated STRP profile (qwen4_strp_ranks.bin)",
           "256k elastic K8V4 KV (--kv k8v4 --kv-grow) + Q8_0 PLE + DFlash 2 (strict routing, 95.03% top-1 / 67.81% next-token acc vs llama.cpp FP16)"
         ],
-        "highlights": "Serves Qwen4-35B-A3B GSQ-RCO-IQ3_XXS + DFlash 2 at 225.1 t/s sampled / 246.2 t/s greedy and 3,681 / 3,742 t/s pp8k / pp16k inside 11,262 MiB VRAM; UD-Q4_K_XL fallback at ~118 / ~122 t/s; Loop + MTP peer tier at ~75 / ~81 t/s.",
+        "highlights": "Serves Qwen4-35B-A3B GSQ-RCO-IQ3_XXS + DFlash 2 at 225.1 t/s sampled / 246.2 t/s greedy and 3,681 / 3,742 t/s pp8k / pp16k inside 11,262 MiB VRAM.",
         "policy": "Isolated in vendor/strata-q4-next/ so vendor/polystrata-lean stays pinned for Qwen3.8-Flash-Next and Inkling 2 Mini. vendor/strata-q4 still holds the JSON configs but its 0.1.74 binary is unreferenced."
       },
       {
@@ -2169,8 +1633,6 @@ window.L3MS_DASHBOARD = {
         "targets": [
           "qwen38-flash-next-plat",
           "qwen38-flash-next-plat-vision",
-          "qwen38-flash-next-plat-abliterated",
-          "qwen38-flash-next-plat-abliterated-vision",
           "inkling-2-mini"
         ],
         "arch": "Ada sm_89 \u00b7 CUDA 13.5 \u00b7 PolyStrata v0.2.20-poly.12 pruned (Metal/SYCL removed) \u00b7 builds strata 0.1.66 and strata-poly",
@@ -2184,6 +1646,45 @@ window.L3MS_DASHBOARD = {
         "policy": "Only place that serves Inkling 2 Mini: upstream strata-inkling measured 46.8 t/s against strata-poly 71.9 (UD-Q4_K_XL) and ~113 (GSQ-RCO IQ3_S). PolyStrata core is still Strata 0.2.20, so Qwen3.8 kernels from 0.2.21+ are not available here."
       },
       {
+        "id": "strata-glimmer",
+        "shortName": "Strata (Glimmer)",
+        "runs": "Muse Glimmer 1.5 30B",
+        "name": "Strata 0.1.90 (strata-glimmer)",
+        "role": "Muse Glimmer 1.5 30B engine",
+        "targets": [
+          "muse-glimmer-1.5-30b"
+        ],
+        "arch": "CUDA \u00b7 engine and control 0.1.90 (Strata v0.2.38) \u00b7 vendor/strata-glimmer",
+        "commitStack": [
+          "Niko1221/Strata engine 0.1.90 with control 0.1.90",
+          "GSQ-RCO IQ3_XXS with an 887 MiB DFlash 2 drafter (--draft-k 4)",
+          "64K context with q4_1 KV, 9 of 13 global layers in GPU memory, --prefill-chunk 1024"
+        ],
+        "highlights": "A dense model: every token reads all the weights, so they have to stay in GPU memory. 51 t/s on prose, 78 on code and 84 on edits with short prompts; 35 to 45 t/s with 53K tokens loaded. Next-token accuracy is 66.66%, against 66.76% for llama.cpp on the same file.",
+        "policy": "Kept in its own folder so an update for Muse cannot change the Qwen4 engine. Peaks at 11,849 of 12,282 MiB, so close other GPU programs first."
+      },
+      {
+        "id": "llama.cpp-chonk",
+        "shortName": "MegaChonk",
+        "runs": "NemoChonk 95B",
+        "name": "MegaChonk (carteakey/megachonk, chonk.cpp v2.1.0)",
+        "role": "NemoChonk 95B-A7B engine",
+        "targets": [
+          "nemochonk-95b-a7b",
+          "nemochonk-95b-a7b-vision"
+        ],
+        "arch": "CUDA + CPU \u00b7 branch megachonk-v2.1.0 (c9fca8d) \u00b7 vendor/llama.cpp-chonk-v21",
+        "commitStack": [
+          "chonk.cpp v2.1.0, a llama.cpp fork that caches the most-used experts on the GPU",
+          "Partial pinning: keeps as many layers as fit in fast system memory, with a RAM reserve",
+          "CPU/PCIe split: experts missing from the GPU are shared between the CPU and the PCIe link",
+          "Streaming prefill, sparse attention and a NemoChonk chat parser",
+          "Checkpoint before the last user message, so a long system prompt is not read again"
+        ],
+        "highlights": "Runs a 95B model from about 50 GB of files on a 12 GB card: 48.6 t/s on short prompts at 128K context. In the v2.1.0 test it wrote at 52 t/s, level with the older build beside it. A new question on the same long prompt starts in 0.23 s instead of 2 to 3 s.",
+        "policy": "Needs about 48.7 GB of free RAM before it starts. With less, it rereads the model from disk and slows down a lot. The v2.0.0 build (5355c51) is kept as the way back."
+      },
+      {
         "id": "llama.cpp-master",
         "shortName": "llama.cpp",
         "runs": "Gemma 4 26B and EmbeddingGemma-2",
@@ -2195,10 +1696,7 @@ window.L3MS_DASHBOARD = {
           "gemma-4-26b-qat",
           "humanizer-12b",
           "nemotron-3.5-bolt",
-          "qwen38-flash-next",
-          "qwen38-flash-next-exp",
           "qwen38-flash-next-mtp",
-          "qwen38-flash-next-vision",
           "embeddinggemma-2"
         ],
         "arch": "Ada sm_89 CUDA + AVX2/AVX-VNNI CPU (E-core mode for embeddings)",
@@ -2327,24 +1825,6 @@ window.L3MS_DASHBOARD = {
         "policy": "Use `systemctl --user restart llama-swap.service` rather than SIGHUP on fixed port 8089."
       },
       {
-        "id": "llama-cpp-qwen4",
-        "shortName": "llama.cpp",
-        "runs": "Qwen4 35B-A3B",
-        "fallback": true,
-        "name": "llama.cpp b13300 (vendor/llama.cpp-master)",
-        "role": "Qwen4-35B-A3B Mainline Fallback & Quality Reference",
-        "targets": [
-          "qwen4-35b-a3b-llama"
-        ],
-        "arch": "Ada Lovelace sm_89 \u00b7 CUDA 13.5 \u00b7 ggml-org/llama.cpp b13300",
-        "commitStack": [
-          "Mainline vendor/llama.cpp-master b13300",
-          "Native qwen4exp + mmproj-BF16 + --moe-cache-mib 7168 --moe-cache-cpu-share 0.0 + MTP depth 2"
-        ],
-        "highlights": "Mainline llama.cpp GPU-cached fallback (7 GiB LRU MoE cache, 64k q8_0 KV, MTP depth 2) at 71.5-72.7 t/s sampled / 82.3-83.7 t/s greedy, and FP16 KV reference for all quality gates.",
-        "policy": "Unlisted fallback and quality-gate baseline in llama-swap.yaml."
-      },
-      {
         "id": "llama.cpp-inkling2-lean",
         "shortName": "llama.cpp-inkling2-lean",
         "runs": "Inkling 2 Mini",
@@ -2374,9 +1854,7 @@ window.L3MS_DASHBOARD = {
         "role": "Archived Qwen3.8-Flash-Next fallback and bench reference (not served)",
         "targets": [
           "qwen38-flash-next-plat",
-          "qwen38-flash-next-plat-vision",
-          "qwen38-flash-next-plat-abliterated",
-          "qwen38-flash-next-plat-abliterated-vision"
+          "qwen38-flash-next-plat-vision"
         ],
         "arch": "Ada sm_89 \u00b7 CUDA 13.5 \u00b7 strata 0.1.45 lean binary (73 MB)",
         "commitStack": [
@@ -3419,12 +2897,31 @@ window.L3MS_DASHBOARD = {
   "communityRuns": [],
   "archived": [
     {
+      "name": "Qwen3.8-Flash-Next Plat Abliterated (text and vision)",
+      "profiles": "qwen38-flash-next-plat-abliterated",
+      "tps": 62.2,
+      "quant": "SC117 GSQ-RCO IQ3_XXS + Q8_0 PLE",
+      "diskReclaimed": "46 GB NVMe",
+      "reason": "Uncensored variant removed to free disk; the standard Plat profiles stay.",
+      "retired": "December 2026",
+      "replacement": "qwen38-flash-next-plat"
+    },
+    {
+      "name": "Qwen3.8-Flash-Next llama.cpp fallbacks (gold, exp, vision)",
+      "profiles": "qwen38-flash-next",
+      "tps": 22.8,
+      "quant": "UD-IQ2_XS + Q8_0 PLE",
+      "reason": "Slow llama.cpp fallbacks (18 to 25 t/s) that shared the Plat model files; no fallback needed any more.",
+      "retired": "December 2026",
+      "replacement": "qwen38-flash-next-plat"
+    },
+    {
       "name": "Qwen4 35B-A3B Q4 (Fallback, Strata 0.1.74 + MTP)",
       "profiles": "qwen4-35b-a3b-q4",
       "tps": 131.2,
       "quant": "Unsloth UD-Q4_K_XL + Q8_0 PLE (MTP --spec 4)",
-      "reason": "Superseded as primary preload by GSQ-RCO-IQ3_XXS + DFlash 2 on Strata 0.1.81 + PR #9141 0-ULP + calibrated STRP (229.8 t/s sampled / 240.5 t/s greedy vs 117.8 / 122.1 t/s; 95.33% top-1 / 67.76% next-token acc). Retained as unlisted fallback qwen4-35b-a3b-q4 in llama-swap.yaml; KLD records in logs/results/qwen4-kld-20261209/README.md and logs/results/qwen4-strp-20261216/README.md.",
-      "retired": "December 2026 (Demoted to Fallback)",
+      "reason": "Superseded as primary preload by GSQ-RCO-IQ3_XXS + DFlash 2 on Strata 0.1.81 + PR #9141 0-ULP + calibrated STRP (229.8 t/s sampled / 240.5 t/s greedy vs 117.8 / 122.1 t/s; 95.33% top-1 / 67.76% next-token acc). Removed with -vision, -loop and -llama on 2026-12-23 to free disk; KLD records in logs/results/qwen4-kld-20261209/README.md and logs/results/qwen4-strp-20261216/README.md.",
+      "retired": "December 2026",
       "replacement": "qwen4-35b-a3b"
     },
     {

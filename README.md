@@ -141,11 +141,8 @@ all remaining rows are built from [`carteakey/adastrata`](https://github.com/car
 | Profile | Role | Engine | Quant | Context | Decode (t/s) | Prefill (t/s) | VRAM | Record |
 |---|---|---|---|---|---|---|---|---|
 | `qwen4-35b-a3b` (startup preload) | Primary daily driver | `strata-q4-next` | GSQ-RCO-IQ3_XXS + Q8_0 PLE, DFlash 2 | 256k K8V4 | 218.2 sampled / 240.0 greedy | 3,443 pp8k / 3,527 pp16k | 11.0 GB | [KLD + speed logs](logs/results/qwen4-iq3xxs-kld-20261211/README.md) |
-| `qwen4-35b-a3b-vision` | Multimodal primary | `strata-q4` | UD-Q4_K_XL + Q8_0 PLE + mmproj-BF16 | 256k | not recorded | not recorded | 11.4 GB | — |
 | `qwen38-flash-next-plat` | Frontier deep reasoning | `adastrata` (`strata`) | UD-IQ2_XS + Q8_0 PLE (NVMe-streamed) | 128k | 76.3–76.7 serving A/B; 73.0 in the [tuning matrix](docs/strata-tuning-matrix.md) HC_Q8 row | 1,231 pp2k / 1,784 pp8k / 1,849 pp32k | 11.6 GB | [tuning matrix](docs/strata-tuning-matrix.md) |
 | `qwen38-flash-next-plat-vision` | Deep reasoning + vision | `adastrata` (`strata`) | UD-IQ2_XS + Q8_0 PLE + mmproj-F16 | 128k | 58.0 | 1,800 | 11.6 GB | [bench](bench-models/bench_strata_long_horizon.py) |
-| `qwen38-flash-next-plat-abliterated` | Uncensored reasoning | `adastrata` (`strata`) | SC117 abliterated IQ3_XXS + Q8_0 PLE | 128k | 62.2 | 1,992 | 11.6 GB | [bench](bench-models/bench-qwen38-refresh-ab.sh) |
-| `qwen38-flash-next-plat-abliterated-vision` | Uncensored reasoning + vision | `adastrata` (`strata`) | SC117 abliterated + mmproj | 128k | not recorded | not recorded | 11.6 GB | — |
 | `inkling-2-mini` | Fast coding, prose & vision | `adastrata` (`strata-poly`) | GSQ-RCO IQ3_S + DFlash 2 Q8_0 | 256k elastic FP8 | 113.0 re-slice A/B; 109.6 fresh / 112.5 edits on the poly.6 cut | 2,379 pp2k / 2,477 pp8k | 11.7 GB | [sweeps & shootout](docs/inkling-2-mini-optimization.md) |
 
 **llama.cpp tiers** (`vendor/llama.cpp-master`):
@@ -155,13 +152,10 @@ all remaining rows are built from [`carteakey/adastrata`](https://github.com/car
 | `gemma-4-26b-qat-mtp` | Fastest VLM (QAT + MTP draft) | UD-Q4_K_XL (QAT) + mmproj-BF16 | 128k | 100.6 | not recorded | 10.8 GB | [MTP bench](mtp_bench_gemma.py) |
 | `gemma-4-26b-qat` | QAT baseline control | UD-Q4_K_XL (QAT) + mmproj-BF16 | 128k | 69.0 | not recorded | 10.5 GB | [MTP bench](mtp_bench_gemma.py) |
 | `humanizer-12b` | Prose rewriting | Q6_K | 8k | 29.4 | 560 | 10.5 GB | [bench](bench-models/bench-llama-humanizer.sh) |
-| `qwen38-flash-next` | Gold fallback | UD-IQ2_XS + Q8_0 PLE | 96k | 22.8 | 596 | 11.4 GB | [bench](bench-models/bench-qwen38-refresh-ab.sh) |
-| `qwen38-flash-next-exp` | MoE-cache fallback | UD-IQ2_XS + Q8_0 PLE | 64k | 24.5 | 452 | 11.5 GB | [bench](bench-models/bench-qwen38-refresh-ab.sh) |
-| `qwen38-flash-next-vision` | Vision fallback | UD-IQ2_XS + Q8_0 PLE + mmproj-F16 | 32k | 18.4 | 185 | 10.8 GB | [bench](bench-models/bench-llama-qwen38-flash-next-build-ab.sh) |
 
-Unlisted rollback profiles (`qwen4-35b-a3b-q4`, `qwen4-35b-a3b-loop`,
-`qwen4-35b-a3b-llama`) remain in `llama-swap.yaml`; the dashboard publishes the
-same profiles with portable commands at
+Profiles retired on 2026-12-23 are kept as a record in
+[docs/.archive/retired-2026-12-23](docs/.archive/retired-2026-12-23/README.md); the dashboard publishes the
+served profiles with portable commands at
 [l3ms.carteakey.dev](https://l3ms.carteakey.dev). Historical redesign context:
 [2026-11-26 Stack Audit & Redesign](docs/stack-audit-and-redesign-2026-11-26.md).
 

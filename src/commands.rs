@@ -1619,7 +1619,7 @@ pub(crate) fn tune_skills_for_model(
             (
                 ".agents/skills/inference-optimisation/SKILL.md",
                 ".agents/skills/refresh-llama/SKILL.md",
-                " Use bench-models/bench-llama-qwen4-fallback.sh for paired A/B arms.",
+                " Use bench-models/archive/bench-llama-qwen4-fallback.sh for paired A/B arms.",
             )
         }
     } else if strata {

@@ -47,8 +47,7 @@ Categorize candidates into:
 ### 4. Preserved Infrastructure
 Never remove active primary tiers unless explicitly instructed by the user:
 - **Primary (`qwen4-35b-a3b`):** `ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF` (`IQ3_XXS` + symlinked `Q8_0` PLE) and `/mnt/media/models/strata-data/` (`models/qwen4-35b-a3b/prepared/GSQ-RCO-IQ3_XXS`, `packs/qwen4-35b-a3b-gsq-rco-iq3_xxs`, `dflash2`)
-- **Qwen4 Fallbacks & Peers (`qwen4-35b-a3b-q4`, `vision`, `loop`, `llama`):** `unsloth/Qwen4-35B-A3B-GGUF` (`UD-Q4_K_XL`, `Q8_0` PLE shard 2, `mmproj-BF16.gguf`) + `~/models/qwen4-35b-a3b-strata-pack/` (`trunk40`, `mtp-rt`, `pack`, `Qwen4-35B-A3B-Loop.safetensors`)
-- **Deep Reasoning (`qwen38-flash-next-plat` + `abliterated`):** `Qwen3.8-Flash-Next-UD-IQ2_XS`, `Qwen3.8-Flash-Next-GSQ-RCO-Q8_0-PLE`, and `SC117/Qwen3.8-Flash-Next-GSQ-RCO-abliterated-GGUF`
+- **Deep Reasoning (`qwen38-flash-next-plat`):** `Qwen3.8-Flash-Next-UD-IQ2_XS`, and `Qwen3.8-Flash-Next-GSQ-RCO-Q8_0-PLE`
 - **Optional Prose / Second Opinions (`inkling-2-mini`):** `Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf`, `dflash2-Inkling-2-Mini-Q8_0.gguf`, plus shared `poly-pack/tokenizer` and `mmproj-F16.gguf`
 - **Fast VLM / General (`gemma-4-26b-qat-mtp`):** `gemma-4-26B-A4B-it-qat-UD-Q4_K_XL.gguf`, `mtp-gemma-4-26B-A4B-it.gguf`, and `mmproj-BF16.gguf`
 - **Active media & decision models:** ComfyUI media weights, `audio.cpp`, `vllm-d3-flash`, `Clef-Flash`

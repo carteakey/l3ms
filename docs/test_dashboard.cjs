@@ -145,6 +145,8 @@ for (const entry of dash.mainModels) {
   const model = dash.models.find(item => item.id === entry.modelId);
   assert.ok(mainHtml.includes(`<strong>${Math.round(model.tps)}</strong>`), `front page speed for ${model.id}`);
   assert.ok(mainHtml.includes(entry.guideUrl) && mainHtml.includes(`data-copy="${model.id}"`));
+  assert.ok(entry.bestFor && mainHtml.includes(entry.bestFor), `best-for label for ${model.id}`);
+  assert.ok(entry.quant && model.quant.includes(entry.quant), `front page quant matches the profile for ${model.id}`);
   assert.ok(entry.downloads.length, `downloads for ${model.id}`);
   context.copyCommand(model.id, { textContent: "" });
   for (const file of entry.downloads) {
@@ -157,7 +159,7 @@ assert.equal((byId.get("media-list").innerHTML.match(/<article\b/g) || []).lengt
 assert.equal((byId.get("decision-list").innerHTML.match(/<article\b/g) || []).length, dash.decisions.length);
 assert.equal((byId.get("unmeasured-list").innerHTML.match(/<article\b/g) || []).length, dash.unmeasured.length);
 assert.equal((byId.get("embeddings-list").innerHTML.match(/<article\b/g) || []).length, dash.embeddings.length);
-assert.ok(byId.get("unmeasured-list").innerHTML.includes("not measured"));
+if (dash.unmeasured.length) assert.ok(byId.get("unmeasured-list").innerHTML.includes("not measured"));
 assert.ok(!dash.models.some(model => model.tps == null));
 assert.ok(byId.get("media-list").innerHTML.includes("Breeze"));
 assert.ok(byId.get("decision-list").innerHTML.includes("No measured decision benchmark published."));

@@ -215,7 +215,7 @@ case "${TARGET}" in
     gold)
         refresh_gold
         if [ "${DO_SMOKE}" = "1" ] && [ "${DRY_RUN}" = "0" ]; then
-            smoke_test "qwen38-flash-next"
+            smoke_test "gemma-4-26b-qat"
         fi
         ;;
     mtp)
@@ -228,7 +228,7 @@ case "${TARGET}" in
         refresh_gold
         refresh_mtp
         if [ "${DO_SMOKE}" = "1" ] && [ "${DRY_RUN}" = "0" ]; then
-            smoke_test "qwen38-flash-next"
+            smoke_test "gemma-4-26b-qat"
             smoke_test "qwen38-flash-next-mtp"
         fi
         ;;

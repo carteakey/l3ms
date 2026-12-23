@@ -18,7 +18,7 @@
 # which is the AGENTS.md PLE SSD rule. No --load-mode none either: it would copy the PLE into RAM.
 # Router must be stopped (full-VRAM experiment). Rows: logs/results/qwen4-fallback-ab.jsonl
 set -uo pipefail
-REPO="$(cd -- "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+REPO="$(cd -- "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 source "$REPO/bench-models/bench-env.sh"
 BIN="${BIN:-$REPO/vendor/llama.cpp-qwen4/build/bin/llama-server}"
 M=/mnt/dev/models/unsloth/Qwen4-35B-A3B-GGUF

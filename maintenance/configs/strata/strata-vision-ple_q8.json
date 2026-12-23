@@ -39,7 +39,7 @@
  "vision": {
   "exe": "/home/kchauhan/repos/l3ms/vendor/strata/engine/strata-vision",
   "mmproj": "/home/kchauhan/models/unsloth/Qwen3.8-Flash-Next-GGUF/mmproj-F16.gguf",
-  "model": "/mnt/dev/models/qwen38-sc117-ple-q8/Qwen3.8-Flash-Next-GSQ-RCO-abliterated-IQ3_XXS-00001-of-00002.gguf",
+  "model": "/home/kchauhan/models/unsloth/Qwen3.8-Flash-Next-GGUF/Qwen3.8-Flash-Next-UD-IQ2_XS-header.gguf",
   "threads": 8
  },
  "cwd": "/home/kchauhan/repos/l3ms/vendor/polystrata-lean/terminal",
