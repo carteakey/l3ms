@@ -1,6 +1,6 @@
 # Muse Glimmer 1.5 30B Internal Guide
 
-Reference for running Muse Glimmer 1.5 30B on KPC (RTX 4070 12 GB, i5-12600K, 64 GB DDR5-5200). Last updated 2026-12-22.
+Reference for running Muse Glimmer 1.5 30B on KPC (RTX 4070 12 GB, i5-12600K, 64 GB DDR5-5200). Last updated 2026-12-23.
 
 **Status:** optional profile `muse-glimmer-1.5-30b`, text only, 64k context, not preloaded. Its answers haven't been compared with
 our other models yet; that is the next real test.
@@ -130,3 +130,29 @@ logits were deleted to save space; `gate.py ref` rebuilds them (2.9 GB).
 3. Profile Strata at 122k. By our estimate the KV crossing PCIe explains only about 14 ms of the roughly 70 ms added to each round.
 4. Add layer-by-layer spilling to the engine, so a 128k window runs at 64k speed until the chat needs the room (section 4).
 5. Retest when `strata-glimmer` gets a new release.
+6. Only if step 1 shows Glimmer earns its place: test KVQSA sparse attention (section 8) at 53k and 122k.
+
+## 8. Parked: outside work read 2026-12-23, nothing run here
+
+Speeds below are the authors' own, on an RTX 3090 (24 GB, about 1.9x our memory bandwidth).
+
+**[YURI 1M v1.2.0](https://github.com/nexuslinkproductions/Muse-Glimmer-1.5-30B-YURI-1M): not adopted.** A Strata patch for `sm_86`.
+
+- Does not fit 12 GB as published: IQ2_XS at 1M needs 14.34 GiB, IQ3_XXS at 1M 15.96 GiB, IQ3_XXS at 256k 13.08 GiB. Our rough estimate
+  for IQ3_XXS at 64k with the 0.93 GB drafter is 11 to 11.5 GiB, about what we use now.
+- The 420 to 441 t/s figures are code edits that mostly copy the prompt. At temperature 1.0 it gets about 113 t/s, roughly 60 on our
+  card by bandwidth. We measure 49 story and 68 code.
+- v1.2.0 recall was tested to 67k tokens. The 951k result is from v1.0, which uses about 20 GiB. IQ2_XS at 1M has no recall pass listed.
+- The test machine uses a kernel module (`gpu-unlock`) that lifts GeForce tensor-core limits. Do not install it here.
+- Its GGUFs are uncensored, so not the weights we gated. The Engram add-on changes output and its on/off comparison is unfinished.
+
+**[KVQSA](https://github.com/kvmem/kvqsa): the part worth testing.** Small add-on heads (`kvmem/qsa-glimmer`, 106 MiB) let the 13 global
+layers read only the relevant blocks of a long context.
+
+- It targets our weak spot: decode falls from about 51 t/s to 35-45 at 53k and 17-28 at 122k. With KV in system RAM at 512k the authors
+  report 18.09 t/s against 0.37.
+- Quality risk: GPQA Diamond fell from 90.91% to 87.88%. Their long-context suite was level (72.7% to 72.3%).
+- First test: its llama.cpp patch with our IQ3_XXS file, at 53k and 122k, then the quality gate. Check whether it works with the drafter.
+
+**[glimmer-turbo](https://github.com/NevermindNilas/glimmer-turbo): idea only.** A llama.cpp patch with draft trees, about 4.3 tokens a step,
+said to leave output unchanged. It needs over 17 GB as shipped.
