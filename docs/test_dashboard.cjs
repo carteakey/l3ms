@@ -137,6 +137,14 @@ assertSelected(4);
 // 2. Stack catalog rendering across all lanes
 const dash = context.window.L3MS_DASHBOARD;
 assert.equal((byId.get("spotlight-grid").innerHTML.match(/<article\b/g) || []).length, dash.spotlight.length);
+assert.ok(!dash.spotlight.some(item => item.lane === "language"), "language models belong in mainModels");
+const mainHtml = byId.get("main-models").innerHTML;
+assert.equal((mainHtml.match(/<article\b/g) || []).length, dash.mainModels.length);
+for (const entry of dash.mainModels) {
+  const model = dash.models.find(item => item.id === entry.modelId);
+  assert.ok(mainHtml.includes(`<strong>${Math.round(model.tps)}</strong>`), `front page speed for ${model.id}`);
+  assert.ok(mainHtml.includes(entry.guideUrl) && mainHtml.includes(`data-copy="${model.id}"`));
+}
 assert.equal((byId.get("media-list").innerHTML.match(/<article\b/g) || []).length, dash.media.length);
 assert.equal((byId.get("decision-list").innerHTML.match(/<article\b/g) || []).length, dash.decisions.length);
 assert.equal((byId.get("unmeasured-list").innerHTML.match(/<article\b/g) || []).length, dash.unmeasured.length);
@@ -174,7 +182,9 @@ byId.get("stack-reset").handlers.get("click")();
 assert.equal((byId.get("media-list").innerHTML.match(/<article\b/g) || []).length, dash.media.length);
 
 // 5. Engines, Roofline SVGs, Dual-Track Evolution toggle, Hardware & Archive
-assert.equal((byId.get("engines-grid").innerHTML.match(/<article\b/g) || []).length, dash.engines.engines.length);
+const engineRows = id => (byId.get(id).innerHTML.match(/<article\b/g) || []).length;
+assert.equal(engineRows("fallback-engines"), dash.engines.engines.filter(engine => engine.fallback).length);
+assert.equal(engineRows("engines-grid") + engineRows("fallback-engines"), dash.engines.engines.length);
 assert.ok(byId.get("promoted-switches-body").innerHTML.includes("STRATA_HC_Q8=1"));
 assert.ok(byId.get("promoted-switches-body").innerHTML.includes("STRATA_PREFILL_NVFP4=w4a8"));
 assert.ok(byId.get("rejected-switches-body").innerHTML.includes("STRATA_ROUTE_PRIOR=1.5"));
