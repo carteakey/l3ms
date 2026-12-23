@@ -73,6 +73,20 @@ check_bundle_dir() {
     fi
 }
 
+# audio.cpp is an unpacked release named after its version, with no git history.
+check_audio_release() {
+    local dir="$1"
+    local name have latest
+    name="$(basename "$dir")"
+    have="${name#audio.cpp-}"
+    latest="?"
+    if [ "$DO_FETCH" = "1" ]; then
+        latest="$(timeout 20 git ls-remote --tags --refs https://github.com/0xShug0/audio.cpp 'v*' 2>/dev/null \
+            | sed 's#.*/##' | sort -V | tail -n 1 || true)"
+    fi
+    printf "  %-26s release %-20s latest %s\n" "$name" "$have" "${latest:-?}"
+}
+
 if [ ! -d "$ROOT/vendor" ]; then
     echo "No vendor/ directory found at $ROOT/vendor"
     exit 0
@@ -85,6 +99,8 @@ for entry in "$ROOT"/vendor/*; do
         check_git_dir "$entry"
     elif [ -f "$entry/BUILD.json" ]; then
         check_bundle_dir "$entry"
+    elif [[ "$(basename "$entry")" == audio.cpp-v* ]]; then
+        check_audio_release "$entry"
     fi
 done
 
