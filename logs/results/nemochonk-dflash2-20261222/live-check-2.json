@@ -1,0 +1,49 @@
+{
+ "chat": [
+  "391",
+  "57.1s with load"
+ ],
+ "text_server": [
+  "4130422",
+  "cores idle 0.01",
+  [
+   "CHONK_DUAL_PIPE_CPU_FRAC=0.5",
+   "LLAMA_CHONK_CPU_COLD_ALLOW_APPROX=1",
+   "LLAMA_CHONK_CPU_COLD_MAX_CRF=1000",
+   "LLAMA_CHONK_CPU_COLD_MAX_PER_LAYER=10",
+   "LLAMA_CHONK_CPU_COLD_MAX_ROWS=1",
+   "LLAMA_CHONK_CPU_COLD_MISS=1",
+   "LLAMA_CHONK_CPU_COLD_PIN=0",
+   "LLAMA_CHONK_CPU_COLD_THREADS=4"
+  ],
+  11410,
+  5090
+ ],
+ "tool": [
+  "tool_calls",
+  [
+   {
+    "name": "get_weather",
+    "arguments": "{\"city\": \"Toronto\", \"unit\": \"c\"}"
+   }
+  ]
+ ],
+ "steady": [
+  51.3,
+  47.8,
+  46.6
+ ],
+ "steady_mean": 48.6,
+ "pp16k": 1037,
+ "vision": [
+  "391",
+  "52.9s with load"
+ ],
+ "vision_server": [
+  "4133434",
+  "cores idle 0.0",
+  [],
+  11152,
+  6057
+ ]
+}

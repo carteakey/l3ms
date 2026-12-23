@@ -1,0 +1,4 @@
+{"arm": "new", "pin": "24", "20000": {"prompt": 20322, "read": 563.9, "write": 34.62, "n": 700, "found": 8, "missed": []}, "122000": {"prompt": 122110, "read": 784.9, "write": 33.75, "n": 700, "found": 8, "missed": []}, "vram": 11552, "avail": 7696}
+{"arm": "cd50", "pin": "24", "20000": {"prompt": 20322, "read": 598.0, "write": 37.05, "n": 700, "found": 8, "missed": []}, "122000": {"prompt": 122110, "read": 684.0, "write": 33.77, "n": 700, "found": 0, "missed": ["Lisbon", "Osaka", "Quito", "Tallinn", "Nairobi", "Perth", "Calgary", "Bergen"]}, "vram": 11558, "avail": 7347}
+{"arm": "cd50-long", "pin": "24", "122000": {"prompt": 122110, "read": 714.6, "write": 35.49, "n": 894, "found": 8, "in_reasoning": 8, "missed": []}, "vram": 11576, "avail": 7182}
+{"arm": "new-long", "pin": "24", "122000": {"prompt": 122110, "read": 696.8, "write": 30.3, "n": 839, "found": 8, "in_reasoning": 8, "missed": []}, "vram": 11572, "avail": 7615}

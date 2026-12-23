@@ -1,0 +1,21 @@
+require_heavy_slot: waiting up to 1800s for: 2026-12-23 05:04:23 TAKE    pid=693075 who=nemochonk-v2.1.0 why=NemoChonk v2.1.0 speed against live
+t/s                             cur1       new     stock      auto       low      cur2
+write, greedy                      -         -         -         -         -         -
+write, sample                      -         -         -         -         -         -
+read 18K                           -         -         -         -         -         -
+write after 18K                    -         -         -         -         -         -
+facts found /5 at 18K              -         -         -         -         -         -
+repetition at 18K                  -         -         -         -         -         -
+read 42K                           -         -         -         -         -         -
+write after 42K                    -         -         -         -         -         -
+facts found /5 at 42K              -         -         -         -         -         -
+repetition at 42K                  -         -         -         -         -         -
+read 110K                          -         -         -         -         -         -
+write after 110K                   -         -         -         -         -         -
+facts found /5 at 110K             -         -         -         -         -         -
+repetition at 110K                 -         -         -         -         -         -
+next-word accuracy %               -         -         -         -     67.81         -
+same top word as ref %             -         -         -         -     95.03         -
+outside ref top 5 %                -         -         -         -     0.049         -
+p, differs from cur1               -         -         -         -         -         -
+bench_router_restore: llama-swap.service restarted (it was active before the heavy job)

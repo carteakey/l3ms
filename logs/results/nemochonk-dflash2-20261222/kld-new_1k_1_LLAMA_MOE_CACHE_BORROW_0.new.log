@@ -1,0 +1,58 @@
+0.00.528.918 W llama_model_loader: tensor overrides to CPU are used with mmap enabled - consider using --load-mode none for better performance
+0.23.729.815 I cmn          init: llama threadpool init, n_threads = 10
+0.24.296.855 I 
+0.24.296.975 I system_info: n_threads = 10 (n_threads_batch = 16) / 16 | CUDA : ARCHS = 890 | USE_GRAPHS = 1 | FA_QUANTS = all | NATIVE_FP8 = 1 | CPU : SSE3 = 1 | SSSE3 = 1 | AVX = 1 | AVX_VNNI = 1 | AVX2 = 1 | F16C = 1 | FMA = 1 | BMI2 = 1 | LLAMAFILE = 1 | OPENMP = 1 | REPACK = 1 | 
+0.24.384.680 I kl_divergence: computing over 8 chunks, n_ctx=1024, batch_size=1024, n_seq=1
+0.54.799.673 I kl_divergence: 30.41 seconds per pass - ETA 4.05 minutes
+
+chunk             PPL               ln(PPL(Q)/PPL(base))          KL Divergence              Δp RMS            Same top p
+   1       1.7900 ±    0.1189      -0.00053 ±    0.00220       0.00104 ±    0.00015     1.037 ±  0.082 %    99.022 ±  0.436 %
+   2       3.8431 ±    0.2817       0.00057 ±    0.00223       0.00196 ±    0.00012     1.204 ±  0.082 %    96.967 ±  0.537 %
+   3       5.2731 ±    0.3565      -0.00022 ±    0.00288       0.00321 ±    0.00074     1.998 ±  0.632 %    96.804 ±  0.449 %
+   4       4.3264 ±    0.2400      -0.00035 ±    0.00231       0.00282 ±    0.00056     1.820 ±  0.521 %    97.162 ±  0.367 %
+   5       4.7745 ±    0.2448       0.00208 ±    0.00218       0.00330 ±    0.00046     1.730 ±  0.438 %    96.908 ±  0.343 %
+   6       5.2261 ±    0.2469       0.00340 ±    0.00198       0.00339 ±    0.00039     1.708 ±  0.371 %    97.032 ±  0.307 %
+   7       4.4313 ±    0.1863       0.00330 ±    0.00173       0.00307 ±    0.00033     1.624 ±  0.335 %    97.316 ±  0.270 %
+   8       4.7187 ±    0.1889       0.00334 ±    0.00158       0.00302 ±    0.00029     1.590 ±  0.299 %    97.529 ±  0.243 %
+
+====== Perplexity statistics ======
+Mean PPL(Q)                   :   4.718727 ±   0.188927
+Mean PPL(base)                :   4.703012 ±   0.187959
+Cor(ln(PPL(Q)), ln(PPL(base))):  99.92%
+Mean ln(PPL(Q)/PPL(base))     :   0.003336 ±   0.001582
+Mean PPL(Q)/PPL(base)         :   1.003341 ±   0.001587
+Mean PPL(Q)-PPL(base)         :   0.015714 ±   0.007505
+
+====== KL divergence statistics ======
+Mean    KLD:   0.003019 ±   0.000293
+Maximum KLD:   1.128396
+99.9%   KLD:   0.058749
+99.0%   KLD:   0.026152
+95.0%   KLD:   0.011007
+90.0%   KLD:   0.007228
+Median  KLD:   0.000610
+10.0%   KLD:   0.000001
+ 5.0%   KLD:  -0.000000
+ 1.0%   KLD:  -0.000001
+ 0.1%   KLD:  -0.000005
+Minimum KLD:  -0.000075
+
+====== Token probability statistics ======
+Mean    Δp:  0.001 ± 0.025 %
+Maximum Δp: 62.169%
+99.9%   Δp:  8.796%
+99.0%   Δp:  3.898%
+95.0%   Δp:  1.864%
+90.0%   Δp:  0.945%
+75.0%   Δp:  0.096%
+Median  Δp:  0.000%
+25.0%   Δp: -0.099%
+10.0%   Δp: -0.944%
+ 5.0%   Δp: -1.760%
+ 1.0%   Δp: -4.295%
+ 0.1%   Δp: -8.314%
+Minimum Δp: -15.629%
+RMS Δp    :  1.590 ± 0.299 %
+Same top p: 97.529 ± 0.243 %
+
+MOE_CACHE_STATS {"layers":28,"tokens":8194,"lookups":2294320,"hits":1478446,"gpu_misses":815874,"cpu_misses":0,"hit_rate_pct":64.4393981659054,"h2d_bytes":2726925041664,"h2d_mib_per_tok":317.378371369295,"prefetch_issued":675207,"prefetch_hits":1045533,"prefetch_bytes":2256768663552,"cpu_cold_miss":0,"cpu_cold_max_rows":1,"cpu_cold_max_per_layer":4,"cpu_cold_workers":0,"cpu_cold_calls":0,"cpu_cold_experts":0,"xlp_issued":0,"xlp_useful":0,"xlp_false":0,"xlp_suppressed":0,"xlp_bytes":0,"prefill_stream_batches":0,"prefill_layers_staged":0,"prefill_h2d_bytes":0,"prefill_d2d_bytes":0,"prefill_cached_pairs_reused":0,"prefill_h2d_pairs":0,"prefill_leased_mib":0,"prefill_fallback_count":0,"prefill_selective":0,"prefill_lookahead":0,"prefill_selected_pairs":0,"prefill_skipped_pairs":0,"prefill_prestaged_pairs":0,"prefill_prestage_hit_pairs":0,"prefill_ids_sync_ms":0,"prefill_stage_ms":0,"prefill_drain_ms":0,"prefill_batched":0,"prefill_chunk_reuse_pairs":0,"cb_early_invoked":1029,"cb_between_passes_invoked":0,"cb_deferred_skipped_single_pass":0,"cb_post_moe_fallback":0}

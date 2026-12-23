@@ -200,13 +200,13 @@ models:
 
         payload = json.loads(js.split("window.L3MS_DASHBOARD = ", 1)[1].rsplit(";", 1)[0])
         by_id = {m["id"]: m for m in payload["models"]}
-        self.assertEqual(by_id["qwen4-35b-a3b"]["tps"], 229.8)
+        self.assertEqual(by_id["qwen4-35b-a3b"]["tps"], 225.1)
         self.assertTrue(by_id["qwen4-35b-a3b"]["preload"])
         self.assertEqual(by_id["qwen4-35b-a3b"]["resolvedProfile"]["quant"], "IQ3_XXS")
         self.assertEqual(by_id["qwen4-35b-a3b"]["resolvedProfile"]["drafter"], "dflash2")
         self.assertTrue(
             by_id["qwen4-35b-a3b"]["benchmarkUrl"].endswith(
-                "logs/results/qwen4-strp-20261216/README.md"
+                "logs/results/qwen4-strata0189-20261222/README.md"
             )
         )
         archived_q4 = [a for a in payload["archived"] if a.get("profiles") == "qwen4-35b-a3b-q4"]

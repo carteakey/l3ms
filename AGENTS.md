@@ -63,7 +63,7 @@ Flags live in `llama-swap.yaml` and the JSON it points to; numbers, history and 
 | `muse-glimmer-1.5-30b` | Optional dense second opinion, text only, 64K; needs nearly all VRAM, so close other GPU programs | `vendor/strata-glimmer` | `docs/muse-glimmer-1-5-30b-internal.md` |
 
 - Model weights live on `/mnt/dev/models` (`ext4`, `nvme2n1p1`); smaller models and ComfyUI weights in `~/models` (`~/models/SC117` and `~/models/unsloth/UD-IQ2_XS` symlink into `/mnt/dev/models/`).
-- **Qwen4 on this card:** keep `--pcie-frac 0.55`; never set `STRATA_NV8211=1` or `STRATA_PCIE_FAST_LINK=1` (measured regressions).
+- **Qwen4 on this card:** `qwen4-35b-a3b` (engine `0.1.89`) takes no `--pcie-frac` and no Tier-1 env; `-q4`, `-vision` and `-loop` (engine `0.1.81`) keep `--pcie-frac 0.55`. Never set `STRATA_NV8211=1` or `STRATA_PCIE_FAST_LINK=1` (measured regressions).
 - **Inkling:** keep `STRATA_POLY_ASYNC_RETURN=0` and `STRATA_FORCE_BLOCK_DRAFT=1`.
 - **Qwen3.8:** MTP (`--spec 4`) beats DFlash 2 on 12 GB.
 

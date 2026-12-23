@@ -254,8 +254,9 @@ def main() -> int:
 
     OUT.mkdir(parents=True, exist_ok=True)
     stale = 0
-    for engine, binary in binaries_in_use((ROOT / "llama-swap.yaml").read_text()):
-        name = build_name(binary)
+    # Two versions of one build can be live at once; paths are sorted, so the newest one wins.
+    builds = {build_name(b): (e, b) for e, b in binaries_in_use((ROOT / "llama-swap.yaml").read_text())}
+    for name, (engine, binary) in builds.items():
         target = OUT / f"{name}.json"
         if not binary.exists():
             print(f"skip  {name}: {os.path.relpath(binary, ROOT)} is not built")

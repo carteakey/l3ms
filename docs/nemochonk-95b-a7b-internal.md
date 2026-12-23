@@ -16,8 +16,8 @@ Canonical internal reference for serving **Mistral NemoChonk Nano 95B-A7B Previe
 | 12-21 | MegaChonk `76a8362` | **128K**, `-ub 512`, 24 pinned | 39.5 at 130K | 324 at 130K | Promoted: first 128K | [E4] |
 | 12-21 | MegaChonk v2.0 `b6a31fc` | 128K, `-ub 2048` | 42.3 | 792 (pp16k) | Promoted | [E5] |
 | 12-22 | + single-bank streaming prefill | 128K | 42.6 | 1,401 (pp14k) | Promoted | [E6] |
-| 12-22 | + chat parser `e9ecaac` | 128K | 41.4 | 1,095 (pp14k) | **Live** | [E6] |
-| 12-22 | + CPU/PCIe miss split (test build) | 128K, 25 pinned | **46.2** (39.2 without, same run) | about 1,190 (pp16k) | Candidate, not live | [E11], §5.6 |
+| 12-22 | + chat parser `e9ecaac` | 128K | 41.4 | 1,095 (pp14k) | Promoted | [E6] |
+| 12-22 | + CPU/PCIe miss split, 4 threads, idle CPU fix `5355c51` | 128K, 25 pinned | **48.6** | 1,037 (pp14k) | **Live** (split for text only) | [E11], §5.6 |
 
 Rows differ in context, prompt and pinned layers, so they show history, not a controlled comparison. §3 has the controlled ones.
 
@@ -48,14 +48,16 @@ Evidence:
 | Batch | `-b 4096 -ub 2048` | same |
 | Expert cache | about 1,181 slots (`-fitt 512`) | about 1,101 slots (`-fitt 768`), encoder loaded on demand |
 | Free-RAM reserve | 6,144 MiB | 9,444 MiB |
+| CPU/PCIe miss split (§5.6) | 50%, 4 threads | off, untested with images |
 | Token guessing | off | off |
 | Aliases | `nemochonk`, `megachonk` | `nemochonk-vision`, `megachonk-vision` |
 
-- **Engine:** `vendor/llama.cpp-chonk`, branch `megachonk-v21-p0`, commit `e9ecaac` (`b6a31fc` + chat parser). The commit exists
-  only on KPC; GitHub stops at `b6a31fc`.
+- **Engine:** `vendor/llama.cpp-chonk`, branch `megachonk-v21-p0`, commit `5355c51` (`b6a31fc` + chat parser + DFlash 2 port + idle CPU fix).
+  Pushed to `carteakey/megachonk` on 2026-12-23, branch `megachonk-v21-p0`.
 - **Launcher:** `maintenance/nemochonk-chonk-serve.sh`. On: single-bank streaming prefill, NemoChonk parser,
   `--no-chat-input-special`, automatic pinning. Off: cache borrow, direct I/O.
-- **Rollback:** `git -C vendor/llama.cpp-chonk switch megachonk-v20-ada`, move `build-v20-pre-p0` back to `build`, restore the
+- **Rollback, last step only:** move `build-v21-p0-pre-idle` back to `build`, or set `NEMOCHONK_CPU_SPLIT=0` to turn off just the split.
+- **Rollback to v2.0:** `git -C vendor/llama.cpp-chonk switch megachonk-v20-ada`, move `build-v20-pre-p0` back to `build`, restore the
   launcher from `.local/backups/`.
 
 ### Speed today depends on free RAM
@@ -64,6 +66,7 @@ Evidence:
 |---|---:|---:|---:|---:|
 | Text, 12-21 night | 28 | 1,401 | 1,464 | 42.6 |
 | Text, 12-22 | 27 | 1,095 | 1,380 | 41.4 |
+| **Text, 12-22 night, CPU/PCIe split, `5355c51`** | 25 | 1,037 | - | **48.6** |
 | Vision, 12-21 night | 27 | 1,210 | 1,381 | 40.6 |
 | Vision, 12-22 | 24 | 634 | 1,087 | 38.2 |
 | Text, video render running, little free RAM | 18 | 504 to 566 | 807 to 809 | 28.8 to 30.7 |
@@ -179,6 +182,7 @@ cause: 24 and 26 pinned layers split at token 100 over a 0.163 against 0.160 cho
 | Registering the mapped file with CUDA | The installed driver rejects it, so pinning needs a real copy |
 | Preloading the whole file into page cache | Only 30% stayed resident |
 | Upstream v2.0.2 | No clear gain, same quality, no chat parser |
+| Upstream v2.1.0 (2026-12-22) | Same text, 46.7 and 48.5 t/s against 49.3 and 49.0 live. Its single-sweep reading declines on every prompt here. [E11] |
 | Mistral vLLM kernels for Hopper and Blackwell | Cannot run on Ada |
 
 ### 4.3 The Strata line (closed 2026-12-22)
@@ -311,6 +315,11 @@ That is **39.2 to 46.2 t/s, +18%**. Reading speed did not change clearly.
   copied half keeps the GPU cache fresh: 59% hits, against 62% without the split and 29% when the CPU takes every miss.
 - **Settings:** `LLAMA_CHONK_CPU_COLD_MISS=1`, `LLAMA_CHONK_CPU_COLD_ALLOW_APPROX=1`, `LLAMA_CHONK_CPU_COLD_MAX_PER_LAYER=10`,
   `LLAMA_CHONK_CPU_COLD_MAX_ROWS=1`, `LLAMA_CHONK_CPU_COLD_MAX_CRF=1000`, `CHONK_DUAL_PIPE_CPU_FRAC=0.5`, cache borrow off.
+- **Use 4 threads** (`LLAMA_CHONK_CPU_COLD_THREADS=4`). Same run, 24 pins, short prompts: 35.3 t/s without the split, 40.1 with the
+  default 10 threads, 44.2 and 44.7 with 6, 43.8 with 4. On the 384-token prompts, 4 threads gave 49.3 and 49.0.
+- **Idle CPU, fixed in `5355c51`:** the CPU threads used to spin at 100% while the model was loaded but idle (9.8 cores with 10
+  threads, 4.0 with 4). They now sleep (0.01 cores). Use `LLAMA_CHONK_CPU_COLD_PIN=0` with it: 45.2 t/s, level with the old build's
+  45.3; tied to fixed cores it wrote 42.8.
 - **Without `CHONK_DUAL_PIPE_CPU_FRAC` it is a loss.** The default of 4 rare experts per layer gave the CPU 7% of the misses and
   cost 13% speed.
 - **It is approximate on this CPU** (no AVX-512), and greedy text changes. The quality gate must score one token per batch
@@ -324,8 +333,7 @@ That is **39.2 to 46.2 t/s, +18%**. Reading speed did not change clearly.
 - **Recall:** 8 of 8 codes in the answer at 20K and at 122K, same as without the split (24 pins). The first 122K run ran out of
   its 700-token budget after listing all eight in its reasoning; the rerun with 2,000 finished.
 - **Long text gains less:** at 20K, 34.6 to 37.1 t/s; at 122K, 33.8 and 30.3 without against 33.8 and 35.5 with.
-- **Open:** drafts were tested at 21 pins only, one run each. The split is untested with images and on the live binary, which
-  already contains the code.
+- **Open:** drafts were tested at 21 pins only, one run each. The split is untested with images.
 
 ---
 
@@ -333,17 +341,18 @@ That is **39.2 to 46.2 t/s, +18%**. Reading speed did not change clearly.
 
 | # | Item | Why | Needs |
 |---|---|---|---|
-| 1 | Back up `e9ecaac` to `carteakey/megachonk` | Only copy is on KPC, plus a patch in [E6] | Approval to push |
+| 1 | ~~Back up `5355c51` to `carteakey/megachonk`~~ | Done 2026-12-23, branch `megachonk-v21-p0` | - |
 | 2 | Remove the 816 MiB expert-bank copy now that streaming runs | About 256 slots, or about +2.5 t/s; would pay for a drafter | Code, GPU, gate |
 | 3 | Long chats with tools on the live build | Normal use, never tested; Issue #9 is a long-session crash | GPU |
 | 4 | Test Basalt-Ada | Community reports 68 t/s on a 5060 Ti 8 GB with MTP; not checked here | A 55 GiB pack and disk space |
 | 5 | Rerun one 4K gate with cache borrow off | Matches serving | GPU |
 | 6 | Repeat the forged-instruction check with an image | The one run ended without an answer | GPU |
 | 7 | Report the 12 GB streaming fallback upstream | Others with 12 GB cards never stream and get no warning | Approval to post |
-| 8 | Update names and speeds in `llama-swap.yaml` | They still say v2.0 | Small edit |
+| 8 | ~~Update names and speeds in `llama-swap.yaml`~~ | Done 2026-12-22; speeds removed | - |
 | 9 | Open GitHub issues for the items kept | None exist for NemoChonk | Approval |
 
-**Waiting:** PR #15 (open, planned for upstream v2.1). When v2.1 ships, compare it and carry over the chat parser.
+**Waiting:** the next chonk.cpp release. v2.1.0 was ported and compared on 2026-12-22 and not adopted (§4). PR #15 (partial pinning) is
+still open, and v2.1 only pins every layer. Use the `chonk-refresh` skill for the next one.
 
 **Reopen only if:** short chats leave VRAM unused (expert bank that resizes with context); profiling shows the recurrent step
 matters (fused GDP decode); reading at 128K becomes the main complaint (sampled top-k indexer, 4 to 6 days); or something needs

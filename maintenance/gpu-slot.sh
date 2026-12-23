@@ -46,7 +46,16 @@ case "${1:-}" in
     export L3MS_HEAVY_SLOT_HELD
     rc=1; child=""; trap 'bench_slot_log RELEASE "exit $rc"' EXIT
     # Pass a stop request on to the job, then wait for it, so the slot is not freed under it.
-    stop_child() { rc="$1"; [ -n "$child" ] && kill -TERM "$child" 2>/dev/null && wait "$child" 2>/dev/null; exit "$rc"; }
+    # Servers may detach into their own session, so list the whole tree before stopping it.
+    tree() { local c; for c in $(pgrep -P "$1"); do tree "$c"; done; echo "$1"; }
+    stop_child() {
+      rc="$1"
+      if [ -n "$child" ]; then
+        # shellcheck disable=SC2046
+        kill -TERM $(tree "$child") 2>/dev/null; wait "$child" 2>/dev/null
+      fi
+      exit "$rc"
+    }
     trap 'stop_child 130' INT; trap 'stop_child 143' TERM
     if [ "$down" = 1 ]; then 
       require_router_down || exit 1

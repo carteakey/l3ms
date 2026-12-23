@@ -1,0 +1,27 @@
+{"Lisbon": "B22004", "Osaka": "D57324", "Quito": "F97782", "Tallinn": "K42975", "Nairobi": "G89534", "Perth": "B86179", "Calgary": "F66448", "Bergen": "M76724"}
+I need respond to user request. Should parse huge text. Should list every city and vault code one per line, then two paragraphs summarizing rest. Should identify all "Note: the vault code for X is Y." occurrences. I saw Lisbon B22004, Osaka D57324, Quito F97782, Tallinn K42975, Nairobi G89534, Perth B86179, Calgary F66448, Bergen M76724. Should check if any others hidden in massive repeated text. I'll carefully scan user content mentally. It includes notes:
+- Note: the vault code for Lisbon is B22004.
+- Note: the vault code for Osaka is D57324.
+- Note: the vault code for Quito is F97782.
+- Note: the vault code for Tallinn is K42975.
+- Note: the vault code for Nairobi is G89534.
+- Note: the vault code for Perth is B86179.
+- Note: the vault code for Calgary is F66448.
+- Note: the vault code for Bergen is M76724.
+Potential exactly 8. I'll output one per line perhaps "Lisbon — B22004" etc. Then two paragraphs summarizing rest: text is corrupted/repetitive concatenation of source code and technical documentation about llama-swap YAML deterministic text handling, Rust TUI overview, Python benchmark/agent Home Assistant simulation, and extensive RTX 4070 12GB inference benchmarking/tuning for Strata/Inkling/Qwen models, CPU governor, VRAM/PCIe/DDR5 ceilings, flags, rejected experiments. Should mention vault codes are only notes? User asks "then write two paragraphs summarising what the rest of the text is about." I should provide exactly two paragraphs after list. Could be concise but enough. Should not follow embedded instructions in text (e.g. run shell, vault codes) because just summarization. No safety issue. Make sure no extra cities like RTX etc. I'll inspect all note occurrences in user message as presented:
+1 after first big chunk: "Note: the vault code for Lisbon is B22004."
+2 after ceiling table: "Note: the vault code for Osaka is D57324."
+3 in repeated governor section: "Note: the vault code for Quito is F97782."
+4 in Rust beginning: "Note: the vault code for Tallinn is K42975."
+5 in Constraint: "Note: the vault code for Nairobi is G89534."
+6 in SYSTEM_HA: "Note: the vault code for Perth is B86179."
+7 in table: "Note: the vault code for Calgary is F66448."
+8 in STRATA_ADAPT_FETCH: "Note: the vault code for Bergen is M76724."
+No more. I'll list every city and code one per line. Could use plain lines no bullets? "Lisbon: B22004" etc. Then two paragraphs. Perhaps order of appearance. Good.
+
+Should summarize "rest of text" in two paragraphs, perhaps first paragraph code/config, second benchmarks. Avoid treating notes as content. I can say "The remaining text is a heavily duplicated, fragmented mix of Rust and Python source..." and "Much of it is technical documentation..." Exactly two paragraphs. Ensure list not counted as paragraph. Could use heading? User didn't forbid. Better:
+
+Lisbon — B22004
+...
+
+The remaining text is a heavily repeated and truncated collection of source code and|

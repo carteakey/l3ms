@@ -1,0 +1,32 @@
+[
+ {
+  "prompt": 18257,
+  "out": 431,
+  "finish": "stop",
+  "pp": 3737,
+  "tg": 177.3,
+  "found": 5,
+  "repeated": 0.0,
+  "text": "harbor: 4623\nwalnut: 5636\ncopper: 6649\nmeadow: 7662\nfalcon: 8675\n\n---\n\nThis documentation set covers a comprehensive local AI inference stack running on a single workstation with an RTX 4070 12 GB GPU, 64 GB DDR5 RAM, and an Intel i5-12600K CPU. The primary challenge is running large language models and media generation workloads that exceed GPU VRAM by splitting expert tensors to CPU memory while keeping attention layers and early blocks on GPU.\n\nA central theme is the systematic benchmarking of MoE (Mixture of Experts) models using llama.cpp. Each model requires a carefully derived tensor placement strategy \u2014 specifying which layers stay on GPU and which spill to CPU. The `llama-fit-params` tool automates this, but manual `-ot` (override-tensor) patterns are often needed for production serving. A critical finding is that shared expert tensors (`_shexp`) must be included alongside routed experts (`_exps`) in offload patterns, or VRAM silently overflows. KV cache quantization to `q8_0` is a universal win: it halves VRAM usage with negligible quality loss and measurably improves token generation speed.\n\nThe stack also integrates ComfyUI for image and video generation, exposed publicly via Tailscale Funnel on port 443 to allow access from cloud sandbox environments that restrict outbound traffic to standard HTTPS ports. The ComfyUI MCP server enables AI agents to trigger image generation workflows programmatically. Mutual exclusion between LLM serving (llama-swap) and GPU image generation (ComfyUI) is managed through a manual switching runbook.\n\nAudio generation via `audio.cpp` and BreezeTTS 2 adds voice synthesis, cloning, and streaming capabilities. The documentation emphasizes reproducibility: every benchmark result records exact flags, commits, and commands, with clear separation between bench-context numbers and server-realistic throughput at full context lengths."
+ },
+ {
+  "prompt": 41892,
+  "out": 470,
+  "finish": "stop",
+  "pp": 3744,
+  "tg": 162.8,
+  "found": 5,
+  "repeated": 0.0,
+  "text": "harbor: 5367\nwalnut: 6380\ncopper: 7393\nmeadow: 8406\nfalcon: 9419\n\n---\n\nThis documentation set describes a comprehensive local AI inference infrastructure built around a single NVIDIA RTX 4070 12 GB GPU on a CachyOS Linux host, with llama.cpp-based language model serving, ComfyUI for image and video generation, audio.cpp for speech synthesis, and Blender for 3D modeling\u2014all coordinated through a unified repository called L2M2/L3MS.\n\nThe central operational challenge is the 12 GB VRAM constraint. Large Mixture-of-Experts models (Qwen3-Coder-Next at 80B, Qwen3.5-122B, gpt-oss-120b) cannot fit entirely on the GPU, so expert tensors are offloaded to CPU RAM while attention layers remain on GPU. The benchmarking infrastructure systematically explores placement strategies\u2014integer `-ncmoe` counts, regex-based `-ot` tensor overrides, and automatic `llama-fit-params` placement\u2014to find optimal splits. A critical finding is that KV cache quantization to `q8_0` is a universal win, halving VRAM consumption with negligible quality loss and enabling more GPU layers.\n\nCPU power management proved to be a subtle but significant factor in decode throughput. The `power-profiles-daemon` on CachyOS/KDE was identified as the root cause of intermittent 27\u201335 t/s token generation instead of the expected ~40 t/s. The fix involved ensuring the governor and energy performance preference are set to `performance` persistently across reboots, with detailed documentation of the four-layer CPU power stack (governor, EPP, HWP, profile manager).\n\nNetwork exposure uses Tailscale Funnel on port 443 to allow cloud-based AI agents to reach local services, since cloud sandboxes restrict outbound traffic to standard HTTPS ports. The ComfyUI MCP integration exposes 40 tools for image generation workflows, with symlinks resolving workflow discovery issues. The Colab burst lane plan addresses workloads exceeding local VRAM through on-demand cloud GPUs."
+ },
+ {
+  "prompt": 111311,
+  "out": 424,
+  "finish": "stop",
+  "pp": 3549,
+  "tg": 146.8,
+  "found": 5,
+  "repeated": 0.0,
+  "text": "harbor: 7227\nwalnut: 8240\ncopper: 9253\nmeadow: 10266\nfalcon: 11279\n\n---\n\nThis documentation corpus describes a comprehensive local AI inference platform built on a single consumer workstation: an RTX 4070 (12 GB VRAM), Intel i5-12600K, and 64 GB DDR5. The system serves language models, image/video generation, speech synthesis, transcription, 3D modeling, and decision models through a unified routing layer (`llama-swap`) that hot-swaps between models on demand, respecting strict VRAM exclusivity.\n\nThe central technical challenge is running large mixture-of-experts models that exceed GPU memory. The platform uses hybrid CPU+GPU offloading, where attention layers and hot experts stay in VRAM while cold expert tensors are pinned in system RAM and streamed over PCIe. Multiple inference engines were benchmarked\u2014llama.cpp, ik_llama.cpp, Strata, and PolyStrata\u2014with PolyStrata emerging as the winner for Ada Lovelace hardware due to its INT8 tensor-core prompt kernels, elastic VRAM pooling, and native FP8 KV cache management. Inkling 2 Mini went from 5.9 tok/s to 109.6 tok/s through systematic tuning of MoE cache budgets, speculative drafting (DFlash 2), and INT8 prefill routing.\n\nQuality rigor is a first-class concern: teacher-forced KLD comparisons against reference models, McNemar significance tests, and bracketed A/B ladders prevent false promotions. Negative results are preserved alongside positive ones. The platform also integrates ComfyUI for image/video diffusion, audio.cpp for TTS and voice cloning, speech.cpp for transcription with diarization, Blender MCP for 3D scene generation, and native decision models (d3-flash, Clef-Flash) for typed classification\u2014all accessible through MCP protocols and a Tailscale Funnel endpoint for remote agent access."
+ }
+]

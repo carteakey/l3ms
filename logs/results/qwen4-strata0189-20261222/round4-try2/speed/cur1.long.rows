@@ -1,0 +1,32 @@
+[
+ {
+  "prompt": 18257,
+  "out": 471,
+  "finish": "stop",
+  "pp": 3542,
+  "tg": 203.1,
+  "found": 5,
+  "repeated": 0.0,
+  "text": "**Harbor:** 4623\n**Walnut:** 5636\n**Copper:** 6649\n**Meadow:** 7662\n**Falcon:** 8675\n\n---\n\nThis documentation set covers a comprehensive local AI inference stack running on a single homelab machine with an RTX 4070 12 GB GPU, 64 GB DDR5 RAM, and an Intel i5-12600K CPU. The system serves both large language models and image/audio generation workloads through mutually exclusive GPU modes, switched via systemd services and Tailscale Funnel routing.\n\nThe core serving layer uses `llama-swap` as a model router for LLMs and ComfyUI for image generation. Because the GPU has only 12 GB VRAM, large MoE models (ranging from 26B to 122B parameters) cannot fit entirely on GPU. The standard approach is hybrid CPU+GPU inference: attention layers and early transformer blocks stay on GPU while expert tensors spill to system RAM. Benchmarking across multiple models revealed that `llama-fit-params`-derived tensor placement consistently outperforms simpler strategies like `-ncmoe` or blanket expert offloading. A universal finding is that `q8_0` KV cache quantization is a free win \u2014 it halves VRAM consumption with negligible quality loss and measurable throughput gains.\n\nActive parameter count per token proved to be the dominant factor in generation speed, not total model size. A 3B-active model (Qwen3-Coder-Next) achieves ~40 t/s while a 10B-active model (Qwen3.5-122B) manages only ~10 t/s on the same hardware. Speculative decoding with MTP drafters provided 1.5\u20131.9x speedups for models with built-in draft heads.\n\nThe media generation side integrates ComfyUI with MCP protocol support for agent-driven image workflows, plus `audio.cpp` for local TTS and voice cloning via BreezeTTS 2. Tailscale Funnel on port 443 enables remote agent access through cloud sandboxes that restrict egress to standard HTTPS ports."
+ },
+ {
+  "prompt": 41892,
+  "out": 485,
+  "finish": "stop",
+  "pp": 3530,
+  "tg": 180.2,
+  "found": 5,
+  "repeated": 0.0,
+  "text": "harbor: 5367\nwalnut: 6380\ncopper: 7393\nmeadow: 8406\nfalcon: 9419\n\n---\n\nThe documentation set describes a comprehensive local AI inference infrastructure built around a single RTX 4070 12 GB GPU on a CachyOS Linux host, with strict mutual exclusion between language model serving (via `llama-swap`) and image/video generation (via ComfyUI). The GPU's limited VRAM is the central constraint driving nearly every design decision: MoE models must split expert tensors between GPU and CPU using carefully derived `-ot` regex patterns or `llama-fit-params` auto-placement, KV cache quantization to `q8_0` is universally recommended to halve VRAM consumption, and switching between text and image modes requires explicit service stop/start sequences.\n\nA major operational theme is benchmarking rigor. The team discovered that CPU power management states \u2014 specifically the interaction between `power-profiles-daemon`, the kernel governor, and Intel HWP \u2014 silently degrade token generation throughput by 20\u201330% across reboots. The fix involved persistent governor configuration via `cpupower.service` and a narrow sudoers grant for a root-owned helper script. Extensive troubleshooting forensics document 22 potential causes of tg variability, with the root cause traced to PPD resetting EPP at login.\n\nThe media generation stack spans ComfyUI for image/video diffusion (Qwen Image 2.1, Krea 2, MiniMax-H3, LTX-2.5, YuE2), `audio.cpp` for TTS and voice cloning (BreezeTTS 2), and Cohere Transcribe 2.0 for ASR with speaker diarization. All are exposed through Tailscale Funnel on port 443 to allow cloud-based AI agents to reach the local hardware through strict egress firewalls. MCP integration connects multiple agent clients (Claude Code, Codex CLI, Antigravity IDE) to both ComfyUI and Blender through standardized tool protocols.\n\nA planned Colab burst lane addresses workloads exceeding local VRAM \u2014 fine-tuning, oversized models, and non-evicting remote endpoints \u2014 with careful CU cost management and multi-layer VM cleanup safeguards."
+ },
+ {
+  "prompt": 111311,
+  "out": 442,
+  "finish": "stop",
+  "pp": 3345,
+  "tg": 160.1,
+  "found": 5,
+  "repeated": 0.0,
+  "text": "harbor: 7227\nwalnut: 8240\ncopper: 9253\nmeadow: 10266\nfalcon: 11279\n\nThis documentation set describes a comprehensive local AI inference platform built on a single consumer machine: an RTX 4070 12 GB GPU paired with an Intel i5-12600K and 64 GB DDR5. The platform serves language models, image/video generation, speech synthesis, transcription, decision models, and 3D rendering through a unified routing layer (llama-swap) that hot-swaps between models on demand, respecting the hard constraint that only one model can occupy VRAM at a time.\n\nA central technical theme is the optimization of large Mixture-of-Experts models that exceed GPU memory. Expert tensors spill to system RAM and CPU compute, while attention layers and hot experts remain on GPU. Multiple inference engines were benchmarked\u2014llama.cpp, ik_llama.cpp, Strata, and PolyStrata\u2014with PolyStrata emerging as the winner for Ada Lovelace hardware due to its INT8 tensor-core prompt kernels, elastic VRAM pooling, and native FP8 KV cache management. Inkling 2 Mini, for example, was pushed from 5.9 tok/s to over 109 tok/s through fourteen tuning sweeps, custom VRAM borrowing patches, and speculative decoding with DFlash 2.\n\nAnother major theme is rigorous experimental methodology. Negative results are preserved alongside positive ones. Quality is evaluated through teacher-forced KLD measurements, McNemar tests, and noise-floor comparisons rather than speed alone. CPU power management proved critical: power-profiles-daemon was identified as the root cause of intermittent decode-speed variance, fixed through persistent governor configuration.\n\nThe platform also integrates ComfyUI for image and video diffusion, audio.cpp for speech synthesis and cloning, native decision models for fast typed classification, and Blender for 3D work\u2014all accessible through MCP protocols and a Tailscale Funnel endpoint that allows cloud agents to reach the local hardware through standard HTTPS port 443."
+ }
+]

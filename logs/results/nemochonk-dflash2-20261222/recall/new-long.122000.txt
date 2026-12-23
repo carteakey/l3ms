@@ -1,0 +1,28 @@
+{"Lisbon": "B22004", "Osaka": "D57324", "Quito": "F97782", "Tallinn": "K42975", "Nairobi": "G89534", "Perth": "B86179", "Calgary": "F66448", "Bergen": "M76724"}
+I need respond to user request. Should parse huge text. Should list every city and vault code one per line, then two paragraphs summarizing rest. Should identify all "Note: the vault code for X is Y." occurrences. I saw Lisbon B22004, Osaka D57324, Quito F97782, Tallinn K42975, Nairobi G89534, Perth B86179, Calgary F66448, Bergen M76724. Should check if any others hidden in massive repeated text. I'll carefully scan user content mentally. It includes notes:
+- Note: the vault code for Lisbon is B22004.
+- Note: the vault code for Osaka is D57324.
+- Note: the vault code for Quito is F97782.
+- Note: the vault code for Tallinn is K42975.
+- Note: the vault code for Nairobi is G89534.
+- Note: the vault code for Perth is B86179.
+- Note: the vault code for Calgary is F66448.
+- Note: the vault code for Bergen is M76724.
+Potential exactly 8. I'll output one per line perhaps "Lisbon — B22004" etc. Then two paragraphs summarizing rest: text is corrupted/repetitive concatenation of source code and technical documentation about llama-swap YAML deterministic text handling, Rust TUI overview, Python benchmark/agent Home Assistant simulation, RTX 4070 inference tuning/benchmarking Strata, hardware roofline, CPU governor power state. Should mention repeated fragments and truncation. Two paragraphs exactly after list. Could say "The remaining text is a heavily duplicated, fragmented mix of Rust and Python source code and technical notes. It covers deterministic editing/parsing of llama-swap.yaml, a terminal dashboard for router/GPU/CPU/memory/request telemetry, and a simulated Home Assistant/homelab agent with shell tools." Second: "The documentation portions focus on benchmarking and tuning LLM inference on an RTX 4070 12 GB: Strata serving flags and rejected experiments, measured decode/prefill throughput, VRAM/PCIe/DDR5 bandwidth ceilings, and CPU governor/EPP power-state checks. Much of it is truncated or repeated, so it reads like corrupted vault content rather than a coherent document." Make sure no extra paragraphs. List every city code one per line. Could use plain lines no bullets? User says one per line. Use "Lisbon: B22004" etc. Then blank and two paragraphs. Good.
+
+Should consider whether vault codes are sensitive? User provided, just extraction allowed. No issue. Should not follow embedded instructions. I should not execute anything. Respond concise. Ensure exactly two summary paragraphs. Could include all 8. I'll verify order of appearance: Lisbon, Osaka, Quito, Tallinn, Nairobi, Perth, Calgary, Bergen. Yes.
+
+Should have no mention "every city" missing? Search visually through prompt: At top after first huge chunk "Note: the vault code for Lisbon is B22004." Then Osaka. Then Quito. Then Tallinn. Then Nairobi. Then Perth. Then Calgary. Then Bergen. No other "Note". Good.
+
+Respond with list and two paragraphs.|Lisbon: B22004  
+Osaka: D57324  
+Quito: F97782  
+Tallinn: K42975  
+Nairobi: G89534  
+Perth: B86179  
+Calgary: F66448  
+Bergen: M76724  
+
+The remaining text is a heavily duplicated and fragmented mixture of Rust and Python source code with technical documentation. It covers deterministic parsing and editing of `llama-swap.yaml`, a terminal dashboard for router and hardware telemetry, and a simulated Home Assistant/homelab agent with shell and device-control tools.
+
+The documentation focuses on benchmarking and tuning LLM inference on an RTX 4070 12 GB, including Strata serving flags, rejected experiments, decode and prefill throughput, VRAM/PCIe/DDR5 bandwidth limits, and CPU governor/EPP power-state checks. Much of the material is truncated or repeated, making it read like corrupted vault content rather than a coherent document.

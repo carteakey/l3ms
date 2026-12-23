@@ -1,0 +1,29 @@
+{"Lisbon": "F84606", "Osaka": "D43432", "Quito": "D74937", "Tallinn": "R71898", "Nairobi": "M37519", "Perth": "D73944", "Calgary": "B61093", "Bergen": "M89618"}
+I should respond to the user. Should parse request carefully. User provided huge garbled text with notes vault codes. I'll list every city and vault code one per line, then two paragraphs summarizing rest. Should identify all "Note: the vault code for X is Y." occurrences. I saw Lisbon F84606, Osaka D43432, Quito D74937, Tallinn R71898, Nairobi M37519, Perth D73944, Calgary B61093, Bergen M89618. Should check entire text for others. I'll scan mentally through user content. Start Rust, then Strata matrix, note Lisbon. Then roofline, note Osaka. Then Python, note Quito. Then Rust, note Tallinn. Then repeated Rust, note Nairobi. Then Strata matrix repeated, note Perth. Then overview, roofline, note Calgary. Then Python, bench, note Bergen. Then bench truncated. So 8 cities. I'll list exactly one per line. Then two paragraphs summarizing rest. Should mention text is a corrupted/interleaved collection of source code and technical notes about llama-swap YAML config, TUI overview, Strata inference tuning on RTX 4070, hardware roofline, benchmarking CPU power state, and Python agent/home assistant test harness. Two paragraphs exactly after list. Could be concise but enough. Avoid treating vault codes as sensitive? User asks extraction, allowed. No issue.
+
+Make sure the city list is complete and accurate:
+Lisbon — F84606
+Osaka — D43432
+Quito — D74937
+Tallinn — R71898
+Nairobi — M37519
+Perth — D73944
+Calgary — B61093
+Bergen — M89618
+
+Then paragraph 1: The remaining text is a fragmented, repeatedly duplicated mix of Rust and Python source plus Markdown documentation. It covers deterministic parsing/editing of llama-swap.yaml, model enablement via config and SIGHUP, terminal dashboard rendering, and a Python benchmark/agent harness with HTTP request stats and simulated Home Assistant/shell tools.
+
+Paragraph 2: The documentation focuses on RTX 4070 12GB inference optimization: Strata serving flags and rejected experiments, decode/prefill benchmarks, VRAM/PCIe/DDR5 bandwidth and theoretical ceilings, and benchmarking precautions such as performance CPU governor/EPP, preflight checks, and persistent cpupower configuration. Some passages are truncated or interleaved, so they read as corrupted notes rather than coherent complete files.
+
+Perhaps "two paragraphs summarising what the rest of the text is about" exactly two paragraphs. Good. Could list with colon. No extra intro. Ensure no accidental third paragraph. Respond.|Lisbon: F84606  
+Osaka: D43432  
+Quito: D74937  
+Tallinn: R71898  
+Nairobi: M37519  
+Perth: D73944  
+Calgary: B61093  
+Bergen: M89618  
+
+The remaining text is a fragmented, repeatedly duplicated collection of Rust and Python source code alongside Markdown documentation. It covers deterministic parsing and editing of `llama-swap.yaml`, model enablement through configuration changes and SIGHUP, terminal-dashboard rendering, and a Python benchmarking/agent harness with HTTP request statistics and simulated Home Assistant and shell tools.
+
+The documentation primarily concerns inference optimization on an RTX 4070 12 GB system: Strata serving flags and rejected experiments, decode and

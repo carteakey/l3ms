@@ -1,0 +1,32 @@
+[
+ {
+  "prompt": 18257,
+  "out": 445,
+  "finish": "stop",
+  "pp": 3748,
+  "tg": 201.6,
+  "found": 5,
+  "repeated": 0.0,
+  "text": "harbor: 4623\nwalnut: 5636\ncopper: 6649\nmeadow: 7662\nfalcon: 8675\n\n---\n\nThis documentation set covers a comprehensive local AI inference stack running on a single workstation equipped with an NVIDIA RTX 4070 (12 GB VRAM), an Intel i5-12600K, and 64 GB DDR5 RAM. The system serves multiple workloads\u2014large language models, image generation, speech synthesis, and video generation\u2014by switching between them under strict mutual exclusion, since the GPU cannot simultaneously host both an LLM and a diffusion model.\n\nA central theme is the hybrid CPU+GPU inference strategy for large Mixture-of-Expert (MoE) models that exceed VRAM capacity. Expert tensors are offloaded to system RAM via `--override-tensor` patterns, while attention layers and early transformer blocks remain on the GPU. The documentation systematically benchmarks multiple models (Qwen3-Coder-Next at 80B, Qwen3.5-122B, gpt-oss-120b, Qwen3.6-35B-A3B, Gemma-4-26B) across placement strategies, KV cache quantization levels, and backend builds. A universal finding is that `q8_0` KV cache quantization is a free performance win, halving VRAM usage with negligible quality loss.\n\nAnother major theme is remote accessibility. Tailscale Funnel exposes the local ComfyUI image generation server on standard HTTPS port 443, solving the problem that cloud sandbox environments (like Claude Code's containers) restrict outbound traffic to ports 80 and 443 only. The Model Context Protocol (MCP) integration allows AI agents to invoke image generation tools remotely.\n\nFinally, the audio subsystem documents BreezeTTS 2 integration for local speech synthesis and voice cloning, achieving real-time-factor speeds of 0.38\u20130.48 on the same GPU, with streaming support for low-latency interactive use."
+ },
+ {
+  "prompt": 41892,
+  "out": 496,
+  "finish": "stop",
+  "pp": 3727,
+  "tg": 185.2,
+  "found": 5,
+  "repeated": 0.0,
+  "text": "harbor: 5367\nwalnut: 6380\ncopper: 7393\nmeadow: 8406\nfalcon: 9419\n\n---\n\nThis documentation set describes a comprehensive local AI inference infrastructure built around a single NVIDIA RTX 4070 12 GB GPU on a CachyOS Linux host, with strict mutual exclusion between language model serving (via `llama-swap`) and image/video generation (via ComfyUI). The system exposes both lanes through Tailscale Funnel on port 443, enabling remote cloud sandboxes and agent clients (Claude Code, Codex CLI, Antigravity IDE) to reach the hardware without firewall restrictions.\n\nA central theme is hybrid CPU+GPU MoE inference optimization. Multiple large mixture-of-experts models (Qwen3-Coder-Next 80B, Qwen3.5-122B, gpt-oss-120b, Qwen3.6-35B) are benchmarked across tensor offload strategies (`-ot` regex patterns, `llama-fit-params` auto-placement, `-ncmoe` integer counts). The key finding is that `q8_0` KV cache quantization is a universal free win\u2014halving VRAM usage with negligible quality loss\u2014and that fit-derived static placement with 512 MiB headroom prevents mid-session VMM pool OOMs. Token generation speed is dominated by active parameter count per token, not total model size.\n\nCPU power state management proved critical: `power-profiles-daemon` silently degraded HWP state across reboots, causing 27\u201335 t/s instead of 40+ t/s. The fix involved persistent `cpupower.service` configuration with a narrow sudoers grant for a root-owned helper script.\n\nThe media lane covers ComfyUI workflows (Qwen Image 2.1, Krea 2, MiniMax-H3, LTX-2.5, YuE2), BreezeTTS 2 voice synthesis via `audio.cpp`, Cohere Transcribe 2.0 ASR with speaker diarization, and Blender 5.2 MCP integration for 3D modeling. All are exposed through MCP servers and unified CLI wrappers with readiness checks, exclusive GPU windows, and scoped job management."
+ },
+ {
+  "prompt": 111311,
+  "out": 521,
+  "finish": "stop",
+  "pp": 3552,
+  "tg": 172.9,
+  "found": 5,
+  "repeated": 0.0,
+  "text": "harbor: 7227\nwalnut: 8240\ncopper: 9253\nmeadow: 10266\nfalcon: 11279\n\n---\n\nThis documentation set describes a comprehensive local AI inference platform built on a single consumer workstation: an RTX 4070 (12 GB VRAM), an Intel i5-12600K, and 64 GB of DDR5 RAM. The system serves language models, image/video generation, speech synthesis, transcription, decision models, and 3D rendering through a unified router (`llama-swap`) that hot-swaps models on demand over a single OpenAI-compatible HTTP endpoint.\n\nThe central engineering challenge is fitting large mixture-of-experts models (80B\u2013122B parameters) onto 12 GB of VRAM by splitting expert tensors between GPU and CPU RAM. Extensive benchmarking across multiple models (Qwen3-Coder-Next, Qwen3.6-35B-A3B, Qwen3.5-122B, gpt-oss-120b, Gemma 4) established that `llama-fit-params`-derived tensor placement with `q8_0` KV cache quantization consistently outperforms naive offloading. The Inkling 2 Mini optimization log documents a journey from 5.9 tok/s to 109.6 tok/s through custom CUDA fusions, elastic MoE caching, PolyStrata's Ada INT8 tensor-core prompt kernels, and DFlash 2 speculative decoding.\n\nA parallel media generation stack runs ComfyUI for image diffusion (Qwen Image 2.1, Krea 2, FLUX.2 Klein, LTX-2.5) and audio.cpp for TTS (BreezeTTS 2), with GPU exclusivity enforced between text and image modes. Tailscale Funnel exposes the system on standard HTTPS port 443 for cloud agent access.\n\nThe platform also integrates native decision models (d3-flash, Clef-Flash) for sub-100ms typed classification, a Blender MCP bridge for 3D scene generation, and a fine-tuning pipeline targeting personal agent style distillation via attention-only QLoRA on Colab burst compute. Rigorous quality gates\u2014teacher-forced KLD measurements, bracketed A/B ladders, and negative-result preservation\u2014prevent unverified optimizations from reaching production serving."
+ }
+]

@@ -1,0 +1,32 @@
+[
+ {
+  "prompt": 18256,
+  "out": 491,
+  "finish": "stop",
+  "pp": 3791,
+  "tg": 184.8,
+  "found": 5,
+  "repeated": 0.0,
+  "text": "harbor: 4623\nwalnut: 5636\ncopper: 6649\nmeadow: 7662\nfalcon: 8675\n\n---\n\nThis documentation set covers a comprehensive local AI inference stack running on a single homelab machine (Yeti) with an RTX 4070 12 GB GPU, 64 GB DDR5 RAM, and CachyOS Linux. The primary technical themes span media generation, language model serving, and the operational infrastructure connecting them.\n\n**ComfyUI and MCP integration.** The stack exposes ComfyUI for image and video generation through a Model Context Protocol server, enabling both local and remote AI agents to invoke image workflows. Tailscale Funnel routes traffic on standard HTTPS port 443 to bypass cloud sandbox egress restrictions that block non-standard ports. Workflow discovery was fixed by symlinking tracked workflow JSON files into ComfyUI's user directory so the API and web UI return them correctly.\n\n**GPU mutual exclusion and mode switching.** The 12 GB VRAM budget forces strict alternation between LLM serving (llama-swap) and image diffusion (ComfyUI). Documented runbooks cover switching between text and image modes, with Tailscale funnel re-pointed to the appropriate local port each time.\n\n**MoE model benchmarking.** Extensive benchmarks cover six large mixture-of-experts models (Qwen3-Coder-Next, Qwen3.5-122B, Qwen3.6-35B, gpt-oss-120b, Gemma-4-26B, and gpt-oss-puzzle-88B). The core technique is hybrid CPU+GPU placement: attention and early transformer blocks stay on GPU while expert tensors spill to system RAM. Key findings include the universal benefit of q8_0 KV cache quantization (freeing ~4 GB VRAM with near-zero quality cost), the superiority of fit-derived static tensor placement over dynamic `--fit`, and the observation that decode speed scales with active parameter count rather than total model size.\n\n**Audio generation.** BreezeTTS 2 provides local text-to-speech, voice cloning, and voice design via audio.cpp, achieving 2\u20132.6\u00d7 real-time speedup on the same GPU."
+ },
+ {
+  "prompt": 41891,
+  "out": 528,
+  "finish": "stop",
+  "pp": 3788,
+  "tg": 169.2,
+  "found": 5,
+  "repeated": 0.0,
+  "text": "harbor: 5367\nwalnut: 6380\ncopper: 7393\nmeadow: 8406\nfalcon: 9419\n\n---\n\nThis documentation set describes a comprehensive local AI inference infrastructure built around a single consumer workstation \u2014 an RTX 4070 12 GB GPU paired with 64 GB DDR5 RAM and an Intel i5-12600K CPU. The system, called L3MS (Language, Media, Decisions) and its companion L2M2, orchestrates multiple AI workloads through exclusive GPU time-sharing, since the 12 GB VRAM budget cannot simultaneously serve large language models and image/video generation pipelines.\n\nThe core serving layer uses `llama-swap`, a model router that swaps GGUF-based LLMs in and out of VRAM on demand. Extensive benchmarking across models like Qwen3-Coder-Next (80B, 3B active), Qwen3.6-35B-A3B, gpt-oss-120b, and Qwen3.5-122B reveals that token generation speed is fundamentally governed by active parameter count per token, not total model size. Hybrid CPU+GPU inference \u2014 keeping attention layers on GPU while spilling MoE expert tensors to system RAM \u2014 is the dominant deployment pattern, with `llama-fit-params` providing automated optimal layer placement. KV cache quantization to `q8_0` is a universal win, halving VRAM usage with negligible quality loss.\n\nA major operational discovery was that CPU power management silently degrades inference throughput. The `power-profiles-daemon` on CachyOS Linux resets the CPU governor to `powersave` at boot, causing token generation to drop from ~40 t/s to 27\u201333 t/s. The fix involves persistent governor configuration via `cpupower.service` or `tuned`.\n\nThe media generation stack integrates ComfyUI for image and video diffusion (Qwen Image 2.1, Krea 2, MiniMax-H3, LTX-2.5), `audio.cpp` for TTS and voice cloning (BreezeTTS 2), and Blender 5.2 for 3D modeling \u2014 all exposed to AI agents through the Model Context Protocol (MCP). Tailscale Funnel on port 443 enables remote cloud sandbox access, working around strict egress firewall policies that block non-standard ports."
+ },
+ {
+  "prompt": 111310,
+  "out": 448,
+  "finish": "stop",
+  "pp": 3603,
+  "tg": 147.7,
+  "found": 5,
+  "repeated": 0.0,
+  "text": "harbor: 7227\nwalnut: 8240\ncopper: 9253\nmeadow: 10266\nfalcon: 11279\n\n---\n\nThis documentation set describes a comprehensive local AI inference platform built around a single consumer GPU (NVIDIA RTX 4070, 12 GB VRAM) paired with 64 GB DDR5 RAM on a CachyOS Linux host. The system serves language models, image/video generation, speech synthesis, transcription, 3D modeling, and decision models through a unified router (`llama-swap`) that hot-swaps between models by evicting and reloading weights as VRAM demands change.\n\nThe central technical challenge is running large mixture-of-experts models (80B\u2013180B parameters) on hardware with only 12 GB of GPU memory. Expert tensors spill to system RAM and stream over PCIe during inference. Careful tensor placement\u2014deciding which layers stay on GPU versus CPU\u2014determines throughput. Tools like `llama-fit-params` automate this, but manual `-ot` regex patterns and custom engines (Strata, PolyStrata) achieve significantly better results through INT8 tensor-core prompt kernels, elastic VRAM pools, and visit-weighted expert caching. The Inkling 2 Mini optimization log is the most detailed case study, tracing a journey from 5.9 tok/s to 109.6 tok/s through fourteen tuning sweeps, engine comparisons, and quantization upgrades.\n\nNetwork exposure uses Tailscale Funnel on port 443, allowing cloud-based AI agents to reach local services through strict egress firewalls. MCP (Model Context Protocol) bridges connect ComfyUI, Blender, and decision models to multiple AI coding assistants. Benchmarking methodology emphasizes reproducibility: paired A/B brackets, CPU power-state verification, quality gates via teacher-forced KLD measurements, and preserved negative results. A fine-tuning pipeline for Inkling 2 Mini is planned using Colab burst compute, attention-only QLoRA, and local GGUF merging without re-quantizing MoE experts."
+ }
+]

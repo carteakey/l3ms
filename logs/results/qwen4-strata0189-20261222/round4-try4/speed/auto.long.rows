@@ -1,0 +1,32 @@
+[
+ {
+  "prompt": 18257,
+  "out": 440,
+  "finish": "stop",
+  "pp": 3743,
+  "tg": 216.1,
+  "found": 5,
+  "repeated": 0.0,
+  "text": "Harbor: 4623\nWalnut: 5636\nCopper: 6649\nMeadow: 7662\nFalcon: 8675\n\n---\n\nThis body of documentation describes a comprehensive local AI inference stack running on a single homelab machine (Yeti) with an RTX 4070 12 GB GPU, 64 GB DDR5 RAM, and an Intel i5-12600K CPU. The system serves multiple workloads\u2014large language models, image generation, audio synthesis, and speech transcription\u2014under strict mutual exclusion, since the 12 GB VRAM cannot simultaneously host an LLM and a diffusion model.\n\nA central theme is hybrid CPU+GPU inference for large Mixture-of-Experts (MoE) models that exceed VRAM capacity. Expert tensors are offloaded to system RAM via `--override-tensor` patterns or `llama-fit-params`-derived placements, while attention layers and early blocks remain on GPU. Benchmarking across six models (Qwen3.6-35B, Qwen3-Coder-Next 80B, Qwen3.5-122B, gpt-oss-120b, Gemma-4-26B, and gpt-oss-puzzle-88B) reveals that token generation speed scales inversely with active parameter count per token, not total model size. A universal finding is that `q8_0` KV cache quantization is a free performance win across all models, halving VRAM usage with negligible quality loss.\n\nThe ComfyUI image generation pipeline is exposed publicly via Tailscale Funnel on port 443, enabling remote cloud-based agents to trigger workflows through the Model Context Protocol. The audio subsystem uses `audio.cpp` for BreezeTTS 2 voice synthesis and cloning, achieving real-time factor speeds of 2\u20132.6x on GPU. Operational runbooks govern service switching, benchmarking methodology, and evidence preservation, forming a reproducible local AI infrastructure."
+ },
+ {
+  "prompt": 41892,
+  "out": 467,
+  "finish": "stop",
+  "pp": 3746,
+  "tg": 184.8,
+  "found": 5,
+  "repeated": 0.0,
+  "text": "harbor: 5367\nwalnut: 6380\ncopper: 7393\nmeadow: 8406\nfalcon: 9419\n\n---\n\nThis documentation set describes a comprehensive local AI inference infrastructure built around a single RTX 4070 12 GB GPU on a CachyOS Linux host, organized into two repositories: L3MS for language model serving and L2M2 for media generation. The central engineering challenge is that 12 GB of VRAM cannot hold most modern models, so every deployment relies on hybrid CPU+GPU placement \u2014 attention and early transformer blocks stay on the GPU while MoE expert tensors spill to system RAM. Benchmarking across Qwen3-Coder-Next, Qwen3.6-35B-A3B, Qwen3.5-122B, gpt-oss-120b, and Gemma 4 reveals that token generation speed is dominated by active parameter count per token, not total model size, and that q8_0 KV cache quantization is a universal free win across all models.\n\nA major operational theme is mutual exclusion: the GPU must be explicitly handed off between llama-swap (text inference) and ComfyUI (image/video generation) via Tailscale Funnel on port 443, which was the only port reachable from cloud sandbox environments. The bench runbook documents extensive CPU power-state forensics \u2014 the root cause of intermittent tg variance was power-profiles-daemon silently resetting the CPU governor, fixed through cpupower service configuration.\n\nThe stack integrates multiple specialized runtimes: audio.cpp for BreezeTTS 2 speech synthesis and voice cloning, Cohere Transcribe 2.0 for ASR with speaker diarization, Blender 5.2 via MCP for 3D scene generation, and ComfyUI with MCP for image workflows including Qwen Image 2.1, Krea 2, and MiniMax-H3 video. Each runtime follows a consistent pattern of vendor checkout, pinned dependencies, maintenance scripts, and llama-swap routing with exclusive GPU groups. A planned Colab burst lane extends capacity for fine-tuning and oversized models that exceed local VRAM."
+ },
+ {
+  "prompt": 111311,
+  "out": 548,
+  "finish": "stop",
+  "pp": 3551,
+  "tg": 164.9,
+  "found": 5,
+  "repeated": 0.0,
+  "text": "harbor: 7227\nwalnut: 8240\ncopper: 9253\nmeadow: 10266\nfalcon: 11279\n\n---\n\nThis documentation set describes a comprehensive local AI inference platform built around a single NVIDIA RTX 4070 (12 GB VRAM) paired with an Intel i5-12600K and 64 GB DDR5. The system serves multiple model families\u2014language models, image/video diffusion models, speech synthesis, decision models, and embeddings\u2014through a unified router (`llama-swap`) that hot-swaps models on demand while respecting strict VRAM exclusivity constraints.\n\nA central technical theme is **hybrid CPU+GPU inference for large MoE models** that exceed VRAM. Expert tensors spill to system RAM while attention and shared weights stay on GPU. The documentation records extensive benchmarking across models like Qwen3-Coder-Next (80B, 3B active), Qwen3.6-35B-A3B, gpt-oss-120b, and Qwen3.5-122B, with detailed tensor placement strategies (`-ot` regex patterns, `llama-fit-params` auto-placement), KV cache quantization (`q8_0` as a universal win), and CPU power management forensics that traced decode speed variance to `power-profiles-daemon` resetting EPP hints across reboots.\n\n**Inkling 2 Mini optimization** represents the deepest case study: a 26.4B looped MoE transformer pushed from 5.9 tok/s to 109.6 tok/s through custom llama.cpp patches (elastic MoE cache borrowing, visit-weighted budgeting), a five-engine shootout, and ultimately PolyStrata with INT8 tensor core prefill kernels and DFlash 2 speculative decoding. The documentation preserves negative results\u2014rejected tail-skipping, failed cuBLAS builds, and collapsed ik_llama prefill\u2014making accumulated knowledge reusable.\n\nThe platform also integrates **ComfyUI** for image/video generation with MCP protocol support, **Tailscale Funnel** for cloud-accessible endpoints on port 443, **audio.cpp** for TTS and voice cloning, native **decision models** (d3, Clef) for typed classification, and a planned **Colab burst lane** for fine-tuning and oversized models. A fine-tuning pipeline for Inkling 2 Mini is documented from fleet-wide agent log harvesting through QLoRA training to local GGUF merge and evaluation."
+ }
+]

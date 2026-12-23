@@ -12,7 +12,7 @@ Because `vendor/` is gitignored, `maintenance/profile_resolver.py` and `src/prof
 
 | Mirror File | Source Vendor Tree | Served Profile ID | Role / Key Settings |
 | :--- | :--- | :--- | :--- |
-| `strata-qwen4-35b-a3b-iq3xxs-df2-k8v4.json` | `vendor/strata-q4-next/` | `qwen4-35b-a3b` | Primary preload: GSQ-RCO-IQ3_XXS + Q8_0 PLE + DFlash 2 (`--spec 6 --draft-conf 0.35`), 256k `k8v4` `--kv-grow`, `STRATA_GR_NORM_FAST=1` |
+| `strata-qwen4-35b-a3b-iq3xxs-df2-k8v4.json` | `vendor/strata-q4-next/` | `qwen4-35b-a3b` | Primary preload: GSQ-RCO-IQ3_XXS + Q8_0 PLE + DFlash 2 (`--spec 6 --draft-conf 0.35`), 256k `k8v4` `--kv-grow`, engine `0.1.89` defaults |
 | `strata-qwen4-35b-a3b.json` | `vendor/strata-q4/` | `qwen4-35b-a3b-q4` | Unlisted Q4 fallback: UD-Q4_K_XL + Q8_0 PLE + MTP (`--spec 4`), 256k `k8v4` `--kv-grow` |
 | `strata-qwen4-35b-a3b-vision.json` | `vendor/strata-q4/` | `qwen4-35b-a3b-vision` | Multimodal Qwen4-35B-A3B UD-Q4_K_XL + BF16 `mmproj` (CPU `strata-vision`) |
 | `strata-qwen4-35b-a3b-loop.json` | `vendor/strata-q4/` | `qwen4-35b-a3b-loop` | Unlisted 2-pass Loop adapter + MTP (`--spec 3`) |

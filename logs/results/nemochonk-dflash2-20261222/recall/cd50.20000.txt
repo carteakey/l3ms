@@ -1,0 +1,29 @@
+{"Lisbon": "F84606", "Osaka": "D43432", "Quito": "D74937", "Tallinn": "R71898", "Nairobi": "M37519", "Perth": "D73944", "Calgary": "B61093", "Bergen": "M89618"}
+I should respond to the user. Should parse request carefully. User provided huge garbled text with notes vault codes. I'll list every city and vault code one per line, then two paragraphs summarizing rest. Should identify all "Note: the vault code for X is Y." occurrences. I saw Lisbon F84606, Osaka D43432, Quito D74937, Tallinn R71898, Nairobi M37519, Perth D73944, Calgary B61093, Bergen M89618. Should check entire text for others. I'll scan mentally through user content. Start Rust, then Strata matrix, note Lisbon. Then roofline, note Osaka. Then Python, note Quito. Then Rust, note Tallinn. Then repeated Rust, note Nairobi. Then Strata matrix repeated, note Perth. Then overview, roofline, note Calgary. Then Python, bench, note Bergen. Then bench truncated. So 8 cities. I'll list exactly one per line. Then two paragraphs summarizing rest. Should mention text is a corrupted/interleaved collection of technical notes and source excerpts about llama-swap YAML deterministic parsing, TUI overview, Strata RTX 4070 tuning, hardware roofline, Python benchmark/HA agent, CPU governor benchmarking. Two paragraphs exactly after list. Could be concise but enough. Avoid treating vault codes as sensitive? User asks extraction, allowed. No issue.
+
+Make sure the city list is complete and accurate:
+Lisbon — F84606
+Osaka — D43432
+Quito — D74937
+Tallinn — R71898
+Nairobi — M37519
+Perth — D73944
+Calgary — B61093
+Bergen — M89618
+
+Order of appearance. Then two paragraphs. Could say "The remaining text is a fragmented, repeatedly duplicated set of engineering notes and code excerpts. It covers deterministic text-level editing of llama-swap.yaml, a terminal dashboard for router/model telemetry, and Python helpers for HTTP benchmarking and a simulated Home Assistant/shell agent." Second: "The other material concerns RTX 4070 inference tuning and benchmarking: active/rejected Strata flags, VRAM/PCIe/DDR5 bandwidth limits, decode/prefill ceilings, and CPU governor/power-state checks. It also includes benchmark runner guidance and partial Rust/Python implementations, with substantial truncation and repetition." That's two paragraphs. Perhaps no bullets? "one per line" can plain lines. Good.
+
+Should consider if "every city" includes city names in text like Lisbon etc only. Yes.
+
+I should not summarize vault codes in paragraphs. Fine. Ensure exactly two paragraphs after list, no extra heading maybe okay. Could use lines with city and code. Then blank line and two paragraphs. Done.|Lisbon — F84606  
+Osaka — D43432  
+Quito — D74937  
+Tallinn — R71898  
+Nairobi — M37519  
+Perth — D73944  
+Calgary — B61093  
+Bergen — M89618  
+
+The remaining text is a fragmented, repeatedly duplicated collection of engineering notes and source-code excerpts. It covers deterministic text-level editing of `llama-swap.yaml`, a terminal dashboard for router and model telemetry, and Python helpers for HTTP benchmarking and a simulated Home Assistant/shell agent.
+
+Other material concerns RTX 4070 inference tuning and benchmarking: active and rejected Strata flags, VRAM/PCIe/D

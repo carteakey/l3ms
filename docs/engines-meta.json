@@ -11,13 +11,13 @@
         "qwen4-35b-a3b-vision",
         "qwen4-35b-a3b-loop"
       ],
-      "arch": "Ada Lovelace sm_89 · CUDA 13 · vendor/strata-q4-next/components/shapes/q4_lite/engine/0.1.81-linux-x86_64-cuda-cuda13/strata (0.1.81), control 0.1.82",
+      "arch": "Ada Lovelace sm_89 · CUDA 13 · vendor/strata-q4-next/components/shapes/q4_lite/engine/0.1.89-linux-x86_64-cuda-cuda13/strata (0.1.89), control 0.1.90; the -q4, -vision and -loop tiers stay on 0.1.81 / 0.1.82",
       "commitStack": [
-        "Niko1221/Strata engine 0.1.81 (the build upstream v0.2.32 ships), control 0.1.82",
-        "PR #9141 0-ULP Tier-1 VRAM reclamation (+655 MiB / 6,793 resident GPU experts) + calibrated STRP profile (qwen4_strp_ranks.bin)",
-        "256k elastic K8V4 KV (--kv k8v4 --kv-grow) + Q8_0 PLE + DFlash 2 (strict routing, 95.33% top-1 / 67.76% next-token acc vs llama.cpp FP16)"
+        "Niko1221/Strata engine 0.1.89 (upstream v0.2.37), control 0.1.90 (v0.2.38); engine 0.1.81 / control 0.1.82 for the UD-Q4_K_XL tiers",
+        "Primary tier: engine defaults, 6,173 resident GPU experts + concurrent CPU pool, calibrated STRP profile (qwen4_strp_ranks.bin). UD-Q4_K_XL tiers: PR #9141 0-ULP Tier-1 env",
+        "256k elastic K8V4 KV (--kv k8v4 --kv-grow) + Q8_0 PLE + DFlash 2 (strict routing, 95.03% top-1 / 67.81% next-token acc vs llama.cpp FP16)"
       ],
-      "highlights": "Serves Qwen4-35B-A3B GSQ-RCO-IQ3_XXS + DFlash 2 at 229.8 t/s sampled / 240.5 t/s greedy and 3,444 / 3,488 t/s pp8k / pp16k inside 11,262 MiB VRAM (97.2% cold / 99.0% warm hit rate); UD-Q4_K_XL fallback at ~118 / ~122 t/s; Loop + MTP peer tier at ~75 / ~81 t/s.",
+      "highlights": "Serves Qwen4-35B-A3B GSQ-RCO-IQ3_XXS + DFlash 2 at 225.1 t/s sampled / 246.2 t/s greedy and 3,681 / 3,742 t/s pp8k / pp16k inside 11,262 MiB VRAM; UD-Q4_K_XL fallback at ~118 / ~122 t/s; Loop + MTP peer tier at ~75 / ~81 t/s.",
       "policy": "Isolated in vendor/strata-q4-next/ so vendor/polystrata-lean stays pinned for Qwen3.8-Flash-Next and Inkling 2 Mini. vendor/strata-q4 still holds the JSON configs but its 0.1.74 binary is unreferenced."
     },
     {
