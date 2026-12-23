@@ -1,0 +1,45 @@
+{
+ "chat": [
+  "391",
+  "55.5s with load"
+ ],
+ "text_server": [
+  "4033964",
+  [
+   "CHONK_DUAL_PIPE_CPU_FRAC=0.5",
+   "LLAMA_CHONK_CPU_COLD_ALLOW_APPROX=1",
+   "LLAMA_CHONK_CPU_COLD_MAX_CRF=1000",
+   "LLAMA_CHONK_CPU_COLD_MAX_PER_LAYER=10",
+   "LLAMA_CHONK_CPU_COLD_MAX_ROWS=1",
+   "LLAMA_CHONK_CPU_COLD_MISS=1"
+  ],
+  11406,
+  7514
+ ],
+ "tool": [
+  "tool_calls",
+  [
+   {
+    "name": "get_weather",
+    "arguments": "{\"city\": \"Toronto\", \"unit\": \"c\"}"
+   }
+  ]
+ ],
+ "steady": [
+  45.4,
+  44.4,
+  37.4
+ ],
+ "steady_mean": 42.4,
+ "pp16k": 716,
+ "vision": [
+  "391",
+  "60.7s with load"
+ ],
+ "vision_server": [
+  "4038706",
+  [],
+  11152,
+  5357
+ ]
+}

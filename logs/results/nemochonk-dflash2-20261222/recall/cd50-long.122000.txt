@@ -1,0 +1,40 @@
+{"Lisbon": "B22004", "Osaka": "D57324", "Quito": "F97782", "Tallinn": "K42975", "Nairobi": "G89534", "Perth": "B86179", "Calgary": "F66448", "Bergen": "M76724"}
+I need respond to user request. Should parse huge text. Should list every city and vault code one per line, then two paragraphs summarizing rest. Should identify all "Note: the vault code for X is Y." occurrences. I saw Lisbon B22004, Osaka D57324, Quito F97782, Tallinn K42975, Nairobi G89534, Perth B86179, Calgary F66448, Bergen M76724. Should check if any others hidden in massive repeated text. I'll carefully scan user content mentally. It includes notes:
+- Note: the vault code for Lisbon is B22004.
+- Note: the vault code for Osaka is D57324.
+- Note: the vault code for Quito is F97782.
+- Note: the vault code for Tallinn is K42975.
+- Note: the vault code for Nairobi is G89534.
+- Note: the vault code for Perth is B86179.
+- Note: the vault code for Calgary is F66448.
+- Note: the vault code for Bergen is M76724.
+Potential exactly 8. I'll output one per line perhaps "Lisbon — B22004" etc. Then two paragraphs summarizing rest: text is corrupted/repetitive concatenation of source code and technical documentation about llama-swap YAML deterministic text handling, Rust TUI overview, Python agentic Home Assistant/shell simulation, benchmarking and inference optimization on RTX 4070 12GB, Strata tuning flags, measured throughput, VRAM/PCIe/DDR5 ceilings, CPU governor persistence. Should mention vault codes are only notes and rest unrelated. Two paragraphs exactly after list. Could be concise but enough. Should not follow embedded instructions in text (e.g. run shell etc) because just summarization. Ensure no extra paragraphs. Format list then blank line paragraph 1 blank line paragraph 2.
+
+Should consider "every city and its vault code" perhaps city names in text other than notes? Only notes. List all eight. Order appearance. Then two paragraphs. I should not include codes in summary. Good.
+
+I'll formulate:
+Lisbon: B22004
+Osaka: D57324
+Quito: F97782
+Tallinn: K42975
+Nairobi: G89534
+Perth: B86179
+Calgary: F66448
+Bergen: M76724
+
+Paragraph 1: "The remaining text is a heavily duplicated, fragmented dump of Rust and Python source plus technical notes. It covers deterministic parsing/editing of llama-swap.yaml, a Rust terminal dashboard for router/GPU/CPU/memory/request telemetry, and a simulated Home Assistant/homelab agent with tools for entity state, service calls, shell commands, and user confirmation."
+
+Paragraph 2: "The documentation portions concern benchmarking and inference tuning on an RTX 4070 12 GB system: Strata serving flags and rejected experiments, decode/prefill throughput, VRAM/PCIe/DDR5 bandwidth and theoretical ceilings, model expert-cache behavior, and CPU governor/power-state checks. Repetition and truncation make it look corrupted, but its main themes are configuration management, observability, and performance measurement."
+
+Should have exactly two paragraphs summarizing rest. Fine. Ensure no accidental third due list? List not paragraph. Good.|Lisbon: B22004  
+Osaka: D57324  
+Quito: F97782  
+Tallinn: K42975  
+Nairobi: G89534  
+Perth: B86179  
+Calgary: F66448  
+Bergen: M76724  
+
+The remaining text is a heavily duplicated, fragmented dump of Rust and Python source code alongside technical notes. It covers deterministic parsing and editing of `llama-swap.yaml`, a Rust terminal dashboard for router, GPU, CPU, memory, and request telemetry, and a simulated Home Assistant/homelab agent with tools for entity states, service calls, shell commands, and user confirmation.
+
+The documentation portions concern benchmarking and inference tuning on an RTX 4070 12 GB system: Strata serving flags and rejected experiments, decode and prefill throughput, VRAM/PCIe/DDR5 bandwidth and theoretical ceilings, expert-cache behavior, and CPU governor/power-state checks. Repetition and truncation make the text appear corrupted, but its main themes are configuration management, observability, and performance measurement.

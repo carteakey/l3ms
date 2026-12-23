@@ -1064,9 +1064,9 @@ window.L3MS_DASHBOARD = {
     },
     {
       "profileSignature": "sha256:ec03d4ab95913885949e151ba54805d752c8aa484cdfd02a6413bbd755631615",
-      "displayName": "NemoChonk 95B-A7B (MegaChonk v2.0 \u00b7 128K)",
-      "summary": "Mistral's 95B-A7B MoE on RTX 4070 12 GB via MegaChonk v2.0 (carteakey/megachonk @ b6a31fc: V3sr/chonk.cpp v2.0.0 + #35176 sparse attention + B1-fixed partial CUDA_Host pinning + mixed-group streaming prefill + CUDA cherry-picks). Qualified at 131,072 tokens with q8_0 KV, -b 4096 -ub 2048, --moe-cache-fit -fitt 512, BORROW=0, and automatic 6 GiB free-RAM reserve: 29.3 s startup, 671.8 t/s pp4096, 791.5 t/s pp16k (2.4x faster than -ub 512), 42.33 t/s steady decode (44.25 t/s peak), 11,605 MiB peak VRAM, zero swap. 4,088-pos KLD gate: 0.002763 / 98.043% top-1 vs llama.cpp f16 (identical in full and partial pin).",
-      "role": "Large MoE (MegaChonk v2.0 \u00b7 128K \u00b7 -ub 2048)",
+      "displayName": "NemoChonk 95B-A7B (MegaChonk v2.1-p0 \u00b7 128K)",
+      "summary": "Mistral's 95B-A7B MoE in its native MXFP4 format on an RTX 4070 12 GB, 128K context. Missing experts are split between the CPU and PCIe: 48.6 t/s on short prompts with 25 pinned layers. In a same-run comparison the split wrote about 24% faster. Quality gate: KLD 0.0033, limit 0.013. Finds 8 of 8 codes at 122K.",
+      "role": "Large MoE (native MXFP4 \u00b7 128K \u00b7 CPU/PCIe split)",
       "tier": "burst",
       "engine": "llama.cpp-chonk",
       "modalities": [
@@ -1075,11 +1075,11 @@ window.L3MS_DASHBOARD = {
       "vramGb": 11.6,
       "ramGb": 46.0,
       "diskGb": 49.7,
-      "tps": 42.3,
-      "pp": 791.5,
+      "tps": 48.6,
+      "pp": 1037.0,
       "testedContext": "128k",
       "cacheState": "q8_0 KV; 131,072 context; -b 4096 -ub 2048; auto B1-fixed partial CUDA_Host pin (6 GiB reserve, direct I/O off); --cache-ram 0; --moe-cache-fit -fitt 512; BORROW=0; prefill stream + warmup",
-      "llamaCppCommit": "carteakey/megachonk @ b6a31fc (v2.0.0-ada: chonk.cpp v2.0.0 + #35176 + partial-pin B1 + #35314/#33995/#34667/#35356/#35301)",
+      "llamaCppCommit": "carteakey/megachonk megachonk-v21-p0 (5355c51: chonk.cpp v2.0.0 + partial pinning + streaming prefill + sparse attention + chat parser)",
       "quant": "MXFP4_MOE (Q8_0 trunk)",
       "tags": [
         "MoE",
@@ -1088,10 +1088,10 @@ window.L3MS_DASHBOARD = {
         "128k",
         "Partial host pin"
       ],
-      "benchmark": "logs/results/megachonk-v20-20261221/README.md",
+      "benchmark": "logs/results/nemochonk-dflash2-20261222/README.md",
       "id": "nemochonk-95b-a7b",
-      "name": "NemoChonk 95B-A7B (MegaChonk v2.0 \u00b7 128K)",
-      "description": "Mistral's 95B-A7B MoE on RTX 4070 12 GB via MegaChonk v2.0 (carteakey/megachonk @ b6a31fc: V3sr/chonk.cpp v2.0.0 + #35176 sparse attention + B1-fixed partial CUDA_Host pinning + mixed-group streaming prefill + CUDA cherry-picks). Qualified at 131,072 tokens with q8_0 KV, -b 4096 -ub 2048, --moe-cache-fit -fitt 512, BORROW=0, and automatic 6 GiB free-RAM reserve: 29.3 s startup, 671.8 t/s pp4096, 791.5 t/s pp16k (2.4x faster than -ub 512), 42.33 t/s steady decode (44.25 t/s peak), 11,605 MiB peak VRAM, zero swap. 4,088-pos KLD gate: 0.002763 / 98.043% top-1 vs llama.cpp f16 (identical in full and partial pin).",
+      "name": "NemoChonk 95B-A7B (MegaChonk v2.1-p0 \u00b7 128K)",
+      "description": "Mistral's 95B-A7B MoE in its native MXFP4 format on an RTX 4070 12 GB, 128K context. Missing experts are split between the CPU and PCIe: 48.6 t/s on short prompts with 25 pinned layers. In a same-run comparison the split wrote about 24% faster. Quality gate: KLD 0.0033, limit 0.013. Finds 8 of 8 codes at 122K.",
       "preload": false,
       "aliases": [
         "nemochonk",
@@ -1111,26 +1111,26 @@ window.L3MS_DASHBOARD = {
       },
       "evidence": {
         "scope": "local",
-        "pp": 791.5,
-        "tg": 42.3,
+        "pp": 1037.0,
+        "tg": 48.6,
         "testedContext": "128k",
         "cacheState": "q8_0 KV; 131,072 context; -b 4096 -ub 2048; auto B1-fixed partial CUDA_Host pin (6 GiB reserve, direct I/O off); --cache-ram 0; --moe-cache-fit -fitt 512; BORROW=0; prefill stream + warmup",
         "draftAcceptance": null,
-        "llamaCppCommit": "carteakey/megachonk @ b6a31fc (v2.0.0-ada: chonk.cpp v2.0.0 + #35176 + partial-pin B1 + #35314/#33995/#34667/#35356/#35301)",
-        "benchmarkCommand": "logs/results/megachonk-v20-20261221/README.md"
+        "llamaCppCommit": "carteakey/megachonk megachonk-v21-p0 (5355c51: chonk.cpp v2.0.0 + partial pinning + streaming prefill + sparse attention + chat parser)",
+        "benchmarkCommand": "logs/results/nemochonk-dflash2-20261222/README.md"
       },
       "recipeKind": "llama.cpp",
       "recipeLabel": "Portable llama.cpp command",
       "command": "MODEL_PATH=\"/path/to/model.gguf\"\nCPU_RANGE=\"${CPU_RANGE:-0-11}\"\nPORT=\"${PORT:-8080}\"\nL3MS_ROOT=\"/path/to/l3ms_root\"\n\n${L3MS_ROOT}/maintenance/nemochonk-chonk-serve.sh \\\n  -m \"$MODEL_PATH\" \\\n  --alias nemochonk-95b-a7b \\\n  -ngl 99 --fit off -fa on -ctk q8_0 -ctv q8_0 \\\n  -c 131072 -np 1 -b 4096 -ub 2048 \\\n  --cache-ram 0 \\\n  --cpu-moe -ot token_embd\\.weight=CPU \\\n  --moe-cache-fit -fitt 512 --moe-cache-cpu-share 0.00 \\\n  --reasoning-effort low --no-warmup -lv 4 \\\n  -t 10 -tb 16 --jinja \\\n  --chat-template-file ${L3MS_ROOT}/vendor/llama.cpp-chonk/models/templates/mistralai-NemoChonk.jinja \\\n  --host 127.0.0.1 --port \"$PORT\"",
       "engineConfig": null,
       "sourceUrl": "https://github.com/carteakey/l3ms/blob/main/llama-swap.yaml",
-      "benchmarkUrl": "https://github.com/carteakey/l3ms/blob/main/logs/results/megachonk-v20-20261221/README.md"
+      "benchmarkUrl": "https://github.com/carteakey/l3ms/blob/main/logs/results/nemochonk-dflash2-20261222/README.md"
     },
     {
       "profileSignature": "sha256:247e4e8728c7b68d8f70cfc4701765ff6be7094032d8f65da085bacef98dc52e",
-      "displayName": "NemoChonk 95B-A7B Vision (MegaChonk v2.0 \u00b7 128K)",
+      "displayName": "NemoChonk 95B-A7B Vision (MegaChonk v2.1-p0 \u00b7 128K)",
       "summary": "Multimodal peer for nemochonk-95b-a7b on MegaChonk v2.0 (b6a31fc) with AtomicChat mmproj-BF16 (3.14 GiB) using V3sr/chonk.cpp#13 --mmproj-on-demand plus our #35356 VRAM-fit fix. Streams the BF16 vision encoder to GPU only during image encoding (~2.18 s per 512x512 PNG vs ~50 s on CPU) and immediately frees VRAM, preserving 1,101 MoE cache slots (-ub 2048, --moe-cache-fit -fitt 768, BORROW=0). Automatic B1-fixed partial pinning with 9,444 MiB reserve keeps 7,522 MiB free RAM, 11,383 MiB peak VRAM, 39.55 t/s warm decode, and zero swap.",
-      "role": "Large Multimodal MoE (MegaChonk v2.0 \u00b7 128K \u00b7 GPU on-demand vision)",
+      "role": "Large multimodal MoE (native MXFP4 \u00b7 128K \u00b7 on-demand vision)",
       "tier": "burst",
       "engine": "llama.cpp-chonk",
       "modalities": [
@@ -1144,7 +1144,7 @@ window.L3MS_DASHBOARD = {
       "pp": 671.8,
       "testedContext": "128k",
       "cacheState": "q8_0 KV; 131,072 context; -b 4096 -ub 2048; --mmproj-on-demand (GPU stream, #35356 fit fix); auto B1-fixed partial CUDA_Host pin (9,444 MiB reserve, direct I/O off); --cache-ram 0; --moe-cache-fit -fitt 768; BORROW=0",
-      "llamaCppCommit": "carteakey/megachonk @ b6a31fc (v2.0.0-ada: chonk.cpp v2.0.0 + #35176 + partial-pin B1 + #13 --mmproj-on-demand fix)",
+      "llamaCppCommit": "carteakey/megachonk megachonk-v21-p0 (5355c51: chonk.cpp v2.0.0 + partial pinning + streaming prefill + sparse attention + chat parser)",
       "quant": "MXFP4_MOE + mmproj-BF16",
       "tags": [
         "MoE",
@@ -1156,7 +1156,7 @@ window.L3MS_DASHBOARD = {
       ],
       "benchmark": "logs/results/megachonk-v20-20261221/README.md",
       "id": "nemochonk-95b-a7b-vision",
-      "name": "NemoChonk 95B-A7B Vision (MegaChonk v2.0 \u00b7 128K)",
+      "name": "NemoChonk 95B-A7B Vision (MegaChonk v2.1-p0 \u00b7 128K)",
       "description": "Multimodal peer for nemochonk-95b-a7b on MegaChonk v2.0 (b6a31fc) with AtomicChat mmproj-BF16 (3.14 GiB) using V3sr/chonk.cpp#13 --mmproj-on-demand plus our #35356 VRAM-fit fix. Streams the BF16 vision encoder to GPU only during image encoding (~2.18 s per 512x512 PNG vs ~50 s on CPU) and immediately frees VRAM, preserving 1,101 MoE cache slots (-ub 2048, --moe-cache-fit -fitt 768, BORROW=0). Automatic B1-fixed partial pinning with 9,444 MiB reserve keeps 7,522 MiB free RAM, 11,383 MiB peak VRAM, 39.55 t/s warm decode, and zero swap.",
       "preload": false,
       "aliases": [
@@ -1181,7 +1181,7 @@ window.L3MS_DASHBOARD = {
         "testedContext": "128k",
         "cacheState": "q8_0 KV; 131,072 context; -b 4096 -ub 2048; --mmproj-on-demand (GPU stream, #35356 fit fix); auto B1-fixed partial CUDA_Host pin (9,444 MiB reserve, direct I/O off); --cache-ram 0; --moe-cache-fit -fitt 768; BORROW=0",
         "draftAcceptance": null,
-        "llamaCppCommit": "carteakey/megachonk @ b6a31fc (v2.0.0-ada: chonk.cpp v2.0.0 + #35176 + partial-pin B1 + #13 --mmproj-on-demand fix)",
+        "llamaCppCommit": "carteakey/megachonk megachonk-v21-p0 (5355c51: chonk.cpp v2.0.0 + partial pinning + streaming prefill + sparse attention + chat parser)",
         "benchmarkCommand": "logs/results/megachonk-v20-20261221/README.md"
       },
       "recipeKind": "llama.cpp",
