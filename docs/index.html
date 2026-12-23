@@ -66,6 +66,7 @@
       width: min(1220px, 100%);
       margin: 0 auto;
       display: grid;
+      grid-template-columns: minmax(0, 1fr);
       gap: .9rem;
     }
 
@@ -87,10 +88,10 @@
     /* Header matching :8085 top-header */
     .top-header {
       display: grid;
-      grid-template-columns: minmax(280px, 1fr) auto;
+      grid-template-columns: minmax(0, 1fr) auto;
       gap: 1.2rem;
       align-items: start;
-      padding: 1rem 1.1rem;
+      padding: 1.1rem 1.2rem;
       border-color: var(--border-bright);
       border-top: 3px solid var(--green);
     }
@@ -105,21 +106,12 @@
       text-transform: uppercase;
     }
 
-    .eyebrow {
-      display: block;
-      margin-top: .4rem;
-      color: var(--muted);
-      font-size: .68rem;
-      letter-spacing: .08em;
-      text-transform: uppercase;
-    }
-
     .lead {
-      margin: .5rem 0 0;
-      max-width: 72ch;
+      margin: .6rem 0 0;
+      max-width: 80ch;
       color: var(--text);
       font-family: var(--sans);
-      font-size: .88rem;
+      font-size: 1.1rem;
       line-height: 1.5;
     }
 
@@ -129,52 +121,12 @@
       margin-top: .7rem;
       flex-wrap: wrap;
     }
-    .header-links a {
-      font-size: .7rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: .04em;
-    }
-
-    .header-status {
-      display: grid;
-      gap: .6rem;
-      justify-items: end;
-    }
-
-    .status-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: .45rem;
-      padding: .25rem .6rem;
-      border: 1px solid var(--green);
-      background: var(--panel-light);
-      color: var(--green);
-      font-size: .66rem;
-      font-weight: 800;
-      letter-spacing: .08em;
-      text-transform: uppercase;
-    }
-
-    .pulse-dot {
-      width: 7px;
-      height: 7px;
-      background: currentColor;
-      display: inline-block;
-    }
-
-    .header-meta-grid {
-      display: flex;
-      gap: 1.1rem;
-      text-align: right;
-    }
-    .meta-value {
-      display: block;
-      margin-top: .12rem;
-      color: #fff;
-      font-weight: 700;
-      font-size: .76rem;
-    }
+    .header-links a { font-size: .85rem; text-decoration: underline; }
+    .eyebrow { display: block; margin-top: .4rem; color: var(--muted); font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; }
+    .header-status { display: grid; gap: .6rem; justify-items: end; text-align: right; }
+    .status-pill { display: inline-flex; align-items: center; gap: .45rem; padding: .25rem .6rem; border: 1px solid var(--green); background: var(--panel-light); color: var(--green); font-size: .66rem; font-weight: 800; letter-spacing: .08em; }
+    .pulse-dot { width: 7px; height: 7px; background: currentColor; }
+    .meta-value { display: block; color: #fff; font-weight: 700; font-size: .76rem; }
 
     /* Hardware Strip matching :8085 silicon-strip */
     .spec-strip {
@@ -329,17 +281,9 @@
       box-shadow: inset 0 -2px 0 var(--green);
     }
 
-    .tab-count {
-      font-size: .64rem;
-      padding: .05rem .32rem;
-      border: 1px solid var(--border);
-      background: #0a1012;
-      color: var(--muted);
-    }
-    .tab.active .tab-count { border-color: var(--green); color: var(--green); }
 
     .tab-panel { display: none; }
-    .tab-panel.active { display: grid; gap: .9rem; }
+    .tab-panel.active { display: grid; grid-template-columns: minmax(0, 1fr); gap: .9rem; }
 
     /* Section Headings */
     .section-head {
@@ -364,148 +308,53 @@
       font-size: .72rem;
     }
 
-    /* Active Stack Showcase Matrix (3-Tier Structured Table) */
-    .spotlight-grid {
+    /* Front page: the models, then the other jobs */
+    .main-head { margin-top: .6rem; }
+    .main-head .section-title { font-size: .95rem; }
+    .main-head p { margin: 0; color: var(--muted); font-family: var(--sans); font-size: .88rem; }
+
+    .main-row {
       display: grid;
+      grid-template-columns: minmax(0, 1fr) 7rem 12.2rem 4rem 23.5rem;
       gap: 1rem;
-    }
-
-    .tier-block {
-      border: 1px solid var(--border);
-      background: var(--panel);
-      box-shadow: inset 0 1px 0 #ffffff05;
-    }
-
-    .tier-head {
-      display: flex;
-      justify-content: space-between;
       align-items: center;
-      gap: .75rem;
-      flex-wrap: wrap;
-      padding: .62rem .9rem;
-      background: var(--panel-light);
-      border-bottom: 1px solid var(--border);
-      border-left: 3px solid var(--green);
+      padding: .85rem 1.1rem;
     }
-    .tier-head.tier-burst { border-left-color: var(--blue); }
-    .tier-head.tier-remote { border-left-color: var(--yellow); }
+    .main-row-head { padding-block: .5rem; background: #0c1417; color: var(--muted); font-size: .68rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; border-bottom: 1px solid var(--border-bright); }
+    .main-model + .main-model { border-top: 1px solid var(--border); }
+    .main-name h3 { margin: 0; color: #fff; font-size: .95rem; }
+    .main-name p { margin: .15rem 0 0; color: var(--muted); font-family: var(--sans); font-size: .88rem; line-height: 1.4; }
+    .main-speed { color: var(--muted); font-size: .8rem; white-space: nowrap; }
+    .main-speed strong { color: var(--green); font-size: 1.5rem; line-height: 1; font-variant-numeric: tabular-nums; }
+    .main-fact { font-size: .82rem; }
+    .fact-label { display: none; color: var(--muted); }
+    .main-actions { display: flex; align-items: center; justify-content: flex-end; gap: .6rem; }
+    .main-actions a { font-size: .82rem; text-decoration: underline; white-space: nowrap; }
+    .main-actions .button { font-size: .78rem; padding: .35rem .6rem; white-space: nowrap; }
+    .main-detail .model-details > *, .job-body > * { min-width: 0; }
+    .downloads { padding: .95rem 1rem; font-size: .82rem; }
+    .downloads h4 { margin: 0 0 .4rem; color: #fff; font-size: .85rem; }
+    .downloads ul { margin: 0; padding: 0; list-style: none; }
+    .downloads li { display: grid; grid-template-columns: 17rem minmax(0, 1fr) auto; gap: .15rem 1rem; padding: .4rem 0; border-bottom: 1px solid var(--border); }
+    .downloads a { overflow-wrap: anywhere; text-decoration: underline; }
+    .downloads p { margin: .5rem 0 0; color: var(--muted); font-family: var(--sans); }
+    .main-detail { border-top: 1px dashed var(--border-bright); background: #0a1012; }
 
-    .tier-title {
-      font-size: .74rem;
-      font-weight: 800;
-      letter-spacing: .1em;
-      text-transform: uppercase;
-      color: #fff;
-    }
-    .tier-head.tier-co .tier-title { color: var(--green); }
-    .tier-head.tier-burst .tier-title { color: var(--blue); }
-    .tier-head.tier-remote .tier-title { color: var(--yellow); }
-
-    .tier-note {
-      font-size: .68rem;
-      color: var(--muted);
-    }
-
-    .matrix-cols {
+    .job-row + .job-row { border-top: 1px solid var(--border); }
+    .job-row summary {
       display: grid;
-      grid-template-columns: 185px minmax(200px, 1.25fr) minmax(170px, .95fr) 138px minmax(185px, 1fr) 76px;
-      gap: .65rem;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) 12.5rem 1rem;
+      gap: 1rem;
       align-items: center;
-    }
-
-    .matrix-head {
-      padding: .46rem .9rem;
-      border-bottom: 1px solid var(--border-bright);
-      background: #0c1417;
-      color: var(--muted);
-      font-size: .61rem;
-      font-weight: 800;
-      letter-spacing: .1em;
-      text-transform: uppercase;
-    }
-
-    .stack-row {
-      border-bottom: 1px solid var(--border);
-    }
-    .stack-row:last-child { border-bottom: 0; }
-
-    .stack-row-details > summary {
-      list-style: none;
-      padding: .72rem .9rem;
+      padding: .6rem 1.1rem;
       cursor: pointer;
-      transition: background .12s;
+      list-style: none;
+      font-size: .82rem;
     }
-    .stack-row-details > summary::-webkit-details-marker { display: none; }
-    .stack-row-details > summary:hover { background: var(--panel-light); }
-
-    .row-slot {
-      font-size: .68rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: .04em;
-      color: var(--muted);
-    }
-
-    .row-model {
-      font-size: .84rem;
-      font-weight: 800;
-      color: #fff;
-      line-height: 1.25;
-    }
-
-    .row-engine {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-start;
-      gap: .22rem;
-    }
-    .row-quant {
-      font-size: .68rem;
-      color: var(--muted);
-    }
-
-    .row-mem {
-      font-size: .7rem;
-      color: var(--text);
-      font-variant-numeric: tabular-nums;
-    }
-
-    .row-perf {
-      font-size: .78rem;
-      font-weight: 800;
-      color: var(--green);
-      font-variant-numeric: tabular-nums;
-    }
-
-    .row-cta {
-      justify-self: end;
-      border: 1px solid var(--border-bright);
-      background: #0a1012;
-      color: var(--blue);
-      padding: .2rem .48rem;
-      font-size: .63rem;
-      font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: .05em;
-      white-space: nowrap;
-    }
-    .stack-row-details[open] .row-cta {
-      border-color: var(--green);
-      color: var(--green);
-    }
-
-    .stack-row-body {
-      padding: .85rem .95rem;
-      background: #0a1012;
-      border-top: 1px dashed var(--border-bright);
-      display: grid;
-      gap: .65rem;
-    }
-
-    .stack-row-body .model-details {
-      padding: 0;
-      border-top: 0;
-    }
+    .job-row summary:hover { background: var(--panel-light); }
+    .job-name { color: #fff; font-weight: 700; }
+    .job-memory { color: var(--muted); }
+    .job-body { display: grid; gap: .65rem; padding: .85rem 1.1rem; border-top: 1px dashed var(--border-bright); background: #0a1012; }
 
     .catalog-body {
       display: grid;
@@ -573,7 +422,7 @@
       white-space: nowrap;
     }
 
-    .badge-strata-lean, .badge-strata, .badge-preload, .badge-mtp, .badge-co-resident {
+    .badge-strata-lean, .badge-strata-q4, .badge-strata, .badge-preload, .badge-mtp, .badge-co-resident {
       color: var(--green);
       border-color: var(--green);
     }
@@ -1204,20 +1053,24 @@
       .evidence-grid-two, .roofline-grid, .benchmark-layout, .model-details, .colab-accounts, .traffic-grid {
         grid-template-columns: 1fr;
       }
-      .matrix-head { display: none; }
-      .matrix-cols {
-        grid-template-columns: 1fr auto;
-        gap: .32rem .65rem;
-      }
-      .row-slot { grid-column: 1 / -1; }
-      .row-engine, .row-mem, .row-perf { grid-column: 1 / 2; }
-      .row-cta { grid-column: 2 / 3; grid-row: 2 / 4; align-self: center; }
+    }
+
+    @media (max-width: 1080px) {
+      .main-row-head { display: none; }
+      .main-row { grid-template-columns: minmax(0, 1fr) auto; gap: .35rem 1rem; }
+      .main-speed { grid-column: 2; grid-row: 1; align-self: start; text-align: right; }
+      .main-fact + .main-fact { text-align: right; }
+      .fact-label { display: inline; }
+      .main-actions { grid-column: 1 / -1; justify-content: flex-start; flex-wrap: wrap; margin-top: .35rem; }
+      .job-row summary { grid-template-columns: minmax(0, 1fr) 1rem; gap: .1rem 1rem; }
+      .job-row summary > :not(.chevron) { grid-column: 1; }
+      .job-row .chevron { grid-column: 2; grid-row: 1; }
     }
 
     @media (max-width: 820px) {
-      .top-header { grid-template-columns: 1fr; }
-      .header-status { justify-items: start; }
-      .header-meta-grid { text-align: left; }
+      .downloads li { grid-template-columns: minmax(0, 1fr); }
+      .top-header { grid-template-columns: minmax(0, 1fr); }
+      .header-status { grid-auto-flow: column; justify-content: space-between; align-items: center; justify-items: start; order: -1; }
       .desktop-table { display: none; }
       .mobile-models { display: grid; }
       .evidence-grid { grid-template-columns: repeat(2, 1fr); }
@@ -1235,85 +1088,50 @@
     <header class="surface top-header">
       <div>
         <h1 class="brand-title">L3MS <span class="accent">///</span> PUBLIC STACK</h1>
-        <span class="eyebrow">Local MultiModalModel Stack · RTX 4070 12 GB · i5-12600K · 64 GB DDR5-5600</span>
-        <p class="lead">Benchmarked language, vision, media, audio, and decision models on one consumer workstation, with portable recipes and silicon roofline proof.</p>
+        <span class="eyebrow">Local MultiModalModel Stack · <span id="machine-line">RTX 4070 12GB · i5-12600K · 64GB DDR5</span></span>
+        <p class="lead">The exact settings and speed tests behind the AI models I run on my own PC.</p>
         <nav class="header-links" aria-label="External links">
-          <a href="https://github.com/carteakey/l3ms">GitHub Repo</a>
-          <a href="https://github.com/carteakey/l3ms/blob/main/llama-swap.yaml">llama-swap.yaml</a>
-          <a href="https://github.com/carteakey/l3ms/blob/main/docs/bench-runbook.md">Bench Runbook</a>
+          <a href="https://carteakey.dev/blog/local-inference/">New here? Start with the guides</a>
+          <a href="https://github.com/carteakey/l3ms">Code on GitHub</a>
         </nav>
       </div>
       <div class="header-status">
-        <div class="status-pill">
-          <span class="pulse-dot" aria-hidden="true"></span>
-          <span>SIGNAL / 03 · VERIFIED</span>
-        </div>
-        <div class="header-meta-grid">
-          <div><span class="label">Served Profiles</span><span class="meta-value accent" id="profile-count">--</span></div>
-          <div><span class="label">Snapshot</span><span class="meta-value" id="generated-date">--</span></div>
-        </div>
+        <div class="status-pill"><span class="pulse-dot" aria-hidden="true"></span><span>SIGNAL / 03 · VERIFIED</span></div>
+        <div class="header-meta"><span class="label">Updated</span><span class="meta-value" id="generated-date">--</span></div>
       </div>
     </header>
 
-    <section class="spec-strip" aria-label="Host silicon overview">
-      <article class="surface spec-card">
-        <span class="label">GPU Silicon</span>
-        <span class="spec-val" id="system-gpu">RTX 4070 12GB</span>
-        <span class="spec-sub">455.8 GB/s measured · 11.7 GiB usable</span>
-      </article>
-      <article class="surface spec-card">
-        <span class="label">CPU Topology</span>
-        <span class="spec-val" id="system-cpu">i5-12600K</span>
-        <span class="spec-sub">P 0-11 exclusive · E 12-15 co-resident</span>
-      </article>
-      <article class="surface spec-card">
-        <span class="label">System Memory</span>
-        <span class="spec-val" id="system-ram">64GB DDR5</span>
-        <span class="spec-sub">50.2 GB/s bus · NVMe PLE mmap</span>
-      </article>
-      <article class="surface spec-card">
-        <span class="label">OS &amp; CUDA</span>
-        <span class="spec-val accent" id="system-os">CachyOS / CUDA</span>
-        <span class="spec-sub">performance governor · swappiness=10</span>
-      </article>
-    </section>
+    <nav class="tabs" role="tablist" aria-label="L3MS dashboard views">
+      <button class="tab active" id="stack-tab" role="tab" aria-controls="stack-panel" aria-selected="true" tabindex="0" type="button" data-tab="stack">[1] Models</button>
+      <button class="tab" id="engines-tab" role="tab" aria-controls="engines-panel" aria-selected="false" tabindex="-1" type="button" data-tab="engines">[2] Engines</button>
+      <button class="tab" id="roofline-tab" role="tab" aria-controls="roofline-panel" aria-selected="false" tabindex="-1" type="button" data-tab="roofline">[3] Speed limits</button>
+      <button class="tab" id="hardware-tab" role="tab" aria-controls="hardware-panel" aria-selected="false" tabindex="-1" type="button" data-tab="hardware">[4] Hardware</button>
+      <button class="tab" id="archive-tab" role="tab" aria-controls="archive-panel" aria-selected="false" tabindex="-1" type="button" data-tab="archive">[5] Retired</button>
+    </nav>
 
-    <details class="info-disclosure" id="architecture-disclosure">
-      <summary>
-        <span class="summary-left">
-          <span class="summary-title">Architecture &amp; Benchmark Rules</span>
-          <span class="summary-sub">3-tier VRAM / CPU topology &amp; strict evidence boundaries (click to expand)</span>
-        </span>
-        <span class="chevron" aria-hidden="true">&gt;</span>
-      </summary>
-      <div class="disclosure-body">
-        <svg class="topology-svg" viewBox="0 0 980 148" role="img" aria-label="Three-tier L3MS topology: Tier 1 CPU Co-Resident, Tier 2 RTX 4070 12 GB Exclusive Switchover, Tier 3 Colab Burst">
-          <rect x="2" y="10" width="294" height="128" fill="#0a1012" stroke="#a9e8bd" stroke-width="1.2" />
-          <text x="16" y="32" fill="#a9e8bd" font-size="10.5" font-weight="700">TIER 1 · ALWAYS-ON CPU (0 GiB VRAM)</text>
-          <text x="16" y="54" fill="#ffffff" font-size="12.5" font-weight="700">Co-Resident on E-Cores 12-15</text>
-          <text x="16" y="76" fill="#dbe5df" font-size="10.5">embeddinggemma-2 · liquid-d1-2b · kokoro-82m</text>
-          <text x="16" y="96" fill="#a0b2ad" font-size="10">Embeddings, /v1/systemone triage &amp; instant TTS</text>
-          <text x="16" y="120" fill="#a9e8bd" font-size="10">Never evicts the resident GPU model</text>
+    <!-- [1] STACK -->
+    <section class="tab-panel active" id="stack-panel" role="tabpanel" aria-labelledby="stack-tab" tabindex="0">
+      <div class="section-head main-head">
+        <h2 class="section-title">Models I run</h2>
+        <p>Speed is tokens per second while writing. Higher is faster.</p>
+      </div>
+      <div class="main-models surface" id="main-models"></div>
 
-          <path d="M 304 74 L 328 74" stroke="#68858b" stroke-width="1.5" stroke-dasharray="3 3" />
+      <div class="section-head main-head">
+        <h2 class="section-title">Other jobs</h2>
+        <p>Images, speech, music and the small helpers.</p>
+      </div>
+      <div class="other-jobs surface" id="spotlight-grid"></div>
 
-          <rect x="334" y="10" width="380" height="128" fill="#0a1012" stroke="#92cfda" stroke-width="1.2" />
-          <text x="348" y="32" fill="#92cfda" font-size="10.5" font-weight="700">TIER 2 · EXCLUSIVE GPU (12 GB VRAM · :8089)</text>
-          <text x="348" y="54" fill="#ffffff" font-size="12.5" font-weight="700">llama-swap On-Demand Switchover</text>
-          <text x="348" y="76" fill="#dbe5df" font-size="10.5">LLMs: Qwen3.8 Plat (73 t/s) · Inkling 2 Mini (77.5 / 99.7)</text>
-          <text x="348" y="96" fill="#a0b2ad" font-size="10.5">Media &amp; Decisions: ComfyUI · audio.cpp · ACE-Step 1.5 · d3</text>
-          <text x="348" y="120" fill="#92cfda" font-size="10">One GPU engine owns 11.7 GiB VRAM at a time</text>
-
-          <path d="M 722 74 L 746 74" stroke="#68858b" stroke-width="1.5" stroke-dasharray="3 3" />
-
-          <rect x="752" y="10" width="226" height="128" fill="#0a1012" stroke="#e8c58a" stroke-width="1.2" />
-          <text x="766" y="32" fill="#e8c58a" font-size="10.5" font-weight="700">TIER 3 · REMOTE BURST</text>
-          <text x="766" y="54" fill="#ffffff" font-size="12.5" font-weight="700">Colab L4 / A100 / G4 / H100</text>
-          <text x="766" y="76" fill="#dbe5df" font-size="10.5">24-96 GB cloud overflow lane</text>
-          <text x="766" y="96" fill="#a0b2ad" font-size="10">Heavy video, 70B+ evals &amp; LoRA</text>
-          <text x="766" y="120" fill="#e8c58a" font-size="10">Pay-per-CU · auto-idle guard</text>
-        </svg>
-
+      <details class="lane-accordion" id="measuring-disclosure">
+        <summary>
+          <span class="summary-left">
+            <span class="summary-title">How I measure</span>
+            <span class="summary-sub">What counts as tested, and what doesn't</span>
+          </span>
+          <span class="chevron" aria-hidden="true">&gt;</span>
+        </summary>
+        <div class="disclosure-body">
         <div class="evidence-grid-two">
           <div class="evidence-note-box">
             <strong>Strict Evidence Rules</strong>
@@ -1324,31 +1142,15 @@
             <p id="methodology-copy"></p>
           </div>
         </div>
-      </div>
-    </details>
-
-    <nav class="tabs" role="tablist" aria-label="L3MS dashboard views">
-      <button class="tab active" id="stack-tab" role="tab" aria-controls="stack-panel" aria-selected="true" tabindex="0" type="button" data-tab="stack">[1] Stack <span class="tab-count" id="tab-stack-count">42</span></button>
-      <button class="tab" id="engines-tab" role="tab" aria-controls="engines-panel" aria-selected="false" tabindex="-1" type="button" data-tab="engines">[2] Engines <span class="tab-count" id="tab-engines-count">10</span></button>
-      <button class="tab" id="roofline-tab" role="tab" aria-controls="roofline-panel" aria-selected="false" tabindex="-1" type="button" data-tab="roofline">[3] Roofline &amp; Evolution</button>
-      <button class="tab" id="hardware-tab" role="tab" aria-controls="hardware-panel" aria-selected="false" tabindex="-1" type="button" data-tab="hardware">[4] Hardware</button>
-      <button class="tab" id="archive-tab" role="tab" aria-controls="archive-panel" aria-selected="false" tabindex="-1" type="button" data-tab="archive">[5] Archive</button>
-    </nav>
-
-    <!-- [1] STACK -->
-    <section class="tab-panel active" id="stack-panel" role="tabpanel" aria-labelledby="stack-tab" tabindex="0">
-      <div class="section-head">
-        <h2 class="section-title">Current Active Stack &amp; Performance</h2>
-        <span class="section-sub">Click any row for specs, benchmark evidence &amp; copyable serving recipes</span>
-      </div>
-      <div class="spotlight-grid" id="spotlight-grid"></div>
+        </div>
+      </details>
 
       <details class="lane-accordion" id="full-catalog-disclosure">
         <summary>
           <span class="summary-left">
-            <span class="summary-title">Full Manifest &amp; Fallback Catalog</span>
+            <span class="summary-title">Every setup</span>
             <span class="count-pill" id="full-catalog-count">42</span>
-            <span class="summary-sub">Search &amp; filter all ranked LLMs, fallbacks, unmeasured profiles, media &amp; decision manifests</span>
+            <span class="summary-sub">Search everything, including variants and fallbacks</span>
           </span>
           <span class="chevron" aria-hidden="true">&gt;</span>
         </summary>
@@ -1495,21 +1297,40 @@
     <!-- [2] ENGINES -->
     <section class="tab-panel" id="engines-panel" role="tabpanel" aria-labelledby="engines-tab" tabindex="0">
       <div class="section-head">
-        <h2 class="section-title">Serving Engines &amp; Custom Forks</h2>
-        <span class="section-sub">Click "Commits &amp; policy" on any engine card for cherry-pick history</span>
+        <h2 class="section-title">Engines</h2>
+        <span class="section-sub">The programs that run the models. Open one for its build notes.</span>
       </div>
-      <div class="card-grid" id="engines-grid"></div>
+      <div class="other-jobs surface" id="engines-grid"></div>
 
-      <div class="section-head">
-        <h2 class="section-title">Promoted Runtime Switches</h2>
+      <details class="lane-accordion" id="fallback-engines-disclosure">
+        <summary>
+          <span class="summary-left">
+            <span class="summary-title">Fallback engines</span>
+            <span class="summary-sub">Kept in case the main one breaks</span>
+          </span>
+          <span class="chevron" aria-hidden="true">&gt;</span>
+        </summary>
+        <div class="disclosure-body">
+          <div class="other-jobs" id="fallback-engines"></div>
+        </div>
+      </details>
+
+      <details class="lane-accordion" id="promoted-disclosure">
+        <summary>
+          <span class="summary-left">
+            <span class="summary-title">Settings that helped</span>
+            <span class="summary-sub">Each one, and what it gained</span>
+          </span>
+          <span class="chevron" aria-hidden="true">&gt;</span>
+        </summary>
+        <div class="disclosure-body">
         <div class="filter-row">
           <button class="filter active" type="button" data-switch-engine="All">All</button>
           <button class="filter" type="button" data-switch-engine="strata-lean">strata-lean</button>
           <button class="filter" type="button" data-switch-engine="polystrata-4070">polystrata</button>
           <button class="filter" type="button" data-switch-engine="llama.cpp">llama.cpp</button>
         </div>
-      </div>
-      <div class="table-shell surface">
+      <div class="table-shell">
         <table>
           <thead>
             <tr>
@@ -1522,12 +1343,14 @@
           <tbody id="promoted-switches-body"></tbody>
         </table>
       </div>
+        </div>
+      </details>
 
       <details class="lane-accordion" id="rejected-disclosure">
         <summary>
           <span class="summary-left">
-            <span class="summary-title" id="rejected-summary">Rejected Switches Graveyard</span>
-            <span class="summary-sub">Empirically tested flags &amp; PRs that regressed or failed</span>
+            <span class="summary-title" id="rejected-summary">Rejected switches graveyard</span>
+            <span class="summary-sub">Tested, and slower or worse</span>
           </span>
           <span class="chevron" aria-hidden="true">&gt;</span>
         </summary>
@@ -1625,6 +1448,66 @@
 
     <!-- [4] HARDWARE -->
     <section class="tab-panel" id="hardware-panel" role="tabpanel" aria-labelledby="hardware-tab" tabindex="0">
+    <section class="spec-strip" aria-label="Host silicon overview">
+      <article class="surface spec-card">
+        <span class="label">GPU Silicon</span>
+        <span class="spec-val" id="system-gpu">RTX 4070 12GB</span>
+        <span class="spec-sub">455.8 GB/s measured · 11.7 GiB usable</span>
+      </article>
+      <article class="surface spec-card">
+        <span class="label">CPU Topology</span>
+        <span class="spec-val" id="system-cpu">i5-12600K</span>
+        <span class="spec-sub">P 0-11 exclusive · E 12-15 co-resident</span>
+      </article>
+      <article class="surface spec-card">
+        <span class="label">System Memory</span>
+        <span class="spec-val" id="system-ram">64GB DDR5</span>
+        <span class="spec-sub">50.2 GB/s bus · NVMe PLE mmap</span>
+      </article>
+      <article class="surface spec-card">
+        <span class="label">OS &amp; CUDA</span>
+        <span class="spec-val accent" id="system-os">CachyOS / CUDA</span>
+        <span class="spec-sub">performance governor · swappiness=10</span>
+      </article>
+    </section>
+
+    <details class="info-disclosure" id="architecture-disclosure">
+      <summary>
+        <span class="summary-left">
+          <span class="summary-title">How it fits together</span>
+          <span class="summary-sub">What stays loaded, what takes turns on the GPU, and what goes to the cloud</span>
+        </span>
+        <span class="chevron" aria-hidden="true">&gt;</span>
+      </summary>
+      <div class="disclosure-body">
+        <svg class="topology-svg" viewBox="0 0 980 148" role="img" aria-label="Three-tier L3MS topology: Tier 1 CPU Co-Resident, Tier 2 RTX 4070 12 GB Exclusive Switchover, Tier 3 Colab Burst">
+          <rect x="2" y="10" width="294" height="128" fill="#0a1012" stroke="#a9e8bd" stroke-width="1.2" />
+          <text x="16" y="32" fill="#a9e8bd" font-size="10.5" font-weight="700">TIER 1 · ALWAYS-ON CPU (0 GiB VRAM)</text>
+          <text x="16" y="54" fill="#ffffff" font-size="12.5" font-weight="700">Co-Resident on E-Cores 12-15</text>
+          <text x="16" y="76" fill="#dbe5df" font-size="10.5">embeddinggemma-2 · liquid-d1-2b · kokoro-82m</text>
+          <text x="16" y="96" fill="#a0b2ad" font-size="10">Embeddings, /v1/systemone triage &amp; instant TTS</text>
+          <text x="16" y="120" fill="#a9e8bd" font-size="10">Never evicts the resident GPU model</text>
+
+          <path d="M 304 74 L 328 74" stroke="#68858b" stroke-width="1.5" stroke-dasharray="3 3" />
+
+          <rect x="334" y="10" width="380" height="128" fill="#0a1012" stroke="#92cfda" stroke-width="1.2" />
+          <text x="348" y="32" fill="#92cfda" font-size="10.5" font-weight="700">TIER 2 · EXCLUSIVE GPU (12 GB VRAM · :8089)</text>
+          <text x="348" y="54" fill="#ffffff" font-size="12.5" font-weight="700">llama-swap On-Demand Switchover</text>
+          <text x="348" y="76" fill="#dbe5df" font-size="10.5">LLMs: Qwen4 · Inkling 2 · Qwen3.8 · Gemma 4 · more</text>
+          <text x="348" y="96" fill="#a0b2ad" font-size="10.5">Media &amp; Decisions: ComfyUI · audio.cpp · ACE-Step 1.5 · d3</text>
+          <text x="348" y="120" fill="#92cfda" font-size="10">One GPU engine owns 11.7 GiB VRAM at a time</text>
+
+          <path d="M 722 74 L 746 74" stroke="#68858b" stroke-width="1.5" stroke-dasharray="3 3" />
+
+          <rect x="752" y="10" width="226" height="128" fill="#0a1012" stroke="#e8c58a" stroke-width="1.2" />
+          <text x="766" y="32" fill="#e8c58a" font-size="10.5" font-weight="700">TIER 3 · REMOTE BURST</text>
+          <text x="766" y="54" fill="#ffffff" font-size="12.5" font-weight="700">Colab L4 / A100 / G4 / H100</text>
+          <text x="766" y="76" fill="#dbe5df" font-size="10.5">24-96 GB cloud overflow lane</text>
+          <text x="766" y="96" fill="#a0b2ad" font-size="10">Heavy video, 70B+ evals &amp; LoRA</text>
+          <text x="766" y="120" fill="#e8c58a" font-size="10">Pay-per-CU · auto-idle guard</text>
+        </svg>
+      </div>
+    </details>
       <div class="section-head">
         <h2 class="section-title">Silicon Microbench Summary</h2>
         <span class="section-sub" id="hw-node-caption">--</span>
@@ -1699,12 +1582,12 @@
     </section>
 
     <footer>
-      <span>L3MS Public Stack · Recipes derived from <a href="https://github.com/carteakey/l3ms/blob/main/llama-swap.yaml">llama-swap.yaml</a></span>
-      <span>Signal / 03 · <a href="https://github.com/carteakey/l3ms">github.com/carteakey/l3ms</a></span>
+      <span>L3MS · Setups come from <a href="https://github.com/carteakey/l3ms/blob/main/llama-swap.yaml">llama-swap.yaml</a></span>
+      <span><a href="https://carteakey.dev/blog/local-inference/">Guides on carteakey.dev</a></span>
     </footer>
   </main>
 
-  <script src="generated-models.js?v=20261127"></script>
+  <script src="generated-models.js?v=20261223b"></script>
   <script>
     const dashboard = window.L3MS_DASHBOARD;
     const models = dashboard.models || [];
@@ -1792,9 +1675,6 @@
     }
 
     function spotlightBody(item) {
-      const llm = models.find(m => m.id === item.modelId);
-      if (llm) return modelDetails(llm);
-
       const embed = embeddingProfiles.find(e => e.id === item.modelId);
       if (embed) {
         return `
@@ -1825,71 +1705,79 @@
         ${linksHtml}`;
     }
 
-    function renderSpotlight() {
-      const items = dashboard.spotlight || [];
-      const tiers = [
-        {
-          key: "co-resident",
-          cls: "tier-co",
-          title: "Tier 1 · Always-On CPU Co-Resident (0 GiB VRAM)",
-          note: "Pinned to E-cores 12-15 · never evicts your active GPU model",
-        },
-        {
-          key: "burst",
-          cls: "tier-burst",
-          title: "Tier 2 · Exclusive GPU Switchover (RTX 4070 12 GB · :8089)",
-          note: "One GPU engine owns 11.7 GiB VRAM on demand via llama-swap",
-        },
-        {
-          key: "remote",
-          cls: "tier-remote",
-          title: "Tier 3 · Remote Cloud Overflow",
-          note: "On-demand cloud GPUs without touching local VRAM",
-        },
-      ];
+    const gigabytes = value => `${Number(value.toFixed(value < 10 ? 1 : 0))} GB`;
 
-      document.getElementById("spotlight-grid").innerHTML = tiers.map(group => {
-        const rows = items.filter(item => (item.tier || "burst") === group.key);
-        if (!rows.length) return "";
-        return `
-          <div class="tier-block">
-            <div class="tier-head ${group.cls}">
-              <span class="tier-title">${escapeHtml(group.title)}</span>
-              <span class="tier-note">${escapeHtml(group.note)}</span>
-            </div>
-            <div class="matrix-head matrix-cols" aria-hidden="true">
-              <span>Slot</span>
-              <span>Model</span>
-              <span>Engine &amp; Quant</span>
-              <span>Footprint</span>
-              <span>Performance / Role</span>
-              <span style="text-align:right">Inspect</span>
-            </div>
-            ${rows.map(item => {
-              const hasRecipe = models.some(m => m.id === item.modelId);
-              const memText = typeof item.vramGb === "number"
-                ? memoryCompact(item.vramGb, item.ramGb)
-                : (item.quant || "Cloud VRAM");
-              return `
-                <article class="stack-row" data-tier="${escapeHtml(item.tier)}" data-lane="${escapeHtml(item.lane)}">
-                  <details class="stack-row-details">
-                    <summary class="matrix-cols">
-                      <span class="row-slot">${escapeHtml(item.slot)}</span>
-                      <span class="row-model">${escapeHtml(item.title)}</span>
-                      <span class="row-engine">
-                        <span class="badge ${badgeClass(item.engine)}">${escapeHtml(item.engine)}</span>
-                        ${item.quant ? `<span class="row-quant">${escapeHtml(item.quant)}</span>` : ""}
-                      </span>
-                      <span class="row-mem">${escapeHtml(memText)}</span>
-                      <span class="row-perf">${escapeHtml(item.headline)}</span>
-                      <span class="row-cta">${hasRecipe ? "Recipe +" : "Specs +"}</span>
-                    </summary>
-                    <div class="stack-row-body">${spotlightBody(item)}</div>
-                  </details>
-                </article>`;
-            }).join("")}
-          </div>`;
-      }).join("");
+    function plainMemory(vramGb, ramGb) {
+      const parts = [];
+      if (vramGb) parts.push(`${gigabytes(vramGb)} GPU`);
+      if (ramGb) parts.push(`${gigabytes(ramGb)} RAM`);
+      return parts.join(" + ") || "In the cloud";
+    }
+
+    const downloadUrl = file => `https://huggingface.co/${file.repo}/resolve/main/${file.file}?download=true`;
+
+    function downloadCommands(entry) {
+      return `# Download the files\n${entry.downloads.map(file => `hf download ${file.repo} ${file.file} --local-dir models`).join("\n")}\n\n`;
+    }
+
+    function downloadList(entry, model) {
+      return `
+        <div class="downloads">
+          <h4>Files to download</h4>
+          <ul>${entry.downloads.map(file => `
+            <li><span>${escapeHtml(file.what)}</span><a href="${escapeHtml(downloadUrl(file))}">${escapeHtml(file.file.split("/").pop())}</a><span>${file.gb < 0.1 ? "under 0.1" : file.gb} GB</span></li>`).join("")}
+          </ul>
+          ${model.recipeKind === "llama.cpp" ? "" : '<p>Strata also needs a few files that aren\'t plain downloads. <a href="https://github.com/Niko1221/Strata">See Strata\'s own setup</a>.</p>'}
+        </div>`;
+    }
+
+    // Speeds, memory and setups come from the measured profile, so they are never typed twice.
+    function renderMainModels() {
+      document.getElementById("main-models").innerHTML = `
+        <div class="main-row main-row-head" aria-hidden="true">
+          <span>Model</span><span>Speed</span><span>Memory used</span><span>Context</span><span></span>
+        </div>
+        ${(dashboard.mainModels || []).map(entry => {
+          const model = models.find(item => item.id === entry.modelId);
+          const id = escapeHtml(model.id);
+          return `
+            <article class="main-model" id="model-${id}">
+              <div class="main-row">
+                <div class="main-name"><h3>${escapeHtml(entry.name)} <span class="badge ${badgeClass(model.recipeKind)}">${escapeHtml(model.recipeKind)}</span></h3><p>${escapeHtml(entry.use)}</p></div>
+                <div class="main-speed"><strong>${Math.round(model.tps)}</strong> <span>tok/s</span></div>
+                <div class="main-fact">${escapeHtml(plainMemory(model.vramGb, model.ramGb))}</div>
+                <div class="main-fact">${escapeHtml(model.context.toUpperCase())}<span class="fact-label"> context</span></div>
+                <div class="main-actions">
+                  <a href="${escapeHtml(entry.guideUrl)}" aria-label="Read the ${escapeHtml(entry.name)} guide">Read the guide</a>
+                  <button class="button" type="button" data-copy="${id}" aria-label="Copy ${escapeHtml(entry.name)} setup">Copy setup</button>
+                  <button class="button" type="button" data-main-toggle="${id}" aria-controls="main-detail-${id}" aria-expanded="false" aria-label="${escapeHtml(entry.name)} files and details">Files + details</button>
+                </div>
+              </div>
+              <div class="main-detail" id="main-detail-${id}" hidden>${downloadList(entry, model)}${modelDetails(model)}</div>
+            </article>`;
+        }).join("")}`;
+    }
+
+    function toggleMainDetails(modelId, button) {
+      const detail = document.getElementById(`main-detail-${modelId}`);
+      detail.hidden = !detail.hidden;
+      button.setAttribute("aria-expanded", String(!detail.hidden));
+      button.textContent = detail.hidden ? "Files + details" : "Close";
+    }
+
+    function renderSpotlight() {
+      document.getElementById("spotlight-grid").innerHTML = (dashboard.spotlight || []).map(item => `
+        <article class="job-row">
+          <details>
+            <summary>
+              <span class="job-name">${escapeHtml(item.job)}</span>
+              <span class="job-model">${escapeHtml(item.title)}</span>
+              <span class="job-memory">${escapeHtml(plainMemory(item.vramGb, item.ramGb))}</span>
+              <span class="chevron" aria-hidden="true">&gt;</span>
+            </summary>
+            <div class="job-body">${spotlightBody(item)}</div>
+          </details>
+        </article>`).join("");
     }
 
     function modelDetails(model) {
@@ -2170,13 +2058,15 @@
       const allRecipes = [...models, ...unmeasuredModels, ...embeddingProfiles];
       const item = allRecipes.find(entry => entry.id === modelId);
       if (!item || !item.command) return;
+      const entry = (dashboard.mainModels || []).find(main => main.modelId === modelId);
+      const text = (entry ? downloadCommands(entry) : "") + item.command;
       const originalLabel = button.textContent;
       try {
-        await navigator.clipboard.writeText(item.command);
+        await navigator.clipboard.writeText(text);
         button.textContent = "Copied";
       } catch {
         const fallback = document.createElement("textarea");
-        fallback.value = item.command;
+        fallback.value = text;
         fallback.setAttribute("readonly", "");
         fallback.style.position = "fixed";
         fallback.style.opacity = "0";
@@ -2190,27 +2080,26 @@
 
     /* [2] ENGINES */
     function renderEngines() {
-      const list = enginesData.engines || [];
-      document.getElementById("tab-engines-count").textContent = String(list.length);
-      document.getElementById("engines-grid").innerHTML = list.map(eng => `
-        <article class="lane-card surface">
-          <div class="spotlight-top">
-            <span class="label">${escapeHtml(eng.role)}</span>
-            <span class="badge ${badgeClass(eng.id)}">${escapeHtml(eng.id)}</span>
-          </div>
-          <h3>${escapeHtml(eng.name)}</h3>
-          <div class="engine-arch">${escapeHtml(eng.arch)}</div>
-          <p class="card-role">${escapeHtml(eng.highlights)}</p>
-          <details class="card-more">
-            <summary>Commits &amp; policy</summary>
-            <div class="card-more-body">
-              <div class="badge-row">${(eng.targets || []).map(t => `<span class="badge">${escapeHtml(t)}</span>`).join("")}</div>
+      const row = eng => `
+        <article class="job-row">
+          <details>
+            <summary>
+              <span class="job-name">${escapeHtml(eng.shortName)}</span>
+              <span class="job-model">${escapeHtml(eng.runs)}</span>
+              <span><span class="badge ${badgeClass(eng.id)}">${escapeHtml(eng.id)}</span></span>
+              <span class="chevron" aria-hidden="true">&gt;</span>
+            </summary>
+            <div class="job-body">
+              <div class="engine-arch">${escapeHtml(eng.name)} · ${escapeHtml(eng.arch)}</div>
+              <p class="card-role">${escapeHtml(eng.highlights)}</p>
               <ul class="engine-list">${(eng.commitStack || []).map(c => `<li>${escapeHtml(c)}</li>`).join("")}</ul>
               <div class="engine-policy">${escapeHtml(eng.policy)}</div>
             </div>
           </details>
-        </article>
-      `).join("");
+        </article>`;
+      const list = enginesData.engines || [];
+      document.getElementById("engines-grid").innerHTML = list.filter(eng => !eng.fallback).map(row).join("");
+      document.getElementById("fallback-engines").innerHTML = list.filter(eng => eng.fallback).map(row).join("");
       renderSwitches();
     }
 
@@ -2229,7 +2118,7 @@
 
       const rejected = enginesData.rejectedSwitches || [];
       document.getElementById("rejected-summary").textContent =
-        `Rejected Switches Graveyard (${rejected.length} empirically rejected)`;
+        `Rejected switches graveyard (${rejected.length})`;
       document.getElementById("rejected-switches-body").innerHTML = rejected.map(r => `
         <tr class="model-row">
           <td><span class="badge ${badgeClass(r.engine)}">${escapeHtml(r.engine)}</span></td>
@@ -2606,6 +2495,8 @@
       }
       const toggle = event.target.closest("[data-toggle]");
       if (toggle) toggleDetails(toggle.dataset.toggle, toggle);
+      const mainToggle = event.target.closest("[data-main-toggle]");
+      if (mainToggle) toggleMainDetails(mainToggle.dataset.mainToggle, mainToggle);
       const copy = event.target.closest("[data-copy]");
       if (copy) copyCommand(copy.dataset.copy, copy);
       const benchmark = event.target.closest("[data-benchmark]");
@@ -2635,11 +2526,10 @@
     });
 
     /* Hydrate & Initial Render */
-    const activeSlots = (dashboard.spotlight || []).length;
     const totalServed = models.length + unmeasuredModels.length + embeddingProfiles.length + mediaProfiles.length + decisionProfiles.length;
-    document.getElementById("profile-count").textContent = `${activeSlots} active · ${totalServed} total`;
-    document.getElementById("tab-stack-count").textContent = activeSlots;
     document.getElementById("full-catalog-count").textContent = totalServed;
+    document.getElementById("machine-line").textContent = [dashboard.system.gpu, dashboard.system.cpu, dashboard.system.ram]
+      .map(part => part.replace(/\s*\(.*\)/, "")).join(" · ");
     document.getElementById("system-gpu").textContent = dashboard.system.gpu;
     document.getElementById("system-cpu").textContent = dashboard.system.cpu;
     document.getElementById("system-ram").textContent = dashboard.system.ram;
@@ -2647,6 +2537,7 @@
     document.getElementById("methodology-copy").textContent = dashboard.methodology;
     document.getElementById("generated-date").textContent = dashboard.generatedAt;
 
+    renderMainModels();
     renderSpotlight();
     renderStack();
     renderEngines();

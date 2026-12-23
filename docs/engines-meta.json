@@ -3,6 +3,8 @@
   "engines": [
     {
       "id": "strata-q4",
+      "shortName": "Strata",
+      "runs": "Qwen4 35B-A3B",
       "name": "Strata 0.1.81 (strata-q4-next unified engine)",
       "role": "Primary Qwen4-35B-A3B Engine (all four Qwen4 tiers)",
       "targets": [
@@ -21,44 +23,9 @@
       "policy": "Isolated in vendor/strata-q4-next/ so vendor/polystrata-lean stays pinned for Qwen3.8-Flash-Next and Inkling 2 Mini. vendor/strata-q4 still holds the JSON configs but its 0.1.74 binary is unreferenced."
     },
     {
-      "id": "llama-cpp-qwen4",
-      "name": "llama.cpp b13300 (vendor/llama.cpp-master)",
-      "role": "Qwen4-35B-A3B Mainline Fallback & Quality Reference",
-      "targets": [
-        "qwen4-35b-a3b-llama"
-      ],
-      "arch": "Ada Lovelace sm_89 · CUDA 13.5 · ggml-org/llama.cpp b13300",
-      "commitStack": [
-        "Mainline vendor/llama.cpp-master b13300",
-        "Native qwen4exp + mmproj-BF16 + --moe-cache-mib 7168 --moe-cache-cpu-share 0.0 + MTP depth 2"
-      ],
-      "highlights": "Mainline llama.cpp GPU-cached fallback (7 GiB LRU MoE cache, 64k q8_0 KV, MTP depth 2) at 71.5-72.7 t/s sampled / 82.3-83.7 t/s greedy, and FP16 KV reference for all teacher-forced quality gates.",
-      "policy": "Unlisted fallback and quality-gate baseline in llama-swap.yaml."
-    },
-    {
-      "id": "strata-lean",
-      "name": "strata-lean (carteakey/strata-lean) — archived fallback",
-      "role": "Archived Qwen3.8-Flash-Next fallback and bench reference (not served)",
-      "targets": [
-        "qwen38-flash-next-plat",
-        "qwen38-flash-next-plat-vision",
-        "qwen38-flash-next-plat-abliterated",
-        "qwen38-flash-next-plat-abliterated-vision"
-      ],
-      "arch": "Ada sm_89 · CUDA 13.5 · strata 0.1.45 lean binary (73 MB)",
-      "commitStack": [
-        "172,853 LOC pruned (Metal/SYCL/ROCm/Qwen3.5/tests removed)",
-        "PR #3453 Ada sm_89 MMVQ interleave tables (+4.52 t/s)",
-        "8645328d Fused Hyper-Connections + 1bd03954 QSA Fused RMSNorm+RoPE",
-        "20c19b89 STRATA_ADAPT_FETCH + STRATA_HC_Q8 + --kv-grow",
-        "3733343d Strict routing default (STRATA_ROUTE_TAIL_SKIP=0)",
-        "9aafcbf0 Reasoning loop recovery + pure-CPU strata-vision"
-      ],
-      "highlights": "Holds 2,949 Qwen3.8 expert slots in VRAM (72.4% hit rate) while streaming 54.4 GB Q8_0 PLE from NVMe via direct I/O. Reaches 73.0 t/s steady decode and 1,136 / 1,888 t/s pp2k / pp8k at 128k elastic K8V4 context.",
-      "policy": "Archived. 18 local commits preserved on branch strata-lean and tag strata-lean-v0145-archive (both pushed). 9,335 commits behind upstream Strata v0.2.32; do not serve from it."
-    },
-    {
       "id": "polystrata-4070",
+      "shortName": "adastrata",
+      "runs": "Inkling 2 Mini and Qwen3.8-Flash-Next",
       "name": "adastrata (carteakey/adastrata, branch polystrata-lean)",
       "role": "Qwen3.8-Flash-Next + Inkling 2 Mini Lean Engine (Ada sm_89)",
       "targets": [
@@ -79,25 +46,9 @@
       "policy": "Only place that serves Inkling 2 Mini: upstream strata-inkling measured 46.8 t/s against strata-poly 71.9 (UD-Q4_K_XL) and ~113 (GSQ-RCO IQ3_S). PolyStrata core is still Strata 0.2.20, so Qwen3.8 kernels from 0.2.21+ are not available here."
     },
     {
-      "id": "llama.cpp-inkling2-lean",
-      "name": "llama.cpp-inkling2-lean",
-      "role": "Inkling 2 Mini GGUF Fallback & Unbound Engine",
-      "targets": [
-        "inkling-2-mini-llama",
-        "inkling-2-mini-unbound-v2.1"
-      ],
-      "arch": "Ada sm_89 · CUDA 13.5 · Elastic Borrowed-Cache MoE LRU",
-      "commitStack": [
-        "Unsloth b12651 base + 16 Inkling-2-only CUDA fusions (#386, #401-#421, DSpark #405)",
-        "Local LLAMA_MOE_CACHE_ELASTIC=1 (releases 7,800 MiB cache during -ub 2048 prefill)",
-        "Local LLAMA_MOE_CACHE_VISIT_BUDGET=1 (weights cache slots by 3x looped-core visits)",
-        "Unsloth PR #264 CUDA MoE prompt kernels (+26% pp8k)"
-      ],
-      "highlights": "Broke the 12 GB prefill-vs-decode cliff on llama.cpp: 68.7 t/s steady decode and 820 / 727 t/s pp2k / pp8k with DSpark n=3 and CPU mmproj.",
-      "policy": "Maintained as the standard GGUF fallback and host for Unbound v2.1 Q4_K_M."
-    },
-    {
       "id": "llama.cpp-master",
+      "shortName": "llama.cpp",
+      "runs": "Gemma 4 26B and EmbeddingGemma-2",
       "name": "llama.cpp-master (+ exp-stack-v2)",
       "role": "General Mainline LLM, Dense 27B & Embeddings Engine",
       "targets": [
@@ -122,24 +73,9 @@
       "policy": "Uses --lazy-mode on for master builds and pins GPU profiles to P-cores 0-11."
     },
     {
-      "id": "llama.cpp-d3",
-      "name": "llama.cpp-d3 (d3_server)",
-      "role": "Native Typed Decisions Engine (/v1/systemone)",
-      "targets": [
-        "vllm-d3-flash",
-        "cloudflare-clef-flash"
-      ],
-      "arch": "Ada sm_89 CUDA · Non-causal single-ubatch (-c = -b = -ub = 8192)",
-      "commitStack": [
-        "llama.cpp master @ efe3626b1 + PR #30383 (vllm-d3 & clef System One endpoint)",
-        "Native choice / noul (yes-no) / score logit probabilities via POST /v1/systemone",
-        "Multimodal BF16 mmproj support (up to ~4 full-size images in 8,192 tokens)"
-      ],
-      "highlights": "Runs 9B vLLM-SR d3-flash (11.5 GiB Q8_0) and Cloudflare Clef-Flash (8.9 GiB Q4_K_M, joint single-pass image encoding) behind llama-swap.",
-      "policy": "Keep -c = -b = -ub and verify <arch>.decision.type before onboarding new GGUFs."
-    },
-    {
       "id": "ComfyUI",
+      "shortName": "ComfyUI",
+      "runs": "Images and video",
       "name": "ComfyUI v0.46.3 (comfyui_auto)",
       "role": "Image & Video Diffusion Engine",
       "targets": [
@@ -159,23 +95,9 @@
       "policy": "Budget ~246 s cold start and treat batches as one blocking call with no concurrent LLM traffic."
     },
     {
-      "id": "acestep.cpp",
-      "name": "acestep.cpp (ace-step-1.5)",
-      "role": "Dedicated Local Music Generation Engine (48 kHz Stereo)",
-      "targets": [
-        "ace-step-1.5"
-      ],
-      "arch": "Ada sm_89 CUDA 13.5 · Pure C++ GGML (ace-server + embedded WebUI)",
-      "commitStack": [
-        "ServeurpersoCom/acestep.cpp built with GGML_CUDA=ON sm_89 + GGML_NATIVE=ON",
-        "ACE-Step 1.5 Turbo Q8_0 bundle (Qwen3-Embedding 0.6B + 5Hz-LM 1.7B + Turbo DiT Q8_0 + BF16 VAE, 5.3 GiB)",
-        "Served via llama-swap on :8089 with built-in WebUI and /health + /synth HTTP API"
-      ],
-      "highlights": "Synthesizes full stereo 48 kHz songs 1.7-1.9x faster than audio.cpp music paths while fitting 100% inside 12 GB VRAM.",
-      "policy": "Exclusive GPU switchover profile (600 s idle TTL); weights stored on /mnt/media."
-    },
-    {
       "id": "audio.cpp",
+      "shortName": "audio.cpp",
+      "runs": "Speech",
       "name": "audio.cpp v0.9.6 (audiocpp_auto + kokoro-82m)",
       "role": "Speech Synthesis & Voice Cloning (CUDA + Co-Resident CPU)",
       "targets": [
@@ -194,6 +116,8 @@
     },
     {
       "id": "speech.cpp",
+      "shortName": "speech.cpp",
+      "runs": "Transcription",
       "name": "speech.cpp (lytte-nemotron)",
       "role": "Speech-to-Text ASR, VAD & Diarization",
       "targets": [
@@ -209,7 +133,46 @@
       "policy": "Runs unlisted under llama-swap for dedicated audio transcription clients."
     },
     {
+      "id": "acestep.cpp",
+      "shortName": "acestep.cpp",
+      "runs": "Music",
+      "name": "acestep.cpp (ace-step-1.5)",
+      "role": "Dedicated Local Music Generation Engine (48 kHz Stereo)",
+      "targets": [
+        "ace-step-1.5"
+      ],
+      "arch": "Ada sm_89 CUDA 13.5 · Pure C++ GGML (ace-server + embedded WebUI)",
+      "commitStack": [
+        "ServeurpersoCom/acestep.cpp built with GGML_CUDA=ON sm_89 + GGML_NATIVE=ON",
+        "ACE-Step 1.5 Turbo Q8_0 bundle (Qwen3-Embedding 0.6B + 5Hz-LM 1.7B + Turbo DiT Q8_0 + BF16 VAE, 5.3 GiB)",
+        "Served via llama-swap on :8089 with built-in WebUI and /health + /synth HTTP API"
+      ],
+      "highlights": "Synthesizes full stereo 48 kHz songs 1.7-1.9x faster than audio.cpp music paths while fitting 100% inside 12 GB VRAM.",
+      "policy": "Exclusive GPU switchover profile (600 s idle TTL); weights stored on /mnt/media."
+    },
+    {
+      "id": "llama.cpp-d3",
+      "shortName": "llama.cpp-d3",
+      "runs": "Decisions",
+      "name": "llama.cpp-d3 (d3_server)",
+      "role": "Native Typed Decisions Engine (/v1/systemone)",
+      "targets": [
+        "vllm-d3-flash",
+        "cloudflare-clef-flash"
+      ],
+      "arch": "Ada sm_89 CUDA · Non-causal single-ubatch (-c = -b = -ub = 8192)",
+      "commitStack": [
+        "llama.cpp master @ efe3626b1 + PR #30383 (vllm-d3 & clef System One endpoint)",
+        "Native choice / noul (yes-no) / score logit probabilities via POST /v1/systemone",
+        "Multimodal BF16 mmproj support (up to ~4 full-size images in 8,192 tokens)"
+      ],
+      "highlights": "Runs 9B vLLM-SR d3-flash (11.5 GiB Q8_0) and Cloudflare Clef-Flash (8.9 GiB Q4_K_M, joint single-pass image encoding) behind llama-swap.",
+      "policy": "Keep -c = -b = -ub and verify <arch>.decision.type before onboarding new GGUFs."
+    },
+    {
       "id": "llama-swap",
+      "shortName": "llama-swap",
+      "runs": "Loads each model when it's asked for",
       "name": "llama-swap Router",
       "role": "Unified OpenAI / Anthropic / SystemOne / Media Control Plane",
       "targets": [
@@ -224,6 +187,70 @@
       ],
       "highlights": "Single endpoint multiplexing language, vision, decisions, embeddings, speech, and diffusion on one 12 GB GPU without manual process juggling.",
       "policy": "Use `systemctl --user restart llama-swap.service` rather than SIGHUP on fixed port 8089."
+    },
+    {
+      "id": "llama-cpp-qwen4",
+      "shortName": "llama.cpp",
+      "runs": "Qwen4 35B-A3B",
+      "fallback": true,
+      "name": "llama.cpp b13300 (vendor/llama.cpp-master)",
+      "role": "Qwen4-35B-A3B Mainline Fallback & Quality Reference",
+      "targets": [
+        "qwen4-35b-a3b-llama"
+      ],
+      "arch": "Ada Lovelace sm_89 · CUDA 13.5 · ggml-org/llama.cpp b13300",
+      "commitStack": [
+        "Mainline vendor/llama.cpp-master b13300",
+        "Native qwen4exp + mmproj-BF16 + --moe-cache-mib 7168 --moe-cache-cpu-share 0.0 + MTP depth 2"
+      ],
+      "highlights": "Mainline llama.cpp GPU-cached fallback (7 GiB LRU MoE cache, 64k q8_0 KV, MTP depth 2) at 71.5-72.7 t/s sampled / 82.3-83.7 t/s greedy, and FP16 KV reference for all quality gates.",
+      "policy": "Unlisted fallback and quality-gate baseline in llama-swap.yaml."
+    },
+    {
+      "id": "llama.cpp-inkling2-lean",
+      "shortName": "llama.cpp-inkling2-lean",
+      "runs": "Inkling 2 Mini",
+      "fallback": true,
+      "name": "llama.cpp-inkling2-lean",
+      "role": "Inkling 2 Mini GGUF Fallback & Unbound Engine",
+      "targets": [
+        "inkling-2-mini-llama",
+        "inkling-2-mini-unbound-v2.1"
+      ],
+      "arch": "Ada sm_89 · CUDA 13.5 · Elastic Borrowed-Cache MoE LRU",
+      "commitStack": [
+        "Unsloth b12651 base + 16 Inkling-2-only CUDA fusions (#386, #401-#421, DSpark #405)",
+        "Local LLAMA_MOE_CACHE_ELASTIC=1 (releases 7,800 MiB cache during -ub 2048 prefill)",
+        "Local LLAMA_MOE_CACHE_VISIT_BUDGET=1 (weights cache slots by 3x looped-core visits)",
+        "Unsloth PR #264 CUDA MoE prompt kernels (+26% pp8k)"
+      ],
+      "highlights": "Broke the 12 GB prefill-vs-decode cliff on llama.cpp: 68.7 t/s steady decode and 820 / 727 t/s pp2k / pp8k with DSpark n=3 and CPU mmproj.",
+      "policy": "Maintained as the standard GGUF fallback and host for Unbound v2.1 Q4_K_M."
+    },
+    {
+      "id": "strata-lean",
+      "shortName": "strata-lean",
+      "runs": "Qwen3.8-Flash-Next",
+      "fallback": true,
+      "name": "strata-lean (carteakey/strata-lean) — archived fallback",
+      "role": "Archived Qwen3.8-Flash-Next fallback and bench reference (not served)",
+      "targets": [
+        "qwen38-flash-next-plat",
+        "qwen38-flash-next-plat-vision",
+        "qwen38-flash-next-plat-abliterated",
+        "qwen38-flash-next-plat-abliterated-vision"
+      ],
+      "arch": "Ada sm_89 · CUDA 13.5 · strata 0.1.45 lean binary (73 MB)",
+      "commitStack": [
+        "172,853 LOC pruned (Metal/SYCL/ROCm/Qwen3.5/tests removed)",
+        "PR #3453 Ada sm_89 MMVQ interleave tables (+4.52 t/s)",
+        "8645328d Fused Hyper-Connections + 1bd03954 QSA Fused RMSNorm+RoPE",
+        "20c19b89 STRATA_ADAPT_FETCH + STRATA_HC_Q8 + --kv-grow",
+        "3733343d Strict routing default (STRATA_ROUTE_TAIL_SKIP=0)",
+        "9aafcbf0 Reasoning loop recovery + pure-CPU strata-vision"
+      ],
+      "highlights": "Holds 2,949 Qwen3.8 expert slots in VRAM (72.4% hit rate) while streaming 54.4 GB Q8_0 PLE from NVMe via direct I/O. Reaches 73.0 t/s steady decode and 1,136 / 1,888 t/s pp2k / pp8k at 128k elastic K8V4 context.",
+      "policy": "Archived. 18 local commits preserved on branch strata-lean and tag strata-lean-v0145-archive (both pushed). 9,335 commits behind upstream Strata v0.2.32; do not serve from it."
     }
   ],
   "promotedSwitches": [

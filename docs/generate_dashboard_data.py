@@ -670,8 +670,9 @@ def build_dashboard_payload(
         validate_metadata_against_resolved(model_id, display, resolved)
 
         context = resolved["runtime"]["context_label"]
-        if context == "Custom" and display.get("testedContext"):
-            context = display["testedContext"]
+        if context == "Custom":
+            # testedContext is how far a benchmark went, not what is served.
+            context = display.get("contextLabel") or display.get("testedContext") or context
         recipe_kind, recipe_label, command_text, config_excerpt = portable_recipe(
             source,
             macros=macros,
@@ -745,12 +746,18 @@ def build_dashboard_payload(
                     f"profileSignature={card_sig} != resolved {resolved_profiles[card_id]['signature']}"
                 )
 
+    measured_ids = {model["id"] for model in public_models}
+    for entry in meta.get("mainModels", []):
+        if entry["modelId"] not in measured_ids:
+            raise SystemExit(f"Main model has no measured active profile: {entry['modelId']!r}")
+
     public_models.sort(key=lambda model: model["tps"], reverse=True)
     return {
         "generatedAt": meta["updated"],
         "system": meta["system"],
         "methodology": meta["methodology"],
         "preloadedModels": preloaded,
+        "mainModels": meta.get("mainModels", []),
         "spotlight": meta.get("spotlight", []),
         "models": public_models,
         "unmeasured": unmeasured,

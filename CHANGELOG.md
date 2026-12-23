@@ -10,6 +10,13 @@
 
 - `maintenance/inference-mode.py` and the `inference-mode` skill free RAM before a large model runs: what uses it, safe cleanup of `/tmp`, closing desktop apps, and headless mode. Nothing changes without `--yes`.
 
+### Changed (l3ms.carteakey.dev layout, 2026-12-23)
+
+- The public page now opens with the six models in use: speed, memory, context, a guide link and a setup to copy. Images, speech, music and the rest follow in a second table. Engines, speed limits, hardware and retired models keep their tabs.
+- The Engines tab now shows one line per engine. Build notes, fallback engines and the settings that helped are closed until opened.
+- Each front-page model lists the exact files to download, and "Copy setup" starts with the matching `hf download` commands. Files were matched to the ones in use by size, or by hash where uploads share a size.
+- Front-page speeds come from the measured profiles (`mainModels` in `docs/dashboard-meta.json` holds only wording and guide links), so they can no longer disagree with the full list.
+
 ### Changed (Qwen4 engine, GPU slot and secret checks, 2026-12-23)
 
 - `qwen4-35b-a3b` now runs Strata engine `0.1.89` with Control `0.1.90` and the engine's own defaults: about 6% faster prompt reading, quality gate passed. `-q4`, `-vision` and `-loop` stay on `0.1.81`. Details: `docs/qwen4-35b-a3b-internal.md` §3.5.
