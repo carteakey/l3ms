@@ -11,7 +11,7 @@ use ratatui::{
 use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
 
 use crate::theme::{self, Level};
-use crate::ui::{brand, widgets};
+use crate::ui::{brand, glyphs, widgets};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ChatConnection {
@@ -176,17 +176,18 @@ pub fn draw_enhanced(frame: &mut Frame, area: Rect, data: &ChatViewData, extras:
         ])
         .split(inner);
 
-    let model_label = data.selected_model.unwrap_or("—");
+    let sep = glyphs::sep();
+    let model_label = data.selected_model.unwrap_or(glyphs::em_dash());
     let tail = match data.connection {
-        ChatConnection::Connected(n) => format!("{model_label} · {n} models · {}", data.endpoint),
+        ChatConnection::Connected(n) => format!("{model_label}{sep}{n} models{sep}{}", data.endpoint),
         ChatConnection::Connecting => {
             format!(
-                "{} connecting · {}",
+                "{} connecting{sep}{}",
                 brand::spinner(data.tick),
                 data.endpoint
             )
         }
-        ChatConnection::Disconnected => format!("{model_label} · {}", data.endpoint),
+        ChatConnection::Disconnected => format!("{model_label}{sep}{}", data.endpoint),
     };
     frame.render_widget(
         Paragraph::new(vec![
@@ -204,7 +205,7 @@ pub fn draw_enhanced(frame: &mut Frame, area: Rect, data: &ChatViewData, extras:
     );
 
     let sys_summary = if data.system_prompt.trim().is_empty() {
-        "—".to_owned()
+        glyphs::em_dash().to_owned()
     } else {
         widgets::clip(
             data.system_prompt.trim(),
@@ -217,18 +218,18 @@ pub fn draw_enhanced(frame: &mut Frame, area: Rect, data: &ChatViewData, extras:
     };
     let pill_glyph = if data.selected_model.is_none() && extras.model_state.is_none() {
         match data.connection {
-            ChatConnection::Connecting => "◐",
-            _ => "○",
+            ChatConnection::Connecting => glyphs::dot_warn(),
+            _ => glyphs::dot_empty(),
         }
     } else {
         match extras.model_state {
-            Some("loaded") => "●",
-            Some("loading") => "◐",
-            Some(_) => "○",
+            Some("loaded") => glyphs::dot_ok(),
+            Some("loading") => glyphs::dot_warn(),
+            Some(_) => glyphs::dot_empty(),
             None => match data.connection {
-                ChatConnection::Connected(_) => "●",
-                ChatConnection::Connecting => "◐",
-                ChatConnection::Disconnected => "○",
+                ChatConnection::Connected(_) => glyphs::dot_ok(),
+                ChatConnection::Connecting => glyphs::dot_warn(),
+                ChatConnection::Disconnected => glyphs::dot_empty(),
             },
         }
     };
@@ -282,8 +283,10 @@ pub fn draw_enhanced(frame: &mut Frame, area: Rect, data: &ChatViewData, extras:
         frame.render_widget(
             Paragraph::new(Line::from(Span::styled(
                 format!(
-                    "↑ scrolled {} lines · End jump to latest",
-                    data.scroll_from_bottom
+                    "{} scrolled {} lines{}End jump to latest",
+                    glyphs::arrow_up(),
+                    data.scroll_from_bottom,
+                    glyphs::sep(),
                 ),
                 theme::dim(),
             ))),
@@ -328,12 +331,12 @@ pub fn draw_enhanced(frame: &mut Frame, area: Rect, data: &ChatViewData, extras:
     frame.render_widget(
         Paragraph::new(Line::from(vec![
             Span::styled(mode_pill, mode_style),
-            Span::styled("─".repeat(rule_width), sep_style),
+            Span::styled(glyphs::rule_str().repeat(rule_width), sep_style),
         ])),
         parts[5],
     );
 
-    let prompt_prefix = "› ";
+    let prompt_prefix = glyphs::prompt_prefix();
     let spin = brand::spinner(data.tick);
     // The conversation heading carries the waiting/streaming state; the
     // prompt line only shows the spinner so the input stays roomy.
@@ -352,8 +355,10 @@ pub fn draw_enhanced(frame: &mut Frame, area: Rect, data: &ChatViewData, extras:
             .composer_lines
             .is_none_or(|l| l.iter().all(|s| s.is_empty()));
     let placeholder = format!(
-        "Message {}… (/ commands · Ctrl+M model · Tab sidebar)",
-        data.selected_model.unwrap_or("model")
+        "Message {}{} (/ commands{sep}Ctrl+M model{sep}Tab sidebar)",
+        data.selected_model.unwrap_or("model"),
+        glyphs::ellipsis(),
+        sep = glyphs::sep(),
     );
     let composer_area = parts[6];
     if let Some(lines) = extras.composer_lines {
@@ -472,31 +477,33 @@ fn draw_conversation(frame: &mut Frame, area: Rect, data: &ChatViewData, extras:
     if area.height == 0 {
         return;
     }
+    let sep = glyphs::sep();
+    let ell = glyphs::ellipsis();
     let mut note_parts = vec![format!("{} messages", data.turns.len())];
     let spin = brand::spinner(data.tick);
     if data.pending && data.streaming.is_empty() && extras.streaming_reasoning.is_empty() {
-        note_parts.push(format!("{spin} waiting…"));
+        note_parts.push(format!("{spin} waiting{ell}"));
     } else if data.pending && data.streaming.is_empty() {
-        note_parts.push(format!("{spin} thinking…"));
+        note_parts.push(format!("{spin} thinking{ell}"));
     } else if data.pending || !data.streaming.is_empty() {
         let mut note = match data.live_tok_s.filter(|rate| *rate > 0.0) {
-            Some(rate) => format!("{spin} streaming · {rate:.1} tok/s"),
-            None => format!("{spin} streaming…"),
+            Some(rate) => format!("{spin} streaming{sep}{rate:.1} tok/s"),
+            None => format!("{spin} streaming{ell}"),
         };
         if let Some(ttft) = extras.ttft_secs {
-            note.push_str(&format!(" · ttft {ttft:.1}s"));
+            note.push_str(&format!("{sep}ttft {ttft:.1}s"));
         }
         if let Some(tokens) = extras.stream_tokens {
-            note.push_str(&format!(" · {tokens} tok"));
+            note.push_str(&format!("{sep}{tokens} tok"));
         }
         note_parts.push(note);
     } else if data.scroll_from_bottom > 0 {
-        note_parts.push(format!("scrolled ↑{}", data.scroll_from_bottom));
+        note_parts.push(format!("scrolled {}{}", glyphs::arrow_up(), data.scroll_from_bottom));
     }
     frame.render_widget(
         Paragraph::new(widgets::section(
             "Conversation",
-            Some(note_parts.join(" · ")),
+            Some(note_parts.join(sep)),
         )),
         Rect { height: 1, ..area },
     );
@@ -525,13 +532,13 @@ fn draw_conversation(frame: &mut Frame, area: Rect, data: &ChatViewData, extras:
                 }
                 if let Some(rate) = meta.tok_s {
                     if !badge.is_empty() {
-                        badge.push_str(" · ");
+                        badge.push_str(glyphs::sep());
                     }
                     badge.push_str(&format!("{rate:.1} tok/s"));
                 }
                 if let Some(elapsed) = meta.elapsed_secs {
                     if !badge.is_empty() {
-                        badge.push_str(" · ");
+                        badge.push_str(glyphs::sep());
                     }
                     badge.push_str(&format!("{elapsed:.1}s"));
                 }
@@ -564,7 +571,7 @@ fn draw_conversation(frame: &mut Frame, area: Rect, data: &ChatViewData, extras:
     }
     if !data.streaming.is_empty() {
         lines.push(Line::from(Span::styled(
-            format!("{spin} assistant · streaming"),
+            format!("{spin} assistant{}streaming", glyphs::sep()),
             theme::speaker_assistant(),
         )));
         if !extras.streaming_reasoning.is_empty() {
@@ -588,7 +595,7 @@ fn draw_conversation(frame: &mut Frame, area: Rect, data: &ChatViewData, extras:
         lines.extend(stream_lines);
     } else if data.pending && !extras.streaming_reasoning.is_empty() {
         lines.push(Line::from(Span::styled(
-            format!("{spin} assistant · thinking…"),
+            format!("{spin} assistant{}thinking{}", glyphs::sep(), glyphs::ellipsis()),
             theme::speaker_assistant(),
         )));
         lines.push(Line::from(brand::thinking_wave(data.tick, 18)));
@@ -598,7 +605,7 @@ fn draw_conversation(frame: &mut Frame, area: Rect, data: &ChatViewData, extras:
         ));
     } else if data.pending {
         lines.push(Line::from(Span::styled(
-            format!("{spin} assistant · thinking…"),
+            format!("{spin} assistant{}thinking{}", glyphs::sep(), glyphs::ellipsis()),
             theme::speaker_assistant(),
         )));
         let mut sweep = brand::loading_sweep(data.tick, 20);
@@ -610,7 +617,7 @@ fn draw_conversation(frame: &mut Frame, area: Rect, data: &ChatViewData, extras:
     if lines.is_empty() {
         if data.connection == ChatConnection::Connecting {
             lines.push(Line::from(Span::styled(
-                format!("{spin} Connecting to {}…", data.endpoint),
+                format!("{spin} Connecting to {}{}", data.endpoint, glyphs::ellipsis()),
                 theme::warning(),
             )));
             lines.push(Line::from(brand::loading_sweep(data.tick, 22)));
@@ -628,7 +635,11 @@ fn draw_conversation(frame: &mut Frame, area: Rect, data: &ChatViewData, extras:
             theme::dim(),
         )));
         lines.push(Line::from(Span::styled(
-            "Ctrl+M switch model · / commands · Tab sidebar · Shift+Tab/Ctrl+1–4 switch view · Esc Esc back",
+            format!(
+                "Ctrl+M switch model{sep}/ commands{sep}Tab sidebar{sep}Shift+Tab/Ctrl+1{dash}4 switch view{sep}Esc Esc back",
+                sep = glyphs::sep(),
+                dash = glyphs::dash(),
+            ),
             theme::dim(),
         )));
         if !data.pending && data.connection != ChatConnection::Connecting && body.width >= 76 {
@@ -664,14 +675,21 @@ fn reasoning_lines(reasoning: &str, show_reasoning: bool) -> Vec<Line<'static>> 
     if !show_reasoning {
         let count = reasoning.lines().count().max(1);
         return vec![Line::from(Span::styled(
-            format!("▸ Thought ({count} lines · v expand)"),
+            format!(
+                "{} Thought ({count} lines{}v expand)",
+                glyphs::fold_closed(),
+                glyphs::sep(),
+            ),
             theme::thinking(),
         ))];
     }
-    let mut lines = vec![Line::from(Span::styled("▾ Thought", theme::thinking()))];
+    let mut lines = vec![Line::from(Span::styled(
+        format!("{} Thought", glyphs::fold_open()),
+        theme::thinking(),
+    ))];
     for line in reasoning.lines() {
         lines.push(Line::from(vec![
-            Span::styled("│ ", theme::thinking()),
+            Span::styled(glyphs::fence_mid(), theme::thinking()),
             Span::styled(line.to_owned(), theme::thinking()),
         ]));
     }
@@ -691,14 +709,14 @@ fn render_markdown_lines(content: &str, base_style: Style) -> Vec<Line<'static>>
         let trimmed = raw_line.trim_start();
         if let Some(rest) = trimmed.strip_prefix("```") {
             if in_fence {
-                lines.push(Line::from(Span::styled("└", theme::code_fence())));
+                lines.push(Line::from(Span::styled(glyphs::fence_bot(), theme::code_fence())));
                 in_fence = false;
             } else {
                 let language = rest.trim();
                 let header = if language.is_empty() {
-                    "┌".to_owned()
+                    glyphs::fence_top().to_owned()
                 } else {
-                    format!("┌ {language}")
+                    format!("{} {language}", glyphs::fence_top())
                 };
                 lines.push(Line::from(Span::styled(header, theme::code_fence())));
                 in_fence = true;
@@ -707,7 +725,7 @@ fn render_markdown_lines(content: &str, base_style: Style) -> Vec<Line<'static>>
         }
         if in_fence {
             lines.push(Line::from(vec![
-                Span::styled("│ ", theme::code_fence()),
+                Span::styled(glyphs::fence_mid(), theme::code_fence()),
                 Span::styled(raw_line.to_owned(), theme::code_inline()),
             ]));
             continue;
@@ -724,7 +742,7 @@ fn render_markdown_lines(content: &str, base_style: Style) -> Vec<Line<'static>>
             .strip_prefix("- ")
             .or_else(|| trimmed.strip_prefix("* "))
         {
-            let mut spans = vec![Span::styled("• ", base_style)];
+            let mut spans = vec![Span::styled(glyphs::bullet(), base_style)];
             spans.extend(inline_spans(rest, base_style));
             lines.push(Line::from(spans));
             continue;
@@ -732,7 +750,7 @@ fn render_markdown_lines(content: &str, base_style: Style) -> Vec<Line<'static>>
         lines.push(Line::from(inline_spans(raw_line, base_style)));
     }
     if in_fence {
-        lines.push(Line::from(Span::styled("└", theme::code_fence())));
+        lines.push(Line::from(Span::styled(glyphs::fence_bot(), theme::code_fence())));
     }
     if lines.is_empty() {
         lines.push(Line::raw(""));

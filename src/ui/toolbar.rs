@@ -8,6 +8,7 @@ use ratatui::text::{Line, Span};
 
 use crate::commands::{command, CommandId};
 use crate::theme;
+use crate::ui::glyphs;
 
 pub struct Button {
     pub id: CommandId,
@@ -78,16 +79,23 @@ pub fn toolbar_line(
             })
             .collect();
         if let Some(utility) = utility {
-            spans.push(Span::styled(" › ", theme::dim()));
+            spans.push(Span::styled(glyphs::crumb(), theme::dim()));
             spans.push(Span::styled(format!(" {utility} "), theme::selected()));
         }
         spans
     };
     let buttons = |labels: bool| -> Vec<Span<'static>> {
-        let mut row = vec![Span::styled(" │", theme::dim())];
+        let mut row = vec![Span::styled(glyphs::pipe(), theme::dim())];
+        let ascii = glyphs::is_ascii();
         row.extend(BUTTONS.iter().filter_map(|button| {
             let spec = command(button.id)?;
-            let text = if labels {
+            let text = if ascii {
+                if labels {
+                    format!(" [{}] {} ", button.key, spec.label.to_lowercase())
+                } else {
+                    format!(" [{}] ", button.key)
+                }
+            } else if labels {
                 format!(
                     " {} {} {} ",
                     button.glyph,

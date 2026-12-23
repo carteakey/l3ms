@@ -6,23 +6,46 @@
 use ratatui::text::{Line, Span};
 
 use crate::theme;
+use crate::ui::glyphs;
 
 /// Compact 3-row box-drawing wordmark (`13` cells wide).
 pub const LOGO: [&str; 3] = ["╻   ┏━┓┏┳┓┏━┓", "┃    ━┫┃┃┃┗━┓", "┗━╸ ┗━┛╹ ╹┗━┛"];
+/// Pure 7-bit ASCII wordmark (`13` cells wide) for Linux VT / `--ascii`.
+pub const LOGO_ASCII: [&str; 3] = ["|  __ |\\/| __", "|  _| |  |(_ ", "|_ __||  |__)"];
 
 const SPINNER_FRAMES: [&str; 10] = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
+const SPINNER_ASCII: [&str; 4] = ["|", "/", "-", "\\"];
 const PULSE_FRAMES: [&str; 4] = ["●", "◉", "○", "◉"];
+const PULSE_ASCII: [&str; 4] = ["*", "o", ".", "o"];
 const ACTIVE_WAVE: [char; 8] = ['▁', '▂', '▃', '▄', '▅', '▆', '▇', '█'];
+const ACTIVE_WAVE_ASCII: [char; 8] = ['.', '_', '-', '=', '+', '*', '#', '@'];
 const IDLE_WAVE: [char; 8] = ['▁', '▂', '▃', '▂', '▁', '─', '─', '─'];
+const IDLE_WAVE_ASCII: [char; 8] = ['.', '_', '-', '_', '.', '-', '-', '-'];
 
-/// Smooth 10-frame braille spinner for connecting, loading, and streaming states.
+pub fn logo_rows() -> &'static [&'static str; 3] {
+    if glyphs::is_ascii() {
+        &LOGO_ASCII
+    } else {
+        &LOGO
+    }
+}
+
+/// Smooth 10-frame braille spinner (or 4-frame ASCII spinner) for busy states.
 pub fn spinner(tick: u64) -> &'static str {
-    SPINNER_FRAMES[(tick as usize) % SPINNER_FRAMES.len()]
+    if glyphs::is_ascii() {
+        SPINNER_ASCII[(tick as usize) % SPINNER_ASCII.len()]
+    } else {
+        SPINNER_FRAMES[(tick as usize) % SPINNER_FRAMES.len()]
+    }
 }
 
 /// Subtle 4-frame pulse indicator.
 pub fn pulse_dot(tick: u64) -> &'static str {
-    PULSE_FRAMES[(tick as usize) % PULSE_FRAMES.len()]
+    if glyphs::is_ascii() {
+        PULSE_ASCII[(tick as usize) % PULSE_ASCII.len()]
+    } else {
+        PULSE_FRAMES[(tick as usize) % PULSE_FRAMES.len()]
+    }
 }
 
 /// Traveling signal waveform `width` terminal cells wide.
@@ -31,20 +54,22 @@ pub fn signal_wave(tick: u64, active: bool, offline: bool, width: usize) -> Stri
         return String::new();
     }
     if offline {
-        return "─".repeat(width);
+        return glyphs::rule_str().repeat(width);
     }
+    let active_wave = if glyphs::is_ascii() { &ACTIVE_WAVE_ASCII } else { &ACTIVE_WAVE };
+    let idle_wave = if glyphs::is_ascii() { &IDLE_WAVE_ASCII } else { &IDLE_WAVE };
     if active {
         (0..width)
             .map(|i| {
                 let phase = ((i + tick as usize) % 14) as isize;
                 let idx = if phase < 7 { phase } else { 14 - phase };
-                ACTIVE_WAVE[(idx as usize).min(ACTIVE_WAVE.len() - 1)]
+                active_wave[(idx as usize).min(active_wave.len() - 1)]
             })
             .collect()
     } else {
         let slow = (tick / 2) as usize;
         (0..width)
-            .map(|i| IDLE_WAVE[(i + slow) % IDLE_WAVE.len()])
+            .map(|i| idle_wave[(i + slow) % idle_wave.len()])
             .collect()
     }
 }
@@ -59,19 +84,20 @@ pub fn logo_lines(tick: u64, active: bool, offline: bool, caption: &str) -> Vec<
     } else {
         theme::dim()
     };
+    let logo = logo_rows();
     vec![
         Line::from(vec![
-            Span::styled(LOGO[0], theme::title()),
+            Span::styled(logo[0], theme::title()),
             Span::raw("  "),
             Span::styled(wave, wave_style),
         ]),
         Line::from(vec![
-            Span::styled(LOGO[1], theme::title()),
+            Span::styled(logo[1], theme::title()),
             Span::raw("  "),
             Span::styled("local inference workbench", theme::text()),
         ]),
         Line::from(vec![
-            Span::styled(LOGO[2], theme::title()),
+            Span::styled(logo[2], theme::title()),
             Span::raw("  "),
             Span::styled(caption.to_owned(), theme::dim()),
         ]),
@@ -82,7 +108,8 @@ pub fn logo_lines(tick: u64, active: bool, offline: bool, caption: &str) -> Vec<
 pub fn logo_shimmer(tick: u64) -> Vec<Line<'static>> {
     // One column per tick across the 13-cell mark, then a pause.
     let sweep = (tick % 48) as usize;
-    LOGO.iter()
+    logo_rows()
+        .iter()
         .map(|row| {
             Line::from(
                 row.chars()
@@ -125,12 +152,21 @@ pub enum RainMode {
 }
 
 pub fn rain_mode() -> RainMode {
-    static MODE: std::sync::OnceLock<RainMode> = std::sync::OnceLock::new();
-    *MODE.get_or_init(|| match std::env::var("L3MS_RAIN").as_deref() {
-        Ok("off" | "0" | "none") => RainMode::Off,
-        Ok("ascii") => RainMode::Ascii,
-        _ => RainMode::Katakana,
-    })
+    static ENV_MODE: std::sync::OnceLock<Option<RainMode>> = std::sync::OnceLock::new();
+    let explicit = *ENV_MODE.get_or_init(|| match std::env::var("L3MS_RAIN").as_deref() {
+        Ok("off" | "0" | "none") => Some(RainMode::Off),
+        Ok("ascii") => Some(RainMode::Ascii),
+        Ok("katakana") => Some(RainMode::Katakana),
+        _ => None,
+    });
+    if glyphs::is_ascii() {
+        match explicit {
+            Some(RainMode::Off) | None => RainMode::Off,
+            Some(RainMode::Ascii | RainMode::Katakana) => RainMode::Ascii,
+        }
+    } else {
+        explicit.unwrap_or(RainMode::Katakana)
+    }
 }
 
 fn mix(mut value: u64) -> u64 {
@@ -260,8 +296,9 @@ pub fn loading_sweep(tick: u64, width: usize) -> Vec<Span<'static>> {
     if width == 0 {
         return Vec::new();
     }
+    let ascii = glyphs::is_ascii();
     if width == 1 {
-        return vec![Span::styled("█", theme::title())];
+        return vec![Span::styled(if ascii { "#" } else { "█" }, theme::title())];
     }
     let period = 2 * (width - 1);
     let raw = (tick as usize) % period;
@@ -269,11 +306,15 @@ pub fn loading_sweep(tick: u64, width: usize) -> Vec<Span<'static>> {
     (0..width)
         .map(|i| {
             let distance = i.abs_diff(head);
-            let (glyph, style) = match distance {
-                0 => ("█", theme::title()),
-                1 => ("▓", theme::title()),
-                2 => ("▒", theme::dim()),
-                _ => ("░", theme::dim()),
+            let (glyph, style) = match (ascii, distance) {
+                (true, 0) => ("#", theme::title()),
+                (true, 1) => ("=", theme::title()),
+                (true, 2) => ("-", theme::dim()),
+                (true, _) => (".", theme::dim()),
+                (false, 0) => ("█", theme::title()),
+                (false, 1) => ("▓", theme::title()),
+                (false, 2) => ("▒", theme::dim()),
+                (false, _) => ("░", theme::dim()),
             };
             Span::styled(glyph, style)
         })
@@ -284,15 +325,17 @@ pub fn loading_sweep(tick: u64, width: usize) -> Vec<Span<'static>> {
 /// the peak lit with the title style, the rest dim.
 pub fn thinking_wave(tick: u64, width: usize) -> Vec<Span<'static>> {
     const FRAMES: [&str; 4] = ["◇", "◈", "◆", "◈"];
+    const FRAMES_ASCII: [&str; 4] = [".", "o", "O", "o"];
+    let frames = if glyphs::is_ascii() { &FRAMES_ASCII } else { &FRAMES };
     (0..width)
         .map(|i| {
-            let index = (i + tick as usize) % FRAMES.len();
+            let index = (i + tick as usize) % frames.len();
             let style = if index == 2 {
                 theme::title()
             } else {
                 theme::dim()
             };
-            Span::styled(FRAMES[index], style)
+            Span::styled(frames[index], style)
         })
         .collect()
 }
@@ -301,6 +344,9 @@ pub fn thinking_wave(tick: u64, width: usize) -> Vec<Span<'static>> {
 /// clean half-block so golden renders stay stable; later frames breathe
 /// through the full block shapes.
 pub fn stream_cursor(tick: u64) -> &'static str {
+    if glyphs::is_ascii() {
+        return if tick % 2 == 0 { "|" } else { "#" };
+    }
     const FRAMES: [&str; 6] = ["█", "▉", "▊", "▋", "▊", "▉"];
     if tick == 0 {
         return "▍";

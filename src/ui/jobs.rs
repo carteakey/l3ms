@@ -5,7 +5,7 @@ use std::collections::VecDeque;
 use ratatui::{layout::Rect, style::Style, text::Line, widgets::Paragraph, Frame};
 
 use crate::theme;
-use crate::ui::widgets::{self, Cell, Column, Table};
+use crate::ui::{glyphs, widgets::{self, Cell, Column, Table}};
 
 pub struct JobTableRow<'a> {
     pub id: u64,
@@ -64,8 +64,9 @@ pub fn draw(frame: &mut Frame, area: Rect, data: &JobsViewData) {
             widgets::section(
                 "Jobs",
                 Some(format!(
-                    "{} recorded · {} running",
+                    "{} recorded{}{} running",
                     rows.len(),
+                    glyphs::sep(),
                     data.running
                 )),
             ),

@@ -104,6 +104,10 @@ struct Cli {
     /// Shell-style arguments appended to the selected benchmark script.
     #[arg(long, value_name = "ARGS", allow_hyphen_values = true)]
     extra: Option<String>,
+
+    /// Render the TUI with pure 7-bit ASCII glyphs (also auto-enabled on TERM=linux or L3MS_ASCII=1).
+    #[arg(long)]
+    ascii: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
@@ -405,6 +409,7 @@ fn dispatch(cli: Cli) -> Result<u8> {
         bail!("--extra is only valid with --bench");
     }
 
+    crate::ui::glyphs::init_from_env(cli.ascii);
     crate::app::run_tui()?;
     Ok(0)
 }

@@ -493,4 +493,78 @@ mod tests {
             offenders.join("\n")
         );
     }
+
+    #[test]
+    fn ascii_mode_renders_pure_seven_bit_ascii() {
+        use crate::theme::{self, ColorMode};
+        use crate::ui::glyphs;
+
+        glyphs::with_ascii_mode(true, || {
+            theme::with_color_mode(ColorMode::Ansi16, || {
+                let (gpu, memory) = (overview::tests::gpu(), overview::tests::memory());
+                let records = [overview::tests::record("qwen38-flash-next-plat", 86.5)];
+                let disks = [crate::telemetry::DiskFree {
+                    path: "/mnt/dev".into(),
+                    free_bytes: 21 * 1024 * 1024 * 1024,
+                    total_bytes: 500 * 1024 * 1024 * 1024,
+                }];
+                let engines = [
+                    overview::OverviewEngine {
+                        name: "llama.cpp".into(),
+                        build: "b13148".into(),
+                        behind: None,
+                        unchecked: false,
+                    },
+                    overview::OverviewEngine {
+                        name: "strata-q4".into(),
+                        build: "0.1.74".into(),
+                        behind: None,
+                        unchecked: true,
+                    },
+                ];
+                let inputs = overview::OverviewInputs {
+                    disks: &disks,
+                    engines: &engines,
+                    ..overview::tests::inputs(&gpu, &memory, Some(&records))
+                };
+                let ov = render(120, 32, |frame| overview::draw(frame, frame.area(), &inputs));
+                let non_ascii: Vec<char> = ov.chars().filter(|c| !c.is_ascii()).collect();
+                assert!(
+                    non_ascii.is_empty(),
+                    "Overview ASCII mode emitted non-ASCII chars {non_ascii:?}:\n{ov}"
+                );
+                assert!(ov.contains("|  __ |\\/| __"), "{ov}");
+                assert!(ov.contains("[* Serving]"), "{ov}");
+                assert!(ov.contains("+ Speed -"), "{ov}");
+                assert!(ov.contains("33 C"), "{ov}");
+
+                let tb = render(120, 1, |frame| {
+                    let line = crate::ui::toolbar::toolbar_line(
+                        &["Overview", "Models", "Chat", "Jobs"],
+                        Some(0),
+                        Some("Bench"),
+                        120,
+                    );
+                    frame.render_widget(ratatui::widgets::Paragraph::new(line), frame.area());
+                });
+                assert!(tb.is_ascii(), "Toolbar emitted non-ASCII: {tb:?}");
+
+                let sb_inputs = crate::ui::statusbar::StatusInputs {
+                    resident_model: Some("qwen38-flash-next-plat".into()),
+                    live_tok_s: Some(85.0),
+                    vram_mib: Some((11_500, 12_288)),
+                    ram_mib: Some((47_000, 61_440)),
+                    cpu_percent: Some(12.0),
+                    governor: Some("performance".into()),
+                    fullest_disk: Some(("/mnt/dev".into(), 91)),
+                    endpoint: ":8080".into(),
+                };
+                let sb = render(120, 1, |frame| {
+                    let line = crate::ui::statusbar::status_line(&sb_inputs, 120);
+                    frame.render_widget(ratatui::widgets::Paragraph::new(line), frame.area());
+                });
+                assert!(sb.is_ascii(), "Statusbar emitted non-ASCII: {sb:?}");
+            });
+        });
+    }
 }

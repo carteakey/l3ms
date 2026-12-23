@@ -7,6 +7,7 @@
 use ratatui::text::{Line, Span};
 
 use crate::theme;
+use crate::ui::glyphs;
 
 pub use crate::theme::Level;
 
@@ -87,7 +88,11 @@ pub fn gauge(percent: u64, cells: usize) -> String {
     let filled = ((percent.min(100) as usize) * cells)
         .div_ceil(100)
         .min(cells);
-    format!("{}{}", "█".repeat(filled), "░".repeat(cells - filled))
+    format!(
+        "{}{}",
+        glyphs::bar_filled().repeat(filled),
+        glyphs::bar_empty().repeat(cells - filled)
+    )
 }
 
 fn gauge_spans(percent: u64, cells: usize, level: Level) -> Vec<Span<'static>> {
@@ -95,8 +100,8 @@ fn gauge_spans(percent: u64, cells: usize, level: Level) -> Vec<Span<'static>> {
         .div_ceil(100)
         .min(cells);
     vec![
-        Span::styled("█".repeat(filled), level.fill()),
-        Span::styled("░".repeat(cells - filled), theme::dim()),
+        Span::styled(glyphs::bar_filled().repeat(filled), level.fill()),
+        Span::styled(glyphs::bar_empty().repeat(cells - filled), theme::dim()),
     ]
 }
 
@@ -127,13 +132,22 @@ fn segments(inputs: &StatusInputs) -> Vec<Vec<Span<'static>>> {
     let mut segments = Vec::new();
     segments.push(match &inputs.resident_model {
         Some(model) => {
-            let mut spans = vec![Span::styled(format!("● {model}"), theme::title())];
+            let mut spans = vec![Span::styled(
+                format!("{} {model}", glyphs::dot_ok()),
+                theme::title(),
+            )];
             if let Some(rate) = inputs.live_tok_s.filter(|rate| *rate > 0.0) {
-                spans.push(Span::styled(format!(" · {rate:.1} t/s"), theme::good()));
+                spans.push(Span::styled(
+                    format!("{}{rate:.1} t/s", glyphs::sep()),
+                    theme::good(),
+                ));
             }
             spans
         }
-        None => vec![Span::styled("○ no model loaded", theme::dim())],
+        None => vec![Span::styled(
+            format!("{} no model loaded", glyphs::dot_empty()),
+            theme::dim(),
+        )],
     });
     if let Some((used, total)) = inputs.vram_mib {
         let value = percent(used, total);

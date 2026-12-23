@@ -11,7 +11,7 @@ use ratatui::{
 };
 
 use crate::theme;
-use crate::ui::widgets::{self, Cell, Column, Table};
+use crate::ui::{glyphs, widgets::{self, Cell, Column, Table}};
 
 /// Flags worth showing, with their label. Long and short spellings share a
 /// label; the first occurrence wins.
@@ -260,11 +260,11 @@ fn state_span(state: Option<&str>, routed: bool) -> Span<'static> {
         return Span::raw("");
     }
     match state {
-        Some("loaded") => Span::styled("● loaded", theme::title()),
-        Some("loading") => Span::styled("◐ loading", theme::warning()),
-        Some("unloaded") => Span::styled("○ unloaded", theme::dim()),
+        Some("loaded") => Span::styled(format!("{} loaded", glyphs::dot_ok()), theme::title()),
+        Some("loading") => Span::styled(format!("{} loading", glyphs::dot_warn()), theme::warning()),
+        Some("unloaded") => Span::styled(format!("{} unloaded", glyphs::dot_empty()), theme::dim()),
         Some(other) => Span::styled(other.to_owned(), theme::dim()),
-        None => Span::styled("· not listed by the router", theme::dim()),
+        None => Span::styled(format!("{} not listed by the router", glyphs::dot_dim()), theme::dim()),
     }
 }
 
@@ -351,15 +351,16 @@ pub fn draw(frame: &mut Frame, area: Rect, data: &ModelViewData) {
             .bench
             .iter()
             .map(|run| {
-                let rate =
-                    |value: Option<f64>| value.map_or("–".to_owned(), |v| format!("{v:.1}"));
+                let rate = |value: Option<f64>| {
+                    value.map_or_else(|| glyphs::dash().to_owned(), |v| format!("{v:.1}"))
+                };
                 vec![
                     Cell::new(run.date.clone()),
                     Cell::styled(rate(run.tg), theme::title()),
                     Cell::new(rate(run.pp)),
                     Cell::styled(
                         if run.build.is_empty() {
-                            "–".to_owned()
+                            glyphs::dash().to_owned()
                         } else {
                             run.build.clone()
                         },
@@ -377,7 +378,7 @@ pub fn draw(frame: &mut Frame, area: Rect, data: &ModelViewData) {
         if rates.len() >= 2 {
             let best = rates.iter().copied().fold(0.0_f64, f64::max);
             heading.spans.push(Span::styled(
-                format!(" · best {best:.1} tok/s  "),
+                format!("{}best {best:.1} tok/s  ", glyphs::sep()),
                 theme::dim(),
             ));
             let trend: Vec<u64> = rates.iter().map(|rate| rate.round() as u64).collect();

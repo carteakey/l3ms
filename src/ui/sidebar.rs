@@ -11,6 +11,7 @@ use ratatui::{
 };
 
 use crate::theme;
+use crate::ui::glyphs;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Section {
@@ -72,22 +73,22 @@ pub struct SidebarModel<'a> {
 /// Jobs view; the dot only summarises it.
 pub fn job_dot(status: &str) -> (&'static str, Style) {
     match status {
-        "running" | "queued" => ("●", theme::warning()),
-        "done" | "succeeded" => ("✓", theme::title()),
-        "failed" | "interrupted" => ("✗", theme::error()),
-        "cancelled" => ("○", theme::dim()),
-        _ => ("·", theme::dim()),
+        "running" | "queued" => (glyphs::dot_ok(), theme::warning()),
+        "done" | "succeeded" => (glyphs::check(), theme::title()),
+        "failed" | "interrupted" => (glyphs::cross(), theme::error()),
+        "cancelled" => (glyphs::dot_empty(), theme::dim()),
+        _ => (glyphs::dot_dim(), theme::dim()),
     }
 }
 
 /// Router state → dot and colour for a model row.
 pub fn model_dot(state: Option<&str>) -> (&'static str, Style) {
     match state {
-        Some("loaded") => ("●", theme::title()),
-        Some("loading") => ("◐", theme::warning()),
-        Some("unloaded") => ("○", theme::dim()),
+        Some("loaded") => (glyphs::dot_ok(), theme::title()),
+        Some("loading") => (glyphs::dot_warn(), theme::warning()),
+        Some("unloaded") => (glyphs::dot_empty(), theme::dim()),
         Some(_) => ("?", theme::dim()),
-        None => ("·", theme::dim()),
+        None => (glyphs::dot_dim(), theme::dim()),
     }
 }
 
@@ -96,12 +97,16 @@ fn clip(text: &str, width: usize) -> String {
         return text.to_owned();
     }
     let mut clipped: String = text.chars().take(width.saturating_sub(1)).collect();
-    clipped.push('…');
+    clipped.push_str(if glyphs::is_ascii() { "." } else { "…" });
     clipped
 }
 
 fn header(label: String, active: bool, collapsed: bool, focused: bool) -> Line<'static> {
-    let marker = if collapsed { "▸" } else { "▾" };
+    let marker = if collapsed {
+        glyphs::fold_closed()
+    } else {
+        glyphs::fold_open()
+    };
     let style = if active && focused {
         theme::title()
     } else {
@@ -155,7 +160,11 @@ pub fn draw(frame: &mut Frame, area: Rect, model: &SidebarModel) {
         .count();
     let mut models_label = format!("Models {model_count}");
     if !model.filter.is_empty() || model.filter_editing {
-        let cursor = if model.filter_editing { "▏" } else { "" };
+        let cursor = if model.filter_editing {
+            glyphs::cursor_bar()
+        } else {
+            ""
+        };
         models_label = format!("Models /{}{cursor}", model.filter);
     }
     let models_active = model.section == Section::Models;

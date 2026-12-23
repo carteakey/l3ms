@@ -210,3 +210,20 @@ utilities should become forms rather than be restyled.
 - **2026-10-15**: herdr-like shell: sidebar sections, toolbar utilities,
   status bar ([workbench design](workbench-design.md)).
 - **Earlier**: Signal / 03 palette ([interface direction](.archive/interface-direction.md)).
+
+## ASCII & Linux console mode (`src/ui/glyphs.rs`, `src/theme.rs`)
+
+When running on a limited console such as the Linux text VT in headless mode
+(`TERM=linux`, `vt*`, `dumb`) or when invoked with `l3ms --ascii` /
+`L3MS_ASCII=1` / `L3MS_GLYPHS=ascii`:
+
+- Every UI glyph routes through `src/ui/glyphs.rs` and degrades to pure 7-bit
+  ASCII (`+ - |` box borders, `=`/`-` meters, `#`/`.` bars, `._-=+*#@`
+  sparklines, `|/-\` spinners, `*`/`!`/`x`/`o` dots, 13-cell ASCII `L3MS`
+  wordmark).
+- Digital rain defaults to `off` on ASCII consoles unless `L3MS_RAIN=ascii` is
+  explicitly set; katakana never renders in ASCII mode.
+- `src/theme.rs` drops 24-bit RGB tokens to a 16-color Construct ANSI palette
+  (`ColorMode::Ansi16`, or `ColorMode::NoColor` when `NO_COLOR` / `L3MS_COLOR=none`
+  is set). Over SSH from a modern terminal, Yeti being headless does not force
+  ASCII unless requested.

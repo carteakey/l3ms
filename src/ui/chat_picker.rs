@@ -11,7 +11,7 @@ use ratatui::{
 use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
 
 use crate::theme;
-use crate::ui::{brand, widgets};
+use crate::ui::{brand, glyphs, widgets};
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct ChatModelOption {
@@ -191,7 +191,12 @@ pub fn draw(
     );
     frame.render_widget(Clear, area);
     let title = if loading {
-        format!("Switch chat model · {} refreshing…", brand::spinner(tick))
+        format!(
+            "Switch chat model{}{} refreshing{}",
+            glyphs::sep(),
+            brand::spinner(tick),
+            glyphs::ellipsis(),
+        )
     } else {
         "Switch chat model".to_owned()
     };
@@ -221,7 +226,7 @@ pub fn draw(
     };
     let (shown_query, shown_width) = tail_window(&state.query, query_budget);
     let mut search_spans = vec![
-        Span::styled("› ", theme::title()),
+        Span::styled(glyphs::prompt_prefix(), theme::title()),
         Span::styled(shown_query.to_owned(), theme::text()),
     ];
     if show_count {
@@ -233,7 +238,7 @@ pub fn draw(
 
     if filtered.is_empty() {
         let message = if options.is_empty() {
-            "No chat models available · Ctrl+R to refresh".to_owned()
+            format!("No chat models available{}Ctrl+R to refresh", glyphs::sep())
         } else {
             format!("No models match \"{}\"", state.query)
         };
@@ -264,7 +269,7 @@ pub fn draw(
     frame.render_widget(
         Paragraph::new(widgets::key_hints(&[
             ("Enter", "select"),
-            ("↑/↓", "move"),
+            (glyphs::arrow_up_down(), "move"),
             ("Ctrl+L", "load"),
             ("Ctrl+R", "refresh"),
             ("Esc", "cancel"),
@@ -281,12 +286,16 @@ pub fn draw(
 
 fn row_line(option: &ChatModelOption, width: usize, is_selected: bool) -> Line<'static> {
     let (dot, dot_style) = match option.state.as_str() {
-        "loaded" => ("●", theme::title()),
-        "loading" => ("◐", theme::warning()),
-        _ => ("○", theme::dim()),
+        "loaded" => (glyphs::dot_ok(), theme::title()),
+        "loading" => (glyphs::dot_warn(), theme::warning()),
+        _ => (glyphs::dot_empty(), theme::dim()),
     };
-    let marker = if is_selected { "▶ " } else { "  " };
-    let badge_text = if option.is_current { " ✓" } else { "" };
+    let marker = if is_selected { glyphs::play_marker() } else { "  " };
+    let badge_text = if option.is_current {
+        format!(" {}", glyphs::check())
+    } else {
+        String::new()
+    };
     let main_style = if is_selected {
         theme::selected()
     } else {
@@ -305,13 +314,13 @@ fn row_line(option: &ChatModelOption, width: usize, is_selected: bool) -> Line<'
 
     let label = state_label(&option.state);
     let mut detail = match option.tok_s {
-        Some(rate) => format!("{rate:.0} t/s · {label}"),
+        Some(rate) => format!("{rate:.0} t/s{}{label}", glyphs::sep()),
         None => label.to_owned(),
     };
     if width >= 72 {
         if let Some(title) = &option.title {
             if !title.is_empty() {
-                detail = format!("{detail} · {title}");
+                detail = format!("{detail}{}{title}", glyphs::sep());
             }
         }
     }

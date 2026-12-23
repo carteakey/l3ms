@@ -16,7 +16,7 @@ use unicode_width::UnicodeWidthStr;
 use crate::activity::{EngineLive, RequestRecord, RequestStats};
 use crate::telemetry::{DiskFree, GpuTelemetry, SystemMemoryTelemetry};
 use crate::theme::{self, Level};
-use crate::ui::brand;
+use crate::ui::{brand, glyphs};
 use crate::ui::statusbar::{level, Metric};
 use crate::ui::widgets::{
     self, bar, compact, ratio, section, state_strip, Cell, Column, Gauge, Table, Tile,
@@ -233,7 +233,7 @@ pub fn draw(frame: &mut Frame, area: Rect, inputs: &OverviewInputs) {
         frame.render_widget(
             Paragraph::new(widgets::key_hints(&[
                 ("r", "refresh"),
-                ("R×2", "reload"),
+                (if glyphs::is_ascii() { "Rx2" } else { "R×2" }, "reload"),
                 ("b", "bench"),
                 ("t", "tune"),
                 ("d", "download"),
@@ -247,23 +247,24 @@ pub fn draw(frame: &mut Frame, area: Rect, inputs: &OverviewInputs) {
 /// What the status line says after the state: the model and what it is
 /// doing, or why there is none, then the endpoint.
 fn status_tail(inputs: &OverviewInputs) -> String {
+    let sep = glyphs::sep();
     let what = match &inputs.router {
         RouterState::Serving(id) => match inputs.engine {
             Some(live) if live.state == "generating" => format!(
-                "{id} · generating{}",
+                "{id}{sep}generating{}",
                 live.tok_s
                     .map(|rate| format!(" {rate:.1} tok/s"))
                     .unwrap_or_default()
             ),
-            Some(live) if live.state == "reading" => format!("{id} · reading prompt"),
+            Some(live) if live.state == "reading" => format!("{id}{sep}reading prompt"),
             _ => id.clone(),
         },
-        RouterState::Loading(id) => format!("{id} · loading"),
+        RouterState::Loading(id) => format!("{id}{sep}loading"),
         RouterState::Idle => "no model resident".into(),
         RouterState::Offline => "router not answering".into(),
-        RouterState::Rejected => "router up, API key refused · check LLAMA_SWAP_API_KEY".into(),
+        RouterState::Rejected => format!("router up, API key refused{sep}check LLAMA_SWAP_API_KEY"),
     };
-    format!("{what} · {}", inputs.endpoint)
+    format!("{what}{sep}{}", inputs.endpoint)
 }
 
 /// The tall header: wordmark, signal wave and hardware, state, status line,
@@ -360,7 +361,7 @@ fn engines_line(engines: &[OverviewEngine], width: usize) -> Line<'static> {
     let mut segments: Vec<(String, ratatui::style::Style)> = Vec::with_capacity(engines.len() * 2);
     for (index, engine) in engines.iter().enumerate() {
         if index > 0 {
-            segments.push((" · ".to_owned(), theme::dim()));
+            segments.push((glyphs::sep().to_owned(), theme::dim()));
         }
         let style = if engine.is_flagged() {
             theme::warning()
@@ -387,7 +388,12 @@ fn clip_segments(segments: &[(String, ratatui::style::Style)], width: usize) -> 
                 .collect::<Vec<_>>(),
         );
     }
-    let budget = width.saturating_sub(1);
+    let ell = if glyphs::is_ascii() {
+        if width >= 4 { "..." } else { "." }
+    } else {
+        "…"
+    };
+    let budget = width.saturating_sub(ell.width());
     let mut used = 0usize;
     let mut spans: Vec<Span<'static>> = Vec::new();
     let mut ellipsis_style = theme::dim();
@@ -414,7 +420,7 @@ fn clip_segments(segments: &[(String, ratatui::style::Style)], width: usize) -> 
         ellipsis_style = *style;
         break;
     }
-    spans.push(Span::styled("…", ellipsis_style));
+    spans.push(Span::styled(ell, ellipsis_style));
     Line::from(spans)
 }
 
@@ -471,7 +477,7 @@ fn speed_tile(inputs: &OverviewInputs) -> Tile {
     if recent.is_empty() {
         return Tile {
             title: "Speed",
-            value: "– tok/s".into(),
+            value: format!("{} tok/s", glyphs::dash()),
             detail: format!("{model}: no requests yet"),
             level: Level::Ok,
             gauge: Gauge::Empty,
@@ -484,13 +490,14 @@ fn speed_tile(inputs: &OverviewInputs) -> Tile {
     let peak = sorted.last().copied().unwrap_or(mean);
     // The resident model is already named in the header; name it here
     // only when the tile falls back to the last model that answered.
+    let sep = glyphs::sep();
     let mut detail = if inputs.router.model().is_some() {
-        format!("last {} · median {median:.1}", recent.len())
+        format!("last {}{sep}median {median:.1}", recent.len())
     } else {
-        format!("{model} · last {}", recent.len())
+        format!("{model}{sep}last {}", recent.len())
     };
     if let Some(cache) = cache_note(inputs, model) {
-        detail.push_str(&format!(" · {cache}"));
+        detail.push_str(&format!("{sep}{cache}"));
     }
     Tile {
         title: "Speed",
@@ -520,7 +527,7 @@ fn cache_note(inputs: &OverviewInputs, model: &str) -> Option<String> {
         if let Some(rate) = live.draft_rate() {
             parts.push(format!("drafts {:.0} %", rate * 100.0));
         }
-        return (!parts.is_empty()).then(|| parts.join(" · "));
+        return (!parts.is_empty()).then(|| parts.join(glyphs::sep()));
     }
     let recent = inputs
         .requests
@@ -566,7 +573,7 @@ fn tiles(inputs: &OverviewInputs) -> Vec<Tile> {
             });
             tiles.push(Tile {
                 title: "GPU temp",
-                value: format!("{} °C", gpu.temperature_c),
+                value: format!("{} {}", gpu.temperature_c, glyphs::deg_c()),
                 detail: format!("memory bus {} %", gpu.mem_util_percent),
                 level: level(Metric::GpuTemperatureC, gpu.temperature_c as f64),
                 gauge: Gauge::Meter(gpu.temperature_c as f64 / 100.0),
@@ -623,7 +630,7 @@ fn tiles(inputs: &OverviewInputs) -> Vec<Tile> {
             title: "CPU",
             value: format!("{cpu:.0} %"),
             detail: match inputs.governor {
-                Some(governor) => format!("{} threads · {governor}", inputs.cpu_threads),
+                Some(governor) => format!("{} threads{}{governor}", inputs.cpu_threads, glyphs::sep()),
                 None => format!("{} threads", inputs.cpu_threads),
             },
             // The bench runbook gates on the performance governor.
@@ -634,7 +641,7 @@ fn tiles(inputs: &OverviewInputs) -> Vec<Tile> {
             },
             gauge: Gauge::Spark(inputs.cpu_history.to_vec(), 100),
         },
-        None => Tile::missing("CPU", "measuring…"),
+        None => Tile::missing("CPU", &format!("measuring{}", glyphs::ellipsis())),
     });
 
     tiles.push(match inputs.server_read {
@@ -652,13 +659,13 @@ fn tiles(inputs: &OverviewInputs) -> Vec<Tile> {
                 gauge: Gauge::Meter((mb / 500.0).min(1.0)),
             }
         }
-        ServerRead::Measuring => Tile::missing("Disk read", "measuring…"),
+        ServerRead::Measuring => Tile::missing("Disk read", &format!("measuring{}", glyphs::ellipsis())),
         ServerRead::NoServer => Tile::missing("Disk read", "no model server running"),
     });
     // With the router down most readings are blank; show the ones that
     // still have a value and give the room back.
     if matches!(inputs.router, RouterState::Offline | RouterState::Rejected) {
-        tiles.retain(|tile| tile.value != "–");
+        tiles.retain(|tile| tile.value != glyphs::dash());
     }
     tiles
 }
@@ -740,11 +747,12 @@ const REQUEST_COLUMNS: &[Column] = &[
 ];
 
 fn request_row(record: &RequestRecord) -> Vec<Cell> {
+    let dash = glyphs::dash();
     let rate = |value: f64, precision: usize| {
         if value > 0.0 {
             format!("{value:.precision$}")
         } else {
-            "–".into()
+            dash.into()
         }
     };
     vec![
@@ -759,7 +767,7 @@ fn request_row(record: &RequestRecord) -> Vec<Cell> {
         Cell::new(
             crate::activity::prompt_cache_rate([record])
                 .map(|rate| format!("{:.0}%", rate * 100.0))
-                .unwrap_or_else(|| "–".into()),
+                .unwrap_or_else(|| dash.into()),
         ),
         Cell::new(compact(record.output_tokens)),
         Cell::new(rate(record.prompt_per_second, 0)),
@@ -768,7 +776,7 @@ fn request_row(record: &RequestRecord) -> Vec<Cell> {
             record
                 .draft_accept_percent()
                 .map(|percent| format!("{percent}%"))
-                .unwrap_or_else(|| "–".into()),
+                .unwrap_or_else(|| dash.into()),
         ),
         Cell::new(format!("{:.1} s", record.duration_ms as f64 / 1000.0)),
     ]
@@ -779,8 +787,9 @@ fn draw_requests(frame: &mut Frame, area: Rect, inputs: &OverviewInputs) {
         return;
     }
     let note = inputs.stats.map(|stats| {
+        let sep = glyphs::sep();
         format!(
-            "{} total · {} in · {} out",
+            "{} total{sep}{} in{sep}{} out",
             stats.total_requests,
             compact(stats.total_input_tokens),
             compact(stats.total_output_tokens)
@@ -797,7 +806,10 @@ fn draw_requests(frame: &mut Frame, area: Rect, inputs: &OverviewInputs) {
             "No requests since the router started.",
             theme::dim(),
         )),
-        (None, None) => Some(Line::styled("Reading the router log…", theme::dim())),
+        (None, None) => Some(Line::styled(
+            format!("Reading the router log{}", glyphs::ellipsis()),
+            theme::dim(),
+        )),
     };
     if let Some(message) = message {
         frame.render_widget(Paragraph::new(vec![heading, message]), area);

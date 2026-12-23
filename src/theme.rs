@@ -3,6 +3,13 @@
 //! media = mineral cyan, decisions = amber). See `docs/tui-design-language.md`.
 //! Accents mark location, never runtime state; state always carries a text
 //! label as well. Rain is decoration only and never carries information.
+//!
+//! On 16-color terminals such as the Linux text console (`TERM=linux`) or when
+//! `NO_COLOR` is set, every token falls back cleanly inside this module so
+//! views never choose raw colours of their own.
+
+use std::cell::Cell;
+use std::sync::atomic::{AtomicU8, Ordering};
 
 use ratatui::style::{Color, Modifier, Style};
 
@@ -34,55 +41,193 @@ pub const RAIN: [Color; 5] = [
     Color::Rgb(0x06, 0x3A, 0x16),
 ];
 
+/// Terminal colour capability tier.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(u8)]
+pub enum ColorMode {
+    TrueColor = 0,
+    Ansi16 = 1,
+    NoColor = 2,
+}
+
+impl ColorMode {
+    fn from_u8(v: u8) -> Self {
+        match v {
+            1 => Self::Ansi16,
+            2 => Self::NoColor,
+            _ => Self::TrueColor,
+        }
+    }
+}
+
+static GLOBAL_COLOR_MODE: AtomicU8 = AtomicU8::new(ColorMode::TrueColor as u8);
+
+thread_local! {
+    static THREAD_COLOR_MODE: Cell<Option<ColorMode>> = const { Cell::new(None) };
+}
+
+pub fn set_color_mode(mode: ColorMode) {
+    GLOBAL_COLOR_MODE.store(mode as u8, Ordering::Relaxed);
+}
+
+pub fn color_mode() -> ColorMode {
+    THREAD_COLOR_MODE
+        .with(Cell::get)
+        .unwrap_or_else(|| ColorMode::from_u8(GLOBAL_COLOR_MODE.load(Ordering::Relaxed)))
+}
+
+/// Run `f` on the current thread with `mode` active (safe for parallel tests).
+pub fn with_color_mode<T>(mode: ColorMode, f: impl FnOnce() -> T) -> T {
+    struct Guard(Option<ColorMode>);
+    impl Drop for Guard {
+        fn drop(&mut self) {
+            THREAD_COLOR_MODE.with(|slot| slot.set(self.0));
+        }
+    }
+    let prev = THREAD_COLOR_MODE.with(|slot| slot.replace(Some(mode)));
+    let _guard = Guard(prev);
+    f()
+}
+
+struct Palette {
+    bg: Color,
+    text: Color,
+    dim: Color,
+    phosphor: Color,
+    cyan: Color,
+    amber: Color,
+    red: Color,
+    selection_bg: Color,
+    selection_fg: Color,
+    rain: [Color; 5],
+}
+
+const TRUECOLOR: Palette = Palette {
+    bg: BG,
+    text: TEXT,
+    dim: DIM,
+    phosphor: PHOSPHOR,
+    cyan: CYAN,
+    amber: AMBER,
+    red: RED,
+    selection_bg: SELECTION_BG,
+    selection_fg: SELECTION_FG,
+    rain: RAIN,
+};
+
+const ANSI16: Palette = Palette {
+    bg: Color::Black,
+    text: Color::White,
+    dim: Color::DarkGray,
+    phosphor: Color::LightGreen,
+    cyan: Color::Cyan,
+    amber: Color::Yellow,
+    red: Color::LightRed,
+    selection_bg: Color::Green,
+    selection_fg: Color::Black,
+    rain: [
+        Color::White,
+        Color::LightGreen,
+        Color::Green,
+        Color::Green,
+        Color::DarkGray,
+    ],
+};
+
+fn palette() -> &'static Palette {
+    match color_mode() {
+        ColorMode::Ansi16 => &ANSI16,
+        ColorMode::TrueColor | ColorMode::NoColor => &TRUECOLOR,
+    }
+}
+
+fn no_color() -> bool {
+    color_mode() == ColorMode::NoColor
+}
+
 /// Fills the frame so the palette does not depend on the terminal theme.
 pub fn surface() -> Style {
-    Style::default().fg(TEXT).bg(BG)
+    if no_color() {
+        return Style::default();
+    }
+    let p = palette();
+    Style::default().fg(p.text).bg(p.bg)
 }
 
 /// Default body text.
 pub fn text() -> Style {
-    Style::default().fg(TEXT)
+    if no_color() {
+        return Style::default();
+    }
+    Style::default().fg(palette().text)
 }
 
 /// Secondary text.
 pub fn dim() -> Style {
-    Style::default().fg(DIM)
+    if no_color() {
+        return Style::default().add_modifier(Modifier::DIM);
+    }
+    Style::default().fg(palette().dim)
 }
 
 /// Titles and emphasized labels.
 pub fn title() -> Style {
-    Style::default().fg(PHOSPHOR).add_modifier(Modifier::BOLD)
+    if no_color() {
+        return Style::default().add_modifier(Modifier::BOLD);
+    }
+    Style::default()
+        .fg(palette().phosphor)
+        .add_modifier(Modifier::BOLD)
 }
 
 /// Unfocused block borders.
 pub fn border() -> Style {
-    Style::default().fg(DIM)
+    dim()
 }
 
 /// Focused block borders.
 pub fn border_focused() -> Style {
-    Style::default().fg(PHOSPHOR)
+    if no_color() {
+        return Style::default().add_modifier(Modifier::BOLD);
+    }
+    Style::default().fg(palette().phosphor)
 }
 
 /// Selected row.
 pub fn selected() -> Style {
+    if no_color() {
+        return Style::default().add_modifier(Modifier::REVERSED | Modifier::BOLD);
+    }
+    let p = palette();
     Style::default()
-        .bg(SELECTION_BG)
-        .fg(SELECTION_FG)
+        .bg(p.selection_bg)
+        .fg(p.selection_fg)
         .add_modifier(Modifier::BOLD)
 }
 
 /// Inverted badge: brand mark, footer bar, focused input fields.
 pub fn badge() -> Style {
+    if no_color() {
+        return Style::default().add_modifier(Modifier::REVERSED | Modifier::BOLD);
+    }
+    let p = palette();
     Style::default()
-        .fg(BG)
-        .bg(PHOSPHOR)
+        .fg(p.bg)
+        .bg(p.phosphor)
         .add_modifier(Modifier::BOLD)
 }
 
 /// One cell of digital rain: `0` is the falling head, higher is fainter.
 pub fn rain(intensity: usize) -> Style {
-    let style = Style::default().fg(RAIN[intensity.min(RAIN.len() - 1)]);
+    if no_color() {
+        return if intensity == 0 {
+            Style::default().add_modifier(Modifier::BOLD)
+        } else {
+            Style::default().add_modifier(Modifier::DIM)
+        };
+    }
+    let p = palette();
+    let style = Style::default().fg(p.rain[intensity.min(p.rain.len() - 1)]);
     if intensity == 0 {
         style.add_modifier(Modifier::BOLD)
     } else {
@@ -92,40 +237,59 @@ pub fn rain(intensity: usize) -> Style {
 
 /// A confirmation waiting for its second key press: an amber badge.
 pub fn armed() -> Style {
+    if no_color() {
+        return Style::default().add_modifier(Modifier::REVERSED | Modifier::BOLD);
+    }
+    let p = palette();
     Style::default()
-        .fg(BG)
-        .bg(AMBER)
+        .fg(p.bg)
+        .bg(p.amber)
         .add_modifier(Modifier::BOLD)
 }
 
 /// Warnings.
 pub fn warning() -> Style {
-    Style::default().fg(AMBER)
+    if no_color() {
+        return Style::default().add_modifier(Modifier::BOLD);
+    }
+    Style::default().fg(palette().amber)
 }
 
 /// Errors.
 pub fn error() -> Style {
-    Style::default().fg(RED)
+    if no_color() {
+        return Style::default().add_modifier(Modifier::BOLD | Modifier::UNDERLINED);
+    }
+    Style::default().fg(palette().red)
 }
 
 /// Accent values.
 pub fn accent() -> Style {
-    Style::default().fg(AMBER)
+    warning()
 }
 
 /// Lane signature for the language lane.
 pub fn lane_language() -> Style {
-    Style::default().fg(PHOSPHOR)
+    if no_color() {
+        return Style::default();
+    }
+    Style::default().fg(palette().phosphor)
 }
 
 /// Lane signature for the media lane.
 pub fn lane_media() -> Style {
-    Style::default().fg(CYAN)
+    if no_color() {
+        return Style::default();
+    }
+    Style::default().fg(palette().cyan)
 }
 
 /// Lane signature for the decisions lane.
 pub fn lane_decisions() -> Style {
-    Style::default().fg(AMBER)
+    if no_color() {
+        return Style::default();
+    }
+    Style::default().fg(palette().amber)
 }
 
 /// Severity of a reading. Views pick a level; the theme owns its colours.
@@ -149,39 +313,63 @@ impl Level {
 
     /// Fill style for meters, bars and sparklines at this level.
     pub fn fill(self) -> Style {
+        if no_color() {
+            return match self {
+                Self::Ok => Style::default(),
+                Self::Warn => Style::default().add_modifier(Modifier::BOLD),
+                Self::Critical => {
+                    Style::default().add_modifier(Modifier::BOLD | Modifier::UNDERLINED)
+                }
+            };
+        }
+        let p = palette();
         Style::default().fg(match self {
-            Self::Ok => PHOSPHOR,
-            Self::Warn => AMBER,
-            Self::Critical => RED,
+            Self::Ok => p.phosphor,
+            Self::Warn => p.amber,
+            Self::Critical => p.red,
         })
     }
 }
 
 /// A finished, healthy state such as `Done`.
 pub fn good() -> Style {
-    Style::default().fg(PHOSPHOR)
+    if no_color() {
+        return Style::default().add_modifier(Modifier::BOLD);
+    }
+    Style::default().fg(palette().phosphor)
 }
 
 /// Reasoning text: secondary colour, italic so it reads as an aside.
 pub fn thinking() -> Style {
-    Style::default().fg(DIM).add_modifier(Modifier::ITALIC)
+    dim().add_modifier(Modifier::ITALIC)
 }
 
 /// Inline code in chat content.
 pub fn code_inline() -> Style {
-    Style::default().fg(CYAN)
+    if no_color() {
+        return Style::default().add_modifier(Modifier::BOLD);
+    }
+    Style::default().fg(palette().cyan)
 }
 
 /// Code fence chrome: the corner tags and gutter bar.
 pub fn code_fence() -> Style {
-    Style::default().fg(DIM)
+    dim()
 }
 
 /// The selected model, shown as a highlighted pill in the chat settings bar.
 pub fn model_pill() -> Style {
+    if no_color() {
+        return Style::default().add_modifier(Modifier::REVERSED | Modifier::BOLD);
+    }
+    let p = palette();
+    let fg = match color_mode() {
+        ColorMode::Ansi16 => p.selection_fg,
+        _ => p.phosphor,
+    };
     Style::default()
-        .bg(SELECTION_BG)
-        .fg(PHOSPHOR)
+        .bg(p.selection_bg)
+        .fg(fg)
         .add_modifier(Modifier::BOLD)
 }
 
@@ -192,19 +380,16 @@ pub fn mode_compose() -> Style {
 
 /// Composer mode pill while navigating (no text entry).
 pub fn mode_nav() -> Style {
-    Style::default()
-        .fg(BG)
-        .bg(AMBER)
-        .add_modifier(Modifier::BOLD)
+    armed()
 }
 
 /// Chat speaker labels.
 pub fn speaker_user() -> Style {
-    Style::default().fg(AMBER).add_modifier(Modifier::BOLD)
+    warning().add_modifier(Modifier::BOLD)
 }
 
 pub fn speaker_assistant() -> Style {
-    Style::default().fg(PHOSPHOR).add_modifier(Modifier::BOLD)
+    title()
 }
 
 /// Bordered block with themed surface, border and title.
@@ -259,15 +444,12 @@ mod tests {
 
     #[test]
     fn chat_semantic_styles_meet_contrast() {
-        // thinking() and code_fence() are DIM on BG; code_inline() is CYAN on BG.
         assert!(
             contrast(DIM, BG) >= 4.5,
             "thinking/code_fence contrast too low"
         );
         assert!(contrast(CYAN, BG) >= 4.5, "code_inline contrast too low");
-        // model_pill(): PHOSPHOR on SELECTION_BG.
         assert!(contrast(PHOSPHOR, SELECTION_BG) >= 4.5);
-        // mode_compose(): BG on PHOSPHOR. mode_nav(): BG on AMBER.
         assert!(contrast(BG, PHOSPHOR) >= 4.5);
         assert!(contrast(BG, AMBER) >= 4.5);
         assert_eq!(thinking().fg, Some(DIM));
@@ -287,5 +469,36 @@ mod tests {
         assert!(contrast(BG, PHOSPHOR) >= 4.5);
         assert!(contrast(PHOSPHOR, SELECTION_BG) >= 4.5);
         assert!(contrast(BG, AMBER) >= 4.5);
+    }
+
+    #[test]
+    fn ansi16_and_nocolor_modes_emit_no_rgb_colors() {
+        with_color_mode(ColorMode::Ansi16, || {
+            for style in [
+                surface(),
+                text(),
+                dim(),
+                title(),
+                selected(),
+                badge(),
+                armed(),
+                warning(),
+                error(),
+                rain(0),
+                rain(4),
+                Level::Ok.fill(),
+                Level::Warn.fill(),
+                Level::Critical.fill(),
+            ] {
+                assert!(!matches!(style.fg, Some(Color::Rgb(..))), "{style:?}");
+                assert!(!matches!(style.bg, Some(Color::Rgb(..))), "{style:?}");
+            }
+        });
+        with_color_mode(ColorMode::NoColor, || {
+            assert_eq!(surface().fg, None);
+            assert_eq!(surface().bg, None);
+            assert_eq!(title().fg, None);
+            assert!(selected().add_modifier.contains(Modifier::REVERSED));
+        });
     }
 }

@@ -14,6 +14,7 @@ use crate::serve_config::Kind;
 use crate::serve_editor::{Mode, Row, ServeEditor, Source};
 use crate::theme;
 
+use super::glyphs;
 use super::widgets::{clip, fact, key_hints, modal_block, rule, section};
 
 const LABEL_WIDTH: usize = 24;
@@ -28,7 +29,8 @@ pub fn draw(frame: &mut Frame, area: Rect, editor: &ServeEditor, applying: Optio
         .file_name()
         .map(|name| name.to_string_lossy().into_owned())
         .unwrap_or_default();
-    let title = format!("Serve config · {} · {file}", editor.id);
+    let sep = glyphs::sep();
+    let title = format!("Serve config{sep}{}{sep}{file}", editor.id);
     let block = modal_block(title);
     let inner = block.inner(area);
     frame.render_widget(block, area);
@@ -99,7 +101,7 @@ fn header(editor: &ServeEditor, width: u16) -> Vec<Line<'static>> {
     };
     vec![
         Line::from(vec![
-            Span::styled(format!("{kind} · "), theme::dim()),
+            Span::styled(format!("{kind}{}", glyphs::sep()), theme::dim()),
             Span::styled(build, theme::text()),
             state,
         ]),
@@ -127,7 +129,11 @@ fn draw_list(frame: &mut Frame, area: Rect, editor: &ServeEditor) {
             Row::Field(at) => {
                 let field = &editor.fields[*at];
                 let changed = editor.is_changed(field);
-                let marker = if changed { "● " } else { "  " };
+                let marker = if changed {
+                    format!("{} ", glyphs::dot_ok())
+                } else {
+                    "  ".to_owned()
+                };
                 let label = clip(&field.spec.label, LABEL_WIDTH);
                 let (value, value_style) = match (&field.value, &field.spec.kind) {
                     (Some(_), Kind::Toggle) => ("on".to_owned(), theme::text()),
@@ -222,7 +228,7 @@ fn draw_detail(frame: &mut Frame, area: Rect, editor: &ServeEditor) {
             };
             lines.push(Line::from(vec![
                 Span::styled("value  ", theme::dim()),
-                Span::styled(format!(" {buffer}▏"), style),
+                Span::styled(format!(" {buffer}{}", glyphs::cursor_bar()), style),
             ]));
             if !spec.suggest.is_empty() {
                 lines.push(Line::styled(
@@ -231,7 +237,10 @@ fn draw_detail(frame: &mut Frame, area: Rect, editor: &ServeEditor) {
                 ));
             }
             lines.push(Line::styled(
-                "typing replaces the old value · Backspace edits it · empty Enter removes",
+                format!(
+                    "typing replaces the old value{sep}Backspace edits it{sep}empty Enter removes",
+                    sep = glyphs::sep(),
+                ),
                 theme::dim(),
             ));
             lines.push(Line::raw(""));
@@ -324,7 +333,14 @@ fn draw_saved(frame: &mut Frame, area: Rect, editor: &ServeEditor, applying: Opt
         ),
         (false, true, _, _) => ("Check failed: the old file is back", theme::error()),
         (false, _, true, _) => ("Reverted to the backup", theme::warning()),
-        (false, _, _, true) => ("Saved · check passed", theme::good()),
+        (false, _, _, true) => (
+            if glyphs::is_ascii() {
+                "Saved | check passed"
+            } else {
+                "Saved · check passed"
+            },
+            theme::good(),
+        ),
         _ => ("Saved, but the check failed", theme::error()),
     };
     let mut lines = vec![Line::styled(title, style), Line::raw("")];

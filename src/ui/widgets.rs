@@ -17,16 +17,17 @@ use ratatui::{
     layout::{Constraint, Direction, Layout, Rect},
     style::{Modifier, Style},
     text::{Line, Span},
-    widgets::{Block, BorderType, Borders, Paragraph, Wrap},
+    widgets::{Block, Borders, Paragraph, Wrap},
     Frame,
 };
 use unicode_width::UnicodeWidthStr;
 
 use crate::theme::{self, Level};
+use crate::ui::glyphs;
 
 // ---------------------------------------------------------------- text
 
-/// Clip to `width` terminal cells, ending in `…` when cut.
+/// Clip to `width` terminal cells, ending in `…` (or `...`/`.` in ASCII mode) when cut.
 pub fn clip(text: &str, width: usize) -> String {
     if text.width() <= width {
         return text.to_owned();
@@ -34,14 +35,22 @@ pub fn clip(text: &str, width: usize) -> String {
     if width == 0 {
         return String::new();
     }
+    let suffix = if glyphs::is_ascii() {
+        if width >= 4 { "..." } else { "." }
+    } else {
+        "…"
+    };
+    let suffix_width = suffix.width();
+    let budget = width.saturating_sub(suffix_width);
     let mut clipped = String::new();
     for character in text.chars() {
-        if clipped.width() + 2 > width {
+        let cw = unicode_width::UnicodeWidthChar::width(character).unwrap_or(0);
+        if clipped.width() + cw > budget {
             break;
         }
         clipped.push(character);
     }
-    clipped.push('…');
+    clipped.push_str(suffix);
     clipped
 }
 
@@ -77,7 +86,10 @@ fn pad_between(left: Vec<Span<'static>>, right: Span<'static>, width: usize) -> 
 
 /// A dim full-width rule under a header.
 pub fn rule(width: u16) -> Line<'static> {
-    Line::from(Span::styled("─".repeat(width as usize), theme::dim()))
+    Line::from(Span::styled(
+        glyphs::rule_str().repeat(width as usize),
+        theme::dim(),
+    ))
 }
 
 /// Section heading: bold title, then an optional dim note.
@@ -103,9 +115,9 @@ pub fn state_strip(
 ) -> Line<'static> {
     let state = states.get(active).copied().unwrap_or("?");
     let (glyph, style) = match level {
-        Level::Ok => ("●", theme::title()),
-        Level::Warn => ("◐", Level::Warn.style().add_modifier(Modifier::BOLD)),
-        Level::Critical => ("✕", Level::Critical.style().add_modifier(Modifier::BOLD)),
+        Level::Ok => (glyphs::dot_ok(), theme::title()),
+        Level::Warn => (glyphs::dot_warn(), Level::Warn.style().add_modifier(Modifier::BOLD)),
+        Level::Critical => (glyphs::dot_crit(), Level::Critical.style().add_modifier(Modifier::BOLD)),
     };
     let spans = vec![
         Span::styled(format!("{label}  "), theme::dim()),
@@ -231,12 +243,12 @@ pub fn wrapped_height(lines: &[Line], width: u16) -> u16 {
 
 // ---------------------------------------------------------------- gauges
 
-/// Thin full-width meter: `━━━━────`.
+/// Thin full-width meter: `━━━━────` (or `====----` in ASCII).
 pub fn meter(fraction: f64, width: usize, level: Level) -> Line<'static> {
     let filled = ((fraction.clamp(0.0, 1.0) * width as f64).round() as usize).min(width);
     Line::from(vec![
-        Span::styled("━".repeat(filled), level.fill()),
-        Span::styled("─".repeat(width - filled), theme::dim()),
+        Span::styled(glyphs::meter_filled().repeat(filled), level.fill()),
+        Span::styled(glyphs::meter_empty().repeat(width - filled), theme::dim()),
     ])
 }
 
@@ -244,7 +256,7 @@ pub fn meter(fraction: f64, width: usize, level: Level) -> Line<'static> {
 /// With fewer than two samples there is no trend yet, so it shows the one
 /// reading as a [`meter`] instead of an almost empty line.
 pub fn spark(values: &[u64], max: u64, width: usize, level: Level) -> Line<'static> {
-    const BARS: [char; 8] = ['▁', '▂', '▃', '▄', '▅', '▆', '▇', '█'];
+    let bars_table = glyphs::spark_chars();
     let max = max.max(1);
     if values.len() < 2 {
         let last = values.last().copied().unwrap_or(0);
@@ -253,15 +265,15 @@ pub fn spark(values: &[u64], max: u64, width: usize, level: Level) -> Line<'stat
     let shown = &values[values.len().saturating_sub(width)..];
     let bars: String = shown
         .iter()
-        .map(|value| BARS[((*value).min(max) * 7 / max) as usize])
+        .map(|value| bars_table[((*value).min(max) * 7 / max) as usize])
         .collect();
     Line::from(vec![
-        Span::styled("─".repeat(width - shown.len()), theme::dim()),
+        Span::styled(glyphs::rule_str().repeat(width - shown.len()), theme::dim()),
         Span::styled(bars, level.fill()),
     ])
 }
 
-/// Two rows: `label            value`, then a solid `█████░░░` bar.
+/// Two rows: `label            value`, then a solid `█████░░░` (or `#####...`) bar.
 pub fn bar(
     label: &str,
     value: &str,
@@ -279,8 +291,8 @@ pub fn bar(
     [
         head,
         Line::from(vec![
-            Span::styled("█".repeat(filled), level.fill()),
-            Span::styled("░".repeat(width - filled), theme::dim()),
+            Span::styled(glyphs::bar_filled().repeat(filled), level.fill()),
+            Span::styled(glyphs::bar_empty().repeat(width - filled), theme::dim()),
         ]),
     ]
 }
@@ -313,7 +325,7 @@ impl Tile {
     pub fn missing(title: &'static str, detail: &str) -> Self {
         Self {
             title,
-            value: "–".into(),
+            value: glyphs::dash().into(),
             detail: detail.into(),
             level: Level::Ok,
             gauge: Gauge::Empty,
@@ -360,7 +372,7 @@ pub fn draw_tiles(frame: &mut Frame, area: Rect, tiles: &[Tile]) {
 pub fn draw_tile(frame: &mut Frame, area: Rect, tile: &Tile) {
     let block = Block::default()
         .borders(Borders::ALL)
-        .border_type(BorderType::Rounded)
+        .border_set(glyphs::border_set())
         .border_style(theme::border())
         .title(Span::styled(format!(" {} ", tile.title), theme::text()));
     let inner = block.inner(area);
@@ -378,7 +390,7 @@ pub fn draw_tile(frame: &mut Frame, area: Rect, tile: &Tile) {
         match &tile.gauge {
             Gauge::Meter(fraction) => meter(*fraction, width, tile.level),
             Gauge::Spark(values, max) => spark(values, *max, width, tile.level),
-            Gauge::Empty => Line::from(Span::styled("─".repeat(width), theme::dim())),
+            Gauge::Empty => Line::from(Span::styled(glyphs::rule_str().repeat(width), theme::dim())),
         },
     ];
     frame.render_widget(Paragraph::new(lines), inner);
@@ -568,7 +580,7 @@ pub fn modal_block_styled<'a>(title: impl Into<String>, border_style: Style) -> 
     Block::default()
         .style(theme::surface())
         .borders(Borders::ALL)
-        .border_type(BorderType::Rounded)
+        .border_set(glyphs::border_set())
         .border_style(border_style)
         .title(Span::styled(format!(" {} ", title.into()), theme::title()))
 }
