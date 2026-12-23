@@ -1,0 +1,14 @@
+{
+  "profile": "nemochonk-95b-a7b-vision",
+  "engine": "carteakey/megachonk@76a83626ab2398bd6254b1deda8966ebfb08fe6c",
+  "context": 6144,
+  "batch": 4096,
+  "ubatch": 512,
+  "ubatch_current": 4096,
+  "kv": "q8_0",
+  "mmproj": "<HOME>/models/AtomicChat/mmproj-NemoChonk-Nano-95B-A7B-Preview-BF16.gguf",
+  "mmproj_offload": false,
+  "pin_policy": "automatic full/partial with +3300 MiB vision reserve",
+  "cache_ram": "current default",
+  "status": "baseline only; not a 128K candidate"
+}

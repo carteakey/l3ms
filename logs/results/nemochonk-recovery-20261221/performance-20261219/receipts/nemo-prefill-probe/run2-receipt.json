@@ -1,0 +1,73 @@
+{
+  "schema": "nc-prefill-probe/1",
+  "probe": "nc_prefill_probe",
+  "generated_utc": "2026-12-20T02:06:28Z",
+  "hostname": "<HOST>",
+  "device": {"name": "NVIDIA GeForce RTX 4070", "capability": "8.9", "total_global_mem_bytes": 12503547904, "driver_version": 13050, "runtime_version": 13050},
+  "allocator": "cudaHostAlloc(cudaHostAllocMapped|cudaHostAllocPortable) (arena) / cudaMallocHost (bounce staging ring, engine h_raw_stage allocator)",
+  "stream": "cudaStreamCreateWithFlags(cudaStreamNonBlocking) (engine copy_stream pattern)",
+  "geometry": {"moe_layers": 28, "experts_per_layer": 512, "latent_dim_L": 768, "hidden_dim_I": 4096, "raw_w1_bytes": 1671168, "raw_w2_bytes": 1671168, "raw_pair_bytes": 3342336, "ocp_w1_packed": 1572864, "ocp_w1_scale": 98304, "ocp_w2_packed": 1572864, "ocp_w2_scale": 98304, "ocp_total_bytes": 3342336, "converter_grid": 768, "converter_block": 256, "converter_threads_per_expert": 196608},
+  "converter": {"symbol": "strata::nemochonk::nc_convert_mxfp4_raw_to_ocp_gpu", "source": "engine/src/nemochonk/nc_kernels.cu (fix2, unmodified, linked from nemochonk_core)"},
+  "source_bytes": {"kind": "deterministic-synthetic", "generator": "std::mt19937 seed 90210+size_index; one scale byte per 17 B block = 120 + rng%10", "limitation": "Not real GGUF model bytes (the probe loads no model). Access sizes, span layout [w1 span N experts][w2 span N experts] and launch geometry match the real model exactly."},
+  "config": {"sizes_bytes": [4194304, 6684672, 67108864, 268435456, 1073741824], "pairs": 8, "warmup": 2, "ring": 8, "mem_floor_gib": 8.0, "stop_after_secs": 240.0, "max_arena_bytes": 1073741824},
+  "hashes": {"binary_sha256": "9e81aa0317f6404b4a8a17bfe6785539d7687bca109ffbba2410fd7fa1b4fb87", "files": [{"path": "<L3MS_ROOT>-wt/nemochonk-prefill-probe/engine/src/nemochonk/nc_prefill_probe.cu", "sha256": "1bafa11b6f55b89b1a6239a211ef0de7964aca249ac749c6245849fac1235667"}, {"path": "<L3MS_ROOT>-wt/nemochonk-prefill-probe/engine/src/nemochonk/nc_probe_sha256.hpp", "sha256": "58f23f4bb61ea81921a39b79da74eb4121421c2c8c078f0580cc400572143ade"}, {"path": "<L3MS_ROOT>-wt/nemochonk-prefill-probe/engine/src/nemochonk/nc_kernels.cu", "sha256": "08b4ed63930c8153a28ae703658a7db59f073459db44c65a5f7584f8db0f60fc"}]},
+  "sizes": [{
+    "arena_bytes": 4194304, "experts": 1, "tail_bytes": 851968, "exact_span_end": false,
+    "mem_available_before_bytes": 47780175872, "mem_available_after_bytes": 47771922432,
+    "uva_identity": true, "arena_host_ptr": "0x10013400000", "arena_dev_ptr": "0x10013400000",
+    "parity": {"experts_tested": 1, "mismatches": 0, "pass": true},
+    "components": {"host_memcpy_ms": 0.201668, "host_memcpy_gbps": 16.573457, "h2d_ms": 0.517952, "h2d_gbps": 6.452984, "convert_from_device_ms": 0.227968, "convert_from_device_gbps": 14.661426},
+    "pairs": [{"pair": 0, "order": "direct-first", "direct_ms": 0.518144, "bounce_ms": 0.723968, "delta_ms": -0.205824, "direct_host_ms": 0.002257, "bounce_host_ms": 0.202317}, {"pair": 1, "order": "bounce-first", "direct_ms": 0.517120, "bounce_ms": 0.738304, "delta_ms": -0.221184, "direct_host_ms": 0.002191, "bounce_host_ms": 0.213050}, {"pair": 2, "order": "direct-first", "direct_ms": 0.518144, "bounce_ms": 0.733184, "delta_ms": -0.215040, "direct_host_ms": 0.001913, "bounce_host_ms": 0.209858}, {"pair": 3, "order": "bounce-first", "direct_ms": 0.518144, "bounce_ms": 0.731136, "delta_ms": -0.212992, "direct_host_ms": 0.001851, "bounce_host_ms": 0.203392}, {"pair": 4, "order": "direct-first", "direct_ms": 0.517120, "bounce_ms": 0.733184, "delta_ms": -0.216064, "direct_host_ms": 0.001854, "bounce_host_ms": 0.206500}, {"pair": 5, "order": "bounce-first", "direct_ms": 0.517120, "bounce_ms": 0.728064, "delta_ms": -0.210944, "direct_host_ms": 0.001927, "bounce_host_ms": 0.202612}, {"pair": 6, "order": "direct-first", "direct_ms": 0.518144, "bounce_ms": 0.734176, "delta_ms": -0.216032, "direct_host_ms": 0.001769, "bounce_host_ms": 0.212572}, {"pair": 7, "order": "bounce-first", "direct_ms": 0.517120, "bounce_ms": 0.730112, "delta_ms": -0.212992, "direct_host_ms": 0.001851, "bounce_host_ms": 0.204423}],
+    "summary": {"warmup": 2, "pairs_requested": 8, "pairs_completed": 8, "median_direct_ms": 0.517632, "median_bounce_ms": 0.732160, "median_delta_ms": -0.214016, "mean_delta_ms": -0.213884, "spread_direct_ms": 0.001024, "spread_bounce_ms": 0.014336, "min_delta_ms": -0.221184, "max_delta_ms": -0.205824, "direct_raw_read_gbps": 6.456973, "bounce_full_path_gbps": 4.565035, "speedup_bounce_over_direct": 1.414441},
+    "measurement_complete": true,
+    "guards": {"device_guard_bytes_per_ring": 512, "device_guards_intact": true, "host_tail_canary_intact": true}
+  },
+  {
+    "arena_bytes": 6684672, "experts": 2, "tail_bytes": 0, "exact_span_end": true,
+    "mem_available_before_bytes": 47769853952, "mem_available_after_bytes": 47768084480,
+    "uva_identity": true, "arena_host_ptr": "0x10013a00000", "arena_dev_ptr": "0x10013a00000",
+    "parity": {"experts_tested": 2, "mismatches": 0, "pass": true},
+    "components": {"host_memcpy_ms": 0.399232, "host_memcpy_gbps": 16.743828, "h2d_ms": 1.019456, "h2d_gbps": 6.557097, "convert_from_device_ms": 0.237088, "convert_from_device_gbps": 28.194899},
+    "pairs": [{"pair": 0, "order": "direct-first", "direct_ms": 1.034240, "bounce_ms": 1.255424, "delta_ms": -0.221184, "direct_host_ms": 0.003602, "bounce_host_ms": 0.445337}, {"pair": 1, "order": "bounce-first", "direct_ms": 1.034240, "bounce_ms": 1.263616, "delta_ms": -0.229376, "direct_host_ms": 0.004073, "bounce_host_ms": 0.429736}, {"pair": 2, "order": "direct-first", "direct_ms": 1.034240, "bounce_ms": 1.266688, "delta_ms": -0.232448, "direct_host_ms": 0.003460, "bounce_host_ms": 0.429999}, {"pair": 3, "order": "bounce-first", "direct_ms": 1.034112, "bounce_ms": 1.253376, "delta_ms": -0.219264, "direct_host_ms": 0.003837, "bounce_host_ms": 0.425103}, {"pair": 4, "order": "direct-first", "direct_ms": 1.034240, "bounce_ms": 1.256352, "delta_ms": -0.222112, "direct_host_ms": 0.003376, "bounce_host_ms": 0.425617}, {"pair": 5, "order": "bounce-first", "direct_ms": 1.035264, "bounce_ms": 1.248256, "delta_ms": -0.212992, "direct_host_ms": 0.005924, "bounce_host_ms": 0.420334}, {"pair": 6, "order": "direct-first", "direct_ms": 1.039360, "bounce_ms": 1.258496, "delta_ms": -0.219136, "direct_host_ms": 0.010543, "bounce_host_ms": 0.438999}, {"pair": 7, "order": "bounce-first", "direct_ms": 1.034240, "bounce_ms": 1.254400, "delta_ms": -0.220160, "direct_host_ms": 0.003891, "bounce_host_ms": 0.415485}],
+    "summary": {"warmup": 2, "pairs_requested": 8, "pairs_completed": 8, "median_direct_ms": 1.034240, "median_bounce_ms": 1.255888, "median_delta_ms": -0.220672, "mean_delta_ms": -0.222084, "spread_direct_ms": 0.005248, "spread_bounce_ms": 0.018432, "min_delta_ms": -0.232448, "max_delta_ms": -0.212992, "direct_raw_read_gbps": 6.463366, "bounce_full_path_gbps": 5.322666, "speedup_bounce_over_direct": 1.214310},
+    "measurement_complete": true,
+    "guards": {"device_guard_bytes_per_ring": 512, "device_guards_intact": true, "host_tail_canary_intact": true}
+  },
+  {
+    "arena_bytes": 67108864, "experts": 20, "tail_bytes": 262144, "exact_span_end": false,
+    "mem_available_before_bytes": 47777370112, "mem_available_after_bytes": 47665434624,
+    "uva_identity": true, "arena_host_ptr": "0x10013a00000", "arena_dev_ptr": "0x10013a00000",
+    "parity": {"experts_tested": 20, "mismatches": 0, "pass": true},
+    "components": {"host_memcpy_ms": 5.221097, "host_memcpy_gbps": 12.803194, "h2d_ms": 9.972384, "h2d_gbps": 6.703183, "convert_from_device_ms": 1.138976, "convert_from_device_gbps": 58.690193},
+    "pairs": [{"pair": 0, "order": "direct-first", "direct_ms": 10.346496, "bounce_ms": 11.576320, "delta_ms": -1.229824, "direct_host_ms": 6.218149, "bounce_host_ms": 7.680387}, {"pair": 1, "order": "bounce-first", "direct_ms": 10.339232, "bounce_ms": 10.731520, "delta_ms": -0.392287, "direct_host_ms": 6.213025, "bounce_host_ms": 6.889507}, {"pair": 2, "order": "direct-first", "direct_ms": 10.338304, "bounce_ms": 11.493344, "delta_ms": -1.155041, "direct_host_ms": 6.210140, "bounce_host_ms": 7.598441}, {"pair": 3, "order": "bounce-first", "direct_ms": 10.341152, "bounce_ms": 10.682368, "delta_ms": -0.341216, "direct_host_ms": 6.213843, "bounce_host_ms": 6.798652}, {"pair": 4, "order": "direct-first", "direct_ms": 10.336256, "bounce_ms": 11.499520, "delta_ms": -1.163264, "direct_host_ms": 6.207646, "bounce_host_ms": 7.599013}, {"pair": 5, "order": "bounce-first", "direct_ms": 10.334208, "bounce_ms": 10.699776, "delta_ms": -0.365568, "direct_host_ms": 6.210619, "bounce_host_ms": 6.814910}, {"pair": 6, "order": "direct-first", "direct_ms": 10.333184, "bounce_ms": 11.480064, "delta_ms": -1.146880, "direct_host_ms": 6.206969, "bounce_host_ms": 7.598494}, {"pair": 7, "order": "bounce-first", "direct_ms": 10.340352, "bounce_ms": 10.704896, "delta_ms": -0.364544, "direct_host_ms": 6.209256, "bounce_host_ms": 6.805930}],
+    "summary": {"warmup": 2, "pairs_requested": 8, "pairs_completed": 8, "median_direct_ms": 10.338768, "median_bounce_ms": 11.105792, "median_delta_ms": -0.769584, "mean_delta_ms": -0.769828, "spread_direct_ms": 0.013311, "spread_bounce_ms": 0.893951, "min_delta_ms": -1.229824, "max_delta_ms": -0.341216, "direct_raw_read_gbps": 6.465637, "bounce_full_path_gbps": 6.019086, "speedup_bounce_over_direct": 1.074189},
+    "measurement_complete": true,
+    "guards": {"device_guard_bytes_per_ring": 512, "device_guards_intact": true, "host_tail_canary_intact": true}
+  },
+  {
+    "arena_bytes": 268435456, "experts": 80, "tail_bytes": 1048576, "exact_span_end": false,
+    "mem_available_before_bytes": 47792017408, "mem_available_after_bytes": 47263928320,
+    "uva_identity": true, "arena_host_ptr": "0x7fd2c0000000", "arena_dev_ptr": "0x7fd2c0000000",
+    "parity": {"experts_tested": 80, "mismatches": 0, "pass": true},
+    "components": {"host_memcpy_ms": 19.934816, "host_memcpy_gbps": 13.413060, "h2d_ms": 10.828256, "h2d_gbps": 24.693440, "convert_from_device_ms": 0.565088, "convert_from_device_gbps": 473.177438},
+    "pairs": [{"pair": 0, "order": "direct-first", "direct_ms": 11.055712, "bounce_ms": 22.746113, "delta_ms": -11.690401, "direct_host_ms": 9.953405, "bounce_host_ms": 22.598278}, {"pair": 1, "order": "bounce-first", "direct_ms": 11.052032, "bounce_ms": 22.422527, "delta_ms": -11.370495, "direct_host_ms": 9.950422, "bounce_host_ms": 22.274615}, {"pair": 2, "order": "direct-first", "direct_ms": 11.040768, "bounce_ms": 22.664991, "delta_ms": -11.624224, "direct_host_ms": 9.941491, "bounce_host_ms": 22.524588}, {"pair": 3, "order": "bounce-first", "direct_ms": 11.056128, "bounce_ms": 22.337536, "delta_ms": -11.281408, "direct_host_ms": 9.953339, "bounce_host_ms": 22.197858}, {"pair": 4, "order": "direct-first", "direct_ms": 11.042816, "bounce_ms": 22.584320, "delta_ms": -11.541504, "direct_host_ms": 9.942710, "bounce_host_ms": 22.437370}, {"pair": 5, "order": "bounce-first", "direct_ms": 11.054880, "bounce_ms": 22.979200, "delta_ms": -11.924320, "direct_host_ms": 9.952192, "bounce_host_ms": 22.831121}, {"pair": 6, "order": "direct-first", "direct_ms": 11.042496, "bounce_ms": 22.908928, "delta_ms": -11.866432, "direct_host_ms": 9.941909, "bounce_host_ms": 22.769690}, {"pair": 7, "order": "bounce-first", "direct_ms": 11.052768, "bounce_ms": 22.764128, "delta_ms": -11.711360, "direct_host_ms": 9.950558, "bounce_host_ms": 22.624226}],
+    "summary": {"warmup": 2, "pairs_requested": 8, "pairs_completed": 8, "median_direct_ms": 11.052400, "median_bounce_ms": 22.705552, "median_delta_ms": -11.657312, "mean_delta_ms": -11.626268, "spread_direct_ms": 0.015360, "spread_bounce_ms": 0.641665, "min_delta_ms": -11.924320, "max_delta_ms": -11.281408, "direct_raw_read_gbps": 24.192653, "bounce_full_path_gbps": 11.776277, "speedup_bounce_over_direct": 2.054355},
+    "measurement_complete": true,
+    "guards": {"device_guard_bytes_per_ring": 512, "device_guards_intact": true, "host_tail_canary_intact": true}
+  },
+  {
+    "arena_bytes": 1073741824, "experts": 321, "tail_bytes": 851968, "exact_span_end": false,
+    "mem_available_before_bytes": 47800033280, "mem_available_after_bytes": 45773565952,
+    "uva_identity": true, "arena_host_ptr": "0x7fd260000000", "arena_dev_ptr": "0x7fd260000000",
+    "parity": {"experts_tested": 321, "mismatches": 0, "pass": true},
+    "components": {"host_memcpy_ms": 78.770312, "host_memcpy_gbps": 13.620485, "h2d_ms": 43.395969, "h2d_gbps": 24.723261, "convert_from_device_ms": 2.228448, "convert_from_device_gbps": 481.451619},
+    "pairs": [{"pair": 0, "order": "direct-first", "direct_ms": 44.457985, "bounce_ms": 90.553345, "delta_ms": -46.095360, "direct_host_ms": 43.354439, "bounce_host_ms": 90.407607}, {"pair": 1, "order": "bounce-first", "direct_ms": 44.449570, "bounce_ms": 90.903519, "delta_ms": -46.453949, "direct_host_ms": 43.345326, "bounce_host_ms": 90.763709}, {"pair": 2, "order": "direct-first", "direct_ms": 44.410625, "bounce_ms": 90.781662, "delta_ms": -46.371037, "direct_host_ms": 43.310331, "bounce_host_ms": 90.640996}, {"pair": 3, "order": "bounce-first", "direct_ms": 44.457790, "bounce_ms": 90.419197, "delta_ms": -45.961407, "direct_host_ms": 43.351968, "bounce_host_ms": 90.279676}, {"pair": 4, "order": "direct-first", "direct_ms": 44.412930, "bounce_ms": 90.821442, "delta_ms": -46.408512, "direct_host_ms": 43.308174, "bounce_host_ms": 90.681364}, {"pair": 5, "order": "bounce-first", "direct_ms": 44.462078, "bounce_ms": 90.370979, "delta_ms": -45.908901, "direct_host_ms": 43.357461, "bounce_host_ms": 90.224734}, {"pair": 6, "order": "direct-first", "direct_ms": 44.414974, "bounce_ms": 90.242813, "delta_ms": -45.827839, "direct_host_ms": 43.312068, "bounce_host_ms": 90.096490}, {"pair": 7, "order": "bounce-first", "direct_ms": 44.460033, "bounce_ms": 89.872383, "delta_ms": -45.412350, "direct_host_ms": 43.354584, "bounce_host_ms": 89.732697}],
+    "summary": {"warmup": 2, "pairs_requested": 8, "pairs_completed": 8, "median_direct_ms": 44.453680, "median_bounce_ms": 90.486271, "median_delta_ms": -46.028383, "mean_delta_ms": -46.054919, "spread_direct_ms": 0.051453, "spread_bounce_ms": 1.031136, "min_delta_ms": -46.453949, "max_delta_ms": -45.412350, "direct_raw_read_gbps": 24.135006, "bounce_full_path_gbps": 11.856935, "speedup_bounce_over_direct": 2.035518},
+    "measurement_complete": true,
+    "guards": {"device_guard_bytes_per_ring": 512, "device_guards_intact": true, "host_tail_canary_intact": true}
+  }],
+  "stopped_early": false,
+  "stop_reason": null,
+  "errors": [],
+  "pass": true
+}

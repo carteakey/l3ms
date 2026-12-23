@@ -1,0 +1,3 @@
+error: patch failed: src/llama-moe-cache.cpp:2102
+error: src/llama-moe-cache.cpp: patch does not apply
+error: tests/test-backend-ops.cpp: does not exist in index

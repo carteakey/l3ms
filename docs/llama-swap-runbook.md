@@ -66,6 +66,115 @@ systemctl --user stop    llama-swap.service
 systemctl --user restart llama-swap.service
 ```
 
+## Maintenance mode and client pause behavior
+
+Use `maintenance/l3ms-ctl.sh maintenance status|on|off` for a deliberate
+maintenance window. This is an immediate router stop/start controller. It does
+not drain active requests, pause client services, replay failed jobs, or replace
+model smoke tests.
+
+### One-time unit requirement
+
+The unit must use `KillMode=control-group`, otherwise stopping the router can
+leave a model server holding the GPU. Apply only this drop-in so existing
+`L3MS_ROOT` and binary overrides remain intact:
+
+```bash
+cat > ~/.config/systemd/user/llama-swap.service.d/kill-mode.conf <<'EOF'
+[Service]
+KillMode=control-group
+EOF
+systemctl --user daemon-reload
+```
+
+`maintenance on` refuses any other effective `KillMode`. `maintenance status`
+is read-only and prints the unit state, effective root, listeners, GPU compute
+apps, and recent audit entries without printing the router API key.
+
+### Window workflow
+
+```bash
+cd ~/repos/l3ms
+
+# Read-only preflight and a no-change plan.
+bash maintenance/l3ms-ctl.sh maintenance status
+bash maintenance/l3ms-ctl.sh maintenance on --dry-run --reason "engine upgrade"
+
+# First pause Lytte job production and avoid Hermes/Pi requests.
+bash maintenance/l3ms-ctl.sh maintenance on --yes --reason "engine upgrade"
+
+# Perform the upgrade here. Snapshot the effective live YAML before editing it.
+
+bash maintenance/l3ms-ctl.sh maintenance off --yes --reason "engine upgrade complete"
+bash maintenance/l3ms-ctl.sh models
+bash maintenance/l3ms-ctl.sh smoke qwen4-35b-a3b
+bash maintenance/l3ms-ctl.sh ui-check
+```
+
+Without `--yes`, `on` and `off` ask for interactive confirmation; a
+non-interactive caller must pass `--yes`. `--dry-run` prints the lifecycle plan
+without changing services or writing the audit log. Transitions and partial
+failures are appended to `.local/maintenance/l3ms-ctl.log` with `outcome=ok` or
+`outcome=fail`; the file is gitignored. `L3MS_MAINTENANCE_LOG` overrides that
+path.
+
+`on` verifies before reporting success that the unit is inactive and masked,
+`:8080` and `:8089` are closed, and no non-desktop GPU compute process remains.
+`off` refuses to start while `:8080`, `:8089`, or `:8188` is occupied, or while
+a non-desktop GPU compute process is present. Listener and GPU query failures
+refuse the transition rather than passing vacuously. Desktop compositors and
+Ardia are ignored. `L3MS_MAINTENANCE_GPU_IGNORE` accepts additional exact
+executable basenames separated by spaces, not regexes. Verify every exception
+before setting it; `L3MS_MAINTENANCE_SKIP_GPU_CHECK=1` is an explicit bypass,
+not a default. `L3MS_MAINTENANCE_HEALTH_TIMEOUT` sets the router health wait in
+seconds (default 30).
+
+Retrying `on` while the unit is already inactive and masked runs the same
+listener and GPU verification; the mask alone never counts as success. If `off`
+finds the unit already active and unmasked, it still requires `/health` before
+returning success. `reset-failed` is best-effort: a failure is recorded as
+`reset_failed=1` and start is still attempted.
+
+The unit can serve a deployment root such as `~/services/l3ms` instead of this
+checkout. `maintenance status` reports the effective `L3MS_ROOT`. Copy edited
+YAML to that root after snapshotting it. Do not run a deploy helper that
+restarts llama-swap while the unit is masked.
+
+### Client pause and recovery contract
+
+| Client | Before `on` | After `off` |
+| --- | --- | --- |
+| **Lytte** | Pause ambient and batch job production. The router controller cannot do this for you. | New LLM calls recover immediately. Embeddings recover after their 60-second unavailable backoff; day digests retry on their 15-minute sweep. Failed ambient/batch jobs and failed ASR requests are not replayed; use Lytte's reprocess/retry paths. An explicitly configured cloud fallback can still be attempted while local inference is down. Failed-job self-healing belongs in the Lytte repo, not this controller. |
+| **Hermes on FX505** | Avoid sending messages when a quiet window is required. | Gateway and dashboard normally need no restart. New turns re-walk the provider chain; the active turn can retry, fail, or fail over. Provider cooldowns can delay reuse of a specific route. |
+| **Pi Coding Agent** | Avoid submitting prompts. There is no Pi daemon for this tool to pause. | With the current settings, one turn retries for about 4.5 minutes. If that budget is exhausted, resend the prompt after recovery; no restart is needed. |
+| **L3MS dashboard and TUI** | No client pause is required. | The dashboard recovers on a later snapshot. Refresh or retry TUI operations manually. |
+| **Other HTTP clients** | Check for queues, circuit breakers, and cloud fallbacks. | New stateless requests generally recover. Queued or failed work needs its own retry policy. |
+
+Stopping and masking the router does not stop clients from polling, so
+connection-refused logs during the window are expected. `off` waits only for
+router `/health`; model preload and client-specific recovery still require the
+verification steps above.
+
+### Failure semantics
+
+- If `on` stops the unit but masking, listener verification, or GPU verification
+  fails, it returns nonzero and records the partial state. A completed mask
+  remains in place; a failed mask can leave the unit able to auto-start at the
+  next login. Inspect `maintenance status` before retrying. Retrying runs the
+  verification again rather than bypassing it; the tool does not improvise a
+  restart or print a success message.
+- If `off` fails to unmask, it returns nonzero without starting. If start or
+  `/health` fails after unmask, it attempts to stop and re-mask the unit to
+  restore the maintenance state. If that rollback also fails, it returns
+  nonzero with an explicit warning that the unit may auto-start at the next
+  login. Read `journalctl --user -u llama-swap.service` and `maintenance status`
+  before retrying.
+- The controller does not hunt down unrelated or orphaned PIDs. Rollback only
+  stops and masks the router unit. Use `ss`, `ps`, and `nvidia-smi` to identify
+  any remaining exact PID, then stop that PID deliberately. GPU rows are
+  sanitized to PID, executable basename, and memory so process arguments are
+  not copied into terminal output or the audit log.
+
 ## Using it
 
 List every model (including aliases):

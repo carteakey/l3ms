@@ -980,6 +980,89 @@ window.L3MS_DASHBOARD = {
       "benchmarkUrl": "https://github.com/carteakey/l3ms/blob/main/bench-models/bench_strata_long_horizon.py"
     },
     {
+      "profileSignature": "sha256:976457e662b07e502185b782a14a90d2281045ec8b743222a81b49b0593e3ac3",
+      "displayName": "Muse Glimmer 1.5 30B",
+      "summary": "Optional dense 30B second opinion, text only, GSQ-RCO IQ3_XXS with an 887 MiB DFlash 2 drafter at 64k context. 51 to 84 t/s on short prompts, 35 to 45 t/s at 53k tokens. Single runs.",
+      "role": "Dense Second Opinion",
+      "tier": "burst",
+      "engine": "strata-glimmer 0.1.90",
+      "modalities": [
+        "Language"
+      ],
+      "vramGb": 11.6,
+      "ramGb": null,
+      "diskGb": 12.7,
+      "tps": 50.9,
+      "pp": 1284,
+      "testedContext": "53k",
+      "cacheState": "q4_1 global KV; 9 of 13 global layers in VRAM",
+      "draftAcceptance": null,
+      "llamaCppCommit": null,
+      "quant": "GSQ-RCO IQ3_XXS",
+      "tags": [
+        "Dense",
+        "GSQ-RCO"
+      ],
+      "benchmark": "logs/results/muse-glimmer-kld-20261222/README.md",
+      "id": "muse-glimmer-1.5-30b",
+      "name": "Muse Glimmer 1.5 30B",
+      "description": "Optional dense 30B second opinion, text only, GSQ-RCO IQ3_XXS with an 887 MiB DFlash 2 drafter at 64k context. 51 to 84 t/s on short prompts, 35 to 45 t/s at 53k tokens. Single runs.",
+      "preload": false,
+      "aliases": [],
+      "context": "53k",
+      "resolvedProfile": {
+        "engineId": "strata-glimmer-strata-glimmer",
+        "engineKind": "strata",
+        "quant": "IQ3_XXS",
+        "drafter": "dflash2",
+        "kvType": "q4_1",
+        "context": "Custom",
+        "preload": false,
+        "env": {}
+      },
+      "evidence": {
+        "scope": "local",
+        "pp": 1284,
+        "tg": 50.9,
+        "testedContext": "53k",
+        "cacheState": "q4_1 global KV; 9 of 13 global layers in VRAM",
+        "draftAcceptance": null,
+        "llamaCppCommit": null,
+        "benchmarkCommand": "logs/results/muse-glimmer-kld-20261222/README.md"
+      },
+      "recipeKind": "strata",
+      "recipeLabel": "Portable Strata / PolyStrata Recipe",
+      "command": "# Launch server\nCPU_RANGE=\"${CPU_RANGE:-0-11}\"\nPORT=\"${PORT:-8080}\"\nSTRATA_GLIMMER_CONFIG=\"/path/to/strata_glimmer_config\"\nSTRATA_GLIMMER_PYTHON=\"/path/to/strata_glimmer_python\"\nSTRATA_GLIMMER_SERVER=\"/path/to/strata_glimmer_server\"\n\ntaskset -c \"$CPU_RANGE\" \"$STRATA_GLIMMER_PYTHON\" \\\n  \"$STRATA_GLIMMER_SERVER\" \\\n  --engine strata \\\n  --config \"$STRATA_GLIMMER_CONFIG\" \\\n  --fit-max-tokens \\\n  --host 127.0.0.1 \\\n  --port \"$PORT\"\n\n# Portable engine JSON config excerpt\n{\n  \"exe\": \"./vendor/strata-glimmer/engine-0.1.90/strata-glimmer\",\n  \"args\": [\n    \"--model\",\n    \"/path/to/model.gguf\",\n    \"--draft\",\n    \"/path/to/file\",\n    \"--draft-k\",\n    \"4\",\n    \"--ctx\",\n    \"65536\",\n    \"--kv\",\n    \"q4_1\",\n    \"--prefill-chunk\",\n    \"1024\"\n  ],\n  \"sampling\": {\n    \"temperature\": 1.0,\n    \"top_p\": 0.95,\n    \"top_k\": 64,\n    \"min_p\": 0.0,\n    \"presence_penalty\": 0.0,\n    \"repetition_penalty\": 1.0\n  },\n  \"fit_max_tokens\": true\n}",
+      "engineConfig": {
+        "exe": "./vendor/strata-glimmer/engine-0.1.90/strata-glimmer",
+        "args": [
+          "--model",
+          "/path/to/model.gguf",
+          "--draft",
+          "/path/to/file",
+          "--draft-k",
+          "4",
+          "--ctx",
+          "65536",
+          "--kv",
+          "q4_1",
+          "--prefill-chunk",
+          "1024"
+        ],
+        "sampling": {
+          "temperature": 1.0,
+          "top_p": 0.95,
+          "top_k": 64,
+          "min_p": 0.0,
+          "presence_penalty": 0.0,
+          "repetition_penalty": 1.0
+        },
+        "fit_max_tokens": true
+      },
+      "sourceUrl": "https://github.com/carteakey/l3ms/blob/main/llama-swap.yaml",
+      "benchmarkUrl": "https://github.com/carteakey/l3ms/blob/main/logs/results/muse-glimmer-kld-20261222/README.md"
+    },
+    {
       "profileSignature": "sha256:ec03d4ab95913885949e151ba54805d752c8aa484cdfd02a6413bbd755631615",
       "displayName": "NemoChonk 95B-A7B (MegaChonk v2.0 \u00b7 128K)",
       "summary": "Mistral's 95B-A7B MoE on RTX 4070 12 GB via MegaChonk v2.0 (carteakey/megachonk @ b6a31fc: V3sr/chonk.cpp v2.0.0 + #35176 sparse attention + B1-fixed partial CUDA_Host pinning + mixed-group streaming prefill + CUDA cherry-picks). Qualified at 131,072 tokens with q8_0 KV, -b 4096 -ub 2048, --moe-cache-fit -fitt 512, BORROW=0, and automatic 6 GiB free-RAM reserve: 29.3 s startup, 671.8 t/s pp4096, 791.5 t/s pp16k (2.4x faster than -ub 512), 42.33 t/s steady decode (44.25 t/s peak), 11,605 MiB peak VRAM, zero swap. 4,088-pos KLD gate: 0.002763 / 98.043% top-1 vs llama.cpp f16 (identical in full and partial pin).",

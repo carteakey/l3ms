@@ -1,0 +1,37 @@
+{
+  "choices": [
+    {
+      "finish_reason": "stop",
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "TEXT: ZEBRA-7241\nCOLOR: red",
+        "reasoning_content": "I'll respond only two lines exact format. Image text ZEBRA-7241. Background red. Make sure the exact text includes no extra. Respond."
+      }
+    }
+  ],
+  "created": 1797878107,
+  "model": "nemochonk-95b-a7b-vision",
+  "system_fingerprint": "b12-76a8362",
+  "object": "chat.completion",
+  "usage": {
+    "completion_tokens": 47,
+    "prompt_tokens": 259,
+    "total_tokens": 306,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    }
+  },
+  "id": "chatcmpl-tsElNEnuHJKnnOm238Hhj45oTQVnuPfl",
+  "timings": {
+    "cache_n": 0,
+    "prompt_n": 259,
+    "prompt_ms": 9053.788,
+    "prompt_per_token_ms": 34.95671042471043,
+    "prompt_per_second": 28.606810762522823,
+    "predicted_n": 47,
+    "predicted_ms": 1574.396,
+    "predicted_per_token_ms": 34.226,
+    "predicted_per_second": 29.21755390638696
+  }
+}

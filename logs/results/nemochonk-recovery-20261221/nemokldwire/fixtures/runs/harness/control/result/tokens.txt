@@ -1,0 +1,3 @@
+n_ctx=8 n_vocab=8 n_chunk=2 scored/chunk=3
+chunk 0 sha256_16 1eacc8c10d0cdd8e count 7
+chunk 1 sha256_16 1eacc8c10d0cdd8e count 7

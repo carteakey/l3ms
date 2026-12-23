@@ -1,0 +1,18 @@
+[megachonk] forced partial CUDA_Host pin: layers=24/28 reserve=9444 MiB (MemAvailable check overridden)
+[megachonk] load-mode=auto avail=53444 MiB reserve=9444 MiB pin-layers=24
+<IP_ADDRESS> I [chonk-partial-pin] avail=52967.7 MiB reserve=9444.0 MiB order=front cap=24 -> pinning 24/28 MoE layers (~39168.0 MiB) into CUDA_Host, keeping 4 mmap
+<IP_ADDRESS> I [chonk-partial-pin] allocated 24/24 requested MoE layers (39168.0 MiB) in CUDA_Host
+<IP_ADDRESS> I llama_context: n_ctx                 = 131072
+<IP_ADDRESS> I llama_context: n_ctx_seq             = 131072
+<IP_ADDRESS> I llama_context: n_ubatch              = 512
+<IP_ADDRESS> I llama_context: n_ctx_seq (131072) < n_ctx_train (1048576) -- the full capacity of the model will not be utilized
+<IP_ADDRESS> I impl: 6.38 GiB of mmap'd host experts, 13.89 GiB of memory available, direct I/O off (LLAMA_MOE_CACHE_DIRECT_IO)
+<IP_ADDRESS> I impl:      CUDA0 MoE cache size =  4606.30 MiB for 45696.00 MiB of host experts, 0% of the misses on the CPU
+<IP_ADDRESS> I impl: 24 layers, mxfp4:  1238 slots (10.1%, 5.2 tokens worth, pinned_host=1, in_graph=1)
+<IP_ADDRESS> I impl:  4 layers, mxfp4:   205 slots (10.0%, 5.1 tokens worth, pinned_host=0, in_graph=0)
+<IP_ADDRESS> I borrow_create: CUDA0: moved 5 layers (mxfp4) to the compute buffer, 333 slots, for ubatches of up to 31 tokens
+<IP_ADDRESS> I warmup: group 2 CUDA0 skipped: borrowed, its banks exist only in small-ubatch graphs
+<IP_ADDRESS> I warmup: populated 1443/1776 MoE cache slots, 4.49 GiB in 0.48 s
+<IP_ADDRESS> I srv    load_model: loaded multimodal model, '<HOME>/models/AtomicChat/mmproj-NemoChonk-Nano-95B-A7B-Preview-BF16.gguf'
+<IP_ADDRESS> I slot   load_model: id  0 | task -1 | new slot, n_ctx = 131072
+<IP_ADDRESS> I warmup: flash attention is enabled

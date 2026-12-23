@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "name": "bad-hash-test",
+  "workload": {
+    "corpus": "test.txt",
+    "template": "test.jinja",
+    "prefill_labels": [
+      4096
+    ],
+    "prefill_target_chars": {
+      "4096": 15800
+    },
+    "decode_tokens": 384,
+    "warmups": 6,
+    "measured_decodes": 6,
+    "temperature": 0.0,
+    "seed": 42,
+    "require_actual_prompt_tokens": {
+      "pp4096": 4096
+    },
+    "prompt_length_tolerance": 0,
+    "_computed_hash": "deadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef"
+  },
+  "arms": []
+}

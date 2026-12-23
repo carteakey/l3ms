@@ -1,0 +1,32 @@
+[
+ {
+  "prompt": 18262,
+  "out": 500,
+  "finish": "stop",
+  "pp": 3466,
+  "tg": 140.7,
+  "found": 5,
+  "repeated": 0.0,
+  "text": "Harbor: 4623\nWalnut: 5636\nCopper: 6649\nMeadow: 7662\nFalcon: 8675\n\n---\n\nThis body of documentation describes a comprehensive local AI inference stack running on a single homelab machine (\"Yeti\") equipped with an RTX 4070 12 GB GPU, an Intel i5-12600K, and 64 GB DDR5 RAM. The system serves multiple workloads\u2014large language models, image generation, speech synthesis, and video generation\u2014by switching between them under strict GPU mutual exclusion. Two primary serving engines are used: `llama-swap` for text models and ComfyUI for image/video diffusion, with Tailscale Funnel exposing whichever service is active on standard HTTPS port 443 so that remote cloud sandboxes (which restrict outbound traffic to ports 80 and 443) can reach the machine without firewall drops.\n\nA major technical theme is the hybrid CPU+GPU placement strategy for large Mixture-of-Experts (MoE) models that exceed 12 GB VRAM. Expert tensors are offloaded to system RAM via `--override-tensor` patterns, while attention layers and early blocks remain on GPU. The documentation systematically benchmarks multiple models\u2014Qwen3-Coder-Next (80B), Qwen3.6-35B-A3B (35B), Qwen3.5-122B-A10B (122B), gpt-oss-120b, and Gemma-4-26B-A4B\u2014comparing placement strategies, KV cache quantization (finding q8_0 to be a universal free win), speculative decoding with MTP drafters, and backend choices (default GGML MMQ kernels consistently outperform cuBLAS and ik_llama.cpp for these workloads).\n\nThe ComfyUI integration covers MCP server setup for agent-driven image generation, workflow discovery fixes via symlinks, and upstream package upgrades. The audio.cpp runtime adds BreezeTTS 2 for local speech synthesis and voice cloning with measured sub-real-time performance. Together, these documents form an operational knowledge base covering architecture decisions, benchmarking methodology, service switching runbooks, and reproducible configurations for a resource-constrained but capable local AI workstation."
+ },
+ {
+  "prompt": 41845,
+  "out": 453,
+  "finish": "stop",
+  "pp": 3444,
+  "tg": 131.1,
+  "found": 5,
+  "repeated": 0.0,
+  "text": "harbor: 5367\nwalnut: 6380\ncopper: 7393\nmeadow: 8406\nfalcon: 9419\n\n---\n\nThis documentation set describes a comprehensive local AI inference infrastructure built around a single consumer workstation \u2014 an RTX 4070 12 GB GPU paired with 64 GB DDR5 RAM and an Intel i5-12600K CPU. The central challenge is running large language models, image generation pipelines, speech synthesis, and 3D rendering on hardware that cannot hold everything in VRAM simultaneously. The solution is a carefully orchestrated system of mutual exclusion, hybrid CPU+GPU offloading, and network tunneling.\n\nThe primary serving layer uses `llama-swap`, a model router that manages exclusive GPU access between dozens of language models, media generation engines, and decision models. Because the 12 GB VRAM is the binding constraint, every model requires a tuned tensor placement strategy \u2014 typically keeping attention layers and early transformer blocks on GPU while spilling MoE expert tensors to system RAM. Benchmarking across Qwen3, Qwen3.5, Qwen3.6, gpt-oss-120b, and Gemma 4 models revealed that token generation speed is dominated by active parameter count per token, not total model size, and that KV cache quantization to `q8_0` is a universal free win.\n\nCPU power management proved to be a subtle but critical factor: `power-profiles-daemon` silently degraded token generation throughput by 20\u201330% on some boots, requiring persistent governor and EPP configuration through `cpupower` or `tuned`.\n\nComfyUI handles image and video generation through MCP integration, exposed publicly via Tailscale Funnel on port 443 to satisfy cloud sandbox egress restrictions. The audio lane adds BreezeTTS 2 for speech synthesis and Cohere Transcribe 2.0 for ASR, while Blender MCP enables AI-driven 3D modeling. A planned Colab burst lane extends capacity for fine-tuning and oversized models that exceed local VRAM."
+ },
+ {
+  "prompt": 110306,
+  "out": 449,
+  "finish": "stop",
+  "pp": 3425,
+  "tg": 135.5,
+  "found": 5,
+  "repeated": 0.0,
+  "text": "harbor: 7227\nwalnut: 8240\ncopper: 9253\nmeadow: 10266\nfalcon: 11279\n\nThis documentation set describes a comprehensive local AI inference platform built around a single consumer GPU (NVIDIA RTX 4070, 12 GB VRAM) paired with 64 GB DDR5 RAM on CachyOS Linux. The central engineering challenge is that 12 GB of VRAM is insufficient for most modern models, forcing sophisticated hybrid CPU+GPU offloading strategies across every workload type.\n\nThe platform serves multiple model families through a unified router (llama-swap) that hot-swaps between language models, decision models, media generation engines, and speech systems. For large Mixture-of-Experts models like Qwen3-Coder-Next (80B), gpt-oss-120b, and Qwen3.5-122B, the key optimization is expert tensor placement: keeping attention layers and early blocks on GPU while spilling hundreds of expert weight matrices to system RAM. Benchmarking revealed that fit-derived placement with q8_0 KV cache quantization consistently outperforms naive configurations, and that decode speed scales with active parameters per token rather than total model size.\n\nThe Inkling 2 Mini optimization log represents the deepest investigation, tracing a journey from 5.9 tok/s to 109.6 tok/s through engine selection (PolyStrata over llama.cpp and upstream Strata), INT8 tensor core routing on Ada architecture, elastic VRAM pools, DFlash 2 speculative decoding, and GSQ-RCO quantization. The platform also integrates ComfyUI for image/video generation, audio.cpp for TTS and music, native decision models for classification, and speech transcription systems\u2014all requiring exclusive GPU windows and careful VRAM budgeting.\n\nA significant thread is experimental rigor: paired A/B brackets, teacher-forced quality evaluation, negative result preservation, and structured rejection criteria prevent false promotions. The fine-tuning plan extends this discipline to personal agent adaptation via QLoRA on Colab burst compute."
+ }
+]

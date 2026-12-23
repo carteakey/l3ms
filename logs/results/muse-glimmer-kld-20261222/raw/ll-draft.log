@@ -1,0 +1,9 @@
+[glimmer] converted host selector_predecessor.weight from qtype=8 to BF16 (256x202048)
+[glimmer] converted host selector_successor.weight from qtype=8 to BF16 (256x202048)
+[glimmer] ready: arch=ada kv_global=q4_1(res=9/13,host_mib=80.0) kv_swa=fp16 ctx=65536 parallel=1 chunk=512 swa_ring=2560 draft=1(host_sel=1,ring=2080) suffix=1 fp8_pf=1 nvfp4_pf=1 tile_mib=32 bp_head=0 gpu_emb=1 cpu_ffn=0/0 paged_pages=0
+rank 0 device bytes 11390320467 (10.61 GiB)
+[jobs] 1 prose tf=0 gen=256 pp=827.0tok/s dec=50.9tok/s draft=144/439
+[jobs] 2 code tf=0 gen=256 pp=870.4tok/s dec=77.8tok/s draft=185/349
+[jobs] 3 edit tf=0 gen=256 pp=1294.7tok/s dec=83.7tok/s draft=199/438
+[jobs] 4 pp8k tf=0 gen=256 pp=1284.0tok/s dec=53.2tok/s draft=158/508
+[jobs] summary: total=4 ok=4 failed=0 nan=0 out=/mnt/dev/kld-tmp/glimmer/ll-draft

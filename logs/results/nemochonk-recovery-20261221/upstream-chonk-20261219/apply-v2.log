@@ -1,0 +1,25 @@
+error: patch failed: src/llama-moe-cache.cpp:2102
+error: src/llama-moe-cache.cpp: patch does not apply
+error: tests/test-backend-ops.cpp: does not exist in index
+core_apply_rc=1
+error: patch failed: src/llama-graph.cpp:2625
+error: src/llama-graph.cpp: patch does not apply
+error: patch failed: src/llama-moe-cache.cpp:1120
+error: src/llama-moe-cache.cpp: patch does not apply
+broadening_check_rc=1
+error: patch failed: src/llama-graph.cpp:2625
+error: src/llama-graph.cpp: patch does not apply
+error: patch failed: src/llama-moe-cache.cpp:1120
+error: src/llama-moe-cache.cpp: patch does not apply
+broadening_apply_rc=1
+error: patch failed: ggml/include/ggml-cuda.h:30
+error: ggml/include/ggml-cuda.h: patch does not apply
+error: patch failed: ggml/src/ggml-cuda/graph.cuh:6
+error: ggml/src/ggml-cuda/graph.cuh: patch does not apply
+error: patch failed: ggml/src/ggml-cuda/internal-ops.cu:101
+error: ggml/src/ggml-cuda/internal-ops.cu: patch does not apply
+error: patch failed: src/llama-moe-cache.cpp:1120
+error: src/llama-moe-cache.cpp: patch does not apply
+error: patch failed: src/llama-moe-cache.h:116
+error: src/llama-moe-cache.h: patch does not apply
+sniper_check_rc=1

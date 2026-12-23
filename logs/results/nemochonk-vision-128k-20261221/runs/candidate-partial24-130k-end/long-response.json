@@ -1,0 +1,37 @@
+{
+  "choices": [
+    {
+      "finish_reason": "stop",
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "ORBIT-5529",
+        "reasoning_content": "I should respond with only the code. User provided huge repetitive text with explicit secret code ORBIT-5529 and asks exact secret code only. This is benign extraction from user-provided content, no issue. I'll output ORBIT-5529 only. Ensure no extra."
+      }
+    }
+  ],
+  "created": 1797878650,
+  "model": "nemochonk-95b-a7b-vision",
+  "system_fingerprint": "b12-76a8362",
+  "object": "chat.completion",
+  "usage": {
+    "completion_tokens": 64,
+    "prompt_tokens": 129993,
+    "total_tokens": 130057,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    }
+  },
+  "id": "chatcmpl-r5UlRLchutQHR8nXh02NBfP2T1c6nm9b",
+  "timings": {
+    "cache_n": 0,
+    "prompt_n": 129993,
+    "prompt_ms": 413645.267,
+    "prompt_per_token_ms": 3.182058010815967,
+    "prompt_per_second": 314.2620268395335,
+    "predicted_n": 64,
+    "predicted_ms": 1746.293,
+    "predicted_per_token_ms": 27.718936507936505,
+    "predicted_per_second": 36.07642016545907
+  }
+}

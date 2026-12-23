@@ -1,0 +1,9 @@
+[23:04:26] === A/B: master vs pr-27837 (tg128, -t 10, ncmoe 46) ===
+[23:04:26] --- build ---
+| qwen4exp A3B IQ2_S - 2.5 bpw   |  88.02 GiB |   176.94 B | CUDA       |  99 |         46 |      10 |   1 |           tg128 |         10.06 ± 0.88 |
+[23:05:14] --- build-pr27837 ---
+[23:05:14] === server smoke on pr-27837 (64k, q8 KV, ncmoe46, lazy) ===
+[23:05:30] healthy. VRAM=10034MiB RSS=48.0GiB lazy_tensors=0
+[23:05:54] pp=14 t/s | tg=14.6 t/s
+[23:05:54] === done ===
+AB_DONE

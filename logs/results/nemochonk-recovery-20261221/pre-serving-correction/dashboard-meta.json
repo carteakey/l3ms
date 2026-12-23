@@ -1,0 +1,1568 @@
+{
+  "updated": "2026-12-18",
+  "system": {
+    "gpu": "RTX 4070 12GB (sm_89)",
+    "cpu": "i5-12600K (6P+4E)",
+    "ram": "64GB DDR5 (4x16 @ 5200 MT/s)",
+    "os": "CachyOS / CUDA 13.5 / Driver 620.85.02"
+  },
+  "methodology": "The ranked list contains only results measured on the RTX 4070 12 GB node above under performance CPU governor, with active tiers gated on teacher-forced quality checks against same-GGUF llama.cpp FP16 KV (strict routing, routing shortcuts off). Historical fields not captured in the same run are shown as not recorded instead of being inferred. Community hardware stays in a separate, unranked dataset. Media and decision manifests describe native L3MS toolkit profiles and link directly to their setup guides and experiments; a listed profile is not a claim that its model is installed, running, or benchmarked.",
+  "models": {
+    "qwen4-35b-a3b": {
+      "profileSignature": "sha256:6eee33ce4dd91d9cf4f4063fcf6cdc1ff45b1fd84404e1721476581da38d486e",
+      "displayName": "Qwen4 35B-A3B",
+      "summary": "Primary daily driver and startup preload on Strata 0.1.82 control + 0.1.81 unified engine with PR #9141 0-ULP VRAM switches and calibrated STRP expert profile. Pairs ISTA-DASLab GSQ-RCO-IQ3_XXS with NVMe Q8_0 PLE and DFlash 2 at 256k K8V4 context, delivering 229.8 t/s sampled (240.5 t/s greedy) decode, 3,444/3,488 t/s pp8k/pp16k prefill, and 95.33% top-1 / 67.76% next-token accuracy vs llama.cpp FP16.",
+      "role": "Primary Daily Driver (Preload)",
+      "tier": "burst",
+      "engine": "strata-q4-next",
+      "modalities": [
+        "Language"
+      ],
+      "preload": true,
+      "vramGb": 11.0,
+      "ramGb": 20.0,
+      "diskGb": 35.0,
+      "nvmeStream": "20.3 GB Q8_0 PLE",
+      "tps": 229.8,
+      "pp": 3444,
+      "pp8k": 3444,
+      "pp16k": 3488,
+      "testedContext": "256k",
+      "cacheState": "k8v4 KV (--kv-grow); 6,793 GPU experts (97.2% cold / 99.0% warm hit); calibrated STRP; --pcie-frac 0.55; PR #9141 0-ULP Tier-1 env; strict routing (95.33% top-1 / 67.76% next-token acc vs 68.05% llama.cpp f16); 240.5 t/s greedy",
+      "draftAcceptance": "DFlash 2 Q4_0 (--spec 6 --draft-conf 0.35 --draft-tap block-input)",
+      "llamaCppCommit": "strata-q4-next (Strata 0.1.82 control + 0.1.81 unified strata engine, Ada sm_89, PR #9141 0-ULP Tier-1 + calibrated STRP)",
+      "quant": "ISTA-DASLab GSQ-RCO-IQ3_XXS + Q8_0 PLE",
+      "tags": [
+        "MoE",
+        "Strata",
+        "DFlash2",
+        "Primary",
+        "256k",
+        "Preload"
+      ],
+      "benchmark": "logs/results/qwen4-strp-20261216/README.md"
+    },
+    "qwen4-35b-a3b-vision": {
+      "profileSignature": "sha256:86c8fd448dea8040e9b0850f4283460228339ca43a69bd192a5e04bf93339a9d",
+      "displayName": "Qwen4 35B-A3B Vision",
+      "summary": "Multimodal Qwen4-35B-A3B UD-Q4_K_XL + Q8_0 PLE + BF16 mmproj on Strata 0.1.74 with CPU-offloaded vision encoder. Declared in llama-swap.yaml; not benchmarked yet.",
+      "role": "Multimodal Primary (Vision)",
+      "tier": "burst",
+      "engine": "strata-q4",
+      "modalities": [
+        "Language",
+        "Vision"
+      ],
+      "vramGb": 11.4,
+      "ramGb": 25.0,
+      "diskGb": 44.5,
+      "nvmeStream": "20.3 GB Q8_0 PLE",
+      "tps": null,
+      "pp": null,
+      "testedContext": "256k",
+      "quant": "Unsloth UD-Q4_K_XL + Q8_0 PLE + mmproj-BF16",
+      "tags": [
+        "MoE",
+        "Vision",
+        "Strata",
+        "256k"
+      ],
+      "benchmark": null
+    },
+    "qwen38-flash-next-plat": {
+      "profileSignature": "sha256:f53a1da2aa0ed1824f856987e8eea9f50c0331da343649cf1f76a0f6d836c849",
+      "displayName": "Qwen3.8-Flash-Next Plat",
+      "summary": "Deep-reasoning 180B MoE model on adastrata (build/strata 0.1.66) with strict routing (STRATA_ROUTE_TAIL_SKIP=0). Streams the Q8_0 PLE table from NVMe at 128k elastic K8V4 context, delivering 76.7 t/s steady decode, 1,784/1,849 t/s pp8k/pp32k prefill, and 93.6% top-1 vs same-GGUF llama.cpp FP16.",
+      "role": "Frontier MoE (Deep Reasoning)",
+      "tier": "burst",
+      "engine": "polystrata-4070",
+      "modalities": [
+        "Language"
+      ],
+      "preload": false,
+      "vramGb": 11.6,
+      "ramGb": 39.4,
+      "diskGb": 95.0,
+      "nvmeStream": "54.4 GB Q8_0 PLE",
+      "tps": 76.7,
+      "pp": 1784,
+      "pp2k": 1231,
+      "pp8k": 1784,
+      "testedContext": "128k",
+      "cacheState": "k8v4 KV (--kv-grow); --pcie-frac 0.30 + 4x ASPM warmup; STRATA_HC_Q8=1, STRATA_ADAPT_FETCH=1, STRATA_PREFILL_LEND_PCT=40, STRATA_PREFILL_CPU_SHARE_MAX=3072; strict routing (STRATA_ROUTE_TAIL_SKIP=0; 93.6% top-1 vs llama.cpp f16)",
+      "draftAcceptance": "77-90% (native Q2_0 MTP, spec 4)",
+      "llamaCppCommit": "adastrata (build/strata 0.1.66, Ada sm_89, 15 default exact switches + fused-IQ prefill + strict routing)",
+      "quant": "Unsloth UD-IQ2_XS + Q8_0 PLE",
+      "tags": [
+        "MoE",
+        "Strata",
+        "MTP",
+        "Platinum",
+        "128k"
+      ],
+      "benchmark": "docs/strata-tuning-matrix.md"
+    },
+    "inkling-2-mini": {
+      "profileSignature": "sha256:74f95a68156f24f98254394eedf87c870717b3d92eac5ab037694db6373cce66",
+      "displayName": "Inkling 2 Mini",
+      "summary": "Fast coding, prose, and vision MoE on adastrata (v0.2.20-poly.12+73 re-slice) with GSQ-RCO IQ3_S + DFlash 2 block drafting, 256k elastic FP8 context, and zero-VRAM CPU vision. Delivers 113.0 t/s steady decode, 2,379/2,477 t/s pp2k/pp8k prefill, and 97.5% top-1 / 0.0048 KLD.",
+      "role": "Fast Coding + Vision",
+      "tier": "burst",
+      "engine": "polystrata-4070",
+      "modalities": [
+        "Language",
+        "Vision"
+      ],
+      "vramGb": 11.7,
+      "ramGb": 6.9,
+      "diskGb": 17.0,
+      "tps": 113.0,
+      "editTps": 112.5,
+      "pp": 2477,
+      "pp2k": 2379,
+      "pp8k": 2477,
+      "pp20k": 2370,
+      "testedContext": "256k",
+      "cacheState": "Elastic FP8 KV (--vram-pool --loop-bf16); 2,567/3,072 GPU experts (~95%+ hit); --window 4 --lookup 3; STRATA_POLY_ASYNC_RETURN=0; 97.5% top-1 / 0.0048 KLD; CPU strata-vision",
+      "draftAcceptance": "DFlash 2 Q8_0 block drafting + prompt lookup (--window 4 --lookup 3)",
+      "llamaCppCommit": "adastrata (v0.2.20-poly.12+73 re-slice, Ada sm_89, STRATA_POLY_ASYNC_RETURN=0, 0.0048 KLD)",
+      "quant": "GSQ-RCO IQ3_S + DFlash 2 Q8_0 + mmproj-F16",
+      "tags": [
+        "MoE",
+        "Coding",
+        "Vision",
+        "PolyStrata",
+        "256k"
+      ],
+      "benchmark": "logs/results/inkling-quality-20261210/README.md"
+    },
+    "gemma-4-26b-qat-mtp": {
+      "profileSignature": "sha256:eda76035e3eb9c49a05b0b200f7e317c85bd278a59d5e7543f869073e95c7f3f",
+      "displayName": "Gemma 4 26B QAT + MTP",
+      "summary": "Fastest speculative-decoding Gemma 4 profile on this GPU, pairing QAT weights with an MTP draft head for 100.6 t/s throughput at 128k context.",
+      "role": "High-Speed QAT + MTP",
+      "tier": "burst",
+      "engine": "llama.cpp-master",
+      "modalities": [
+        "Language"
+      ],
+      "vramGb": 10.8,
+      "ramGb": 6.4,
+      "diskGb": 16.8,
+      "tps": 100.6,
+      "pp": null,
+      "testedContext": "128k",
+      "cacheState": "f16 KV; --fit on --fit-target 1536; mlock",
+      "draftAcceptance": "60-82% (MTP draft-mtp, n-max 2)",
+      "llamaCppCommit": "llama.cpp (QAT + MTP)",
+      "quant": "UD-Q4_K_XL (QAT)",
+      "tags": [
+        "MTP",
+        "MoE",
+        "QAT"
+      ],
+      "benchmark": "mtp_bench_gemma.py"
+    },
+    "gemma-4-26b-qat": {
+      "profileSignature": "sha256:496d2b05856e2e4e8f6d7c1fb601555983c42680c139db17a14809197246ade5",
+      "displayName": "Gemma 4 26B QAT",
+      "summary": "Standard Gemma 4 26B QAT without speculative drafting; kept as a baseline comparison profile at 69.0 t/s and 128k context.",
+      "role": "QAT Baseline Control",
+      "tier": "burst",
+      "engine": "llama.cpp-master",
+      "modalities": [
+        "Language"
+      ],
+      "vramGb": 10.5,
+      "ramGb": 6.0,
+      "diskGb": 16.2,
+      "tps": 69.0,
+      "pp": null,
+      "testedContext": "128k",
+      "cacheState": "q8_0 KV; --fit on --fit-target 512; mlock",
+      "draftAcceptance": null,
+      "llamaCppCommit": "llama.cpp (QAT baseline)",
+      "quant": "UD-Q4_K_XL (QAT)",
+      "tags": [
+        "MoE",
+        "QAT"
+      ],
+      "benchmark": "mtp_bench_gemma.py"
+    },
+    "qwen38-flash-next-plat-abliterated": {
+      "profileSignature": "sha256:b9b02cbf37e1afc05430b8c6b792b68df6d67b9e39cd2a69fafd4998cedf1be1",
+      "displayName": "Qwen3.8-Flash-Next Plat Abliterated",
+      "summary": "Uncensored SC117 variant of Qwen3.8-Flash-Next on Strata Lean at 128k context, delivering 62.2 t/s steady decode and 1,992 t/s prefill.",
+      "role": "Frontier MoE (Abliterated)",
+      "tier": "burst",
+      "engine": "strata-lean",
+      "modalities": [
+        "Language"
+      ],
+      "vramGb": 11.6,
+      "ramGb": 42.5,
+      "diskGb": 97.0,
+      "nvmeStream": "54.4 GB Q8_0 PLE",
+      "tps": 62.2,
+      "pp": 1992,
+      "testedContext": "128k",
+      "cacheState": "k8v4 KV (--kv-grow); 3,086 hot GPU experts; STRATA_PREFILL_LEND_PCT=40",
+      "draftAcceptance": "70-82% (native Q2_0 MTP, spec 4)",
+      "llamaCppCommit": "strata-lean (Ada sm_89 + SC117 + Q8_0 PLE)",
+      "quant": "SC117 GSQ-RCO IQ3_XXS + Q8_0 PLE",
+      "tags": [
+        "MoE",
+        "Strata",
+        "MTP",
+        "Abliterated",
+        "128k"
+      ],
+      "benchmark": "bench-models/bench-qwen38-refresh-ab.sh"
+    },
+    "qwen38-flash-next-plat-vision": {
+      "profileSignature": "sha256:fbf6f4f561b3ae8616cad181a869e28029087e548ee47a6d2bc15044a9284375",
+      "displayName": "Qwen3.8-Flash-Next Plat Vision",
+      "summary": "Multimodal Qwen3.8-Flash-Next on Strata Lean with pure-CPU image encoding so 100% of VRAM stays dedicated to experts at 128k context (58.0 t/s).",
+      "role": "Frontier MoE + Vision",
+      "tier": "burst",
+      "engine": "strata-lean",
+      "modalities": [
+        "Language",
+        "Vision"
+      ],
+      "vramGb": 11.6,
+      "ramGb": 41.0,
+      "diskGb": 96.0,
+      "nvmeStream": "54.4 GB Q8_0 PLE",
+      "tps": 58.0,
+      "pp": 1800,
+      "testedContext": "128k",
+      "cacheState": "k8v4 KV (--kv-grow); CPU strata-vision (0 MiB VRAM); STRATA_PREFILL_LEND_PCT=40",
+      "draftAcceptance": "77-88% (native Q2_0 MTP)",
+      "llamaCppCommit": "strata-lean + strata-vision (mtmd CPU)",
+      "quant": "Unsloth UD-IQ2_XS + mmproj-F16",
+      "tags": [
+        "MoE",
+        "Vision",
+        "Strata",
+        "128k"
+      ],
+      "benchmark": "bench-models/bench_strata_long_horizon.py"
+    },
+    "humanizer-12b": {
+      "profileSignature": "sha256:6259b15a4bb34d4a284e44c987fe0b310bd3ac366d75fff8566a871fae5e5945",
+      "displayName": "Humanizer 12B",
+      "summary": "Fine-tuned Gemma 4 12B rewriter that turns AI drafts into natural human prose while preserving facts, numbers, dates, and names. Fits 100% in VRAM at 29.4 t/s.",
+      "role": "Text Rewrite (Full VRAM)",
+      "tier": "burst",
+      "engine": "llama.cpp-master",
+      "modalities": [
+        "Language"
+      ],
+      "vramGb": 10.5,
+      "ramGb": 0.0,
+      "diskGb": 10.0,
+      "tps": 29.4,
+      "pp": 560,
+      "testedContext": "8k",
+      "cacheState": "f16 KV; full GPU offload (10.5 GB VRAM)",
+      "draftAcceptance": null,
+      "llamaCppCommit": "b11619 683bbc0dc (llama.cpp-master)",
+      "quant": "Q6_K",
+      "tags": [
+        "Dense",
+        "Rewrite",
+        "Pure-VRAM"
+      ],
+      "benchmark": "bench-models/bench-llama-humanizer.sh"
+    },
+    "qwen38-flash-next-exp": {
+      "profileSignature": "sha256:9cd1fc2f28448ff8a3a5908a55ee945a065c49f0e779e53a6aaceeecaea6f70c",
+      "displayName": "Qwen3.8-Flash-Next (llama.cpp MoE Cache)",
+      "summary": "Experimental llama.cpp fallback with dynamic GPU MoE expert caching at 65k context, delivering 24.5 t/s steady decode.",
+      "role": "llama.cpp MoE Cache",
+      "tier": "burst",
+      "engine": "llama.cpp-master",
+      "modalities": [
+        "Language"
+      ],
+      "vramGb": 11.5,
+      "ramGb": 42.5,
+      "diskGb": 97.0,
+      "nvmeStream": "PLE on NVMe",
+      "tps": 24.53,
+      "pp": 452,
+      "testedContext": "64k",
+      "cacheState": "warm; q8_0 KV; 2,048 MiB MoE LRU cache",
+      "draftAcceptance": "83-100% (ngram-mod)",
+      "llamaCppCommit": "b12100 + #30966 + #30592 (exp-latest)",
+      "quant": "ISTA-DASLab GSQ-RCO IQ3_XXS",
+      "tags": [
+        "MoE",
+        "Experimental",
+        "MoE-Cache"
+      ],
+      "benchmark": "bench-models/bench-qwen38-refresh-ab.sh"
+    },
+    "qwen38-flash-next": {
+      "profileSignature": "sha256:3b66030c7cfaab327a784db49ff009ef9169a1cc9331bce14a9b5db9abc41cc7",
+      "displayName": "Qwen3.8-Flash-Next (llama.cpp Fallback)",
+      "summary": "Plain upstream llama.cpp fallback at 96k context with n-gram speculation, delivering 22.8 t/s steady decode and 596 t/s prefill.",
+      "role": "llama.cpp Gold Fallback",
+      "tier": "burst",
+      "engine": "llama.cpp-master",
+      "modalities": [
+        "Language"
+      ],
+      "vramGb": 11.4,
+      "ramGb": 42.5,
+      "diskGb": 97.0,
+      "nvmeStream": "PLE on NVMe",
+      "tps": 22.77,
+      "pp": 596,
+      "testedContext": "96k",
+      "cacheState": "q8_0 KV, ngram-mod pool warm",
+      "draftAcceptance": "75-86% (ngram-mod)",
+      "llamaCppCommit": "b12073 d1044bc82 (llama.cpp-master)",
+      "quant": "ISTA-DASLab GSQ-RCO IQ3_XXS",
+      "tags": [
+        "MoE",
+        "Master",
+        "PLE-on-SSD"
+      ],
+      "benchmark": "bench-models/bench-qwen38-refresh-ab.sh"
+    },
+    "qwen38-flash-next-vision": {
+      "profileSignature": "sha256:a495e655db97b1b64cd934cec9ce75133dd558d55ec559f22d8d93a65efbabf9",
+      "displayName": "Qwen3.8-Flash-Next Vision (llama.cpp Fallback)",
+      "summary": "Multimodal upstream llama.cpp fallback with vision support at 32k context, delivering 18.4 t/s decode.",
+      "role": "llama.cpp Vision Fallback",
+      "tier": "burst",
+      "engine": "llama.cpp-master",
+      "modalities": [
+        "Language",
+        "Vision"
+      ],
+      "vramGb": 10.8,
+      "ramGb": 42.5,
+      "diskGb": 98.0,
+      "nvmeStream": "PLE on NVMe",
+      "tps": 18.4,
+      "pp": 185,
+      "testedContext": "32k",
+      "cacheState": "warm; q8_0 KV; -ncmoe 45",
+      "draftAcceptance": null,
+      "llamaCppCommit": "b11619 (llama.cpp-master)",
+      "quant": "ISTA-DASLab GSQ-RCO IQ3_XXS + mmproj-F16",
+      "tags": [
+        "MoE",
+        "Vision",
+        "Master",
+        "PLE-on-SSD"
+      ],
+      "benchmark": "bench-models/experimental/bench-llama-qwen38-flash-next-build-ab.sh"
+    },
+    "qwen38-flash-next-plat-abliterated-vision": {
+      "profileSignature": "sha256:9854ee51c3dd6bc4bfd9de8b766fc24d5c76005e386d0a63d2df839571c89abb",
+      "displayName": "Qwen3.8-Flash-Next Plat Abliterated Vision",
+      "summary": "Uncensored SC117 Qwen3.8-Flash-Next on Strata Lean with CPU-offloaded multimodal vision at 128k context. Declared in llama-swap.yaml; not benchmarked yet.",
+      "role": "Abliterated Vision MoE",
+      "tier": "burst",
+      "engine": "strata-lean",
+      "modalities": [
+        "Language",
+        "Vision"
+      ],
+      "vramGb": 11.6,
+      "ramGb": 42.5,
+      "diskGb": 98.0,
+      "nvmeStream": "54.4 GB Q8_0 PLE",
+      "tps": null,
+      "pp": null,
+      "testedContext": "128k",
+      "quant": "SC117 GSQ-RCO IQ3_XXS + mmproj-F16",
+      "tags": [
+        "MoE",
+        "Vision",
+        "Strata",
+        "Abliterated",
+        "128k"
+      ],
+      "benchmark": null
+    },
+    "nemochonk-95b-a7b": {
+      "profileSignature": "sha256:665082d1008b9e9268dc896a86603ce0a61edb009808bb9125d8b74ab07a43a0",
+      "displayName": "NemoChonk 95B-A7B (chonk.cpp)",
+      "summary": "Mistral's 95B-A7B MoE on a 12 GB card: all 44.6 GiB of MXFP4 experts pinned in host RAM and fetched over PCIe on demand. 49.3 t/s decode, 855 t/s pp4096, KLD 0.0033 vs llama.cpp f16.",
+      "role": "Large MoE (pinned host experts)",
+      "tier": "burst",
+      "engine": "llama.cpp-chonk",
+      "modalities": [
+        "Language"
+      ],
+      "vramGb": 11.5,
+      "ramGb": 46.0,
+      "diskGb": 49.7,
+      "tps": 49.3,
+      "pp": 854.8,
+      "testedContext": "64k",
+      "cacheState": "q8_0 KV; --load-mode none; --moe-cache-mib 4352; compact GDP3",
+      "llamaCppCommit": "llama.cpp e5d71b5 + V3sr/chonk.cpp patches 01-06",
+      "quant": "MXFP4_MOE (Q8_0 trunk)",
+      "tags": [
+        "MoE",
+        "MXFP4",
+        "Pinned host"
+      ],
+      "benchmark": "logs/results/nemochonk-20261218/chonk-ab/run-chonk.py"
+    }
+  },
+  "spotlight": [
+    {
+      "slot": "Embeddings (Always-On)",
+      "title": "EmbeddingGemma-2",
+      "modelId": "embeddinggemma-2",
+      "lane": "embeddings",
+      "engine": "llama.cpp-master",
+      "quant": "Q8_0 (768-dim)",
+      "tier": "co-resident",
+      "headline": "0 GiB VRAM · E-cores 12-15",
+      "subline": "Always-on 768-dim semantic search embeddings running permanently on CPU E-cores without ever evicting GPU VRAM.",
+      "vramGb": 0.0,
+      "ramGb": 0.6
+    },
+    {
+      "slot": "Decisions Triage (Always-On)",
+      "title": "LiquidAI d1-2B",
+      "modelId": "liquid-d1-2b",
+      "lane": "decisions",
+      "engine": "llama.cpp-d3",
+      "quant": "Q8_0 (CPU E-cores)",
+      "tier": "co-resident",
+      "headline": "0 GiB VRAM · /v1/systemone",
+      "subline": "Always-on 2B structured triage and routing (/v1/systemone) on CPU E-cores so fast decisions never evict your active GPU model.",
+      "vramGb": 0.0,
+      "ramGb": 2.2
+    },
+    {
+      "slot": "Instant Voice / TTS (Always-On)",
+      "title": "Kokoro 82M",
+      "modelId": "kokoro-82m",
+      "lane": "media",
+      "engine": "audio.cpp",
+      "quant": "Q8_0 (static eSpeak-ng)",
+      "tier": "co-resident",
+      "headline": "0 GiB VRAM · Instant CPU TTS",
+      "subline": "Always-on multilingual voice synthesis (54 preset voices) on CPU E-cores for instant speech with zero GPU switchover.",
+      "vramGb": 0.0,
+      "ramGb": 0.1
+    },
+    {
+      "slot": "Primary Daily Driver (Preload)",
+      "title": "Qwen4 35B-A3B",
+      "modelId": "qwen4-35b-a3b",
+      "profileSignature": "sha256:6eee33ce4dd91d9cf4f4063fcf6cdc1ff45b1fd84404e1721476581da38d486e",
+      "lane": "language",
+      "engine": "strata-q4-next",
+      "quant": "GSQ-RCO-IQ3_XXS + NVMe Q8_0 PLE + DFlash 2",
+      "tier": "burst",
+      "headline": "218.2 t/s sampled · 240.0 greedy · 3,443 pp8k",
+      "subline": "Startup preload: Qwen4-35B-A3B GSQ-RCO-IQ3_XXS on Strata 0.1.78/0.1.77 with 256k K8V4 elastic KV and DFlash 2 (--spec 6 --draft-conf 0.35).",
+      "vramGb": 11.0,
+      "ramGb": 20.0
+    },
+    {
+      "slot": "Fast Coding + Vision",
+      "title": "Inkling 2 Mini",
+      "modelId": "inkling-2-mini",
+      "lane": "language",
+      "engine": "polystrata-4070",
+      "quant": "GSQ-RCO IQ3_S + DFlash 2",
+      "tier": "burst",
+      "headline": "109.6 t/s fresh · 112.5 t/s edits",
+      "subline": "Fast 26.4B coding and vision MoE on adastrata with 256k elastic FP8 context, DFlash 2 drafting, and zero-VRAM CPU vision.",
+      "vramGb": 11.7,
+      "ramGb": 6.9
+    },
+    {
+      "slot": "Frontier MoE (Deep Reasoning)",
+      "title": "Qwen3.8-Flash-Next Plat",
+      "modelId": "qwen38-flash-next-plat",
+      "lane": "language",
+      "engine": "strata-lean",
+      "quant": "UD-IQ2_XS + NVMe Q8_0 PLE",
+      "tier": "burst",
+      "headline": "73.0 t/s TG · 1,888 pp8k",
+      "subline": "180B MoE on Strata Lean with NVMe-streamed Q8_0 PLE, 128k elastic context, and 2,949 GPU expert slots.",
+      "vramGb": 11.6,
+      "ramGb": 39.4
+    },
+    {
+      "slot": "High-Speed QAT + MTP",
+      "title": "Gemma 4 26B QAT + MTP",
+      "modelId": "gemma-4-26b-qat-mtp",
+      "lane": "language",
+      "engine": "llama.cpp-master",
+      "quant": "UD-Q4_K_XL QAT + MTP",
+      "tier": "burst",
+      "headline": "100.6 t/s TG · 128k ctx",
+      "subline": "Fastest speculative-decoding Gemma 4 profile on this GPU, hitting 100.6 t/s with 60-82% draft acceptance.",
+      "vramGb": 10.8,
+      "ramGb": 6.4
+    },
+    {
+      "slot": "Image Generation",
+      "title": "Qwen-Image-2.1-Turbo + MiniMax-H3-Image",
+      "modelId": "qwen-image-2.1-turbo",
+      "lane": "media",
+      "engine": "ComfyUI",
+      "quant": "INT8 ConvRot + Pruned Q4_K_M",
+      "tier": "burst",
+      "headline": "8.83 s / 1024px · Photoreal Q4_K_M",
+      "subline": "Fast 8-step turbo generation with Qwen-Image-2.1 plus photorealistic multi-ref images via MiniMax-H3-Image Q4_K_M and FLUX.3 Klein.",
+      "vramGb": 10.5,
+      "ramGb": 4.0
+    },
+    {
+      "slot": "Speech & ASR",
+      "title": "Breeze-TTS-2 + Nemotron 3.5 ASR 30B",
+      "modelId": "breeze-tts-2",
+      "lane": "media",
+      "engine": "audio.cpp / speech.cpp",
+      "quant": "Q8_0 TTS + 30B-A4B ASR",
+      "tier": "burst",
+      "headline": "TTS / Clone / Stream + 30B ASR",
+      "subline": "Full-featured speech synthesis (standard, voice clone, voice design, streaming) paired with 30B speech-to-text transcription and diarization.",
+      "vramGb": 6.5,
+      "ramGb": 12.0
+    },
+    {
+      "slot": "Music Generation",
+      "title": "ACE-Step 1.5 Turbo",
+      "modelId": "ace-step-1.5",
+      "lane": "media",
+      "engine": "acestep.cpp",
+      "quant": "Q8_0 (~5.5 GB)",
+      "tier": "burst",
+      "headline": "Local Turbo Music Synthesis",
+      "subline": "Local 48 kHz stereo music generation on GPU (~5.3 GiB VRAM) with an interactive web UI and HTTP API.",
+      "vramGb": 6.0,
+      "ramGb": 2.0
+    },
+    {
+      "slot": "Decisions (High Precision)",
+      "title": "vLLM-SR d3-27B + d3-flash / Clef 9B",
+      "modelId": "vllm-d3-27b",
+      "lane": "decisions",
+      "engine": "llama.cpp-d3",
+      "quant": "Artemis Q3_K_S (27B) + 9B",
+      "tier": "burst",
+      "headline": "27B & 9B /v1/systemone",
+      "subline": "High-accuracy 27B model for RAG grounding and large schemas alongside fast 9B text-and-image decision models.",
+      "vramGb": 11.5,
+      "ramGb": 1.5
+    },
+    {
+      "slot": "3D Scene & Cycles",
+      "title": "Blender 5.2 MCP",
+      "modelId": "blender-3d",
+      "lane": "media",
+      "engine": "Blender 5.2",
+      "quant": "Headless GPU Cycles",
+      "tier": "burst",
+      "headline": "Headless 3D & Rendering",
+      "subline": "Headless Blender 5.2 scene authoring and GPU Cycles rendering driven over MCP.",
+      "vramGb": 4.0,
+      "ramGb": 4.0
+    },
+    {
+      "slot": "Cloud Overflow (Tier 3)",
+      "title": "Google Colab Burst Lane",
+      "modelId": "colab-burst",
+      "lane": "remote",
+      "engine": "Colab L4 / A100 / G4 / H100",
+      "quant": "24-96 GB Cloud VRAM",
+      "tier": "remote",
+      "headline": "Heavy Video, 70B+ Evals & LoRA",
+      "subline": "On-demand cloud GPU overflow (24-96 GB VRAM) with idle auto-shutdown for heavy video, 70B+ evals, and fine-tuning.",
+      "vramGb": null,
+      "ramGb": null
+    }
+  ],
+  "roofline": {
+    "measuredDate": "2026-12-08",
+    "usableVramGib": 11.64,
+    "gpuGeometry": "46 SMs · 36 MiB L2 · sm_89 (Ada Lovelace)",
+    "hardwareBaselines": [
+      {
+        "path": "VRAM Bandwidth (D2D 512 MiB)",
+        "measured": 455.8,
+        "spec": 504.2,
+        "unit": "GB/s",
+        "pct": 90.4,
+        "notes": "90.4% of theoretical GDDR6X peak"
+      },
+      {
+        "path": "DDR5 Read (12 threads, 4x16 @ 5600)",
+        "measured": 78.2,
+        "spec": 89.6,
+        "unit": "GB/s",
+        "pct": 87.3,
+        "notes": "87.3% of 89.6 GB/s dual-channel peak (+30.3% vs DDR5-4800 60.0 GB/s; peak 79.2 GB/s)"
+      },
+      {
+        "path": "PCIe Gen4 x16 H2D Pinned (256 MiB)",
+        "measured": 25.0,
+        "spec": 28.0,
+        "unit": "GB/s",
+        "pct": 89.3,
+        "notes": "Hard floor for host-to-GPU expert streaming"
+      },
+      {
+        "path": "FP16 Tensor Core GEMM (F32 accum)",
+        "measured": 60.5,
+        "spec": 58.0,
+        "unit": "TFLOPS",
+        "pct": 100.0,
+        "notes": "4096^3: 59.9 TFLOPS; 8192^3: 60.5 TFLOPS"
+      }
+    ],
+    "contextScaling": [
+      {
+        "ctx": "4K",
+        "vramPlain": 114,
+        "vramDspark": 119,
+        "real12gbCeil": 92,
+        "polystrata": 77.5,
+        "strataLean": 73.0,
+        "prefillCeil": 2750
+      },
+      {
+        "ctx": "20K",
+        "vramPlain": 107,
+        "vramDspark": 116,
+        "real12gbCeil": 85,
+        "polystrata": 71.4,
+        "strataLean": 70.5,
+        "prefillCeil": 2562
+      },
+      {
+        "ctx": "64K",
+        "vramPlain": 91,
+        "vramDspark": 108,
+        "real12gbCeil": 72,
+        "polystrata": 58.0,
+        "strataLean": 67.5,
+        "prefillCeil": 2157
+      },
+      {
+        "ctx": "128K",
+        "vramPlain": 74,
+        "vramDspark": 99,
+        "real12gbCeil": 57,
+        "polystrata": 42.0,
+        "strataLean": 64.95,
+        "prefillCeil": 1754
+      },
+      {
+        "ctx": "256K",
+        "vramPlain": 55,
+        "vramDspark": 84,
+        "real12gbCeil": 40,
+        "polystrata": 29.5,
+        "strataLean": null,
+        "prefillCeil": 1277
+      }
+    ],
+    "trafficComparison": [
+      {
+        "model": "Qwen3.8-Flash-Next (180B UD-IQ2_XS)",
+        "activeGbPerTok": 2.25,
+        "denseGb": 1.5,
+        "expertGb": 0.75,
+        "missRate": "~27.6% misses (2,949 GPU slots)",
+        "steadyTg": "73.0 t/s",
+        "prefill8k": "1,888 t/s",
+        "takeaway": "2-bit experts transfer ~43% fewer bytes/token than Inkling Q4, and native MTP amortizes each verify step across ~2.8 accepted tokens."
+      },
+      {
+        "model": "Inkling 2 Mini (26.4B UD-Q4_K_XL)",
+        "activeGbPerTok": 3.92,
+        "denseGb": 2.07,
+        "expertGb": 1.85,
+        "missRate": "~5% misses (1,678-1,809 GPU slots)",
+        "steadyTg": "77.5 fresh / 99.7 edit",
+        "prefill8k": "2,296 t/s",
+        "takeaway": "Hits 79-90% of the physical 12 GB plain-decode ceiling; Ada INT8 Tensor Core w4a8 lifts prefill to 84% of practical FP16 compute ceiling."
+      }
+    ]
+  },
+  "colabBurst": {
+    "status": "Phase 0 active (CLI & dual-account auth verified; L4 smoke & on-demand llama-swap wrapper queued)",
+    "role": "Remote burst tier for jobs that exceed 12 GB VRAM without evicting the local resident model: fine-tuning (QLoRA/LoRA), bigger-than-VRAM 70B+ evals, and backup serving.",
+    "accounts": [
+      {
+        "name": "pro",
+        "tier": "Google AI Pro",
+        "balance": "400.00 CU verified (200/mo, 90-day rollover)",
+        "background": "Interactive only",
+        "useCase": "Short L4 sm_89 smoke tests & kernel checks"
+      },
+      {
+        "name": "ultra",
+        "tier": "Google AI Ultra 5x",
+        "balance": "1,000-2,000 CU/mo (sync audit open)",
+        "background": "Runs after disconnect (up to 24h)",
+        "useCase": "Background fine-tuning, A100/G4/H100 evals, backup endpoint"
+      }
+    ],
+    "shapes": [
+      {
+        "gpu": "T4",
+        "arch": "Turing sm_75",
+        "vram": "16 GB",
+        "cuHr": "~1.2-1.8",
+        "notes": "Fallback availability when L4 returns 503"
+      },
+      {
+        "gpu": "L4",
+        "arch": "Ada sm_89 (= RTX 4070)",
+        "vram": "24 GB",
+        "cuHr": "~1.94",
+        "notes": "Binary-compatible with strata-lean & polystrata-4070; fits 16.4 GiB Inkling 100% in VRAM"
+      },
+      {
+        "gpu": "G4",
+        "arch": "Blackwell sm_120",
+        "vram": "96 GB",
+        "cuHr": "~10",
+        "notes": "Native NVFP4/FP4 tensor cores; fits dense 70B or high-precision Qwen3.8 all-in-VRAM"
+      },
+      {
+        "gpu": "A100",
+        "arch": "Ampere sm_80",
+        "vram": "40/80 GB",
+        "cuHr": "~5-13",
+        "notes": "Full-precision quant-quality A/B evals & LoRA training"
+      },
+      {
+        "gpu": "H100",
+        "arch": "Hopper sm_90",
+        "vram": "80 GB",
+        "cuHr": "~16-20",
+        "notes": "Fastest FP8/BF16 training bursts"
+      }
+    ],
+    "safetyLayers": [
+      "Local wrapper cleanup trap invokes `colab stop` immediately on ttl or exit.",
+      "VM-side idle watchdog shuts down the remote host when requests stop.",
+      "Scheduled sweep checks `colab sessions` on both accounts to kill any stray l3ms-* session."
+    ]
+  },
+  "hardwareTuning": {
+    "node": "<HOST>",
+    "osKernel": "CachyOS Linux · CUDA 13.5 · NVIDIA Driver 620.73.04",
+    "storage": "Dedicated NVMe ext4 model volume + symlinks for PLE streaming and weights",
+    "findings": [
+      {
+        "title": "Alder Lake P-Core vs E-Core Pinning",
+        "status": "Verified & Active",
+        "detail": "GPU-offloaded LLM profiles pin to P-core logical CPUs `0-11` (`taskset -c 0-11`). Recruiting E-cores `12-15` into Strata's worker pool (`--aux-cpus auto` / `0-15`) regressed decode by -9.8 t/s due to barrier latency. On Inkling 2 Mini, `-t 12` (44.1 t/s) beat physical-only `-t 6` (38.1 t/s). E-cores `12-15` are reserved for non-exclusive co-resident utilities (`embeddinggemma-2`)."
+      },
+      {
+        "title": "DDR5-5600 2DPC Uplift (78.2 GB/s, +30.3%)",
+        "status": "Verified by Microbench",
+        "detail": "4x16 GiB DDR5 bumped from 4800 to 5600 MT/s (1.35 V), lifting 12-thread CPU read BW from 60.0 to 78.2 GB/s (79.2 GB/s peak, +30.3%). Pure CPU-offloaded MoE (qwen4-llama-ple) gained +12.9% greedy (49.89 -> 56.33 t/s) and +12.1% sampled, while GPU-cached Strata tiers gained ~2.3-2.5% because 67-95% of routed experts hit in 455.8 GB/s GDDR6X VRAM or stream over 25 GB/s PCIe Gen4."
+      },
+      {
+        "title": "CPU Governor & Zram Swappiness Hygiene",
+        "status": "Active + Monitored",
+        "detail": "Benchmarks gate on `cpupower.service` (`performance` governor); `powersave` throttles DDR5 bus switches and collapses decode from 12.2 to 6.5 t/s. Live audit flagged CachyOS default `vm.swappiness=150` paging 6.6 GiB into zram while 37 GiB RAM sat free; tuning `vm.swappiness=10` keeps hot host experts out of zram."
+      },
+      {
+        "title": "NVMe PLE Stream & Page-Cache Isolation",
+        "status": "Enforced",
+        "detail": "Qwen3.8-Flash-Next's 54.4 GB Q8_0 PLE table stays on NVMe (`--ple-io direct` on Strata, `-ot per_layer_token_embd.weight=CPU` on llama.cpp). Never pass `--ple-io mmap` on Strata or `--mlock` on Qwen3.8: mmapping 30-54 GB of PLE evicts the 39.4 GB expert arena from RAM and triggers heavy SSD refaulting (`0.1756 MB/tok`)."
+      }
+    ]
+  },
+  "benchmarks": {
+    "inkling-2-mini-shootout-202611": {
+      "title": "Inkling 2 Mini: 5-Engine Shootout on RTX 4070 12 GB",
+      "description": "Apples-to-apples server shootout on identical Inkling-2-Mini-UD-Q4_K_XL.gguf (RTX 4070 12 GB, performance governor). Compares steady fresh-coding decode (baseline bar) vs peak/optimized or prefill-scaled throughput across PolyStrata, llama.cpp-inkling2-lean, Project Maya PR #1208, Upstream Strata v0.2.21, and plain llama.cpp master.",
+      "legend": [
+        "Plain / Baseline TG (t/s)",
+        "Best / Tuned TG (t/s)"
+      ],
+      "metrics": [
+        [
+          "PolyStrata fresh / edit",
+          "77.5 / 99.7 t/s"
+        ],
+        [
+          "PolyStrata pp8k (w4a8)",
+          "2,296 t/s"
+        ],
+        [
+          "llama.cpp-inkling2-lean",
+          "68.7 t/s"
+        ],
+        [
+          "Speedup vs master",
+          "13.2x (16.9x edit)"
+        ]
+      ],
+      "tasks": [
+        [
+          "polystrata_v5_lookup_w6",
+          77.5,
+          99.7,
+          "2,296 pp8k"
+        ],
+        [
+          "llama_inkling2_lean_pr264",
+          65.8,
+          68.7,
+          "820 pp2k"
+        ],
+        [
+          "project_maya_pr1208_256k",
+          60.9,
+          63.8,
+          "874 pp5k"
+        ],
+        [
+          "upstream_strata_v0.2.21",
+          42.9,
+          46.8,
+          "833 pp5k"
+        ],
+        [
+          "unsloth_b12651_autofit",
+          33.1,
+          44.1,
+          "547 pp2k"
+        ],
+        [
+          "upstream_strata_v0.2.20",
+          25.7,
+          25.8,
+          "686 pp8k"
+        ],
+        [
+          "llama_master_b12621",
+          5.9,
+          5.9,
+          "baseline"
+        ]
+      ]
+    },
+    "qwen38-flash-next-strata-lean-202611": {
+      "title": "Qwen3.8-Flash-Next: strata-lean Tuning Ladder (UD-IQ2_XS + Q8_0 PLE)",
+      "description": "Paired A/B progression on RTX 4070 12 GB from upstream llama.cpp and Strata v0.1.45 through Ada sm_89 MMVQ (PR #3453), --kv-grow, STRATA_ADAPT_FETCH=1, and STRATA_HC_Q8=1 (2,949 GPU expert slots, 72.4% hit rate).",
+      "legend": [
+        "Steady Decode TG (t/s)",
+        "Peak / Tuned TG (t/s)"
+      ],
+      "metrics": [
+        [
+          "strata-lean + HC_Q8",
+          "73.0 t/s"
+        ],
+        [
+          "pp2k / pp8k",
+          "1,136 / 1,888 t/s"
+        ],
+        [
+          "GPU expert cache",
+          "2,949 slots (72.4%)"
+        ],
+        [
+          "vs llama.cpp master",
+          "3.21x decode"
+        ]
+      ],
+      "tasks": [
+        [
+          "strata_lean_hc_q8_2949",
+          73.0,
+          75.0,
+          "1,888 pp8k"
+        ],
+        [
+          "strata_lean_adapt_fetch",
+          70.4,
+          72.8,
+          "1,885 pp8k"
+        ],
+        [
+          "strata_lean_pr3453_mmvq",
+          69.6,
+          76.1,
+          "1,883 pp8k"
+        ],
+        [
+          "strata_v0.2.6_upstream",
+          65.5,
+          70.5,
+          "1,891 pp8k"
+        ],
+        [
+          "strata_v0.1.45_upstream",
+          63.8,
+          67.7,
+          "1,926 pp8k"
+        ],
+        [
+          "llama_exp_moe_cache",
+          24.5,
+          27.0,
+          "452 pp"
+        ],
+        [
+          "llama_master_b12073",
+          22.8,
+          24.8,
+          "596 pp"
+        ]
+      ]
+    },
+    "qwen-image-2.1-turbo-vs-base": {
+      "title": "ComfyUI Media: Qwen Image 2.1 Base (25 steps) vs Turbo (8 steps)",
+      "description": "Measured 1024x1024 INT8 ConvRot image generation on RTX 4070 12 GB (same prompt, seed 42, shared Qwen3-VL 8B text encoder and BF16 VAE). Lower seconds is faster.",
+      "legend": [
+        "ComfyUI Exec (s)",
+        "Total Wall Time (s)"
+      ],
+      "metrics": [
+        [
+          "Base 25-step exec",
+          "19.74 s"
+        ],
+        [
+          "Turbo 8-step exec",
+          "8.83 s"
+        ],
+        [
+          "Latency speedup",
+          "2.24x faster"
+        ],
+        [
+          "Peak VRAM",
+          "9.6 GiB"
+        ]
+      ],
+      "tasks": [
+        [
+          "qwen_image_2.1_base_25st",
+          19.74,
+          20.13,
+          "9.6 GiB"
+        ],
+        [
+          "qwen_image_2.1_turbo_8st",
+          8.83,
+          10.12,
+          "9.6 GiB"
+        ],
+        [
+          "qwen_turbo_img_edit_8st",
+          15.42,
+          16.13,
+          "10.1 GiB"
+        ]
+      ]
+    },
+    "qwen38-flash-next-strata": {
+      "title": "Qwen3.8-Flash-Next: Strata Platinum vs llama.cpp Gold by Task",
+      "description": "Workload scaling comparison between llama.cpp master and Strata Platinum with online expert caching, K8V4 KV, and 2MB THP optimization across 8 prompt categories.",
+      "legend": [
+        "llama.cpp Master (t/s)",
+        "Strata Platinum (t/s)"
+      ],
+      "metrics": [
+        [
+          "Strata peak tg",
+          "90.2 t/s"
+        ],
+        [
+          "Strata steady tg",
+          "60.3 t/s"
+        ],
+        [
+          "llama.cpp MTP avg",
+          "25.3 t/s"
+        ],
+        [
+          "llama.cpp master",
+          "20.5 t/s"
+        ]
+      ],
+      "tasks": [
+        [
+          "code_python",
+          19.64,
+          62.6,
+          "97.0%"
+        ],
+        [
+          "sql_gen",
+          19.45,
+          61.8,
+          "96.4%"
+        ],
+        [
+          "code_cpp",
+          19.51,
+          60.4,
+          "94.8%"
+        ],
+        [
+          "qa_factual",
+          19.38,
+          56.5,
+          "91.2%"
+        ],
+        [
+          "summarize",
+          19.3,
+          54.8,
+          "89.5%"
+        ],
+        [
+          "stepwise_math",
+          19.22,
+          53.5,
+          "86.2%"
+        ],
+        [
+          "explain_concept",
+          19.32,
+          52.8,
+          "84.9%"
+        ],
+        [
+          "creative_short",
+          19.25,
+          51.4,
+          "80.1%"
+        ]
+      ]
+    },
+    "gemma4-26b": {
+      "title": "Gemma 4 26B QAT: Baseline vs MTP",
+      "description": "Task-level MTP run showing how speculative draft acceptance shifts across coding, math, translation, and summarization workloads.",
+      "legend": [
+        "Baseline (t/s)",
+        "MTP (t/s)"
+      ],
+      "metrics": [
+        [
+          "Q5 reference",
+          "38.5 t/s"
+        ],
+        [
+          "QAT profile",
+          "69.0 t/s"
+        ],
+        [
+          "Best MTP profile",
+          "100.6 t/s"
+        ],
+        [
+          "Best speedup",
+          "2.61x"
+        ]
+      ],
+      "tasks": [
+        [
+          "stepwise_math",
+          44.45,
+          57.77,
+          "81.6%"
+        ],
+        [
+          "translation",
+          44.59,
+          49.6,
+          "82.5%"
+        ],
+        [
+          "qa_factual",
+          44.66,
+          49.57,
+          "80.6%"
+        ],
+        [
+          "code_python",
+          44.62,
+          45.99,
+          "60.3%"
+        ],
+        [
+          "code_cpp",
+          44.78,
+          45.1,
+          "70.5%"
+        ],
+        [
+          "creative_short",
+          45.32,
+          40.96,
+          "66.0%"
+        ],
+        [
+          "summarize",
+          44.94,
+          32.31,
+          "38.3%"
+        ],
+        [
+          "long_code_review",
+          43.98,
+          26.22,
+          "28.2%"
+        ],
+        [
+          "explain_concept",
+          44.74,
+          25.8,
+          "31.4%"
+        ]
+      ]
+    },
+    "gemma4-12b": {
+      "title": "Gemma 4 12B QAT: Baseline vs MTP (Archived)",
+      "description": "Historical task-level generation throughput retained for reference after retiring the 12B family in favor of 26B QAT.",
+      "legend": [
+        "Baseline (t/s)",
+        "MTP (t/s)"
+      ],
+      "metrics": [
+        [
+          "Baseline avg",
+          "59.9 t/s"
+        ],
+        [
+          "MTP peak",
+          "135.7 t/s"
+        ],
+        [
+          "MTP avg",
+          "120.8 t/s"
+        ],
+        [
+          "Accept rate",
+          "65.8%"
+        ]
+      ],
+      "tasks": [
+        [
+          "stepwise_math",
+          59.8,
+          135.7,
+          "81.8%"
+        ],
+        [
+          "summarize",
+          59.9,
+          133.5,
+          "79.8%"
+        ],
+        [
+          "code_python",
+          59.9,
+          130.5,
+          "77.3%"
+        ],
+        [
+          "translation",
+          60.0,
+          128.6,
+          "75.4%"
+        ],
+        [
+          "code_cpp",
+          60.0,
+          120.4,
+          "68.4%"
+        ],
+        [
+          "long_code_review",
+          57.6,
+          111.7,
+          "63.4%"
+        ],
+        [
+          "qa_factual",
+          59.9,
+          107.2,
+          "57.1%"
+        ],
+        [
+          "explain_concept",
+          59.9,
+          105.7,
+          "55.9%"
+        ],
+        [
+          "creative_short",
+          60.0,
+          94.0,
+          "45.8%"
+        ]
+      ]
+    }
+  },
+  "progression": [
+    {
+      "date": "2026-08-20",
+      "milestone": "Out-of-Box Powersave",
+      "engine": "llama.cpp PR #27742",
+      "decode": 6.5,
+      "prefill": 45.0,
+      "quant": "AD-4.27bpw",
+      "vram": "11.2 GB",
+      "breakthrough": "Initial baseline; CPU powersave governor throttled DDR5 clock and bus switches."
+    },
+    {
+      "date": "2026-08-24",
+      "milestone": "CPU Governor & EPP Tuning",
+      "engine": "llama.cpp PR #27742",
+      "decode": 12.2,
+      "prefill": 85.0,
+      "quant": "AD-4.27bpw",
+      "vram": "11.2 GB",
+      "breakthrough": "Governor set to performance + EPP performance; eliminated memory bus throttling (+88%)."
+    },
+    {
+      "date": "2026-08-27",
+      "milestone": "Lazy mmap SSD Offload",
+      "engine": "llama.cpp PR #27742/#27794",
+      "decode": 15.2,
+      "prefill": 110.0,
+      "quant": "AD-4.27bpw",
+      "vram": "11.3 GB",
+      "breakthrough": "51B PLE n-gram table offloaded to NVMe SSD via mmap; 3-tier memory model established."
+    },
+    {
+      "date": "2026-09-02",
+      "milestone": "Dynamic Layer Fitting & Q8 KV",
+      "engine": "llama.cpp PR #28023/#28068",
+      "decode": 18.9,
+      "prefill": 195.0,
+      "quant": "AD-4.27bpw",
+      "vram": "11.4 GB",
+      "breakthrough": "--fit on --fit-target 512, q8_0 KV cache, tensor scheduling."
+    },
+    {
+      "date": "2026-09-15",
+      "milestone": "Upstream Master Fusion",
+      "engine": "llama.cpp master b78a39a2f",
+      "decode": 19.35,
+      "prefill": 200.0,
+      "quant": "AD-4.27bpw",
+      "vram": "11.4 GB",
+      "breakthrough": "Fused GDN alpha/beta projections and RMSNorm kernels merged into upstream."
+    },
+    {
+      "date": "2026-09-22",
+      "milestone": "Compact MTP V1",
+      "engine": "llama.cpp PR #28243",
+      "decode": 20.65,
+      "prefill": 210.0,
+      "quant": "AD-4.27bpw + shared-Q4_K_M",
+      "vram": "11.8 GB",
+      "breakthrough": "Compact 1.78 GB MTP head; first time breaking 20 t/s on 12 GB GPU."
+    },
+    {
+      "date": "2026-09-28",
+      "milestone": "QSA Sparsity V2 + NVMe Prefetch",
+      "engine": "llama.cpp-exp-stack-v2",
+      "decode": 27.06,
+      "prefill": 385.0,
+      "quant": "AD-4.27bpw + MTP",
+      "vram": "11.0 GB",
+      "breakthrough": "PR #29599 NVMe row madvise prefetch (3x cold prefill boost) + PR #28770 sparse FA."
+    },
+    {
+      "date": "2026-09-30",
+      "milestone": "Strata v0.1.30 Platinum Debut",
+      "engine": "Strata v0.1.30 (+THP)",
+      "decode": 52.03,
+      "prefill": 1545.2,
+      "quant": "ISTA IQ3_XXS",
+      "vram": "11.7 GB",
+      "breakthrough": "Online dynamic expert cache (3,086 GPU experts) + native MTP + 2MB THP."
+    },
+    {
+      "date": "2026-10-07",
+      "milestone": "Strata v0.1.40.2 Refresh",
+      "engine": "Strata v0.1.40.2",
+      "decode": 56.08,
+      "prefill": 1999.2,
+      "quant": "ISTA IQ3_XXS",
+      "vram": "11.7 GB",
+      "breakthrough": "Native upstream 2MB THP and #783 sub-warp IQ kernels; prefill reaches ~2,000 t/s @ 8k."
+    },
+    {
+      "date": "2026-10-14",
+      "milestone": "Strata v0.1.44.1 + Abliterated",
+      "engine": "Strata v0.1.44.1",
+      "decode": 62.2,
+      "prefill": 1992.0,
+      "quant": "ISTA IQ3_XXS / SC117",
+      "vram": "11.7 GB",
+      "breakthrough": "Verified performance governor run: 62.2 t/s steady (90.2 peak), 75-78% cache hit rate."
+    },
+    {
+      "date": "2026-10-28",
+      "milestone": "strata-lean Fork + Ada MMVQ (#3453)",
+      "engine": "strata-lean (sm_89)",
+      "decode": 69.6,
+      "prefill": 1883.1,
+      "quant": "ISTA IQ3_XXS + Q8_0 PLE",
+      "vram": "11.7 GB",
+      "breakthrough": "Pruned 172k LOC non-Ada bloat; cherry-picked Ada sm_89 MMVQ interleave tables (+4.52 t/s) and --kv-grow."
+    },
+    {
+      "date": "2026-11-07",
+      "milestone": "UD-IQ2_XS + STRATA_ADAPT_FETCH=1",
+      "engine": "strata-lean (sm_89)",
+      "decode": 70.43,
+      "prefill": 1885.0,
+      "quant": "UD-IQ2_XS + Q8_0 PLE",
+      "vram": "11.6 GB",
+      "breakthrough": "Admitting PCIe-streamed misses into GPU cache lifted steady decode +26.6% (55.6 -> 70.4 t/s) and hit rate to 67.2%; CPU share boosted pp2k +18.8%."
+    },
+    {
+      "date": "2026-11-09",
+      "milestone": "STRATA_HC_Q8=1 + LEND_PCT=40 (Active)",
+      "engine": "strata-lean (sm_89)",
+      "decode": 73.0,
+      "prefill": 1888.0,
+      "quant": "UD-IQ2_XS + Q8_0 PLE",
+      "vram": "11.6 GB",
+      "breakthrough": "Quantizing hyper-connections to Q8_0 freed 0.39 GiB VRAM for +238 GPU expert slots (2,949 total, 72.4% hit rate); LEND_PCT=40 unlocked 2.87 GiB --kv-grow headroom."
+    }
+  ],
+  "inklingProgression": [
+    {
+      "date": "2026-11-23",
+      "milestone": "Plain llama.cpp Master Baseline",
+      "engine": "llama.cpp master b12621",
+      "decode": 5.89,
+      "editDecode": null,
+      "prefill": null,
+      "quant": "UD-Q4_K_XL",
+      "vram": "11.3 GB",
+      "breakthrough": "Initial --fit on 32k baseline before Inkling 2 CUDA fusions."
+    },
+    {
+      "date": "2026-11-23",
+      "milestone": "Unsloth CUDA Fusions (b12651)",
+      "engine": "llama.cpp b12651",
+      "decode": 33.13,
+      "editDecode": null,
+      "prefill": null,
+      "quant": "UD-Q4_K_XL",
+      "vram": "11.3 GB",
+      "breakthrough": "Banded FlashAttention (#386) and SiTU/conv/depth-mix/Ada 4-row MoE CUDA fusions (+5.6x)."
+    },
+    {
+      "date": "2026-11-23",
+      "milestone": "Looped Core Static GPU Pinning",
+      "engine": "llama.cpp b12651",
+      "decode": 44.08,
+      "editDecode": null,
+      "prefill": 547.0,
+      "quant": "UD-Q4_K_XL",
+      "vram": "11.7 GB",
+      "breakthrough": "Pinned blk.4-19 (40 of 48 logical passes) on GPU with -t 12 P-core threads."
+    },
+    {
+      "date": "2026-11-23",
+      "milestone": "Pure MoE LRU Cache + DSpark + CPU Share 0.70",
+      "engine": "llama.cpp b12651",
+      "decode": 65.8,
+      "editDecode": null,
+      "prefill": 184.0,
+      "quant": "UD-Q4_K_XL + DSpark",
+      "vram": "11.7 GB",
+      "breakthrough": "7,500 MiB GPU MoE LRU cache + 70% CPU miss overlap lifted decode +11.2x over master, but -ub 256 capped prefill."
+    },
+    {
+      "date": "2026-11-23",
+      "milestone": "Elastic Borrowed-Cache + Visit Budget + PR #264",
+      "engine": "llama.cpp-inkling2-lean",
+      "decode": 68.66,
+      "editDecode": null,
+      "prefill": 819.6,
+      "quant": "UD-Q4_K_XL + DSpark",
+      "vram": "11.65 GB",
+      "breakthrough": "Released MoE cache during -ub 2048 prefill and weighted cache budget by 3x loop visits; +4.4x prefill and 68.7 t/s steady decode."
+    },
+    {
+      "date": "2026-11-24",
+      "milestone": "PolyStrata VMM Pool + PRs #284/#288/#291",
+      "engine": "polystrata-4070 (poly.4)",
+      "decode": 74.65,
+      "editDecode": null,
+      "prefill": 1301.6,
+      "quant": "UD-Q4_K_XL (no draft)",
+      "vram": "11.62 GB",
+      "breakthrough": "1,688 GPU experts in 8.1 GiB CUDA VMM pool + FP8 elastic KV + warp-per-row MMVQ beat DSpark without a draft model."
+    },
+    {
+      "date": "2026-11-24",
+      "milestone": "Ada INT8 w4a8 Prefill + Lossless Prompt Lookup",
+      "engine": "polystrata-4070 (poly.4)",
+      "decode": 75.57,
+      "editDecode": 99.7,
+      "prefill": 2152.5,
+      "quant": "UD-Q4_K_XL",
+      "vram": "11.70 GB",
+      "breakthrough": "STRATA_PREFILL_NVFP4=w4a8 unlocked Ada INT8 Tensor Cores (+74-97% prefill); zero-VRAM --window 6 --lookup 3 hit 99.7 t/s on code edits (+37%)."
+    },
+    {
+      "date": "2026-11-25",
+      "milestone": "PolyStrata v0.2.20-poly.5 + PR #313 (Active)",
+      "engine": "polystrata-4070 (poly.5)",
+      "decode": 77.5,
+      "editDecode": 99.7,
+      "prefill": 2296.1,
+      "quant": "UD-Q4_K_XL + CPU Vision",
+      "vram": "11.72 GB",
+      "breakthrough": "Rebased onto v0.2.20-poly.5 (+#343 prefix-cache fix, +#313 streaming tool headers): 7.8s cold boot, +14.5% pp2k (1,833 t/s), 2,296 t/s pp8k, 77.5 t/s fresh coding."
+    }
+  ],
+  "archived": [
+    {
+      "name": "Qwen4 35B-A3B Q4 (Fallback, Strata 0.1.74 + MTP)",
+      "profiles": "qwen4-35b-a3b-q4",
+      "tps": 131.2,
+      "quant": "Unsloth UD-Q4_K_XL + Q8_0 PLE (MTP --spec 4)",
+      "reason": "Superseded as primary preload by GSQ-RCO-IQ3_XXS + DFlash 2 on Strata 0.1.81 + PR #9141 0-ULP + calibrated STRP (229.8 t/s sampled / 240.5 t/s greedy vs 117.8 / 122.1 t/s; 95.33% top-1 / 67.76% next-token acc). Retained as unlisted fallback qwen4-35b-a3b-q4 in llama-swap.yaml; KLD records in logs/results/qwen4-kld-20261209/README.md and logs/results/qwen4-strp-20261216/README.md.",
+      "retired": "December 2026 (Demoted to Fallback)",
+      "replacement": "qwen4-35b-a3b"
+    },
+    {
+      "name": "Qwen3.8-Flash-Next Plat (IQ3_S Full-Fidelity)",
+      "profiles": "qwen38-flash-next-plat-iq3s",
+      "tps": 60.0,
+      "quant": "ISTA-DASLab IQ3_S",
+      "diskReclaimed": "78 GB NVMe",
+      "reason": "Deleted to reclaim 78 GB NVMe after Unsloth Dynamic UD-IQ2_XS + Q8_0 PLE reached 73.0 t/s with 4.4 GB less RAM.",
+      "retired": "October 2026",
+      "replacement": "qwen38-flash-next-plat"
+    },
+    {
+      "name": "Qwen3.6 35B-A3B MTP (UD-Q6_K)",
+      "profiles": "qwen3-6-mtp-q6",
+      "tps": 60.3,
+      "quant": "UD-Q6_K",
+      "diskReclaimed": "28 GiB NVMe",
+      "reason": "Weights removed in the 2026-10-15 cleanup once Qwen3.8-Flash-Next Platinum and Qwen3.8-27B covered both MoE and dense tiers.",
+      "retired": "October 2026",
+      "replacement": "qwen38-flash-next-plat"
+    },
+    {
+      "name": "Qwen3.8-Flash-Next (AtomicChat AD-4.27bpw)",
+      "profiles": "qwen38-flash-next, qwen38-flash-next-mtp, qwen38-flash-next-exp",
+      "tps": 27.06,
+      "quant": "AD-4.27bpw Q4_K_M M64",
+      "diskReclaimed": "89 GB NVMe",
+      "reason": "Archived to NAS (89 GB, 33 shards) following Strata Platinum validation; local fast NVMe reclaimed.",
+      "retired": "September 2026",
+      "replacement": "qwen38-flash-next-plat"
+    },
+    {
+      "name": "Qwen3-Coder-Next 80B.A3B",
+      "profiles": "qwen3-coder-next, qwen3-coder-next-legacy, qwen3-coder-next-ik",
+      "tps": 39.6,
+      "quant": "UD-Q4_K_XL",
+      "diskReclaimed": "48 GB NVMe",
+      "reason": "Deleted in the 2026-08-31 storage cleanup; superseded by Qwen3.8-Flash-Next and Inkling 2 Mini.",
+      "retired": "August 2026",
+      "replacement": "inkling-2-mini"
+    },
+    {
+      "name": "gpt-oss 120B",
+      "profiles": "gpt-oss-120b, gpt-oss-120b-legacy, gpt-oss-120b-low",
+      "tps": 28.5,
+      "quant": "MXFP4",
+      "diskReclaimed": "65 GB NVMe",
+      "reason": "Deleted in the 2026-08-31 storage cleanup; was production default before Qwen3.8-Flash-Next.",
+      "retired": "August 2026",
+      "replacement": "qwen38-flash-next-plat"
+    },
+    {
+      "name": "Qwen3.6 35B-A3B MTP (UD-Q4_K_XL)",
+      "profiles": "qwen3-6-mtp, qwen3-6-mtp-vision",
+      "tps": 60.3,
+      "quant": "UD-Q4_K_XL",
+      "diskReclaimed": "22 GB NVMe",
+      "reason": "UD-Q4_K_XL weights and mmproj-F16 projector deleted in the 2026-08-31 cleanup.",
+      "retired": "August 2026",
+      "replacement": "inkling-2-mini"
+    },
+    {
+      "name": "Gemma 4 26B QAT + MTP (Vision)",
+      "profiles": "gemma-4-26b-qat-mtp-vision",
+      "tps": 39.0,
+      "quant": "UD-Q4_K_XL (QAT)",
+      "diskReclaimed": "2 GB NVMe",
+      "reason": "BF16 vision projector deleted in the 2026-08-31 cleanup; text-only QAT + MTP profiles remain active.",
+      "retired": "August 2026",
+      "replacement": "gemma-4-26b-qat-mtp"
+    },
+    {
+      "name": "Sarvam 30B",
+      "profiles": "sarvam-30b",
+      "tps": 15.0,
+      "quant": "Q6_K",
+      "diskReclaimed": "25 GB NVMe",
+      "reason": "Weights and PR-20275 custom build dropped in the 2026-08-31 storage cleanup.",
+      "retired": "August 2026",
+      "replacement": "qwen3-8-27b-iq3-xxs"
+    },
+    {
+      "name": "Gemma 4 12B QAT family",
+      "profiles": "gemma-4-12b-qat-mtp, gemma-4-12b-qat, gemma-4-12b-qat-mtp-vision",
+      "tps": 120.8,
+      "quant": "UD-Q4_K_XL (QAT)",
+      "diskReclaimed": "11 GB NVMe",
+      "reason": "Retired after the 26B QAT profiles proved the better quality/speed balance on this node; 12B files removed from disk.",
+      "retired": "July 2026",
+      "replacement": "gemma-4-26b-qat-mtp"
+    },
+    {
+      "name": "Gemma 4 26B (standard / non-QAT)",
+      "profiles": "gemma-4-26b-a4b, gemma-4-26b-mtp, gemma-4-26b-mtp-q6",
+      "reason": "Standard model spilled to system RAM; QAT profiles fit substantially more weights in VRAM.",
+      "retired": "June 2026",
+      "replacement": "gemma-4-26b-qat-mtp"
+    },
+    {
+      "name": "Mistral Small 4 119B MoE",
+      "profiles": "mistral-small-4-119b family",
+      "reason": "Generation latency and storage cost were poor on this 12 GB node even with aggressive expert offload.",
+      "retired": "May 2026",
+      "replacement": "qwen38-flash-next-plat"
+    },
+    {
+      "name": "NVIDIA Nemotron 3 Super 120B",
+      "profiles": "nemotron-super-120b",
+      "reason": "Retired to recover storage; the 3-bit profile traded away too much quality for its throughput.",
+      "retired": "April 2026",
+      "replacement": "qwen38-flash-next-plat"
+    },
+    {
+      "name": "OmniCoder 9B",
+      "profiles": "Tesslate/OmniCoder-9B-GGUF",
+      "reason": "Replaced by larger hybrid-MoE coding models once dynamic expert caching made 26B-180B tiers interactive.",
+      "retired": "March 2026",
+      "replacement": "inkling-2-mini"
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    import run_prefill_bracket as d; d.validate_quality_receipts(d.quality.RECEIPT_DIR)
+                                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+  File "<L3MS_ROOT>/.local/nemochonk-recovery/performance-20261219/takeover-20261220/driver/run_prefill_bracket.py", line 390, in validate_quality_receipts
+    evidence = quality.validate_bracket_receipts(receipt_dir, candidate_sha256, reference_sha256)
+  File "<L3MS_ROOT>/.local/nemochonk-recovery/performance-20261219/harness/prefill_bench/teacher_forced_prefill.py", line 1081, in validate_bracket_receipts
+    raise QualityGateError(f"Required {phase} quality receipt is missing: {path}")
+_nc_driver_quality.QualityGateError: Required default quality receipt is missing: <L3MS_ROOT>/.local/nemochonk-recovery/performance-20261219/receipts/nemo-prefill-quality/default.json

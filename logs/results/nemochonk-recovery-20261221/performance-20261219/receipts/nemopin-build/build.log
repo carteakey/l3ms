@@ -1,0 +1,59 @@
+TMPDIR=<L3MS_ROOT>/.local/nemochonk-recovery/performance-20261219/receipts/nemopin-build/tmp
+=== configure ===
+-- The CXX compiler identification is GNU 16.2.1
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/sbin/c++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- The CUDA compiler identification is NVIDIA 13.5.79 with host compiler GNU 16.2.1
+-- Detecting CUDA compiler ABI info
+-- Detecting CUDA compiler ABI info - done
+-- Check for working CUDA compiler: /opt/cuda/bin/nvcc - skipped
+-- Detecting CUDA compile features
+-- Detecting CUDA compile features - done
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Success
+-- Found Threads: TRUE
+-- Found CUDAToolkit: /opt/cuda/targets/x86_64-linux/include;/opt/cuda/targets/x86_64-linux/include/cccl (found version "13.5.79")
+-- strata-nemochonk: CUDA 13.5.79 using CMAKE_CUDA_ARCHITECTURES = 89
+-- Configuring done (1.5s)
+-- Generating done (0.0s)
+-- Build files have been written to: <L3MS_ROOT>-wt/nemochonk-decode-port/build-decode
+CMAKE-EXIT=0
+=== build: ninja all -j6 ===
+ninja: Entering directory `<L3MS_ROOT>-wt/nemochonk-decode-port/build-decode'
+[1/14] Building CXX object CMakeFiles/nemochonk_core.dir/nc_sk_dispatch.cpp.o
+[2/14] Building CXX object CMakeFiles/nemochonk_core.dir/nc_cpu_mxfp4_avx2.cpp.o
+[3/14] Building CXX object CMakeFiles/nemochonk_core.dir<L3MS_ROOT>-wt/nemochonk-decode-port/engine/src/quant/sk_codecs_base.cpp.o
+[4/14] Building CXX object CMakeFiles/nemochonk_core.dir<L3MS_ROOT>-wt/nemochonk-decode-port/engine/src/quant/x86/sk_codecs_avx2.cpp.o
+[5/14] Building CXX object CMakeFiles/nemochonk_core.dir/nc_cpu_mxfp4.cpp.o
+[6/14] Building CXX object CMakeFiles/nemochonk_core.dir<L3MS_ROOT>-wt/nemochonk-decode-port/engine/src/spec/suffix_drafter.cpp.o
+[7/14] Building CUDA object CMakeFiles/nemochonk_core.dir/nc_kernels.cu.o
+[8/14] Building CXX object CMakeFiles/strata-nemochonk.dir/nc_main.cpp.o
+[9/14] Building CXX object CMakeFiles/nc_unit_test.dir/nc_unit_test.cpp.o
+[10/14] Building CUDA object CMakeFiles/nemochonk_core.dir/nc_kquant_kernels.cu.o
+[11/14] Building CUDA object CMakeFiles/nemochonk_core.dir/nc_engine.cu.o
+<L3MS_ROOT>-wt/nemochonk-decode-port/engine/third_party/stb/stb_image.h(4276): warning #550-D: variable "old_limit" was set but never used
+     unsigned int cur, limit, old_limit;
+                              ^
+
+Remark: The warnings can be suppressed with "-diag-suppress <warning-number>"
+
+<L3MS_ROOT>-wt/nemochonk-decode-port/engine/third_party/stb/stb_image.h(5185): warning #550-D: variable "idata_limit_old" was set but never used
+                 stbi__uint32 idata_limit_old = idata_limit;
+                              ^
+
+<L3MS_ROOT>-wt/nemochonk-decode-port/engine/third_party/stb/stb_image.h(6972): warning #550-D: variable "out_size" was set but never used
+        int out_size = 0;
+            ^
+
+<L3MS_ROOT>-wt/nemochonk-decode-port/engine/third_party/stb/stb_image.h(6973): warning #550-D: variable "delays_size" was set but never used
+        int delays_size = 0;
+            ^
+
+[12/14] Linking CXX static library libnemochonk_core.a
+[13/14] Linking CXX executable nc_unit_test
+[14/14] Linking CXX executable strata-nemochonk
+NINJA-EXIT=0
+SCRIPT-EXIT=0

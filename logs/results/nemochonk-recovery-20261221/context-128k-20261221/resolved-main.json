@@ -1,0 +1,104 @@
+{
+  "signature": "sha256:4588e748ef64b402659b6c5a970432835d9fa5afbf9c1d51dad09f3dd8a5fa7e",
+  "contract": {
+    "schema_version": 1,
+    "id": "nemochonk-95b-a7b",
+    "engine": {
+      "kind": "other",
+      "id": "nemochonk-chonk-serve.sh",
+      "binary": "maintenance/nemochonk-chonk-serve.sh",
+      "config": null
+    },
+    "weights": {
+      "primary": null,
+      "quant": null,
+      "ple": null,
+      "pack": null,
+      "mmproj": null,
+      "loop_adapter": null
+    },
+    "drafter": {
+      "kind": "none",
+      "model": null,
+      "flags": {}
+    },
+    "kv_context": {
+      "context_tokens": null,
+      "kv_type": null,
+      "flags": {
+        "--cpu-moe": "true",
+        "--fit": "off",
+        "--moe-cache-cpu-share": "0.00",
+        "--moe-cache-mib": "4608"
+      }
+    },
+    "env": {
+      "NEMOCHONK_FORCE_PIN_LAYERS": "24"
+    },
+    "preload": false
+  },
+  "runtime": {
+    "config_path": null,
+    "config_source": null,
+    "exe_path": null,
+    "cwd": null,
+    "lib_dirs": [],
+    "args": [
+      "-m",
+      "/mnt/media/models/NemoChonk-Nano-95B-A7B-Preview-MXFP4_MOE-00001-of-00002.gguf",
+      "--alias",
+      "nemochonk-95b-a7b",
+      "-ngl",
+      "99",
+      "--fit",
+      "off",
+      "-fa",
+      "on",
+      "-ctk",
+      "q8_0",
+      "-ctv",
+      "q8_0",
+      "-c",
+      "131072",
+      "-np",
+      "1",
+      "-b",
+      "4096",
+      "-ub",
+      "512",
+      "--cache-ram",
+      "0",
+      "--cpu-moe",
+      "-ot",
+      "token_embd.weight=CPU",
+      "--moe-cache-mib",
+      "4608",
+      "--moe-cache-cpu-share",
+      "0.00",
+      "--reasoning-effort",
+      "low",
+      "--no-warmup",
+      "-lv",
+      "4",
+      "-t",
+      "10",
+      "-tb",
+      "16",
+      "--jinja",
+      "--chat-template-file",
+      "${env.L3MS_ROOT}/vendor/llama.cpp-chonk/models/templates/mistralai-NemoChonk.jinja",
+      "--host",
+      "0.0.0.0",
+      "--port",
+      "8089"
+    ],
+    "unlisted": false,
+    "disabled": false,
+    "aliases": [
+      "nemochonk",
+      "nemochonk-chonk",
+      "megachonk"
+    ],
+    "context_label": "Custom"
+  }
+}

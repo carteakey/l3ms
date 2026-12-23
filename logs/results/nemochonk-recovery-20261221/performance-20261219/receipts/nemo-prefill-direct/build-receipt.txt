@@ -1,0 +1,27 @@
+=== configure command ===
+cmake -S engine/src/nemochonk -B build-prefill-direct -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_CUDA_ARCHITECTURES=89 -DCMAKE_CUDA_COMPILER=/opt/cuda/bin/nvcc
+
+=== build command ===
+cmake --build build-prefill-direct -- -k 0
+
+=== final binary SHA-256 (post design-review changes) ===
+17c4925599c1e57c4d28213bfba8f75b70bf07a7e7422324ddcb4040ab93f44c  build-prefill-direct/strata-nemochonk
+45c74b7e9d4149f09ba8633050b5cf32a6a56356fec9ee8ddbe66fa4964c781c  build-prefill-direct/nc_unit_test
+3513d83e19ba065acb8ac8b2fdfb937fa80bd3024ccbb7f71202ba03e51e511d  build-prefill-direct/libnemochonk_core.a
+
+=== patch SHA-256 ===
+a5762903fdea4872eafb44da528650b8d83309694e0fd30a66f7f32863fca26e  <L3MS_ROOT>/.local/nemochonk-recovery/performance-20261219/receipts/nemo-prefill-direct/nemo-prefill-direct-incremental.patch
+badabb25b15e1c6ec3433e9537aa45654fc8c8438669b06b568fccfe55eef685  <L3MS_ROOT>/.local/nemochonk-recovery/performance-20261219/receipts/nemo-prefill-direct/nemo-prefill-direct-full-tracked.patch
+
+=== worktree state ===
+545158e5bb1efe057a134a6117883744731b8b47
+ M engine/src/nemochonk/nc_cpu_mxfp4.cpp
+ M engine/src/nemochonk/nc_cpu_mxfp4.hpp
+ M engine/src/nemochonk/nc_cpu_mxfp4_avx2.cpp
+ M engine/src/nemochonk/nc_engine.cu
+ M engine/src/nemochonk/nc_engine.hpp
+ M engine/src/nemochonk/nc_http_server.hpp
+ M engine/src/nemochonk/nc_kernels.cu
+ M engine/src/nemochonk/nc_kernels.cuh
+ M engine/src/nemochonk/nc_main.cpp
+ M engine/src/nemochonk/nc_unit_test.cpp

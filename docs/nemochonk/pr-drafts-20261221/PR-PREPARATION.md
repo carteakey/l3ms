@@ -1,8 +1,10 @@
 > Sanitized archive of `.local/nemochonk-recovery/upstream-prs-20261221/PR-PREPARATION.md`. The original is preserved locally. Operational IDs and host paths are redacted. Local-only evidence links are plain text.
 
-# Upstream PR preparation — current state
+# Upstream PR preparation — historical preparation note
 
-Updated: 2026-12-21 19:06:05 UTC. See [STATUS.md](STATUS.md) for the full serving, evidence, review, and publication state.
+> **Superseded by [STATUS.md](STATUS.md) at 2026-12-21 20:48 UTC.** The sparse release-provisioning, combined-rerun, and metadata follow-ups below are now complete. Exact-v2.0 compilation, GPU/runtime validation, remote CI, and partial-pin B1/B2 remain open. This older note is retained for preparation history; use STATUS.md for current state.
+
+Original update: 2026-12-21 19:06:05 UTC. See [STATUS.md](STATUS.md) for the full serving, evidence, review, and publication state.
 
 ## Current publication gate
 

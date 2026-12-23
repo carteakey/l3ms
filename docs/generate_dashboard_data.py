@@ -180,6 +180,13 @@ def recipe_label_for(kind: str) -> str:
     return "Portable llama.cpp command"
 
 
+def drafter_name(kind: str) -> str:
+    """The Glimmer engine takes a file in --draft where the others take a kind; never publish its path."""
+    if "/" not in kind:
+        return kind
+    return "dflash2" if "dflash" in kind.lower() else "draft-model"
+
+
 def _sanitize_path_value(value: str, fallback: str = "/path/to/asset") -> str:
     if any(marker in value for marker in ("/home/", "/mnt/", "/opt/", ".ts.net", "/root/")):
         return fallback
@@ -544,7 +551,7 @@ def _public_resolved_summary(resolved: dict) -> dict:
         "engineId": c["engine"]["id"],
         "engineKind": c["engine"]["kind"],
         "quant": c["weights"]["quant"],
-        "drafter": c["drafter"]["kind"],
+        "drafter": drafter_name(c["drafter"]["kind"]),
         "kvType": c["kv_context"]["kv_type"],
         "context": resolved["runtime"]["context_label"],
         "preload": c["preload"],

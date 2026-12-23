@@ -607,7 +607,7 @@ Log view: `c` clears the activity log.
 - `l3ms/`: legacy Python TUI and stores retained during parity work
 - `l3ms.py`: legacy Python launcher
 - `ARCHITECTURE.md`: source-of-truth boundaries and Rust migration status
-- `docs/llama-swap-runbook.md`: install, start/stop, curl, add-a-model
+- `docs/llama-swap-runbook.md`: install, start/stop, maintenance mode, client pause/recovery, curl, add-a-model
 - `docs/model-onboarding-playbook.md`: end-to-end checklist for adding new model families
 - `docs/strata-lean.md`: Strata Lean fork architecture, benchmarks, and quality-speed trade-offs
 - `docs/inkling-2-mini-optimization.md`: Inkling 2 Mini PolyStrata sweeps and 5-engine shootout
@@ -621,6 +621,11 @@ a single OpenAI-compatible endpoint (`http://<host>:8080`). The daemon
 hot-swaps burst GPU models on demand and exposes every listed entry in
 `llama-swap.yaml` under `/v1/models` (short names route via native `aliases:`).
 See `docs/llama-swap-runbook.md`.
+
+For a maintenance window, use `bash maintenance/l3ms-ctl.sh maintenance
+status|on|off` (try `--dry-run` first). The controller stops and masks only the
+router; it does not pause clients or replay failed jobs. The runbook records
+the Lytte, Hermes, Pi, dashboard, and TUI pause/recovery contract.
 
 The same endpoint serves the co-resident E-core utilities pinned to CPU E-cores
 (`12-15`) in the non-exclusive `co-resident` group: `embeddinggemma-2`

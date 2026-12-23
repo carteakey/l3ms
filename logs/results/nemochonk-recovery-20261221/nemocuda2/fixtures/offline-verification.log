@@ -1,0 +1,101 @@
+# Offline verification log: K1-K4 fixes
+# Date: 2026-12-19T16:06:59-05:00
+# Seat: nemocuda2
+
+## Modified qwen4-strata-kld.py (with K2+K4 fixes)
+Testing: <L3MS_ROOT>/.local/nemochonk-recovery/nemocuda2/gate-work/qwen4-strata-kld.py
+
+Fixtures in: <L3MS_ROOT>/.local/nemochonk-recovery/nemocuda2/fixtures/kld-fixtures-qz9ax6i_
+
+Base: n_ctx=16 n_vocab=32 n_chunk=2 n_scored=7
+
+=== K2: read_dump() file size verification ===
+  PASS: valid file has expected size
+  PASS: short file rejected
+  PASS: extra data file rejected
+  PASS: wrong vocab rejected
+  PASS: declared-size lie rejected
+
+=== K2: strict mode chunk/row validation ===
+  PASS: strict: exact chunk count accepted
+  PASS: strict: missing file rejected
+  PASS: strict: extra file rejected
+  PASS: strict: wrong row count rejected
+  PASS: non-strict: missing file accepted (backward compat)
+
+=== K4: top-level metric field ===
+  PASS: K4: result has top-level metric
+  PASS: K4: metric is kl-divergence
+  PASS: K4: result has kld_mean
+  PASS: K4: result has ppl
+
+=== K3: score_first restriction (engine source check) ===
+  PASS: K3: score_first refusal present
+  PASS: K3: refusal returns exit code 2
+
+=== K1: atomic write pattern (engine source check) ===
+  PASS: K1: temp file pattern (.tmp)
+  PASS: K1: atomic rename
+  PASS: K1: cleanup on failure
+  PASS: K1: byte size verification
+  PASS: K1: row count assertion
+  PASS: K1: vocab consistency check
+  PASS: K1: flush check
+  PASS: K1: close check
+
+=== Summary ===
+Passed: 24
+Failed: 0
+ALL FIXTURES PASSED
+EXIT: 0
+
+## Baseline qwen4-strata-kld.py (unmodified, for comparison)
+Testing: <L3MS_ROOT>/.local/nemochonk-recovery/nemocuda2/gate-work/qwen4-strata-kld.py.baseline
+
+Fixtures in: <L3MS_ROOT>/.local/nemochonk-recovery/nemocuda2/fixtures/kld-fixtures-1q4qh6o2
+
+Base: n_ctx=16 n_vocab=32 n_chunk=2 n_scored=7
+
+=== K2: read_dump() file size verification ===
+  PASS: valid file has expected size
+  PASS: short file rejected
+  FAIL: extra data file rejected rc=0 err=
+  PASS: wrong vocab rejected
+  PASS: declared-size lie rejected
+
+=== K2: strict mode chunk/row validation ===
+  PASS: strict: exact chunk count accepted
+  FAIL: strict: missing file rejected rc=2 err=usage: qwen4-strata-kld.py.baseline [-h] {tokens,compare,mcnemar} ...
+qwen4-strata-kld.py.baseline: error: unrecognized arguments: --strict
+
+  PASS: strict: extra file rejected
+  FAIL: strict: wrong row count rejected rc=2 err=usage: qwen4-strata-kld.py.baseline [-h] {tokens,compare,mcnemar} ...
+qwen4-strata-kld.py.baseline: error: unrecognized arguments: --strict
+
+  PASS: non-strict: missing file accepted (backward compat)
+
+=== K4: top-level metric field ===
+  PASS: K4: metric in source
+
+=== K3: score_first restriction (engine source check) ===
+  PASS: K3: score_first refusal present
+  PASS: K3: refusal returns exit code 2
+
+=== K1: atomic write pattern (engine source check) ===
+  PASS: K1: temp file pattern (.tmp)
+  PASS: K1: atomic rename
+  PASS: K1: cleanup on failure
+  PASS: K1: byte size verification
+  PASS: K1: row count assertion
+  PASS: K1: vocab consistency check
+  PASS: K1: flush check
+  PASS: K1: close check
+
+=== Summary ===
+Passed: 18
+Failed: 3
+Failures:
+  - extra data file rejected
+  - strict: missing file rejected
+  - strict: wrong row count rejected
+EXIT: 1

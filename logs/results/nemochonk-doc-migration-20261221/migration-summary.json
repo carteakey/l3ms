@@ -1,0 +1,18 @@
+{
+  "candidates": 213,
+  "docs": 66,
+  "excluded": {
+    "duplicate": 4,
+    "empty": 5,
+    "personal-blog-or-private-note": 14
+  },
+  "id_aliases": 68,
+  "index": "docs/nemochonk/README.md",
+  "links": {
+    "external": 3,
+    "local-only": 6,
+    "migrated": 30
+  },
+  "logs": 124,
+  "written": 190
+}

@@ -1,0 +1,18 @@
+test_clamp_failure_and_load_receipt_guards (test_driver.DriverTests.test_clamp_failure_and_load_receipt_guards) ... ok
+test_direct_presence_conservation_and_attribution (test_driver.DriverTests.test_direct_presence_conservation_and_attribution) ... ok
+test_dry_run_launches_nothing_and_creates_nothing (test_driver.DriverTests.test_dry_run_launches_nothing_and_creates_nothing) ... ok
+test_interrupted_arm_is_never_valid (test_driver.DriverTests.test_interrupted_arm_is_never_valid) ... ok
+test_memory_guard_boundaries (test_driver.DriverTests.test_memory_guard_boundaries) ... ok
+test_missing_duplicate_marker_row_and_stream_failures (test_driver.DriverTests.test_missing_duplicate_marker_row_and_stream_failures) ... ok
+test_parse_all_arms_positionally_and_discard_warmups (test_driver.DriverTests.test_parse_all_arms_positionally_and_discard_warmups) ... ok
+test_plan_order_commands_env_and_memory (test_driver.DriverTests.test_plan_order_commands_env_and_memory) ... ok
+test_plan_rejects_existing_alias_and_escape (test_driver.DriverTests.test_plan_rejects_existing_alias_and_escape) ... ok
+test_quality_receipt_integration_hash_and_ram_gates (test_driver.DriverTests.test_quality_receipt_integration_hash_and_ram_gates) ... ok
+test_routing_drift_and_acceptance (test_driver.DriverTests.test_routing_drift_and_acceptance) ... ok
+test_sanitized_env_has_no_inherited_overrides (test_driver.DriverTests.test_sanitized_env_has_no_inherited_overrides) ... ok
+test_supervisor_evidence_gate (test_driver.DriverTests.test_supervisor_evidence_gate) ... ok
+
+----------------------------------------------------------------------
+Ran 13 tests in 0.093s
+
+OK

@@ -1,0 +1,12 @@
+timestamp=2026-12-19T16:13:40-05:00
+user_request=Stop llama-swap for inference optimization/testing/maintenance; document the pause procedure
+stop_rc=0
+service_status=inactive
+=== model processes ===
+=== GPU compute apps ===
+38632, /usr/bin/kwin_wayland, 13 MiB
+571239, /usr/lib/ardia/ardia --type=gpu-process --gpu-recent-crash-count=0 --ozone-platform=wayland --render-node-override=/dev/dri/renderD129 --crashpad-handler-pid=571193 --enable-crash-reporter=? --user-data-dir=<HOME>/.local/share/ardia-gpui/Chromium --change-stack-guard-on-fork=enable --gpu-preferences=YAAAAAAAAACgAACBAAAAAAAAAAAAAGAASAAAAAAAAAABAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMAAAAAAAAAAwAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAMAAAAAQAAAAAAAAAAAAAACAAAAAAAAAAIAAAAAAAAAA== --shared-files --metrics-shmem-handle=4?i?17057679562872358664?2535087468609249697?262144 --field-trial-handle=3?i?11615327617754707943?9851454078140218631?262144 --enable-features=BrowserInitiatedAutomaticPictureInPicture?WebContentsDiscard?WebUICodeCache --disable-features=DevToolsAcceptDebuggingConnections --variations-seed-version --pseudonymization-salt-handle=7?i?10855316819098947461?13854101867605434541?4 --trace-process-track-uuid=3190708988185955192, 12 MiB
+=== memory ===
+               total        used        free      shared  buff/cache   available
+Mem:           63112       12529       15231        1295       37357       50583
+Swap:          63111        8132       54979

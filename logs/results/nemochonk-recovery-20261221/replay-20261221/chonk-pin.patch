@@ -1,0 +1,135 @@
+--- a/src/llama-moe-cache.cpp
++++ b/src/llama-moe-cache.cpp
+@@ -1782,52 +1782,7 @@
+             in_graph = init_host_part(no_alloc);
+         }
+ 
+-        // the state on the device, for the groups that the device can look up: per-expert scales are not in memory that it reads
+-        for (size_t ig = 0; ig < groups.size(); ++ig) {
+-            const group & g = groups[ig];
+-            // the fill within the graph reads the data of the host experts
+-            if (!in_graph || !g.host || g.n_slots == 0 || std::any_of(g.scale_rows.begin(), g.scale_rows.end(), [](const auto & rows) { return rows[0] > 0 || rows[1] > 0; })) {
+-                continue;
+-            }
+-            init_dev((int32_t) ig, no_alloc);
+-        }
+-
+-        // Alias virtual loop layers to their canonical physical layer's slot maps
+-        // (also with no_alloc, so --fit measures looped layers as cached)
+-        for (size_t il = 0; il < layers.size(); ++il) {
+-            const int32_t pil = layers[il].phys_il;
+-            if (pil >= 0 && pil != (int32_t) il && layers[pil].ig >= 0) {
+-                layers[il].ig            = layers[pil].ig;
+-                layers[il].slot_map      = layers[pil].slot_map;
+-                layers[il].slot_map_cpu  = layers[pil].slot_map_cpu;
+-                layers[il].cpu_map       = layers[pil].cpu_map;
+-            }
+-        }
+-
+-        // as weights, the ops that read the banks run on the device and the slot maps are copied with the copy callback
+-        for (device & d : devices) {
+-            if (d.buf) {
+-                ggml_backend_buffer_set_usage(d.buf.get(), GGML_BACKEND_BUFFER_USAGE_WEIGHTS);
+-            }
+-        }
+-        ggml_backend_buffer_set_usage(buf_host.get(), GGML_BACKEND_BUFFER_USAGE_WEIGHTS);
+-
+-        for (size_t id = 0; id < devices.size(); ++id) {
+-            const device & d = devices[id];
+-            if (d.host_bytes == 0) {
+-                continue;
+-            }
+-            LLAMA_LOG_INFO("%s: %10s MoE cache size = %8.2f MiB for %.2f MiB of host experts, %.0f%% of the misses on the CPU\n", __func__,
+-                ggml_backend_buft_name(d.buft), d.buf_size/1024.0/1024.0, d.host_bytes/1024.0/1024.0, 100.0*cpu_share);
+-            for (const group & g : groups) {
+-                if (g.id == (int32_t) id) {
+-                    LLAMA_LOG_INFO("%s: %2zu layers, %s: %5d slots (%.1f%%, %.1f tokens worth)\n", __func__,
+-                        g.layers.size(), ggml_type_name(g.ref.back()->type), g.n_slots, 100.0*g.n_slots/(g.layers.size()*g.ref[0]->ne[2]),
+-                        (double) g.n_slots/(g.layers.size()*n_expert_used));
+-                }
+-            }
+-        }
+-
++        // Register mapped experts before init_dev evaluates in-graph fill eligibility.
+         if (!no_alloc) {
+             const auto mappings = model.get_mappings();
+ 
+@@ -1898,6 +1853,52 @@
+                 }
+             }
+         }
++
++        // the state on the device, for the groups that the device can look up: per-expert scales are not in memory that it reads
++        for (size_t ig = 0; ig < groups.size(); ++ig) {
++            const group & g = groups[ig];
++            // the fill within the graph reads the data of the host experts
++            if (!in_graph || !g.host || g.n_slots == 0 || std::any_of(g.scale_rows.begin(), g.scale_rows.end(), [](const auto & rows) { return rows[0] > 0 || rows[1] > 0; })) {
++                continue;
++            }
++            init_dev((int32_t) ig, no_alloc);
++        }
++
++        // Alias virtual loop layers to their canonical physical layer's slot maps
++        // (also with no_alloc, so --fit measures looped layers as cached)
++        for (size_t il = 0; il < layers.size(); ++il) {
++            const int32_t pil = layers[il].phys_il;
++            if (pil >= 0 && pil != (int32_t) il && layers[pil].ig >= 0) {
++                layers[il].ig            = layers[pil].ig;
++                layers[il].slot_map      = layers[pil].slot_map;
++                layers[il].slot_map_cpu  = layers[pil].slot_map_cpu;
++                layers[il].cpu_map       = layers[pil].cpu_map;
++            }
++        }
++
++        // as weights, the ops that read the banks run on the device and the slot maps are copied with the copy callback
++        for (device & d : devices) {
++            if (d.buf) {
++                ggml_backend_buffer_set_usage(d.buf.get(), GGML_BACKEND_BUFFER_USAGE_WEIGHTS);
++            }
++        }
++        ggml_backend_buffer_set_usage(buf_host.get(), GGML_BACKEND_BUFFER_USAGE_WEIGHTS);
++
++        for (size_t id = 0; id < devices.size(); ++id) {
++            const device & d = devices[id];
++            if (d.host_bytes == 0) {
++                continue;
++            }
++            LLAMA_LOG_INFO("%s: %10s MoE cache size = %8.2f MiB for %.2f MiB of host experts, %.0f%% of the misses on the CPU\n", __func__,
++                ggml_backend_buft_name(d.buft), d.buf_size/1024.0/1024.0, d.host_bytes/1024.0/1024.0, 100.0*cpu_share);
++            for (const group & g : groups) {
++                if (g.id == (int32_t) id) {
++                    LLAMA_LOG_INFO("%s: %2zu layers, %s: %5d slots (%.1f%%, %.1f tokens worth)\n", __func__,
++                        g.layers.size(), ggml_type_name(g.ref.back()->type), g.n_slots, 100.0*g.n_slots/(g.layers.size()*g.ref[0]->ne[2]),
++                        (double) g.n_slots/(g.layers.size()*n_expert_used));
++                }
++            }
++        }
+     }
+ 
+     // the device that caches layer il
+@@ -2315,6 +2316,16 @@
+             ggml_format_name(g.dev.carry, "moe_cache.%d.carry", ig);
+         }
+         const int64_t max_tokens = supports_in_graph(g, cap);
++        if (!no_alloc) {
++            size_t registered = 0, total = 0;
++            for (int32_t il : g.layers) {
++                for (auto * w : layers[il].experts) {
++                    registered += pins.has(w);
++                    ++total;
++                }
++            }
++            LLAMA_LOG_WARN("replay: group=%d registered=%zu/%zu max_in_graph=%lld\n", ig, registered, total, (long long) max_tokens);
++        }
+         if (max_tokens <= 0) {
+             g.dev = {};
+             return;
+@@ -2374,7 +2385,7 @@
+         }
+         for (int32_t il : g.layers) {
+             for (ggml_tensor * w : layers[il].experts) {
+-                if (ggml_backend_buffer_get_type(w->buffer) != buft_host ||
++                if ((ggml_backend_buffer_get_type(w->buffer) != buft_host && !pins.has(w)) ||
+                         !ggml_backend_supports_op(backend, build_fill(ctx.get(), w, find_binding(w, il)->cached, assign))) {
+                     return 0;
+                 }

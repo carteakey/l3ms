@@ -367,6 +367,28 @@ bench_gpu_slot_free() {
   return 0
 }
 
+# Who has the slot and why. The flock is the truth; these two files only explain it, so a crashed
+# job can leave a stale holder file but never a stale lock. Shared by every checkout on the host.
+#   gpu-slot.log     append-only: WAIT / TAKE / RELEASE / REFUSED lines
+#   gpu-slot.holder  the newest TAKE line
+# Overrides: L3MS_GPU_LOG_DIR, L3MS_SLOT_WHO, L3MS_SLOT_WHY. With a custom L3MS_HEAVY_LOCK the files
+# go to <lock>.d, so tests never write to the real log.
+bench_slot_dir() {
+  if [ -n "${L3MS_GPU_LOG_DIR:-}" ]; then printf '%s\n' "$L3MS_GPU_LOG_DIR"
+  elif [ -n "${L3MS_HEAVY_LOCK:-}" ]; then printf '%s\n' "$L3MS_HEAVY_LOCK.d"
+  else printf '%s\n' "${XDG_STATE_HOME:-$HOME/.local/state}/l3ms"; fi
+}
+
+bench_slot_log() { # <EVENT> [detail]: never fails the job it describes
+  local dir line; dir="$(bench_slot_dir)"
+  line="$(printf '%s %-7s pid=%s who=%s why=%s%s' "$(date '+%F %T')" "$1" "$$" \
+    "${L3MS_SLOT_WHO:-$(basename -- "$0")}" "${L3MS_SLOT_WHY:-not given}" "${2:+ ($2)}" | tr '\n' ' ')"
+  { mkdir -p "$dir" && printf '%s\n' "$line" >> "$dir/gpu-slot.log"; } 2>/dev/null || return 0
+  if [ "$1" = TAKE ]; then printf '%s\n' "$line" > "$dir/gpu-slot.holder" 2>/dev/null || true; fi
+}
+
+bench_slot_holder() { cat "$(bench_slot_dir)/gpu-slot.holder" 2>/dev/null || echo "holder not recorded"; }
+
 require_heavy_slot() {
   local lock="${L3MS_HEAVY_LOCK:-/tmp/l3ms-heavy-job.lock}"
   local min_avail="${MIN_AVAIL_MIB:-12000}" poll="${HEAVY_POLL:-10}"
@@ -381,16 +403,22 @@ require_heavy_slot() {
     return 1
   fi
   while ! flock -n 9; do
+    if [ "$waited" -eq 0 ]; then
+      echo "require_heavy_slot: waiting up to ${lock_wait}s for: $(bench_slot_holder)" >&2
+      bench_slot_log WAIT
+    fi
     if [ "$waited" -ge "$lock_wait" ]; then
       echo "require_heavy_slot: refusing, another heavy job holds $lock (waited ${lock_wait}s)" >&2
+      bench_slot_log REFUSED "slot busy"
       exec 9>&-
       return 1
     fi
     sleep "$poll"; waited=$((waited + poll))
   done
-  if ! bench_wait_ram "$min_avail" "$ram_wait" "$poll"; then exec 9>&-; return 1; fi
-  if ! bench_gpu_slot_free; then exec 9>&-; return 1; fi
+  if ! bench_wait_ram "$min_avail" "$ram_wait" "$poll"; then bench_slot_log REFUSED "low RAM"; exec 9>&-; return 1; fi
+  if ! bench_gpu_slot_free; then bench_slot_log REFUSED "GPU in use"; exec 9>&-; return 1; fi
   L3MS_HEAVY_SLOT_HELD=1
+  bench_slot_log TAKE
 }
 
 # Router lifecycle (issue #52): a full-VRAM harness needs llama-swap down while it runs, and every

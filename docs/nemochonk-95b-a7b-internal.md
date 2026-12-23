@@ -1,0 +1,374 @@
+# NemoChonk 95B-A7B Internal Guide: MegaChonk Serving, Every Result & the Drafter Plan
+
+Canonical internal reference for serving **Mistral NemoChonk Nano 95B-A7B Preview** on KPC (`RTX 4070 12 GB sm_89`,
+`i5-12600K`, `64 GB DDR5-5200`, PCIe about 25 GB/s). It combines the work of 2026-12-18 to 2026-12-22 on both engine lines
+(`chonk.cpp` / MegaChonk and Strata), what was kept, what failed, and what is left. Dated pages stay as evidence.
+
+## Version History (add a row at every update)
+
+| Date | Engine | Setup | Write t/s | Read t/s | Verdict | Evidence |
+|---|---|---|---:|---:|---|---|
+| 12-18 | `llama.cpp`, experts on CPU | 6K | 5.9 to 9.9 | - | Baseline | [E1] |
+| 12-18 | Strata OMNI-V4 (`nc_*`) | 2K | **50.2** | 247 (pp2k) | Fast writing, failed the quality check | [E1], §4.3 |
+| 12-18 | `chonk.cpp` `e5d71b5` + 6 patches | 6K, all experts pinned | 49.3 | 855 (pp4k) | Only 1.5 GiB RAM left | [E1] |
+| 12-21 | + PR `#35314` small-matrix kernel | 6K, pinned | 51.8 | 920 (pp4k) | Promoted | [E2] |
+| 12-21 | MegaChonk on v1.2.2 | 6K, pinned | 51.6 | 1,210 (pp4k) | Promoted | [E3] |
+| 12-21 | MegaChonk `76a8362` | **128K**, `-ub 512`, 24 pinned | 39.5 at 130K | 324 at 130K | Promoted: first 128K | [E4] |
+| 12-21 | MegaChonk v2.0 `b6a31fc` | 128K, `-ub 2048` | 42.3 | 792 (pp16k) | Promoted | [E5] |
+| 12-22 | + single-bank streaming prefill | 128K | 42.6 | 1,401 (pp14k) | Promoted | [E6] |
+| 12-22 | + chat parser `e9ecaac` | 128K | 41.4 | 1,095 (pp14k) | **Live** | [E6] |
+| 12-22 | + CPU/PCIe miss split (test build) | 128K, 25 pinned | **46.2** (39.2 without, same run) | about 1,190 (pp16k) | Candidate, not live | [E11], §5.6 |
+
+Rows differ in context, prompt and pinned layers, so they show history, not a controlled comparison. §3 has the controlled ones.
+
+Update recipe: build beside the live tree, run current / candidate / current with the **same number of pinned layers** and
+nothing else on the machine, then the quality gate at matching `-ub`, then test text, tools and an image through the router.
+
+Evidence:
+- **[E1]** [`logs/results/nemochonk-20261218/`](../logs/results/nemochonk-20261218/) (first bring-up, engine shootout, inference review)
+- **[E2]** [`logs/results/nemochonk-kld-20261221-chonk-tinyk/`](../logs/results/nemochonk-kld-20261221-chonk-tinyk/README.md)
+- **[E3]** [`logs/results/nemochonk-kld-20261221-megachonk/`](../logs/results/nemochonk-kld-20261221-megachonk/README.md)
+- **[E4]** [`logs/results/nemochonk-kld-20261221-megachonk-128k/`](../logs/results/nemochonk-kld-20261221-megachonk-128k/)
+- **[E5]** [`logs/results/megachonk-v20-20261221/`](../logs/results/megachonk-v20-20261221/)
+- **[E6]** [`logs/results/megachonk-v21-20261221/`](../logs/results/megachonk-v21-20261221/), written up in [V21-20261221.md](nemochonk/V21-20261221.md)
+- **[E7]** [`logs/results/megachonk-v20-mtp-20261221/`](../logs/results/megachonk-v20-mtp-20261221/README.md) (MTP sweep)
+- **[E8]** [`logs/results/nemochonk-128k-prefill-v20-20261221/`](../logs/results/nemochonk-128k-prefill-v20-20261221/) (`-ub` sweep, turbo)
+- **[E9]** [`logs/results/nemochonk-borrow-div-20261221/`](../logs/results/nemochonk-borrow-div-20261221/README.md) (cache borrow, 24 vs 26 pins)
+- **[E10]** [`logs/results/nemochonk-recovery-20261221/`](../logs/results/nemochonk-recovery-20261221/README.md) (Strata experiments)
+- **[E11]** [`logs/results/nemochonk-dflash2-20261222/`](../logs/results/nemochonk-dflash2-20261222/README.md) (DFlash 2 port, CPU/PCIe miss split)
+
+---
+
+## 1. Live Serving Matrix
+
+| | `nemochonk-95b-a7b` (text) | `nemochonk-95b-a7b-vision` |
+|---|---|---|
+| Weights | AtomicChat `MXFP4_MOE` GGUF, 49.72 GiB | same + BF16 vision encoder, 3.14 GiB |
+| Context, K/V | 128K, `q8_0` | same |
+| Batch | `-b 4096 -ub 2048` | same |
+| Expert cache | about 1,181 slots (`-fitt 512`) | about 1,101 slots (`-fitt 768`), encoder loaded on demand |
+| Free-RAM reserve | 6,144 MiB | 9,444 MiB |
+| Token guessing | off | off |
+| Aliases | `nemochonk`, `megachonk` | `nemochonk-vision`, `megachonk-vision` |
+
+- **Engine:** `vendor/llama.cpp-chonk`, branch `megachonk-v21-p0`, commit `e9ecaac` (`b6a31fc` + chat parser). The commit exists
+  only on KPC; GitHub stops at `b6a31fc`.
+- **Launcher:** `maintenance/nemochonk-chonk-serve.sh`. On: single-bank streaming prefill, NemoChonk parser,
+  `--no-chat-input-special`, automatic pinning. Off: cache borrow, direct I/O.
+- **Rollback:** `git -C vendor/llama.cpp-chonk switch megachonk-v20-ada`, move `build-v20-pre-p0` back to `build`, restore the
+  launcher from `.local/backups/`.
+
+### Speed today depends on free RAM
+
+| Run | Pinned layers | Read 14K | Read 41K | Write |
+|---|---:|---:|---:|---:|
+| Text, 12-21 night | 28 | 1,401 | 1,464 | 42.6 |
+| Text, 12-22 | 27 | 1,095 | 1,380 | 41.4 |
+| Vision, 12-21 night | 27 | 1,210 | 1,381 | 40.6 |
+| Vision, 12-22 | 24 | 634 | 1,087 | 38.2 |
+| Text, video render running, little free RAM | 18 | 504 to 566 | 807 to 809 | 28.8 to 30.7 |
+
+A pinned layer needs 1,632 MiB. The launcher pins as many of the 28 as fit when the model loads, so close heavy apps first.
+
+---
+
+## 2. Why This Model Is Hard on 12 GB
+
+### 2.1 Shape
+
+| Part | Value |
+|---|---|
+| Blocks | 40: 32 recurrent (GDP) mixers, 8 sparse-attention mixers (blocks 3, 7, 12, 17, 22, 27, 32, 36) |
+| Experts | 28 MoE layers x 512 experts, 10 used per layer; 44.6 GiB in MXFP4 |
+| One expert | about 3.19 MiB |
+| Experts read per token | 280, or **892.5 MiB** |
+| Residual | 3 parallel streams (hyper-connections); a mixer reads a weighted, normalized sum of them |
+| Embedding, output head | `Q8_0`, 816 MiB each; embedding on CPU, head on GPU |
+
+### 2.2 Where the VRAM goes (128K, `-ub 2048`, no drafter)
+
+| Item | MiB |
+|---|---:|
+| Free at start | 11,690 |
+| Dense weights and output head | 4,379 |
+| Context: K/V 544, indexer 136, recurrent state 30 | 712 |
+| Compute buffer, **including an 816 MiB copy of one expert bank** | 2,240 |
+| Safety margin (`-fitt`) and rounding | 584 |
+| **Left for experts** | **3,774 = 1,181 slots, 8% of all experts** |
+
+### 2.3 What limits writing speed
+
+The `-ub` sweep [E8] changed only the slot count, so it shows the cost of a missing expert:
+
+| `-ub` | Slots | Hit rate | Write t/s | ms per token |
+|---:|---:|---:|---:|---:|
+| 512 | 1,444 | 68.5% | 44.7 | 22.4 |
+| 2048 | 1,183 | 64.4% | 42.3 | 23.7 |
+| 4096 | 771 | 54.7% | 37.1 | 27.0 |
+
+These fit **ms per token = 11.8 + 0.0374 x MiB missed**. The slope is about 28 GB/s, close to the PCIe link.
+
+- **Half of every token is spent moving missing experts.** With no misses at all, the ceiling would be about 85 t/s.
+- 256 more slots are worth only about 2.5 t/s.
+- The fit comes from three points. It predicts the later no-draft runs within 4% (23.9 against 24.6 to 24.8 ms).
+
+---
+
+## 3. What Worked: Before vs After
+
+| Change | Before | After | Notes |
+|---|---|---|---|
+| Pin experts in RAM (6K) | 29.5 write, 659 read | 49.3 write, 855 read | Also turns on in-graph lookup and prefetch; the three effects were never separated |
+| PR `#35314` small-matrix kernel (6K) | 49.5 write, 851 read | 51.8 write, 920 read | Clean A/B/A |
+| Partial pinning with a RAM budget | 8.3 write when RAM ran out | 39.3 write with 16 of 28 pinned (6K) | Made 128K possible in 64 GB. Upstream PR #15 |
+| `-ub 512` to `2048` (128K) | 324 read | 672 to 792 read | Costs about 2.4 t/s of writing |
+| Vision encoder on demand | about 50 s per image | about 2.2 s | Slots 171 to 1,101 after the `#35356` fix; writing 24.3 to 39.6 |
+| Single-bank streaming prefill | 925 / 1,058 / 1,037 read (4K / 14K / 41K) | 1,134 / 1,333 / 1,334 | Default mode needs about 1,350 slots and always fell back here |
+| Chat parser | 16/18 HTTP cases | 18/18 | Fixes `tool_choice: none`, and tools with a JSON schema |
+
+128K was also checked with a hidden code: exact answer at about 130,000 tokens for text and vision [E4].
+
+### Quality gate
+
+Against `llama.cpp` with f16 K/V on the same GGUF, 4,088 positions. Limit: KLD 0.013.
+
+| Shape | Mean KLD | Same top word |
+|---|---:|---:|
+| 1K, `-ub 1024` | 0.002763 | 98.043% |
+| 1K, `-ub 512` | 0.002795 | 97.627% |
+| 4K, `-ub 2048` (closest to serving) | 0.002890 | 98.241% |
+| Reference repeated (noise floor) | 0.000000 | 99.976% |
+
+Limits of this gate:
+- Compare only at the same `-ub`. 1K runs never use streaming prefill, and scored batches never stream.
+- The v2.1 gate runs set cache borrow **on**; serving has it **off**. Rerun one 4K arm with it off (§6, item 5).
+- Images, the chat parser and token guessing are not covered.
+
+---
+
+## 4. What Failed (Do NOT Re-Enable Without a New Reason)
+
+### 4.1 Token guessing so far
+
+| Attempt | Write t/s | Without it | Why |
+|---|---:|---:|---|
+| MTP, 2 tokens, 128K | 35.8 | 40.5 | 958 slots instead of about 1,181 |
+| MTP, 4 tokens | 27.2 to 29.2 | 40.5 | More experts to load per round |
+| MTP, all on CPU | 25.6 | 40.5 | Drafting too slow |
+| MTP + shared embedding and head | 33.9 to 34.1 | 40.5 | Saves about 330 MiB, not 762; no speed gain |
+| MTP + ngram | crashed | - | Out of VRAM |
+| ngram only | 35.6 (**55.3 on repeated text**) | 42.3 | Its rollback buffer takes 937 MiB |
+| MTP-2 on Strata, 2K | 49.8 (peak 67.3) | 50.2 | No average gain |
+
+MTP text also differed from normal text on 4 of 4 greedy prompts, and nobody has explained it. Near-ties are one possible
+cause: 24 and 26 pinned layers split at token 100 over a 0.163 against 0.160 choice [E9].
+
+### 4.2 MegaChonk switches and ideas
+
+| Idea | Result |
+|---|---|
+| `-ub 4096` at 128K | Reads faster, writes 37.1; exposes only 771 slots |
+| `CHONK_TURBO=1` | Writing 34.8, and it missed the hidden code at 125K |
+| Cache borrow | +1.7% at 128K; open upstream crash report (Issue #9) |
+| Sparse attention switches | `MIN_KV=4096` no gain; `NCOLS1` writes 5 to 7% slower |
+| `wide_mxfp4`, fused `CLAMPED_RELU2` | No clear gain |
+| Indexer tiling | Buffer grows from 2,240 to 2,448 MiB |
+| Factored FP8 K/V | Saves about 40 MiB, not 666 |
+| Pin all 28 layers at 130K | Works, but only 3.2 GB RAM left |
+| CPU share of misses, 0.25 | Slower |
+| Registering the mapped file with CUDA | The installed driver rejects it, so pinning needs a real copy |
+| Preloading the whole file into page cache | Only 30% stayed resident |
+| Upstream v2.0.2 | No clear gain, same quality, no chat parser |
+| Mistral vLLM kernels for Hopper and Blackwell | Cannot run on Ada |
+
+### 4.3 The Strata line (closed 2026-12-22)
+
+It writes at about 50 t/s, but only at 2K context, and matches the reference top word **91.6%** of the time against 98.0% for
+`chonk.cpp`. The likely cause is the scorer (an extra start token and the prefill path), but the fix was never built.
+
+| Experiment | Result |
+|---|---|
+| 25% GPU share in prefill | 421 against 288 t/s at pp2k (+46%); full KLD never run |
+| Prefill chunk 256 instead of 128 | 298 against 236 t/s |
+| GPU fetch of missed experts | Rejected: slower in 10 of 12 pairs |
+| Direct prefill from pinned memory | Rejected: 2 GiB covers only 1 of 28 layers |
+| Protected cache segment (SLRU) | 38% fewer misses in simulation, 1.3% slower in use |
+| Sparse CPU kernel, routing copy | Exact, but no proven speed gain |
+| Strata v0.2.36 port | 40.1 against 41.4 t/s; long greedy text differs |
+
+**Decision (2026-12-22): closed.** All NemoChonk work continues on MegaChonk (`chonk.cpp`), which is close in speed at 64 times the
+context and passes the gate. If the line is ever reopened, first apply the `d_slot` eviction fix, which was tested but is missing
+from `src-pre` and `src-v3`.
+
+---
+
+## 5. The Drafter Plan (first priority)
+
+**Outcome (2026-12-22): tlwu's drafter is ported and works, but does not make writing faster. Splitting cache misses between
+the CPU and PCIe does (§5.6).** §5.1 to §5.5 are the plan as written before the test.
+
+### 5.1 Verdict
+
+**A drafter can fit, but on today's weights it will not speed up normal text. It can help code, edits and tool calls.**
+Every guessed token must still be checked by the big model, and each check loads its own missing experts:
+
+| Cost at about 1,000 slots | ms |
+|---|---:|
+| Fixed cost of a round | 11.8 |
+| Each token checked | 13.3 |
+| Drafting (assumed 4; MTP measured about 7 to 8) | 4 to 7 |
+
+Normal writing costs 24.7 ms per token, so a guess pays only when it is **more than about 54% likely to be right**, before the
+drafter's own cost. Expected speed, by how often each guess is right:
+
+| Text | Right per guess | Today's weights | Weights 25% smaller (§5.4) |
+|---|---:|---:|---:|
+| No drafter | - | **42** | **52** |
+| Chat (MT-Bench) | 65% | 36 to 39 | 47 to 51 |
+| Average of 6 tests | 71% | 38 to 40 | 51 to 55 |
+| Math (GSM8K) | 78% | 41 to 43 | 55 to 59 |
+| Very predictable text | 90% | 48 to 50 | 68 to 71 |
+
+**This table is a model, not a measurement.** It uses the §2.3 fit, the best draft length from 1 to 7, and published greedy
+acceptance turned into a constant rate per guess. Sampled text is accepted less often (3.09 against 3.48 tokens per round). It ignores experts shared between checked tokens, which would help. On the
+MTP runs it explains the slowdown and leaves 7 to 8 ms per round for drafting.
+
+### 5.2 Which drafter
+
+| | **tlwu DFlash 2** (first choice) | TensorFold DFlash 2 | MTP (tested) |
+|---|---|---|---|
+| Size at `Q4_0` | about 300 MiB | about 494 MiB | 1.8 GB file, partly on GPU |
+| Draft K/V at 128K | about 11 MiB (2K window) | about 270 to 510 MiB (one full-attention layer) | 128 MiB |
+| Uses experts | no | no | **yes** |
+| Published tokens per round | 3.48 greedy (up to 15 guesses) | 2.57 greedy | 2.59 greedy (3 guesses) |
+| Taps | inputs of mixers 3, 12, 22, 32 + final readout | `block_readout` at 0, 10, 19, 29, 39 | last hidden state |
+
+- tlwu's 3.48 and MTP-3's 2.59 both work out to about **71% per guess**. For short drafts DFlash 2 does not guess better; its
+  advantage is a cheaper draft with no experts to load.
+- `sh0wie/...-DFlash2-Code` is TensorFold tuned for code (2.95 against 2.76 tokens per round). Try it only if tlwu works.
+- tlwu needs about 0.5 to 0.65 GiB in total (weights, 120 MiB of taps at `-b 2048`, about 84 MiB more rollback state), or
+  160 to 200 slots. Draft compute buffers come on top.
+
+### 5.3 What the engine lacks
+
+DFlash 2 itself is already in `common/speculative.cpp` and `src/models/dflash.cpp`, including sharing the target's embedding and
+head. Missing for NemoChonk:
+
+1. **Taps.** `src/models/nemochonk.cpp` never sets `t_layer_inp`, so drafting would hit an assert. tlwu needs the normalized
+   mixer input (`cur` from `hc_attn_read`) at blocks 3, 12, 22, 32, plus the final `hc_head_read`. The raw 3-stream tensor is wrong.
+2. **Converter.** `conversion/qwen.py` must accept `tap_mode: readout`, and map tlwu's ids 5, 21, 39, 57, 72 to 3, 12, 22, 32, 40.
+   Those ids count mixers and feed-forward parts separately (72 in total); the GGUF tensor names confirm the mapping.
+3. **Lookup limit.** The cache looks up at most 8 tokens inside the graph, so draft at most 7. The model-wide limit is also 0
+   when one layer group is unpinned; use per-group limits.
+4. **Draft length.** Use short drafts with a confidence cutoff near 0.55 to 0.6. The built-in length chooser
+   (`CHONK_DFLASH2_HYBRID`) assumes 0.45 ms per extra token; here it is about 13, so set its two cost values or it drafts too long.
+
+Useful upstream: `#35373` (half-size taps), `#33068` (shared compute buffers, about 190 MiB for DFlash 2), `#35503` (full trained
+block, for TensorFold). No NemoChonk DFlash 2 PR was found on 2026-12-22.
+
+### 5.4 The bigger lever: smaller experts
+
+Smaller experts cut the bytes per miss **and** fit more slots, which also makes every guess cheaper to check.
+`Xylolabs/...-GSQ-RCO-GGUF` has an `IQ3_XXS` at 38.5 GiB (about 25% less expert data) and an `IQ3_S` at 41.2 GiB.
+
+- Estimate for `IQ3_XXS`: about 1,580 slots, 70% hits, **52 t/s with no drafter**. This assumes IQ3 kernels are as fast as MXFP4.
+- All 28 layers would need about 33 GiB pinned instead of 44.6, which removes most of the free-RAM problem in §1.
+- **Decision (2026-12-22): stay on native MXFP4.** Running the model in its original format is the main reason to use it here.
+  Smaller quants may be explored on the side, not as the main path.
+- **Risks:** quality is unknown here. The gate must compare it with the current
+  MXFP4 file, not only with itself. `/mnt/media` has 27 GiB free, so it does not fit without cleanup.
+
+### 5.5 Order of work, with stop points
+
+| Step | Do | Stop if |
+|---|---|---|
+| 1 | **Replay test, before any port:** feed the known greedy answer back as the draft at lengths 1 to 7, with `-fitt` raised to leave about 1,000 slots | Perfect guesses do not clearly beat 42 t/s |
+| 2 | Explain the MTP text difference: find the first differing token and its probability gap | It is not a near-tie; fix that bug first |
+| 3 | Port the tap and converter for tlwu; check taps against its reference code | Tokens per round are far below the published figure |
+| 4 | Compare with no drafter, same pins, split by chat, code, edits and tools | Code and tools gain less than 10%, or chat loses speed even with the cutoff |
+| 5 | Quality gate, greedy text check, 130K retrieval, then promote | Any fails |
+
+The `IQ3_XXS` test (§5.4) is optional side work.
+
+### 5.6 Measured: the drafter and the CPU/PCIe split
+
+Test build `vendor/llama.cpp-chonk-dflash2` (branch `megachonk-v21-dflash2`, uncommitted), native MXFP4, 128K, greedy. [E11]
+
+**Four short prompts, 21 pinned layers.** One value per server start:
+
+| Setup | Write t/s |
+|---|---|
+| No drafter, no split | 34.5, 34.1, 34.2 |
+| **50/50 split** | **40.5, 37.1, 37.7** |
+| 35% / 68% on the CPU | 35.3 / 36.4 |
+| Drafter, 1 / 2 / 3 guesses | 29.7 / 28.7 / 25.2 |
+| 50/50 split + drafter, 1 / 2 / up to 3 with a 0.6 cutoff | 38.4 / 37.5 / 38.5 |
+
+**The earlier 384-token prompts, 25 pinned layers**, run in this order: 39.4 (off), 45.3 (split), 47.2 (split), 38.9 (off).
+That is **39.2 to 46.2 t/s, +18%**. Reading speed did not change clearly.
+
+- **What the split does:** half of the missing experts are computed on the CPU straight from RAM while PCIe copies the rest. The
+  copied half keeps the GPU cache fresh: 59% hits, against 62% without the split and 29% when the CPU takes every miss.
+- **Settings:** `LLAMA_CHONK_CPU_COLD_MISS=1`, `LLAMA_CHONK_CPU_COLD_ALLOW_APPROX=1`, `LLAMA_CHONK_CPU_COLD_MAX_PER_LAYER=10`,
+  `LLAMA_CHONK_CPU_COLD_MAX_ROWS=1`, `LLAMA_CHONK_CPU_COLD_MAX_CRF=1000`, `CHONK_DUAL_PIPE_CPU_FRAC=0.5`, cache borrow off.
+- **Without `CHONK_DUAL_PIPE_CPU_FRAC` it is a loss.** The default of 4 rare experts per layer gave the CPU 7% of the misses and
+  cost 13% speed.
+- **It is approximate on this CPU** (no AVX-512), and greedy text changes. The quality gate must score one token per batch
+  (`-ub 1`), because large batches never take this path.
+- **Why the drafter does not pay:** the first guess is right 66% of the time, as predicted, but 254 cache slots go to the drafter
+  and every guess loads more experts. The split makes guesses cheaper, which only brings the drafter back to a tie.
+- **Trap:** `--moe-cache-fit` cannot measure a DFlash draft and silently leaves the expert cache off (20.7 t/s). Set
+  `--moe-cache-mib` by hand, about 2,700 to 3,100 here.
+- **Quality gate:** KLD 0.003257 with the split, 0.003019 without (limit 0.013); same top word 98.1% and 97.5%. A rerun of both
+  gave identical figures, so the small KLD difference is a real effect of the approximation. 8 chunks of 1,024, `-ub 1`, 21 pins.
+- **Recall:** 8 of 8 codes in the answer at 20K and at 122K, same as without the split (24 pins). The first 122K run ran out of
+  its 700-token budget after listing all eight in its reasoning; the rerun with 2,000 finished.
+- **Long text gains less:** at 20K, 34.6 to 37.1 t/s; at 122K, 33.8 and 30.3 without against 33.8 and 35.5 with.
+- **Open:** drafts were tested at 21 pins only, one run each. The split is untested with images and on the live binary, which
+  already contains the code.
+
+---
+
+## 6. Everything Else That Is Left
+
+| # | Item | Why | Needs |
+|---|---|---|---|
+| 1 | Back up `e9ecaac` to `carteakey/megachonk` | Only copy is on KPC, plus a patch in [E6] | Approval to push |
+| 2 | Remove the 816 MiB expert-bank copy now that streaming runs | About 256 slots, or about +2.5 t/s; would pay for a drafter | Code, GPU, gate |
+| 3 | Long chats with tools on the live build | Normal use, never tested; Issue #9 is a long-session crash | GPU |
+| 4 | Test Basalt-Ada | Community reports 68 t/s on a 5060 Ti 8 GB with MTP; not checked here | A 55 GiB pack and disk space |
+| 5 | Rerun one 4K gate with cache borrow off | Matches serving | GPU |
+| 6 | Repeat the forged-instruction check with an image | The one run ended without an answer | GPU |
+| 7 | Report the 12 GB streaming fallback upstream | Others with 12 GB cards never stream and get no warning | Approval to post |
+| 8 | Update names and speeds in `llama-swap.yaml` | They still say v2.0 | Small edit |
+| 9 | Open GitHub issues for the items kept | None exist for NemoChonk | Approval |
+
+**Waiting:** PR #15 (open, planned for upstream v2.1). When v2.1 ships, compare it and carry over the chat parser.
+
+**Reopen only if:** short chats leave VRAM unused (expert bank that resizes with context); profiling shows the recurrent step
+matters (fused GDP decode); reading at 128K becomes the main complaint (sampled top-k indexer, 4 to 6 days); or something needs
+more than 128K.
+
+---
+
+## 7. Rules Learned
+
+- **Equal pins in every arm**, or the test measures free RAM.
+- **Record page-cache reads.** Several early "wins" had controls that drifted 8 to 18%.
+- Benchmark with nothing else running. Do not clear zram swap: it cost about 12 GB of free RAM before a load.
+- Older 45 to 54 t/s figures come from 2K or 6K setups. Never compare them with 128K.
+- The chat template is read from `vendor/`, so editing it there changes serving at the next load.
+- `--no-chat-input-special` reduces forged instructions; the server does not call it a security feature.
+- Count acceptance **and** cost per checked token. High acceptance alone did not make MTP faster.
+
+## 8. Source Pages
+
+Trust order: this page, [V21](nemochonk/V21-20261221.md), [STATE](nemochonk/STATE-20261221.md),
+[gap audit](nemochonk/IMPLEMENTATION-GAPS-20261221.md), then older pages. Also:
+[patch catalog](nemochonk-patch-catalog-20261221.md), [upstream research](nemochonk-upstream-research-20261221.md),
+[vLLM fork audit](nemochonk/mistral-vllm-fork-audit-20261221.md), [archive index](nemochonk/README.md).
+
+Stale claims in older pages: MTP sharing frees 762 MiB; FP8 K/V frees 666 MiB; `ncols2=16` is possible; pinning is fixed at 24;
+the router serves 6K; PRs #13, #14 and #16 are open (they are in v2.0.2).
+
+The archive's long design reviews and worker hand-offs were searched for verdicts, not read line by line.

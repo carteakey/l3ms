@@ -1,0 +1,34 @@
+{
+  "role": "reference_only_requires_fresh_paired_control",
+  "binary": "vendor/strata-nemochonk-ab/src-pre/build-pre/strata-nemochonk",
+  "binary_sha256": "035dbdf0aa47933b3da06ff63af0bbc070ce3ecdad4173ef097b84a75a6a82e4",
+  "source_head": "545158e5bb1efe057a134a6117883744731b8b47",
+  "source_diff_sha256": "5ffaa30a5116e465eda7cc3fd60d0715756a96c06800bd811a251e772de64284",
+  "env": {
+    "NC_RAW_MMAP_EXPERTS": "1",
+    "NC_GPU_RAW_CONVERT": "1",
+    "NC_VRAM_TRIM": "1",
+    "NC_DEVICE_ROUTE": "1",
+    "NC_EVICT_DENSE_CACHE": "1"
+  },
+  "args": [
+    "--ctx", "2048",
+    "--vram-reserve-gb", "0.375",
+    "--cpu-threads", "10",
+    "--cuda-graph", "1",
+    "--expert-profile", "logs/results/nemochonk-20261218/nemochonk-calibrated.eprof",
+    "--promote", "3"
+  ],
+  "historical_reference": {
+    "decode_steady_tps": 50.17,
+    "short_prompt_tps": 42.43,
+    "startup_s": 7.0,
+    "peak_vram_mib": 11798
+  },
+  "caveats": [
+    "The exact artifact behind the historical 50.17 row is not fully proven.",
+    "Record a fresh control under the performance governor.",
+    "The overlap candidate is inert during CUDA graph capture.",
+    "Historical prefill prompt lengths drifted from their labels."
+  ]
+}

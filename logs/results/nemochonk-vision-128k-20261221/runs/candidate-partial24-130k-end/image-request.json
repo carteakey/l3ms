@@ -1,0 +1,12 @@
+{
+  "image": "<L3MS_ROOT>/.local/nemochonk-recovery/vision-128k-20261221/zebra-red.png",
+  "image_sha256": "77ac2be06b1becba2959c8455539bbf742ba60fc789da1c7e34403ba6f0fab27",
+  "prompt": "Look at this image. What exact text is written on it, and what is the background color? Reply with only two lines in this format: TEXT: <exact text> COLOR: <color>. Do not explain.",
+  "max_tokens": 256,
+  "sampling_overrides": {},
+  "cache_prompt": false,
+  "content_part_types": [
+    "text",
+    "image_url"
+  ]
+}

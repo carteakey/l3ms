@@ -1,0 +1,20 @@
+t/s                             cur1       new     stock      cur2
+write, greedy                 237.64     204.2    198.54    221.58
+write, sample                 215.92    200.41    167.41    164.79
+read 18K                        3534      3563      3466      3504
+write after 18K                202.6     148.5     140.7     139.7
+facts found /5 at 18K              5         5         5         5
+repetition at 18K                0.0       0.0       0.0       0.0
+read 42K                        3534      3662      3444      3448
+write after 42K                178.6     144.3     131.1     142.5
+facts found /5 at 42K              5         5         5         5
+repetition at 42K                0.0       0.0       0.0       0.0
+read 110K                       3384      3506      3425      3348
+write after 110K               163.8     129.8     135.5     136.9
+facts found /5 at 110K             5         5         5         5
+repetition at 110K               0.0       0.0       0.0       0.0
+next-word accuracy %           67.81     67.47     67.64     67.42
+same top word as ref %         95.25     94.64     94.69     95.06
+outside ref top 5 %            0.049     0.098     0.122     0.024
+p, differs from cur1             1.0     0.079     0.111     0.604
+bench_router_restore: llama-swap.service restarted (it was active before the heavy job)

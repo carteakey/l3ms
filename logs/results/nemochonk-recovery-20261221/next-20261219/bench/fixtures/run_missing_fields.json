@@ -1,0 +1,13 @@
+[
+  {
+    "arm": "chonk_sparse",
+    "startup_s": null,
+    "peak_vram_mib": null,
+    "min_ram_mib": null,
+    "exact": null,
+    "short_tg_med": null,
+    "steady_tg": [],
+    "steady_mean": null,
+    "pp": {}
+  }
+]

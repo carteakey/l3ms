@@ -1,0 +1,7 @@
+START control_a binary=<L3MS_ROOT>/vendor/strata-nemochonk-ab/src-pre/build-pre/strata-nemochonk env=NC_RAW_MMAP_EXPERTS=1 NC_GPU_RAW_CONVERT=1 NC_VRAM_TRIM=1 NC_EVICT_DENSE_CACHE=1 NC_DEVICE_ROUTE=1
+OK control_a mean=45.372 median=44.386 rates=[45.5704, 49.6656, 43.201, 40.2461, 42.5864, 50.964] ram_min=49317
+START test256 binary=<L3MS_ROOT>/vendor/strata-nemochonk-ab/src-pre/build-pre/strata-nemochonk env=NC_RAW_MMAP_EXPERTS=1 NC_GPU_RAW_CONVERT=1 NC_VRAM_TRIM=1 NC_EVICT_DENSE_CACHE=1 NC_DEVICE_ROUTE=1
+OK test256 mean=50.466 median=49.700 rates=[50.6561, 57.591, 47.3871, 53.1573, 48.7437, 45.2601] ram_min=48967
+START control_b binary=<L3MS_ROOT>/vendor/strata-nemochonk-ab/src-pre/build-pre/strata-nemochonk env=NC_RAW_MMAP_EXPERTS=1 NC_GPU_RAW_CONVERT=1 NC_VRAM_TRIM=1 NC_EVICT_DENSE_CACHE=1 NC_DEVICE_ROUTE=1
+OK control_b mean=53.382 median=53.441 rates=[49.5227, 55.8009, 51.9302, 56.4413, 51.646, 54.9508] ram_min=50466
+{'reference': 'control_a', 'differences': [], 'correctness_differences': [], 'greedy_text_differences': ['steady:control_a!=test256', 'steady:control_a!=control_b'], 'pass': True}

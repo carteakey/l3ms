@@ -1,0 +1,2 @@
+{"label": "older-row", "positions_top1": [0], "tokens_sha256_16": "older-digest"}
+{"label": "control", "profile": "", "date": "2026-12-19", "reference": "llama.cpp f16, same GGUF", "floor": 1.0, "env": "", "metric": "top1-only (window hashes)", "positions": 6, "chunks": 2, "n_ctx": 8, "top1_agree": 1.0, "p_ref_of_pick_mean": 0.3678794205188751, "pick_outside_ref_top5": 0.0, "tokens_sha256_16": "mismatched-digest", "positions_top1": [1, 1, 1, 1, 1, 1], "engine_build": "synthetic-cpu-fixture"}

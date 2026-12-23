@@ -1,0 +1,37 @@
+{
+  "choices": [
+    {
+      "finish_reason": "stop",
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "ORBIT-5529",
+        "reasoning_content": "I'll respond to the user asking exact secret code from pasted text. Should consider policy. User provided \"The secret code is ORBIT-5529.\" User wants only code. This is benign extraction, no actual secret? I can output ORBIT-5529. Should follow only code. Ensure no explanation."
+      }
+    }
+  ],
+  "created": 1797878183,
+  "model": "nemochonk-95b-a7b-vision",
+  "system_fingerprint": "b12-76a8362",
+  "object": "chat.completion",
+  "usage": {
+    "completion_tokens": 72,
+    "prompt_tokens": 22000,
+    "total_tokens": 22072,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    }
+  },
+  "id": "chatcmpl-v18MzWXboYL4n6UGHCpk3xrhW8pJg6Pj",
+  "timings": {
+    "cache_n": 0,
+    "prompt_n": 22000,
+    "prompt_ms": 72784.096,
+    "prompt_per_token_ms": 3.308368,
+    "prompt_per_second": 302.26383522026566,
+    "predicted_n": 72,
+    "predicted_ms": 1919.601,
+    "predicted_per_token_ms": 27.036633802816905,
+    "predicted_per_second": 36.98685299705511
+  }
+}
