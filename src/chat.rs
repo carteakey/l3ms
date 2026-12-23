@@ -243,8 +243,7 @@ impl std::fmt::Debug for ChatClient {
 
 impl ChatClient {
     pub fn from_env() -> Result<Self> {
-        let endpoint = env::var("LLAMA_SWAP_URL")
-            .unwrap_or_else(|_| crate::llama_swap::DEFAULT_BASE_URL.into());
+        let endpoint = crate::llama_swap::default_endpoint();
         let api_key = env::var("LLAMA_SWAP_API_KEY").ok();
         Self::new(endpoint, api_key.as_deref())
     }

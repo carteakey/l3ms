@@ -626,6 +626,8 @@ struct App {
     /// Last steady decode rate per llama-swap model id, from bench results
     /// whose GGUF path matches the entry's `-m` path.
     bench_rates: HashMap<String, f64>,
+    /// `globalTTL`: idle seconds before models without their own `ttl` unload.
+    global_ttl: Option<u64>,
     /// llama-swap entries marked `unlisted: true` (aliases); the sidebar
     /// hides them like the router does.
     unlisted_models: HashSet<String>,
@@ -845,6 +847,7 @@ impl App {
             deleted_configs_state: TableState::default().with_selected(Some(0)),
             purge_armed: None,
             bench_rates: HashMap::new(),
+            global_ttl: None,
             unlisted_models: HashSet::new(),
             yaml_entries: HashMap::new(),
             bench_runs: HashMap::new(),
@@ -4733,6 +4736,7 @@ impl App {
         };
         let entries = crate::swap_yaml::parse_entries(&yaml);
         self.yaml_macros = crate::swap_yaml::parse_macros(&yaml);
+        self.global_ttl = crate::swap_yaml::global_ttl(&yaml);
         self.resolved_profiles =
             crate::profile_contract::resolve_all_from_yaml(&yaml, &self.root).unwrap_or_default();
         self.serve_files = entries
@@ -4810,6 +4814,31 @@ impl App {
         }
     }
 
+    /// When the router will unload the serving model: `unloads in 8m`.
+    fn unload_note(&self, router: &crate::ui::overview::RouterState) -> Option<String> {
+        let crate::ui::overview::RouterState::Serving(id) = router else {
+            return None;
+        };
+        let ttl = self.yaml_entries.get(id)?.ttl.or(self.global_ttl)?;
+        if ttl == 0 {
+            return Some("stays loaded".into());
+        }
+        let last = self
+            .request_records
+            .iter()
+            .flatten()
+            .find(|record| record.model == *id)
+            .map(|record| record.ended_at);
+        let now = i64::try_from(unix_now_secs()).ok()?;
+        Some(unload_text(
+            ttl,
+            last.map(|ended| now - ended),
+            self.engine_live
+                .as_ref()
+                .is_some_and(|live| live.state != "idle"),
+        ))
+    }
+
     fn draw_usage(&self, frame: &mut Frame, area: Rect) {
         use crate::ui::usage::{self, UsageViewData};
         let data = UsageViewData {
@@ -4827,6 +4856,7 @@ impl App {
         let gpu_history: Vec<u64> = self.gpu_util_history.iter().copied().collect();
         let cpu_history: Vec<u64> = self.cpu_history.iter().copied().collect();
         let inputs = OverviewInputs {
+            unload: self.unload_note(&router),
             router,
             endpoint: &endpoint,
             gpu: self.gpu_telemetry.as_ref(),
@@ -4839,6 +4869,8 @@ impl App {
             cpu_temp_label: self.host.cpu_temp_label.as_deref(),
             governor: self.host.governor.as_deref(),
             headless: self.host.headless,
+            slot_holder: self.host.slot_holder.as_deref(),
+            bench_rates: &self.bench_rates,
             disks: &self.host.disks,
             server_read: match &self.server_io {
                 None => overview::ServerRead::NoServer,
@@ -5013,7 +5045,7 @@ impl App {
         let connection = if self.chat.connection_pending {
             ChatConnection::Connecting
         } else if self.chat.client.is_some() {
-            ChatConnection::Connected(self.chat.picker_model_indices().len())
+            ChatConnection::Connected
         } else {
             ChatConnection::Disconnected
         };
@@ -5045,6 +5077,10 @@ impl App {
         let data = ChatViewData {
             connection,
             endpoint: &self.chat.endpoint_draft,
+            endpoint_changed: {
+                let normal = |url: &str| crate::llama_swap::normalize_base_url(url).ok();
+                normal(&self.chat.endpoint_draft) != normal(&crate::llama_swap::default_endpoint())
+            },
             selected_model: selected_model_id,
             system_prompt: &self.chat.system_prompt,
             temperature: self.chat.temperature,
@@ -8588,6 +8624,22 @@ fn centered_rect(percent_x: u16, percent_y: u16, area: Rect) -> Rect {
         .split(vertical[1])[1]
 }
 
+fn unix_now_secs() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |elapsed| elapsed.as_secs())
+}
+
+/// `idle` is the time since the model's last request. While it works, or when
+/// that request was before this load, the countdown has no known start.
+fn unload_text(ttl: u64, idle: Option<i64>, busy: bool) -> String {
+    use crate::usage::duration;
+    match idle.and_then(|idle| ttl.checked_sub(u64::try_from(idle).ok()?)) {
+        Some(left) if !busy && left > 0 => format!("unloads in {}", duration(left)),
+        _ => format!("unloads after {} idle", duration(ttl)),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -11123,12 +11175,6 @@ mod tests {
             2,
             "list and editor boxes end on different rows"
         );
-
-        app.view = View::Chat;
-        app.chat.system_prompt.clear();
-        terminal.draw(|frame| app.draw(frame)).unwrap();
-        let text = terminal_text(&terminal);
-        assert!(text.contains("system: —"), "{text}");
     }
 
     #[test]
@@ -13655,6 +13701,19 @@ mod tests {
             assert!(row.contains('…'), "{width}: {row:?}");
             assert_eq!(row.chars().count(), width as usize);
         }
+    }
+
+    #[test]
+    fn unload_countdown_needs_an_idle_model_and_a_known_start() {
+        assert_eq!(unload_text(600, Some(120), false), "unloads in 8m");
+        assert_eq!(unload_text(600, Some(120), true), "unloads after 10m idle");
+        assert_eq!(
+            unload_text(600, Some(9_000), false),
+            "unloads after 10m idle"
+        );
+        assert_eq!(unload_text(1800, None, false), "unloads after 30m idle");
+        // A router clock slightly ahead of ours.
+        assert_eq!(unload_text(600, Some(-2), false), "unloads after 10m idle");
     }
 
     #[test]

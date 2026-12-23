@@ -12,6 +12,8 @@ use serde::Deserialize;
 pub struct RequestRecord {
     /// Local wall-clock time, `HH:MM:SS`.
     pub time: String,
+    /// The same moment in Unix seconds; 0 when unreadable.
+    pub ended_at: i64,
     pub model: String,
     pub status_code: u16,
     pub input_tokens: u64,
@@ -136,6 +138,7 @@ pub fn parse_activity(body: &[u8]) -> serde_json::Result<Vec<RequestRecord>> {
             let tokens = entry.tokens;
             RequestRecord {
                 time: clock_time(&entry.timestamp),
+                ended_at: crate::usage::parse_time(&entry.timestamp).map_or(0, |(_, end)| end),
                 model: entry.model,
                 status_code: entry.resp_status_code,
                 input_tokens: count(tokens.input_tokens),

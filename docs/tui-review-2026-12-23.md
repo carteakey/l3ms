@@ -90,8 +90,7 @@ it there, since the `L3MS` badge is already in the top bar, and drop tile boxes.
 
 - **Fixed.** Most terminals send `Ctrl+M` as Enter, so the shown key for the
   model picker is now `Ctrl+T`.
-- Proposed: merge the status, settings and conversation headings into one line
-  and show key hints once.
+- **Done.** The status, settings and conversation headings are one line.
 - Proposed: context used against the limit, and a warning before a message swaps
   out the loaded model.
 

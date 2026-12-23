@@ -1,4 +1,4 @@
-//! Chat view: borderless header strip, settings summary, scrollable
+//! Chat view: one header line, scrollable
 //! conversation stream, and inline composer built from `widgets`.
 
 use ratatui::{
@@ -10,32 +10,14 @@ use ratatui::{
 };
 use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
 
-use crate::theme::{self, Level};
+use crate::theme;
 use crate::ui::{brand, glyphs, widgets};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ChatConnection {
     Disconnected,
     Connecting,
-    Connected(usize),
-}
-
-impl ChatConnection {
-    fn index(self) -> usize {
-        match self {
-            Self::Disconnected => 0,
-            Self::Connecting => 1,
-            Self::Connected(_) => 2,
-        }
-    }
-
-    fn level(self) -> Level {
-        match self {
-            Self::Disconnected => Level::Warn,
-            Self::Connecting => Level::Warn,
-            Self::Connected(_) => Level::Ok,
-        }
-    }
+    Connected,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -55,6 +37,8 @@ pub struct ChatTurn<'a> {
 pub struct ChatViewData<'a> {
     pub connection: ChatConnection,
     pub endpoint: &'a str,
+    /// The endpoint is not the one L3MS started with, so it is worth showing.
+    pub endpoint_changed: bool,
     pub selected_model: Option<&'a str>,
     pub system_prompt: &'a str,
     pub temperature: f64,
@@ -115,8 +99,6 @@ pub struct ChatViewExtras<'a> {
     pub turn_meta: &'a [ChatTurnMeta<'a>],
 }
 
-const STATES: [&str; 3] = ["Disconnected", "Connecting", "Connected"];
-
 /// Tail-slice `text` so its display width fits within `budget` cells.
 /// Returns `(visible_slice, display_width_of_slice)`.
 fn tail_window(text: &str, budget: usize) -> (&str, usize) {
@@ -153,20 +135,19 @@ pub fn draw_enhanced(frame: &mut Frame, area: Rect, data: &ChatViewData, extras:
         data.edit_focus,
         ChatEditFocus::Endpoint | ChatEditFocus::SystemPrompt
     );
-    let settings_height = if inline_edit { 2 } else { 1 };
     let composer_rows: u16 = match extras.composer_lines {
         Some(lines) => lines.len().clamp(1, 4) as u16,
         None => 1,
     };
     let banner_rows: u16 = if data.scroll_from_bottom > 0 { 1 } else { 0 };
     let slash_rows: u16 = extras.slash_suggestions.len().min(4) as u16;
-    // Rows: header, settings, conversation, scrollback banner, slash
+    // Rows: header, field being edited, conversation, scrollback banner, slash
     // suggestions, separator, composer.
     let parts = Layout::default()
         .direction(Direction::Vertical)
         .constraints([
             Constraint::Length(2),
-            Constraint::Length(settings_height),
+            Constraint::Length(u16::from(inline_edit)),
             Constraint::Min(2),
             Constraint::Length(banner_rows),
             Constraint::Length(slash_rows),
@@ -175,44 +156,7 @@ pub fn draw_enhanced(frame: &mut Frame, area: Rect, data: &ChatViewData, extras:
         ])
         .split(inner);
 
-    let sep = glyphs::sep();
-    let model_label = data.selected_model.unwrap_or(glyphs::em_dash());
-    let tail = match data.connection {
-        ChatConnection::Connected(n) => {
-            format!("{model_label}{sep}{n} models{sep}{}", data.endpoint)
-        }
-        ChatConnection::Connecting => {
-            format!(
-                "{} connecting{sep}{}",
-                brand::spinner(data.tick),
-                data.endpoint
-            )
-        }
-        ChatConnection::Disconnected => format!("{model_label}{sep}{}", data.endpoint),
-    };
-    frame.render_widget(
-        Paragraph::new(vec![
-            widgets::state_strip(
-                "Chat",
-                &STATES,
-                data.connection.index(),
-                data.connection.level(),
-                &tail,
-                width,
-            ),
-            widgets::rule(width),
-        ]),
-        parts[0],
-    );
-
-    let sys_summary = if data.system_prompt.trim().is_empty() {
-        glyphs::em_dash().to_owned()
-    } else {
-        widgets::clip(
-            data.system_prompt.trim(),
-            (width as usize).saturating_sub(54).max(8),
-        )
-    };
+    let model_label = data.selected_model.unwrap_or("no model");
     let display_label = match extras.model_changed_age {
         Some(age) if age < 12 => brand::decode(model_label, age, data.tick),
         _ => model_label.to_owned(),
@@ -228,33 +172,69 @@ pub fn draw_enhanced(frame: &mut Frame, area: Rect, data: &ChatViewData, extras:
             Some("loading") => glyphs::dot_warn(),
             Some(_) => glyphs::dot_empty(),
             None => match data.connection {
-                ChatConnection::Connected(_) => glyphs::dot_ok(),
+                ChatConnection::Connected => glyphs::dot_ok(),
                 ChatConnection::Connecting => glyphs::dot_warn(),
                 ChatConnection::Disconnected => glyphs::dot_empty(),
             },
         }
     };
-    let mut settings_spans = vec![
-        Span::styled("model ", theme::dim()),
-        Span::styled(format!("{pill_glyph} {display_label}"), theme::model_pill()),
-    ];
-    settings_spans.extend([
-        Span::styled("  temp ", theme::dim()),
-        Span::styled(format!("{:.1}", data.temperature), theme::text()),
-        Span::styled("  max ", theme::dim()),
-        Span::styled(data.max_tokens.to_string(), theme::text()),
-        Span::styled("  thinking ", theme::dim()),
-        Span::styled(
-            if data.thinking { "on" } else { "off" },
-            if data.thinking {
-                theme::good()
-            } else {
-                theme::dim()
-            },
+    let mut header = vec![Span::styled(
+        format!("{pill_glyph} {display_label}"),
+        theme::model_pill(),
+    )];
+    match data.connection {
+        ChatConnection::Connected => {}
+        ChatConnection::Connecting => header.push(Span::styled(
+            format!(
+                "  {} connecting to {}",
+                brand::spinner(data.tick),
+                data.endpoint
+            ),
+            theme::warning(),
+        )),
+        ChatConnection::Disconnected => header.push(Span::styled(
+            format!("  not connected to {}", data.endpoint),
+            theme::error(),
+        )),
+    }
+    // Settings fill what the model, a connection problem and the message
+    // count leave free; the ones at their default do not show.
+    let mut settings = vec![
+        ("temp ", format!("{:.1}", data.temperature)),
+        ("max ", data.max_tokens.to_string()),
+        (
+            "thinking ",
+            if data.thinking { "on" } else { "off" }.to_owned(),
         ),
-        Span::styled(format!("  system: {sys_summary}"), theme::dim()),
-    ]);
-    let mut settings_lines = vec![Line::from(settings_spans)];
+    ];
+    if data.endpoint_changed && data.connection == ChatConnection::Connected {
+        settings.push(("at ", data.endpoint.to_owned()));
+    }
+    let system = data.system_prompt.trim();
+    if !system.is_empty() {
+        settings.push(("system: ", widgets::clip(system, 40)));
+    }
+    let note = conversation_note(data, extras);
+    let full = width as usize;
+    let mut used: usize = header.iter().map(Span::width).sum();
+    for (label, value) in settings {
+        let needed = 2 + label.width() + value.width();
+        if used + needed + 2 + note.width() > full {
+            break;
+        }
+        used += needed;
+        header.push(Span::styled(format!("  {label}"), theme::dim()));
+        header.push(Span::styled(value, theme::text()));
+    }
+    let note = widgets::clip(&note, full.saturating_sub(used + 2));
+    header.push(Span::raw(
+        " ".repeat(full.saturating_sub(used + note.width())),
+    ));
+    header.push(Span::styled(note, theme::dim()));
+    frame.render_widget(
+        Paragraph::new(vec![Line::from(header), widgets::rule(width)]),
+        parts[0],
+    );
     if inline_edit {
         let (label, value) = match data.edit_focus {
             ChatEditFocus::Endpoint => ("endpoint ", data.endpoint),
@@ -263,17 +243,17 @@ pub fn draw_enhanced(frame: &mut Frame, area: Rect, data: &ChatViewData, extras:
         };
         let budget = (width as usize).saturating_sub(label.width() + 2);
         let (shown, shown_width) = tail_window(value, budget);
-        settings_lines.push(Line::from(vec![
+        let field = Line::from(vec![
             Span::styled(label, theme::title()),
             Span::styled(format!(" {shown} "), theme::badge()),
-        ]));
+        ]);
+        frame.render_widget(Paragraph::new(field), parts[1]);
         let cursor_x = parts[1]
             .x
             .saturating_add(label.width() as u16 + 1 + shown_width as u16)
             .min(parts[1].right().saturating_sub(1));
-        frame.set_cursor_position((cursor_x, parts[1].y + 1));
+        frame.set_cursor_position((cursor_x, parts[1].y));
     }
-    frame.render_widget(Paragraph::new(settings_lines), parts[1]);
 
     draw_conversation(frame, parts[2], data, extras);
 
@@ -336,7 +316,7 @@ pub fn draw_enhanced(frame: &mut Frame, area: Rect, data: &ChatViewData, extras:
 
     let prompt_prefix = glyphs::prompt_prefix();
     let spin = brand::spinner(data.tick);
-    // The conversation heading carries the waiting/streaming state; the
+    // The header carries the waiting/streaming state; the
     // prompt line only shows the spinner so the input stays roomy.
     let status_suffix = if data.pending {
         format!("  {spin}")
@@ -446,10 +426,8 @@ pub fn draw_enhanced(frame: &mut Frame, area: Rect, data: &ChatViewData, extras:
     }
 }
 
-fn draw_conversation(frame: &mut Frame, area: Rect, data: &ChatViewData, extras: &ChatViewExtras) {
-    if area.height == 0 {
-        return;
-    }
+/// `2 messages · streaming · 76.5 tok/s`: the right end of the header.
+fn conversation_note(data: &ChatViewData, extras: &ChatViewExtras) -> String {
     let sep = glyphs::sep();
     let ell = glyphs::ellipsis();
     let mut note_parts = vec![format!("{} messages", data.turns.len())];
@@ -477,18 +455,14 @@ fn draw_conversation(frame: &mut Frame, area: Rect, data: &ChatViewData, extras:
             data.scroll_from_bottom
         ));
     }
-    frame.render_widget(
-        Paragraph::new(widgets::section("Conversation", Some(note_parts.join(sep)))),
-        Rect { height: 1, ..area },
-    );
-    let body = Rect {
-        y: area.y + 1,
-        height: area.height.saturating_sub(1),
-        ..area
-    };
+    note_parts.join(sep)
+}
+
+fn draw_conversation(frame: &mut Frame, body: Rect, data: &ChatViewData, extras: &ChatViewExtras) {
     if body.height == 0 {
         return;
     }
+    let spin = brand::spinner(data.tick);
     let mut lines = Vec::new();
     for (index, turn) in data.turns.iter().enumerate() {
         let (label, style) = if turn.role == "user" {
@@ -836,8 +810,9 @@ pub(crate) mod tests {
 
     pub(crate) fn sample<'a>(turns: &'a [ChatTurn<'a>]) -> ChatViewData<'a> {
         ChatViewData {
-            connection: ChatConnection::Connected(4),
+            connection: ChatConnection::Connected,
             endpoint: "http://127.0.0.1:8080/v1",
+            endpoint_changed: false,
             selected_model: Some("qwen38-flash-next-plat"),
             system_prompt: "",
             temperature: 0.7,
@@ -855,10 +830,42 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn empty_chat_shows_system_dash_and_guidance() {
+    fn header_is_one_line_and_shows_only_what_changed() {
+        let first = |width, data: &ChatViewData| -> String {
+            render(width, 24, data).lines().next().unwrap().to_owned()
+        };
+        let plain = first(100, &sample(&[]));
+        assert!(plain.contains("thinking on"), "{plain}");
+        assert!(plain.trim_end().ends_with("0 messages"), "{plain}");
+        assert!(
+            !plain.contains("system") && !plain.contains("http"),
+            "{plain}"
+        );
+        let changed = ChatViewData {
+            endpoint_changed: true,
+            system_prompt: "Be brief",
+            ..sample(&[])
+        };
+        let line = first(150, &changed);
+        assert!(line.contains("at http://127.0.0.1:8080/v1"), "{line}");
+        assert!(line.contains("system: Be brief"), "{line}");
+        let down = ChatViewData {
+            connection: ChatConnection::Disconnected,
+            ..sample(&[])
+        };
+        let line = first(100, &down);
+        assert!(line.contains("not connected to http://127"), "{line}");
+        // Narrow: settings go before the message count does.
+        let line = first(40, &sample(&[]));
+        assert!(
+            line.contains("0 messages") && !line.contains("temp"),
+            "{line}"
+        );
+    }
+
+    #[test]
+    fn empty_chat_shows_guidance() {
         let text = render(100, 24, &sample(&[]));
-        assert!(text.contains("[● Connected]"), "{text}");
-        assert!(text.contains("system: —"), "{text}");
         assert!(text.contains("local inference workbench"), "{text}");
         assert!(text.contains("Press i or Enter to compose"), "{text}");
     }
@@ -872,7 +879,7 @@ pub(crate) mod tests {
             ..sample(&[])
         };
         let conn_view = render(100, 20, &connecting);
-        assert!(conn_view.contains("⠙ connecting ·"), "{conn_view}");
+        assert!(conn_view.contains("⠙ connecting to"), "{conn_view}");
         assert!(conn_view.contains("⠙ Connecting to"), "{conn_view}");
 
         let waiting = ChatViewData {
@@ -1035,7 +1042,7 @@ pub(crate) mod tests {
             ..Default::default()
         };
         let text = render_enhanced(110, 26, &base, &extras);
-        let settings_line = text.lines().nth(2).unwrap_or("");
+        let settings_line = text.lines().next().unwrap_or("");
         assert!(settings_line.contains("● qwen3"), "{text}");
         assert!(text.contains("Message qwen38-flash-next-plat…"), "{text}");
         assert!(

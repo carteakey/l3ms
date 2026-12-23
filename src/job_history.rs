@@ -537,7 +537,7 @@ fn hydrate_job(id: u64, persisted: PersistedJob, repository_root: &Path) -> JobR
 }
 
 /// `who` from a gpu-slot.holder line, or the text itself when it is not one.
-fn slot_holder(text: &str) -> String {
+pub(crate) fn slot_holder(text: &str) -> String {
     text.split_once(" who=")
         .map(|(_, rest)| rest.split(" why=").next().unwrap_or(rest))
         .unwrap_or(text)

@@ -117,6 +117,7 @@ mod tests {
     #[test]
     fn golden_overview() {
         let usage = crate::usage::tests::report();
+        let rates = [("qwen38-flash-next-plat".to_owned(), 90.0)].into();
         let (gpu, memory) = (fixtures::gpu(), fixtures::memory());
         let records = [
             fixtures::record("qwen38-flash-next-plat", 86.5),
@@ -166,6 +167,9 @@ mod tests {
             disks: &disks,
             stats: Some(&stats),
             engines: &engines,
+            slot_holder: Some("nightly-bench"),
+            unload: Some("unloads in 8m".into()),
+            bench_rates: &rates,
             usage: Some(&usage),
             ..fixtures::inputs(&gpu, &memory, Some(&records))
         };
@@ -177,6 +181,13 @@ mod tests {
                 }),
             );
         }
+        let text = render(150, 40, |frame| {
+            overview::draw(frame, frame.area(), &inputs)
+        });
+        assert!(
+            text.contains("GPU slot: nightly-bench · unloads in 8m"),
+            "{text}"
+        );
         let offline = OverviewInputs {
             router: RouterState::Offline,
             gpu: None,
@@ -266,8 +277,9 @@ mod tests {
             },
         ];
         let data = ChatViewData {
-            connection: ChatConnection::Connected(4),
+            connection: ChatConnection::Connected,
             endpoint: "http://127.0.0.1:8080/v1",
+            endpoint_changed: false,
             selected_model: Some("qwen38-flash-next-plat"),
             system_prompt: "",
             temperature: 0.7,

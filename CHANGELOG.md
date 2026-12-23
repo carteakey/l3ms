@@ -10,6 +10,8 @@
 - Overview no longer shows the embedding model as the main one, reads its disk use, calls loading "expert spill", or counts dropped requests (499) as errors.
 - The chat model picker key is `Ctrl+T`; most terminals send `Ctrl+M` as Enter.
 - Usage view (`5`) and Overview tiles: requests, tokens in, cached and out, speed and busy time for today, 7 days, 30 days or all, per model and per day. `l3ms --usage-record` with `l3ms-usage.timer` keeps the history across router restarts.
+- Chat has a one-line header; the address and system prompt show only when changed.
+- Overview shows who holds the GPU slot, when the model unloads and the model's newest bench beside its speed.
 - Key hints appear once, on the message line; each view gets a row back for content.
 - ASCII mode no longer draws the three-line logo; the toolbar badge names the app.
 - Added the [TUI review](docs/tui-review-2026-12-23.md) and put the Overview screenshot in the README.

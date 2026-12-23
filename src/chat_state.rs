@@ -2,7 +2,6 @@
 //! selection, endpoint connection state, and session/prompt modals.
 
 use std::{
-    env,
     sync::{
         atomic::{AtomicBool, Ordering},
         Arc,
@@ -20,7 +19,7 @@ use crate::{
     chat::{split_think_blocks, ChatClient, ChatCompletion, ChatModelInventory, ChatRequest},
     chat_composer::ChatComposer,
     chat_history::ChatHistory,
-    llama_swap::{SwapModel, DEFAULT_BASE_URL},
+    llama_swap::SwapModel,
     state_store::{ChatSession, ChatSessionSummary},
     ui::chat_picker::ChatModelPickerState,
 };
@@ -107,7 +106,7 @@ impl ChatState {
             stream_chunks: 0,
             scroll_from_bottom: 0,
             pending: false,
-            endpoint_draft: env::var("LLAMA_SWAP_URL").unwrap_or_else(|_| DEFAULT_BASE_URL.into()),
+            endpoint_draft: crate::llama_swap::default_endpoint(),
             endpoint_committed: None,
             client: None,
             models: Vec::new(),

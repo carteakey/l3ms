@@ -273,7 +273,7 @@ pub fn duration(secs: u64) -> String {
 // --------------------------------------------------------------------- time
 
 /// `2026-12-23T17:18:22-05:00` → its local day number and its Unix time.
-fn parse_time(ts: &str) -> Option<(i64, i64)> {
+pub(crate) fn parse_time(ts: &str) -> Option<(i64, i64)> {
     let number = |range: std::ops::Range<usize>| ts.get(range)?.parse::<i64>().ok();
     let day = day_number(number(0..4)?, number(5..7)?, number(8..10)?);
     let clock = number(11..13)? * 3600 + number(14..16)? * 60 + number(17..19)?;

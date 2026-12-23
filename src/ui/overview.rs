@@ -179,6 +179,12 @@ pub struct OverviewInputs<'a> {
     pub engine: Option<&'a EngineLive>,
     /// Distinct engine checkouts summarised in the hero; empty omits the line.
     pub engines: &'a [OverviewEngine],
+    /// Who has the GPU slot; `None` when it is free.
+    pub slot_holder: Option<&'a str>,
+    /// Newest benchmarked tok/s per model, for the Speed tile.
+    pub bench_rates: &'a std::collections::HashMap<String, f64>,
+    /// `unloads in 8m`, or `stays loaded`.
+    pub unload: Option<String>,
     /// Saved request history; its tiles come last.
     pub usage: Option<&'a crate::usage::UsageReport>,
     /// Monotonic animation frame counter (`0` in static renders).
@@ -241,7 +247,7 @@ pub fn draw(frame: &mut Frame, area: Rect, inputs: &OverviewInputs) {
             inputs.router.index(),
             inputs.router.level(),
             "",
-            rows[0].width,
+            0,
         );
         let used = strip.width();
         strip.spans.push(Span::styled(
@@ -364,19 +370,30 @@ fn draw_hero(
         status_spans.push(Span::styled(spin, inputs.router.level().style()));
     }
     status_spans.push(Span::styled(widgets::clip(tail, room), tail_style));
+    let mut router_line = state_strip(
+        "Router",
+        &ROUTER_STATES,
+        inputs.router.index(),
+        inputs.router.level(),
+        "",
+        0,
+    );
+    router_line.spans.push(match inputs.slot_holder {
+        Some(who) => Span::styled(format!("  GPU slot: {who}"), theme::warning()),
+        None => Span::styled("  GPU slot free", theme::dim()),
+    });
+    if let Some(unload) = &inputs.unload {
+        router_line.spans.push(Span::styled(
+            format!("{}{unload}", glyphs::sep()),
+            theme::dim(),
+        ));
+    }
     let right_lines = vec![
         Line::from(vec![
             Span::styled(wave, wave_style),
             Span::styled(format!("  {hw_note}"), theme::dim()),
         ]),
-        state_strip(
-            "Router",
-            &ROUTER_STATES,
-            inputs.router.index(),
-            inputs.router.level(),
-            "",
-            cols[1].width,
-        ),
+        router_line,
         Line::from(status_spans),
     ];
     frame.render_widget(Paragraph::new(right_lines), cols[1]);
@@ -565,7 +582,11 @@ fn speed_tile(inputs: &OverviewInputs) -> Tile {
     };
     Tile {
         title: "Speed",
-        value: format!("{mean:.1} tok/s"),
+        value: match inputs.bench_rates.get(model).filter(|rate| **rate > 0.0) {
+            // The number, not a share of it: the bench can predate the engine.
+            Some(bench) => format!("{mean:.1} tok/s{sep}bench {bench:.0}"),
+            None => format!("{mean:.1} tok/s"),
+        },
         detail,
         level: Level::Ok,
         gauge: Gauge::Spark(
@@ -1094,6 +1115,7 @@ pub(crate) mod tests {
 
     pub(crate) fn record(model: &str, tps: f64) -> RequestRecord {
         RequestRecord {
+            ended_at: 0,
             time: "15:19:19".into(),
             model: model.into(),
             status_code: 200,
@@ -1114,6 +1136,9 @@ pub(crate) mod tests {
             .unwrap();
         crate::ui::golden::buffer_text(terminal.backend().buffer())
     }
+
+    static NO_RATES: std::sync::OnceLock<std::collections::HashMap<String, f64>> =
+        std::sync::OnceLock::new();
 
     pub(crate) fn inputs<'a>(
         gpu: &'a GpuTelemetry,
@@ -1140,6 +1165,9 @@ pub(crate) mod tests {
             requests_error: None,
             engine: None,
             engines: &[],
+            slot_holder: None,
+            bench_rates: NO_RATES.get_or_init(Default::default),
+            unload: None,
             usage: None,
             tick: 0,
             state_age: u64::MAX,

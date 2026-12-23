@@ -101,6 +101,8 @@ pub struct HostTelemetry {
     pub cpu_temp_label: Option<String>,
     /// True when systemd `display-manager` is inactive (headless inference mode).
     pub headless: Option<bool>,
+    /// Who has the GPU slot of `maintenance/gpu-slot.sh`; `None` when free.
+    pub slot_holder: Option<String>,
     /// Installed L3MS user timers and the system desktop-back timer.
     pub timers: Vec<HostTimer>,
     pub disks: Vec<DiskFree>,
@@ -180,6 +182,7 @@ pub fn query_host_telemetry(watched: &[String]) -> HostTelemetry {
             cpu_temp_c,
             cpu_temp_label,
             headless,
+            slot_holder: query_slot_holder(),
             timers,
             disks,
         }
@@ -189,6 +192,39 @@ pub fn query_host_telemetry(watched: &[String]) -> HostTelemetry {
         let _ = watched;
         HostTelemetry::default()
     }
+}
+
+/// Who holds the GPU slot. Read from `/proc/locks`: testing the lock itself
+/// would hold it for a moment and could turn a waiting job away.
+#[cfg(target_os = "linux")]
+fn query_slot_holder() -> Option<String> {
+    use std::os::unix::fs::MetadataExt;
+
+    let lock =
+        std::env::var("L3MS_HEAVY_LOCK").unwrap_or_else(|_| "/tmp/l3ms-heavy-job.lock".into());
+    let inode = fs::metadata(&lock).ok()?.ino();
+    if !flock_held(&fs::read_to_string("/proc/locks").ok()?, inode) {
+        return None;
+    }
+    // The same folder rules as `bench_slot_dir` in bench-env.sh.
+    let env = |name| std::env::var(name).ok().filter(|value| !value.is_empty());
+    let dir = env("L3MS_GPU_LOG_DIR")
+        .or_else(|| env("L3MS_HEAVY_LOCK").map(|lock| format!("{lock}.d")))
+        .or_else(|| env("XDG_STATE_HOME").map(|state| format!("{state}/l3ms")))
+        .or_else(|| env("HOME").map(|home| format!("{home}/.local/state/l3ms")))?;
+    let holder = fs::read_to_string(format!("{dir}/gpu-slot.holder")).unwrap_or_default();
+    let who = crate::job_history::slot_holder(&holder);
+    Some(if who.is_empty() { "busy".into() } else { who })
+}
+
+/// Whether `/proc/locks` lists a held flock on `inode`. Waiters have `->`.
+#[cfg(target_os = "linux")]
+fn flock_held(locks: &str, inode: u64) -> bool {
+    let suffix = format!(":{inode}");
+    locks.lines().any(|line| {
+        let fields: Vec<&str> = line.split_whitespace().collect();
+        fields.get(1) == Some(&"FLOCK") && fields.get(5).is_some_and(|file| file.ends_with(&suffix))
+    })
 }
 
 #[cfg(target_os = "linux")]
@@ -1098,6 +1134,17 @@ RssShmem:	102400 kB
             parse_timer_units(text, false),
             vec!["desktop-back.timer".to_owned()]
         );
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn slot_lock_is_matched_by_inode_and_ignores_waiters() {
+        let locks = "1: FLOCK  ADVISORY  WRITE 2492214 00:23:150073 0 EOF\n\
+                     1: -> FLOCK  ADVISORY  WRITE 9 00:23:77 0 EOF\n\
+                     2: POSIX  ADVISORY  WRITE 9 00:23:88 0 EOF\n";
+        assert!(flock_held(locks, 150073));
+        assert!(!flock_held(locks, 73), "not a suffix match");
+        assert!(!flock_held(locks, 77) && !flock_held(locks, 88));
     }
 
     #[test]

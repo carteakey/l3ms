@@ -130,6 +130,13 @@ utilities should become forms rather than be restyled.
 
 ## Decision log
 
+- **2026-12-23 (Chat header)**: One line replaces three. It names the model,
+  the settings and the message count. The address and system prompt show only
+  when changed; a missing connection shows in red. On narrow panes settings
+  drop first.
+- **2026-12-23 (Overview)**: The router line also shows who has the GPU slot
+  and when the model unloads. Speed shows the newest bench number beside it,
+  not a percentage: an old bench made a normal speed read as 172%.
 - **2026-12-23 (Usage)**: Added a fifth view. The other four show what is
   happening now; Usage shows what happened over time. Cached tokens are always
   separate from tokens in, speed is weighted by tokens and shown per model, and

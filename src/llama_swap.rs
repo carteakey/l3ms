@@ -103,6 +103,11 @@ impl SwapModel {
     }
 }
 
+/// The router L3MS talks to: `LLAMA_SWAP_URL`, or the local one.
+pub fn default_endpoint() -> String {
+    env::var("LLAMA_SWAP_URL").unwrap_or_else(|_| DEFAULT_BASE_URL.into())
+}
+
 /// Blocking llama-swap API client.
 #[derive(Clone)]
 pub struct SwapClient {
@@ -122,7 +127,7 @@ impl fmt::Debug for SwapClient {
 impl SwapClient {
     /// Build a client from `LLAMA_SWAP_URL` and `LLAMA_SWAP_API_KEY`.
     pub fn from_env() -> Result<Self> {
-        let base_url = env::var("LLAMA_SWAP_URL").unwrap_or_else(|_| DEFAULT_BASE_URL.into());
+        let base_url = default_endpoint();
         let api_key = env::var("LLAMA_SWAP_API_KEY").ok();
         Self::new(&base_url, api_key.as_deref())
     }
@@ -143,7 +148,7 @@ impl SwapClient {
         let key = environment
             .split_whitespace()
             .find_map(|pair| pair.strip_prefix("LLAMA_SWAP_API_KEY="));
-        let base_url = env::var("LLAMA_SWAP_URL").unwrap_or_else(|_| DEFAULT_BASE_URL.into());
+        let base_url = default_endpoint();
         Self::new(&base_url, key)
     }
 

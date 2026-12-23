@@ -1,7 +1,5 @@
- Chat  [● Connected]                                       qwen38-flash-next-plat · 4 models · http://127.0.0.1:8080/v1
+ ● qwen38-flash-next-plat  temp 0.7  max 2048  thinking on                        2 messages · ⠋ streaming · 76.5 tok/s
  ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
- model ● qwen38-flash-next-plat  temp 0.7  max 2048  thinking on  system: —
- Conversation  2 messages · ⠋ streaming · 76.5 tok/s
  you
  How fast is qwen38-flash-next-plat on the 4070?
 
@@ -10,6 +8,8 @@
 
  ⠋ assistant · streaming
  Measuring prefill throughput now…▍
+
+
 
 
 

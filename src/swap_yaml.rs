@@ -160,6 +160,12 @@ pub fn parse_entry_envs(text: &str) -> std::collections::HashMap<String, Vec<Str
 }
 
 /// Parse every active (non-commented) top-level model entry.
+/// Top-level `globalTTL:` in seconds.
+pub fn global_ttl(text: &str) -> Option<u64> {
+    let value = text.lines().find_map(|l| l.strip_prefix("globalTTL:"))?;
+    strip_yaml_inline_comment(value).trim().parse().ok()
+}
+
 pub fn parse_entries(text: &str) -> Vec<SwapYamlEntry> {
     let lines: Vec<&str> = text.lines().collect();
     let Some((section_start, section_end)) = models_section_span(&lines) else {
@@ -2074,6 +2080,13 @@ hooks:
                 "{summary}"
             );
             assert_eq!(fs::read_to_string(&kill_log).unwrap().trim(), "-HUP 6160");
+        }
+
+        #[test]
+        fn global_ttl_is_top_level_only() {
+            let yaml = "# globalTTL: 1\nglobalTTL: 600 # ten minutes\nmodels:\n  a:\n    ttl: 5\n";
+            assert_eq!(global_ttl(yaml), Some(600));
+            assert_eq!(global_ttl("models:\n  a:\n    globalTTL: 5\n"), None);
         }
 
         #[test]
