@@ -11,20 +11,20 @@
  Memory and disk                              Recent requests
  System RAM                  40.4 / 62.0 GB   Request log unavailable: llama-swap metrics returned 401
  ███████████████████████████░░░░░░░░░░░░░░░
-                                                                                           >     ｽ
-                     ｵ                                                                     ﾂ     7
-                     ﾀ                                                                           ﾍ      ｺ
-                     4                                                                           ｲ      ﾆ
-                                                                                                 ﾕ      +
-                                                              ｿ                                  ｸ      1  ﾏ
-                                                              ﾓ                                  ｲ      ﾆ  ﾐ
-                                                              ｿ                                  ﾛ      ｼ  8
-                                                              |                                  9         *   ﾑ
-                                                              1                                  ｷ         ﾛ   ﾚ
-                                                              0                                  ﾆ         *   7
-                                                      *       ﾔ                                            4   7
-                                                      9       5  ﾄ     ｼ                                   2
-                                                      *       ﾌ  ｹ     ﾍ                     ｼ             |
-                                                      4       ｱ  >     "                     3             ﾚ
-                                                              ﾃ  1     ﾎ                     ﾙ             =
- r refresh  R×2 reload  b bench  t tune  d download  ? help
+                                                                                                           ｺ
+                                                                                                           1
+                                                                                                           ｽ
+                                                                                  7          5             ｾ   ﾘ
+                                                                                  <          ﾖ             1   ｵ
+                                                                                  ﾙ          ｻ                 ｼ
+                                                                                  5          ｺ                 9
+                     ﾐ                                           ﾚ                ﾏ          ﾓ
+                     ﾔ                                           ﾙ                ｺ          "
+                     ｾ                                           8                ﾛ          *
+                     ﾌ                                           ﾖ                ｷ          ｺ
+                     ｴ                                           ﾕ                ｴ          ﾝ
+                                                                 ﾄ     ｼ          ｾ
+                                                                 ｹ     ﾍ          >
+                                                                 >     "          ¦
+                                                              ﾃ        ﾎ
+                                                              *        ﾗ

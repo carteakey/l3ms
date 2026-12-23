@@ -876,10 +876,7 @@ impl App {
         app.refresh_bench_rates();
         app.ensure_visible_model_selection();
         if app.stack_catalog.is_some() {
-            app.status = format!(
-                "{} models · Enter open · L×2 load · ? help",
-                app.sidebar_model_indices().len()
-            );
+            app.status = format!("{} models", app.sidebar_model_indices().len());
         }
         if refresh_models_on_start {
             app.refresh_models_quietly();
@@ -5660,21 +5657,6 @@ impl App {
         if entry.is_some() && !engine && profile.key.lane == Lane::Language {
             facts.push(("quality", self.quality_fact_line(id)));
         }
-        let chat = profile.key.lane == Lane::Language
-            && profile.tasks.len() == 1
-            && profile.tasks.iter().any(|task| task.as_str() == "chat");
-        let keys = match (profile.key.lane, entry) {
-            (Lane::Language, Some(_)) if engine => "L×2 load · U unload".to_owned(),
-            (Lane::Language, _) if chat => {
-                "Enter chat · L×2 load · U unload · b bench · e config · t tune · D×2 del · u trash"
-                    .to_owned()
-            }
-            (Lane::Language, _) => {
-                "Enter task form · L×2 load · U unload · e config · t tune · D×2 del · u trash"
-                    .to_owned()
-            }
-            _ => "Enter task form · c cancel a running task".to_owned(),
-        };
         let data = model_view::ModelViewData {
             id,
             lane_style: lane_style(profile.key.lane),
@@ -5690,7 +5672,6 @@ impl App {
                 .or(profile.description.as_deref()),
             facts,
             bench: &bench,
-            keys,
             focused: !self.sidebar_focused,
             tick: self.rain_tick,
         };
@@ -6193,6 +6174,109 @@ impl App {
 
     /// Message line: the latest status, the active input mode and the keys
     /// for where focus is.
+    /// The keys that apply right now, most useful first. This line is the only
+    /// place they are listed; keys on the toolbar are not repeated.
+    fn footer_keys(&self) -> Vec<(&'static str, &'static str)> {
+        const HELP: (&str, &str) = ("?", "help");
+        const VIEWS: (&str, &str) = ("1–4", "views");
+        const FIND: (&str, &str) = ("Ctrl+P", "find");
+        if self.script_input_target.is_some() {
+            return vec![FIND, ("Esc", "list")];
+        }
+        match self.input_mode {
+            InputMode::Normal => {}
+            InputMode::TaskForm => {
+                return vec![("Ctrl+Enter", "run"), ("Tab", "fields"), ("Esc", "discard")]
+            }
+            InputMode::ChatMessage => {
+                return vec![
+                    ("Enter", "send"),
+                    ("Ctrl+J", "newline"),
+                    ("Ctrl+T", "model"),
+                    ("/", "commands"),
+                    ("Shift+Tab", "view"),
+                    ("Tab", "sidebar"),
+                    ("Esc", "keys"),
+                ]
+            }
+            InputMode::ModelFilter => return vec![("Enter", "keep"), ("Esc", "done")],
+            _ => return vec![("Esc", "done")],
+        }
+        if self.sidebar_focused {
+            return vec![
+                ("Enter", "open"),
+                ("j/k", "move"),
+                ("L×2", "load"),
+                ("[/]", "section"),
+                ("Tab", "pane"),
+                HELP,
+            ];
+        }
+        match self.view {
+            View::Overview => vec![("r", "refresh"), VIEWS, ("Tab", "models"), FIND, HELP],
+            View::Model => self.model_keys(),
+            View::Chat => vec![
+                ("i", "write"),
+                ("m", "model"),
+                ("j/k", "scroll"),
+                ("o", "sessions"),
+                ("v", "show thoughts"),
+                ("t", "thinking"),
+                ("[/]", "temp"),
+                ("Esc", "back"),
+                VIEWS,
+                HELP,
+            ],
+            View::Jobs => vec![
+                ("n", "ops"),
+                ("Enter", "log"),
+                ("s", "stop"),
+                ("r", "retry"),
+                (
+                    "e",
+                    if self.jobs_errors_only {
+                        "all"
+                    } else {
+                        "errors"
+                    },
+                ),
+                ("j/k", "move"),
+                ("c", "clear jobs"),
+                ("C", "clear activity"),
+                VIEWS,
+                HELP,
+            ],
+            View::Download => vec![("Tab", "fields"), FIND, ("Esc", "back")],
+            _ => vec![("Esc", "back"), VIEWS, FIND, HELP],
+        }
+    }
+
+    /// Keys for the selected model: what it can do depends on its lane.
+    fn model_keys(&self) -> Vec<(&'static str, &'static str)> {
+        let mut keys = Vec::new();
+        if let Some(profile) = self.selected_stack_profile() {
+            let id = profile.key.profile_id.as_str();
+            let language = profile.key.lane == Lane::Language;
+            let engine = language && self.yaml_entries.contains_key(id) && self.is_engine_entry(id);
+            let chat = language
+                && profile.tasks.len() == 1
+                && profile.tasks.iter().any(|task| task.as_str() == "chat");
+            if !engine {
+                keys.push(("Enter", if chat { "chat" } else { "task form" }));
+            }
+            if language {
+                keys.extend([("L×2", "load"), ("U", "unload")]);
+            } else {
+                keys.push(("c", "cancel task"));
+            }
+            if language && !engine {
+                keys.extend([("e", "config"), ("D×2", "delete"), ("u", "trash")]);
+            }
+        }
+        keys.extend([("/", "filter"), ("1–4", "views"), ("?", "help")]);
+        keys
+    }
+
     fn draw_footer(&self, frame: &mut Frame, area: Rect) {
         let input = if let Some(target) = self.script_input_target {
             match target {
@@ -6217,29 +6301,6 @@ impl App {
                 InputMode::TaskForm => "TASK FORM",
             }
         };
-        let keys = if self.script_input_target.is_some() {
-            "Esc list · Ctrl+P palette"
-        } else if self.input_mode == InputMode::TaskForm {
-            "Tab fields · Ctrl+Enter run · Esc discard"
-        } else if self.input_mode == InputMode::ChatMessage {
-            "Ctrl+T model · Shift+Tab view · Tab sidebar · Esc nav · Enter send"
-        } else if self.input_mode == InputMode::ModelFilter {
-            "type to filter · Enter keep · Esc done"
-        } else if self.input_mode != InputMode::Normal {
-            "Esc done, then 1–4"
-        } else if self.sidebar_focused {
-            "j/k · [/] · Enter open · L×2 load · Tab pane"
-        } else if self.view == View::Download {
-            "Tab fields · Esc back · Ctrl+P"
-        } else if self.view.is_utility() {
-            "Esc back · 1–4 views · Ctrl+P · ? help"
-        } else {
-            if self.view == View::Model {
-                "j/k · / filter · 1–4 views · Ctrl+P · ? help"
-            } else {
-                "1–4 views · Tab models · Ctrl+P · ? help"
-            }
-        };
         let mut spans = Vec::new();
         if !input.is_empty() {
             spans.push(Span::styled(format!(" {input} "), theme::badge()));
@@ -6258,17 +6319,17 @@ impl App {
         if let Some(key) = armed_key {
             spans.push(widgets::armed(key));
         }
-        // Key hints keep their place when there is room for them and at least
-        // 24 columns of status; a long status is clipped instead.
+        // The message gets the room it needs, up to half the line; hints that
+        // do not fit in the rest drop out.
         let width = area.width as usize;
         let badge: usize = spans.iter().map(|span| span.width()).sum();
-        let keys_width = keys.width() + 2;
-        let show_keys = width >= badge + keys_width + 24;
-        let status_room = if show_keys {
-            width - badge - keys_width
-        } else {
-            width.saturating_sub(badge)
-        };
+        let message = (self.status.width() + 1).min(width / 2);
+        let hints = widgets::key_hints_fitting(
+            &self.footer_keys(),
+            width.saturating_sub(badge + message + 3),
+        );
+        let keys_width = hints.as_ref().map_or(0, |line| line.width() + 3);
+        let status_room = width.saturating_sub(badge + keys_width);
         let status = widgets::clip(&format!(" {}", self.status), status_room);
         let used = badge + status.width();
         spans.push(Span::styled(
@@ -6279,11 +6340,11 @@ impl App {
                 theme::text()
             },
         ));
-        if show_keys {
+        if let Some(hints) = hints {
             spans.push(Span::raw(
-                " ".repeat(width.saturating_sub(used + keys_width - 1)),
+                " ".repeat(width.saturating_sub(used + keys_width - 2)),
             ));
-            spans.push(Span::styled(format!("{keys} "), theme::dim()));
+            spans.extend(hints.spans);
         }
         frame.render_widget(Paragraph::new(Line::from(spans)), area);
     }
@@ -13493,6 +13554,29 @@ mod tests {
             assert!(row.contains("Enter open"), "{width}: {row:?}");
             assert!(row.contains('…'), "{width}: {row:?}");
             assert_eq!(row.chars().count(), width as usize);
+        }
+    }
+
+    #[test]
+    fn every_view_shows_help_once_at_any_width() {
+        let fixture = AppFixture::new();
+        write_stack_fixture(&fixture);
+        let mut app = fixture.app();
+        focus_stack_profile_by_id(&mut app, "local-chat");
+        app.sidebar_focused = false;
+        app.input_mode = InputMode::Normal;
+        app.status = "Router reloaded".into();
+        for view in View::PRIMARY {
+            app.view = view;
+            for width in [60_u16, 80, 150] {
+                let mut terminal = Terminal::new(TestBackend::new(width, 30)).unwrap();
+                terminal.draw(|frame| app.draw(frame)).unwrap();
+                let row = terminal_row(&terminal, 28);
+                assert!(row.contains("Router reloaded"), "{width}: {row:?}");
+                assert!(row.trim_end().ends_with("? help"), "{width}: {row:?}");
+                let text = terminal_text(&terminal);
+                assert_eq!(text.matches("? help").count(), 1, "{width}: {text}");
+            }
         }
     }
 

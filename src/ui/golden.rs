@@ -210,7 +210,6 @@ mod tests {
                 ),
             ],
             bench: &bench,
-            keys: "Enter chat · L×2 load · U unload · b bench".into(),
             focused: true,
             tick: 0,
         };

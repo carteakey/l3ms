@@ -203,10 +203,9 @@ pub fn draw(frame: &mut Frame, area: Rect, inputs: &OverviewInputs) {
     let show_hero = inner.height >= 24 && inner.width >= 78;
     let has_engines = !inputs.engines.is_empty();
     let header_height = if show_hero { 4 } else { 2 } + u16::from(has_engines);
-    let hint_height = u16::from(inner.height >= 10);
     let room = inner
         .height
-        .saturating_sub(header_height + LOWER_MIN_HEIGHT + hint_height)
+        .saturating_sub(header_height + LOWER_MIN_HEIGHT)
         / widgets::TILE_HEIGHT;
     let tile_rows = widgets::tile_rows(tiles.len(), inner.width).min(room);
 
@@ -217,7 +216,6 @@ pub fn draw(frame: &mut Frame, area: Rect, inputs: &OverviewInputs) {
             Constraint::Length(tile_rows * widgets::TILE_HEIGHT),
             Constraint::Length(u16::from(tile_rows > 0)),
             Constraint::Min(0),
-            Constraint::Length(hint_height),
         ])
         .split(inner);
 
@@ -277,19 +275,6 @@ pub fn draw(frame: &mut Frame, area: Rect, inputs: &OverviewInputs) {
             .split(lower);
         draw_requests(frame, stacked[0], inputs);
         draw_memory(frame, stacked[1], inputs);
-    }
-    if hint_height > 0 {
-        frame.render_widget(
-            Paragraph::new(widgets::key_hints(&[
-                ("r", "refresh"),
-                (if glyphs::is_ascii() { "Rx2" } else { "R×2" }, "reload"),
-                ("b", "bench"),
-                ("t", "tune"),
-                ("d", "download"),
-                ("?", "help"),
-            ])),
-            rows[4],
-        );
     }
 }
 

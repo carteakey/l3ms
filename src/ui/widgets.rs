@@ -158,6 +158,20 @@ pub fn key_hints(hints: &[(&str, &str)]) -> Line<'static> {
     Line::from(spans)
 }
 
+/// The [`key_hints`] that fit `width`. Hints come most useful first; they drop
+/// from the end, but the last one (`? help`, or the way out) always stays.
+pub fn key_hints_fitting<'a>(hints: &[(&'a str, &'a str)], width: usize) -> Option<Line<'static>> {
+    let mut shown = hints.to_vec();
+    while !shown.is_empty() {
+        let line = key_hints(&shown);
+        if line.width() <= width {
+            return Some(line);
+        }
+        shown.remove(shown.len().saturating_sub(2));
+    }
+    None
+}
+
 /// Width of the label column in [`fact`] rows.
 pub const FACT_LABEL_WIDTH: usize = 9;
 

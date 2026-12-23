@@ -223,7 +223,6 @@ fn segments(inputs: &StatusInputs) -> Vec<Vec<Span<'static>>> {
     if !inputs.endpoint.is_empty() {
         segments.push(vec![Span::styled(inputs.endpoint.clone(), theme::dim())]);
     }
-    segments.push(vec![Span::styled("? help", theme::dim())]);
     segments
 }
 
@@ -325,7 +324,6 @@ mod tests {
             "/home 91%",
             "powersave",
             ":8080",
-            "? help",
         ] {
             assert!(line.contains(expected), "{expected} missing from {line:?}");
         }
@@ -340,7 +338,7 @@ mod tests {
         }
         let line = text(&status_line(&sample(), 60));
         assert!(line.contains("VRAM"));
-        assert!(!line.contains("? help"));
+        assert!(!line.contains(":8080"));
         let none = text(&status_line(&StatusInputs::default(), 80));
         assert!(none.contains("○ no model loaded"));
     }

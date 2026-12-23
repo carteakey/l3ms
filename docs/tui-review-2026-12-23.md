@@ -70,6 +70,10 @@ it is doing, with the existing decode effect.
 - **Fixed.** `embeddinggemma-2` could be shown as the main model because it sorts
   first. Models in `exclusive: false` groups are now skipped.
 
+## Key hints
+
+**Decided 2026-12-23:** every shortcut is shown once, on the message line.
+
 ## ASCII
 
 **Decided 2026-12-23:** the logo is gone in ASCII mode; tile boxes stay.

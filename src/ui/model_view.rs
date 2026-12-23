@@ -250,8 +250,6 @@ pub struct ModelViewData<'a> {
     /// Label/value rows: serving, model file, flags, ttl, tasks, runtime.
     pub facts: Vec<(&'static str, String)>,
     pub bench: &'a [BenchRow],
-    /// Keys that apply to this profile, e.g. `Enter chat · L load`.
-    pub keys: String,
     pub focused: bool,
     /// Rain clock for unused space (`0` in static renders). It stops while
     /// a model generates, so the screen is still when you read numbers.
@@ -276,13 +274,6 @@ fn state_span(state: Option<&str>, routed: bool) -> Span<'static> {
     }
 }
 
-/// `Enter chat · L load` → key/action pairs for [`widgets::key_hints`].
-fn hint_pairs(keys: &str) -> Vec<(&str, &str)> {
-    keys.split(" · ")
-        .map(|hint| hint.split_once(' ').unwrap_or((hint, "")))
-        .collect()
-}
-
 const BENCH_COLUMNS: &[Column] = &[
     Column::left("DATE", 10, 0),
     Column::right("TG T/S", 7, 0),
@@ -292,7 +283,7 @@ const BENCH_COLUMNS: &[Column] = &[
 ];
 
 /// Draw the profile: a header with its router state, what it is, how it is
-/// served, its bench history and the keys that apply. The caller draws any
+/// served and its bench history. The caller draws any
 /// task or result section below it.
 pub fn draw(frame: &mut Frame, area: Rect, data: &ModelViewData) {
     let inner = widgets::padded(area);
@@ -331,13 +322,12 @@ pub fn draw(frame: &mut Frame, area: Rect, data: &ModelViewData) {
         lines.extend(widgets::fact_wrapped(label, value, width));
     }
 
-    // Facts, then bench history right below them, with the key hints pinned
-    // to the last row. Bench rows give way first on short panes.
-    let text_height = widgets::wrapped_height(&lines, width).min(inner.height.saturating_sub(1));
+    // Facts, then bench history right below them. Bench rows give way first on short panes.
+    let text_height = widgets::wrapped_height(&lines, width).min(inner.height);
     let bench_height = if data.bench.is_empty() {
         0
     } else {
-        (data.bench.len() as u16 + 3).min(inner.height.saturating_sub(text_height + 1))
+        (data.bench.len() as u16 + 3).min(inner.height.saturating_sub(text_height))
     };
     let parts = Layout::default()
         .direction(Direction::Vertical)
@@ -345,7 +335,6 @@ pub fn draw(frame: &mut Frame, area: Rect, data: &ModelViewData) {
             Constraint::Length(text_height),
             Constraint::Length(bench_height),
             Constraint::Min(0),
-            Constraint::Length(1),
         ])
         .split(inner);
     frame.render_widget(
@@ -436,10 +425,6 @@ pub fn draw(frame: &mut Frame, area: Rect, data: &ModelViewData) {
             crate::ui::brand::Rain::Full,
         );
     }
-    frame.render_widget(
-        Paragraph::new(widgets::key_hints(&hint_pairs(&data.keys))),
-        parts[3],
-    );
 }
 
 #[cfg(test)]

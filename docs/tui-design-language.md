@@ -54,7 +54,7 @@ or `.bg(` anywhere else. Thresholds that pick a `Level` live in
 ```
  L3MS   1 Overview  2 Models  3 Chat  4 Jobs  › Bench │ ⟳ reload R  ▷ bench b  ⚙ tune t  ⇩ download d
  <pane: one column of padding left and right>
- <message line: status left, key hints right>
+ <message line: status left, the only key hints right>
  <status bar: resident model, VRAM, RAM, CPU, disk, governor, endpoint>
 ```
 
@@ -68,6 +68,9 @@ or `.bg(` anywhere else. Thresholds that pick a `Level` live in
 - **Keys:** bare `1`–`4` switch views whenever no text field has the
   keyboard (F1–F4 and Alt+1–4 also work, but terminals often swallow them).
   On narrow terminals inactive tabs shrink to their numbers.
+- **Key hints:** listed once, on the message line, most useful first. Views
+  draw none of their own and never repeat a toolbar key. Hints that do not fit
+  drop from the end; the last one (`? help`, or the way out) stays.
 - **Model list:** beside the Models view only; Tab brings it over any other
   view.
 - **Panes have no outer border.** Structure comes from section titles and
@@ -88,7 +91,7 @@ Rendered reference: [`tests/golden/widgets-gallery.txt`](../tests/golden/widgets
 | `bar` | label … value, then `████░░░` | memory and disk, two rows each |
 | `Tile` | rounded box: value, detail, gauge | one reading per tile, value bold, detail dim; `Tile::missing` says why there is no value |
 | `Table` | dim upper-case header, aligned columns | no borders; numbers right-aligned; one flexible column; columns drop by priority; selection highlights the full row |
-| `key_hints` | `j/k move  Enter open` | the keys that apply here, on the pane's last row or in the message line |
+| `key_hints` | `j/k move  Enter open` | the keys that apply here, in the message line or on a modal's last row |
 | `armed` | ` D again ` amber badge | a two-press action waiting for its second key |
 | `draw_rain` | falling half-width katakana | fills unused space only; deterministic per tick so goldens hold |
 | `draw_text_section` | section title over wrapped text | prose panels (task state, results, guidance) |
@@ -126,6 +129,9 @@ utilities should become forms rather than be restyled.
 
 ## Decision log
 
+- **2026-12-23 (later)**: Every shortcut is shown once. `? help` was on the
+  Overview four times and each view had its own hint row above the message
+  line. That row went back to content.
 - **2026-12-23**: Jobs has two more states, `waiting` (in the GPU slot queue,
   with who holds it) and `refused`, both amber with a word. The model picker key
   is `Ctrl+T`: most terminals send `Ctrl+M` as Enter. A request the client

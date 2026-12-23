@@ -15,4 +15,4 @@
            99.7% · 2026-12-09
 
  Bench history  2 runs · best 76.5 tok/s  ▆█
- Enter chat  L×2 load  U unload  b bench
+ DATE        TG T/S   PP T/S BUILD     SETUP

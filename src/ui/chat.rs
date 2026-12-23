@@ -161,7 +161,7 @@ pub fn draw_enhanced(frame: &mut Frame, area: Rect, data: &ChatViewData, extras:
     let banner_rows: u16 = if data.scroll_from_bottom > 0 { 1 } else { 0 };
     let slash_rows: u16 = extras.slash_suggestions.len().min(4) as u16;
     // Rows: header, settings, conversation, scrollback banner, slash
-    // suggestions, separator, composer, hints.
+    // suggestions, separator, composer.
     let parts = Layout::default()
         .direction(Direction::Vertical)
         .constraints([
@@ -172,7 +172,6 @@ pub fn draw_enhanced(frame: &mut Frame, area: Rect, data: &ChatViewData, extras:
             Constraint::Length(slash_rows),
             Constraint::Length(1),
             Constraint::Length(composer_rows),
-            Constraint::Length(1),
         ])
         .split(inner);
 
@@ -239,9 +238,6 @@ pub fn draw_enhanced(frame: &mut Frame, area: Rect, data: &ChatViewData, extras:
         Span::styled("model ", theme::dim()),
         Span::styled(format!("{pill_glyph} {display_label}"), theme::model_pill()),
     ];
-    if width >= 56 {
-        settings_spans.push(Span::styled(" [Ctrl+T]", theme::dim()));
-    }
     settings_spans.extend([
         Span::styled("  temp ", theme::dim()),
         Span::styled(format!("{:.1}", data.temperature), theme::text()),
@@ -357,10 +353,9 @@ pub fn draw_enhanced(frame: &mut Frame, area: Rect, data: &ChatViewData, extras:
             .composer_lines
             .is_none_or(|l| l.iter().all(|s| s.is_empty()));
     let placeholder = format!(
-        "Message {}{} (/ commands{sep}Ctrl+T model{sep}Tab sidebar)",
+        "Message {}{}",
         data.selected_model.unwrap_or("model"),
         glyphs::ellipsis(),
-        sep = glyphs::sep(),
     );
     let composer_area = parts[6];
     if let Some(lines) = extras.composer_lines {
@@ -449,30 +444,6 @@ pub fn draw_enhanced(frame: &mut Frame, area: Rect, data: &ChatViewData, extras:
             frame.set_cursor_position((cursor_x, composer_area.y));
         }
     }
-
-    let hints = if data.edit_focus == ChatEditFocus::Message {
-        widgets::key_hints(&[
-            ("Enter", "send"),
-            ("Shift+Enter", "newline"),
-            ("Ctrl+T", "model"),
-            ("/", "cmd"),
-            ("Tab", "sidebar"),
-            ("Shift+Tab", "view"),
-            ("Esc", "nav"),
-        ])
-    } else {
-        widgets::key_hints(&[
-            ("i", "compose"),
-            ("m", "model"),
-            ("j/k", "scroll"),
-            ("v", "think"),
-            ("t", "/think"),
-            ("[/]", "temp"),
-            ("o", "sessions"),
-            ("Esc", "back"),
-        ])
-    };
-    frame.render_widget(Paragraph::new(hints), parts[7]);
 }
 
 fn draw_conversation(frame: &mut Frame, area: Rect, data: &ChatViewData, extras: &ChatViewExtras) {
@@ -647,14 +618,6 @@ fn draw_conversation(frame: &mut Frame, area: Rect, data: &ChatViewData, extras:
         }
         lines.push(Line::from(Span::styled(
             "Press i or Enter to compose a message.",
-            theme::dim(),
-        )));
-        lines.push(Line::from(Span::styled(
-            format!(
-                "Ctrl+T switch model{sep}/ commands{sep}Tab sidebar{sep}Shift+Tab/Ctrl+1{dash}4 switch view{sep}Esc Esc back",
-                sep = glyphs::sep(),
-                dash = glyphs::dash(),
-            ),
             theme::dim(),
         )));
         if !data.pending && data.connection != ChatConnection::Connecting && body.width >= 76 {
@@ -1101,7 +1064,6 @@ pub(crate) mod tests {
         assert!(text.contains("hello"), "{text}");
         assert!(text.contains("world"), "{text}");
         assert!(text.contains("NAV"), "{text}");
-        assert!(text.contains("i compose"), "{text}");
     }
 
     #[test]

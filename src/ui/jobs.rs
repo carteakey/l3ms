@@ -99,7 +99,7 @@ pub fn draw(frame: &mut Frame, area: Rect, data: &JobsViewData) {
         Rect { height: 2, ..inner },
     );
 
-    let body_height = inner.height - 3;
+    let body_height = inner.height - 2;
     let activity_height = if body_height >= 10 {
         body_height / 3
     } else {
@@ -166,23 +166,6 @@ pub fn draw(frame: &mut Frame, area: Rect, data: &JobsViewData) {
         }));
         frame.render_widget(Paragraph::new(lines), activity);
     }
-    frame.render_widget(
-        Paragraph::new(widgets::key_hints(&[
-            ("j/k", "move"),
-            ("n", "ops"),
-            ("Enter", "log"),
-            ("e", if data.errors_only { "all" } else { "errors" }),
-            ("s", "stop"),
-            ("r", "retry"),
-            ("c", "clear jobs"),
-            ("C", "clear activity"),
-        ])),
-        Rect {
-            y: inner.bottom() - 1,
-            height: 1,
-            ..inner
-        },
-    );
 }
 
 /// Centered modal listing curated operational jobs runnable from Jobs (`n`).
