@@ -216,6 +216,12 @@ pub struct EngineLive {
     pub state: String,
     /// Decode rate of the request being generated.
     pub tok_s: Option<f64>,
+    /// Prompt reading rate of the running request (`live.prefill_tok_s_mean`).
+    pub prefill_tok_s: Option<f64>,
+    /// Prompt tokens read so far in the running request (`live.prompt_read`).
+    pub prompt_read: Option<u64>,
+    /// Total prompt tokens in the running request (`live.prompt_tokens`).
+    pub live_prompt_tokens: Option<u64>,
     /// Expert cache hit rate of the newest request that measured one (0–1).
     pub expert_hit: Option<f64>,
     /// Share of routed experts read over PCIe in that request (0–1).
@@ -224,8 +230,17 @@ pub struct EngineLive {
     /// tokens, since the server started.
     pub prompt_reused: u64,
     pub prompt_tokens: u64,
+    pub totals_prompt_ms: u64,
+    pub totals_decode_ms: u64,
+    pub totals_output_tokens: u64,
     pub drafts_offered: u64,
     pub drafts_accepted: u64,
+    /// Cached expert slots in VRAM (`engine.expert_slots` / `engine.experts`).
+    pub expert_slots: Option<u64>,
+    pub expert_total: Option<u64>,
+    pub expert_cache_mib: Option<u64>,
+    /// Live PCIe receive bandwidth to GPU in MB/s (`hardware.gpu_pcie_rx_mb`).
+    pub pcie_rx_mb: Option<f64>,
 }
 
 impl EngineLive {
@@ -235,6 +250,19 @@ impl EngineLive {
 
     pub fn draft_rate(&self) -> Option<f64> {
         (self.drafts_offered > 0).then(|| self.drafts_accepted as f64 / self.drafts_offered as f64)
+    }
+
+    /// Token-weighted run-average decode speed from server totals.
+    pub fn run_avg_decode(&self) -> Option<f64> {
+        (self.totals_output_tokens >= 2 && self.totals_decode_ms > 0)
+            .then(|| self.totals_output_tokens as f64 / (self.totals_decode_ms as f64 / 1000.0))
+    }
+
+    /// Token-weighted run-average prefill speed (excluding reused cache tokens).
+    pub fn run_avg_prefill(&self) -> Option<f64> {
+        let read = self.prompt_tokens.saturating_sub(self.prompt_reused);
+        (read > 0 && self.totals_prompt_ms > 0)
+            .then(|| read as f64 / (self.totals_prompt_ms as f64 / 1000.0))
     }
 }
 
@@ -250,15 +278,31 @@ pub fn parse_engine_live(bytes: &[u8]) -> anyhow::Result<EngineLive> {
             .iter()
             .find(|request| request["hit_rate"].is_number())
     });
+    let engine = &value["engine"];
+    let hardware = &value["hardware"];
     Ok(EngineLive {
         state: live["state"].as_str().unwrap_or("idle").to_owned(),
-        tok_s: live["tok_s"].as_f64(),
+        tok_s: live["tok_s"].as_f64().filter(|v| v.is_finite() && *v > 0.0),
+        prefill_tok_s: live["prefill_tok_s_mean"]
+            .as_f64()
+            .filter(|v| v.is_finite() && *v > 0.0),
+        prompt_read: live["prompt_read"].as_u64(),
+        live_prompt_tokens: live["prompt_tokens"].as_u64(),
         expert_hit: newest_measured.and_then(|request| request["hit_rate"].as_f64()),
         pcie_share: newest_measured.and_then(|request| request["pcie_share"].as_f64()),
         prompt_reused: count("reused"),
         prompt_tokens: count("prompt_tokens"),
+        totals_prompt_ms: count("prompt_ms"),
+        totals_decode_ms: count("decode_ms"),
+        totals_output_tokens: count("output_tokens"),
         drafts_offered: count("drafts_offered"),
         drafts_accepted: count("drafts_accepted"),
+        expert_slots: engine["expert_slots"].as_u64(),
+        expert_total: engine["experts"].as_u64(),
+        expert_cache_mib: engine["expert_cache_mib"].as_u64(),
+        pcie_rx_mb: hardware["gpu_pcie_rx_mb"]
+            .as_f64()
+            .filter(|v| v.is_finite() && *v >= 0.0),
     })
 }
 
@@ -282,15 +326,25 @@ mod engine_live_tests {
 
     #[test]
     fn reads_strata_metrics_and_skips_unmeasured_requests() {
-        let body = br#"{"engine":{"model":"q"},"live":{"state":"generating","tok_s":104.2},
+        let body = br#"{"engine":{"model":"q","expert_slots":142,"experts":256,"expert_cache_mib":6400},
+            "hardware":{"gpu_pcie_rx_mb":842.5},
+            "live":{"state":"generating","tok_s":104.2,"prefill_tok_s_mean":1850.0,"prompt_read":4096,"prompt_tokens":8192},
             "requests":[{"hit_rate":null},{"hit_rate":0.913,"pcie_share":0.04}],
-            "totals":{"prompt_tokens":1000,"reused":750,"drafts_offered":40,"drafts_accepted":30}}"#;
+            "totals":{"prompt_tokens":1000,"reused":750,"prompt_ms":500,"output_tokens":200,"decode_ms":2000,"drafts_offered":40,"drafts_accepted":30}}"#;
         let live = parse_engine_live(body).unwrap();
         assert_eq!(live.state, "generating");
         assert_eq!(live.tok_s, Some(104.2));
+        assert_eq!(live.prefill_tok_s, Some(1850.0));
+        assert_eq!(live.prompt_read, Some(4096));
+        assert_eq!(live.live_prompt_tokens, Some(8192));
         assert_eq!(live.expert_hit, Some(0.913));
+        assert_eq!(live.expert_slots, Some(142));
+        assert_eq!(live.expert_total, Some(256));
+        assert_eq!(live.pcie_rx_mb, Some(842.5));
         assert_eq!(live.prompt_cache_rate(), Some(0.75));
         assert_eq!(live.draft_rate(), Some(0.75));
+        assert_eq!(live.run_avg_decode(), Some(100.0));
+        assert_eq!(live.run_avg_prefill(), Some(500.0));
         assert!(parse_engine_live(b"# HELP llamacpp:x").is_err());
         assert!(parse_engine_live(br#"{"status":"ok"}"#).is_err());
     }

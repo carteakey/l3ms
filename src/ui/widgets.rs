@@ -336,9 +336,9 @@ impl Tile {
 pub const TILE_HEIGHT: u16 = 5;
 pub const TILE_MIN_WIDTH: u16 = 22;
 
-/// Tiles per row for a pane `width` wide: up to four.
+/// Tiles per row for a pane `width` wide: up to five (10 tiles = 5x2 on wide screens).
 pub fn tiles_per_row(width: u16) -> usize {
-    (width / TILE_MIN_WIDTH).clamp(1, 4) as usize
+    (width / TILE_MIN_WIDTH).clamp(1, 5) as usize
 }
 
 /// Rows of tiles needed for `count` tiles in a pane `width` wide.

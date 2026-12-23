@@ -4073,7 +4073,9 @@ impl App {
                 .as_ref()
                 .map(|memory| (memory.used_ram_mib, memory.total_ram_mib)),
             cpu_percent: self.cpu_percent,
+            cpu_temp_c: self.host.cpu_temp_c,
             governor: self.host.governor.clone(),
+            headless: self.host.headless,
             fullest_disk: self
                 .host
                 .disks
@@ -4487,7 +4489,10 @@ impl App {
             cpu_percent: self.cpu_percent,
             cpu_history: &cpu_history,
             cpu_threads: thread::available_parallelism().map_or(0, |n| n.get()),
+            cpu_temp_c: self.host.cpu_temp_c,
+            cpu_temp_label: self.host.cpu_temp_label.as_deref(),
             governor: self.host.governor.as_deref(),
+            headless: self.host.headless,
             disks: &self.host.disks,
             server_read: match &self.server_io {
                 None => overview::ServerRead::NoServer,
@@ -12578,6 +12583,7 @@ mod tests {
             total_swap_mib: 20000,
             used_swap_mib: 5000,
             free_swap_mib: 15000,
+            ..SystemMemoryTelemetry::default()
         });
         app.server_io = Some(ServerIoTelemetry {
             pid: 12345,

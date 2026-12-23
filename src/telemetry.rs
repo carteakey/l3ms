@@ -44,6 +44,23 @@ pub struct SystemMemoryTelemetry {
     pub total_swap_mib: u64,
     pub free_swap_mib: u64,
     pub used_swap_mib: u64,
+    /// Anonymous + shmem RAM held by resident model servers (`llama-*`, `strata*`),
+    /// which returns to `available_ram_mib` when the model unloads.
+    pub model_anon_mib: u64,
+    /// Uncompressed data stored in zram swap (from `/sys/block/zram*/mm_stat`).
+    pub zram_data_mib: Option<u64>,
+    /// Physical RAM backing zram swap (`mem_used_total` in `mm_stat`).
+    pub zram_ram_mib: Option<u64>,
+    /// RAM used by `/tmp` when mounted as `tmpfs`.
+    pub tmpfs_used_mib: Option<u64>,
+}
+
+impl SystemMemoryTelemetry {
+    /// Available RAM plus resident model anonymous memory (what becomes free
+    /// once the active model server stops, matching `inference-mode.py status`).
+    pub fn effective_free_mib(&self) -> u64 {
+        self.available_ram_mib.saturating_add(self.model_anon_mib)
+    }
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -71,6 +88,12 @@ pub struct HostTelemetry {
     pub cpu_jiffies: Option<(u64, u64)>,
     /// `scaling_governor` of cpu0.
     pub governor: Option<String>,
+    /// CPU package temperature in Celsius from `/sys/class/hwmon` (`coretemp`/`k10temp`).
+    pub cpu_temp_c: Option<f64>,
+    /// Sensor label for `cpu_temp_c` (e.g. `Package id 0`, `Tctl`).
+    pub cpu_temp_label: Option<String>,
+    /// True when systemd `display-manager` is inactive (headless inference mode).
+    pub headless: Option<bool>,
     pub disks: Vec<DiskFree>,
 }
 
@@ -139,9 +162,14 @@ pub fn query_host_telemetry(watched: &[String]) -> HostTelemetry {
                 }
             }
         }
+        let (cpu_temp_c, cpu_temp_label) = query_cpu_temp().unzip();
+        let headless = query_headless_state();
         HostTelemetry {
             cpu_jiffies,
             governor,
+            cpu_temp_c,
+            cpu_temp_label,
+            headless,
             disks,
         }
     }
@@ -499,12 +527,212 @@ pub fn query_system_memory() -> Option<SystemMemoryTelemetry> {
     #[cfg(target_os = "linux")]
     {
         let text = fs::read_to_string("/proc/meminfo").ok()?;
-        parse_proc_meminfo(&text)
+        let mut mem = parse_proc_meminfo(&text)?;
+        mem.model_anon_mib = query_model_anon_mib();
+        if let Some((data_mib, ram_mib)) = query_zram_mm_stat() {
+            mem.zram_data_mib = Some(data_mib);
+            mem.zram_ram_mib = Some(ram_mib);
+        }
+        mem.tmpfs_used_mib = query_tmpfs_used_mib("/tmp");
+        Some(mem)
     }
     #[cfg(not(target_os = "linux"))]
     {
         None
     }
+}
+
+/// Parse `/sys/block/zram*/mm_stat`: `(orig_data_mib, mem_used_total_mib)`.
+pub fn parse_zram_mm_stat(text: &str) -> Option<(u64, u64)> {
+    let mut fields = text.split_whitespace();
+    let orig_bytes: u64 = fields.next()?.parse().ok()?;
+    let _compr_bytes: u64 = fields.next()?.parse().ok()?;
+    let mem_used_bytes: u64 = fields.next()?.parse().ok()?;
+    Some((orig_bytes / (1024 * 1024), mem_used_bytes / (1024 * 1024)))
+}
+
+/// Parse `RssAnon` + `RssShmem` (in KiB) from `/proc/<pid>/status`.
+pub fn parse_proc_status_anon_shmem_kib(text: &str) -> u64 {
+    let mut total = 0_u64;
+    for line in text.lines() {
+        if let Some((key, rest)) = line.split_once(':') {
+            if matches!(key.trim(), "RssAnon" | "RssShmem") {
+                if let Some(kib) = rest
+                    .split_whitespace()
+                    .next()
+                    .and_then(|v| v.parse::<u64>().ok())
+                {
+                    total = total.saturating_add(kib);
+                }
+            }
+        }
+    }
+    total
+}
+
+/// Select the best CPU package temperature from `(driver_name, label, millidegrees_c)` rows.
+pub fn select_cpu_temp(readings: &[(String, Option<String>, i64)]) -> Option<(f64, String)> {
+    const PRIORITY_DRIVERS: &[&str] = &["coretemp", "k10temp", "zenpower", "cpu_thermal", "acpitz"];
+    for driver in PRIORITY_DRIVERS {
+        let matches: Vec<&(String, Option<String>, i64)> = readings
+            .iter()
+            .filter(|(name, _, milli)| name == driver && *milli > 0 && *milli < 150_000)
+            .collect();
+        if matches.is_empty() {
+            continue;
+        }
+        // Prefer Package / Tctl / Tdie reading over individual cores.
+        if let Some((_, label, milli)) = matches.iter().find(|(_, label, _)| {
+            label.as_deref().is_some_and(|l| {
+                l.starts_with("Package id")
+                    || l.eq_ignore_ascii_case("Tctl")
+                    || l.eq_ignore_ascii_case("Tdie")
+            })
+        }) {
+            return Some((
+                *milli as f64 / 1000.0,
+                label.clone().unwrap_or_else(|| (*driver).to_owned()),
+            ));
+        }
+        if let Some((_, label, milli)) = matches.iter().max_by_key(|(_, _, milli)| *milli) {
+            return Some((
+                *milli as f64 / 1000.0,
+                label.clone().unwrap_or_else(|| (*driver).to_owned()),
+            ));
+        }
+    }
+    None
+}
+
+#[cfg(target_os = "linux")]
+fn query_cpu_temp() -> Option<(f64, String)> {
+    let mut readings = Vec::new();
+    let entries = fs::read_dir("/sys/class/hwmon").ok()?;
+    for entry in entries.flatten() {
+        let dir = entry.path();
+        let Ok(name) = fs::read_to_string(dir.join("name")) else {
+            continue;
+        };
+        let driver = name.trim().to_owned();
+        let Ok(files) = fs::read_dir(&dir) else {
+            continue;
+        };
+        for file in files.flatten() {
+            let fname = file.file_name();
+            let Some(fname) = fname.to_str() else {
+                continue;
+            };
+            if !(fname.starts_with("temp") && fname.ends_with("_input")) {
+                continue;
+            }
+            let Ok(raw) = fs::read_to_string(file.path()) else {
+                continue;
+            };
+            let Ok(milli) = raw.trim().parse::<i64>() else {
+                continue;
+            };
+            let label_name = fname.replace("_input", "_label");
+            let label = fs::read_to_string(dir.join(label_name))
+                .ok()
+                .map(|s| s.trim().to_owned())
+                .filter(|s| !s.is_empty());
+            readings.push((driver.clone(), label, milli));
+        }
+    }
+    select_cpu_temp(&readings)
+}
+
+#[cfg(target_os = "linux")]
+fn query_headless_state() -> Option<bool> {
+    if !std::path::Path::new("/run/systemd/system").exists() {
+        return None;
+    }
+    let output = {
+        #[cfg(test)]
+        let _fixture_guard = crate::control::process::executable_fixture_guard();
+        Command::new("systemctl")
+            .args(["is-active", "display-manager"])
+            .env("LC_ALL", "C")
+            .stdin(Stdio::null())
+            .stderr(Stdio::null())
+            .output()
+    }
+    .ok()?;
+    let state = String::from_utf8_lossy(&output.stdout).trim().to_owned();
+    match state.as_str() {
+        "active" | "activating" => Some(false),
+        "inactive" | "deactivating" | "failed" => Some(true),
+        _ => None,
+    }
+}
+
+#[cfg(target_os = "linux")]
+fn query_model_anon_mib() -> u64 {
+    let mut total_kib = 0_u64;
+    let Ok(entries) = fs::read_dir("/proc") else {
+        return 0;
+    };
+    for entry in entries.flatten() {
+        let name = entry.file_name();
+        let Some(pid_str) = name.to_str() else {
+            continue;
+        };
+        if !pid_str.bytes().all(|b| b.is_ascii_digit()) {
+            continue;
+        }
+        let dir = entry.path();
+        let Ok(comm) = fs::read_to_string(dir.join("comm")) else {
+            continue;
+        };
+        let comm = comm.trim();
+        if !(comm.starts_with("strata") || comm.starts_with("llama-")) {
+            continue;
+        }
+        if let Ok(status) = fs::read_to_string(dir.join("status")) {
+            total_kib = total_kib.saturating_add(parse_proc_status_anon_shmem_kib(&status));
+        }
+    }
+    total_kib / 1024
+}
+
+#[cfg(target_os = "linux")]
+fn query_zram_mm_stat() -> Option<(u64, u64)> {
+    let entries = fs::read_dir("/sys/block").ok()?;
+    let mut data_mib = 0_u64;
+    let mut ram_mib = 0_u64;
+    let mut found = false;
+    for entry in entries.flatten() {
+        let name = entry.file_name();
+        if !name.to_str().is_some_and(|s| s.starts_with("zram")) {
+            continue;
+        }
+        let Ok(text) = fs::read_to_string(entry.path().join("mm_stat")) else {
+            continue;
+        };
+        if let Some((d, r)) = parse_zram_mm_stat(&text) {
+            data_mib = data_mib.saturating_add(d);
+            ram_mib = ram_mib.saturating_add(r);
+            found = true;
+        }
+    }
+    found.then_some((data_mib, ram_mib))
+}
+
+#[cfg(target_os = "linux")]
+fn query_tmpfs_used_mib(mount: &str) -> Option<u64> {
+    let mounts = fs::read_to_string("/proc/mounts").ok()?;
+    let is_tmpfs = mounts.lines().any(|line| {
+        let mut parts = line.split_whitespace();
+        let _src = parts.next();
+        let target = parts.next();
+        let fstype = parts.next();
+        target == Some(mount) && fstype == Some("tmpfs")
+    });
+    if !is_tmpfs {
+        return None;
+    }
+    let (_, disk) = statvfs_free(mount)?;
+    Some(disk.total_bytes.saturating_sub(disk.free_bytes) / (1024 * 1024))
 }
 
 pub fn parse_proc_meminfo(text: &str) -> Option<SystemMemoryTelemetry> {
@@ -545,6 +773,7 @@ pub fn parse_proc_meminfo(text: &str) -> Option<SystemMemoryTelemetry> {
         total_swap_mib,
         free_swap_mib,
         used_swap_mib,
+        ..SystemMemoryTelemetry::default()
     })
 }
 
@@ -709,6 +938,30 @@ mod tests {
         assert_eq!(mem.total_swap_mib, 20479);
         assert_eq!(mem.free_swap_mib, 15359);
         assert_eq!(mem.used_swap_mib, 5120);
+    }
+
+    #[test]
+    fn parses_zram_mm_stat_and_proc_status_and_cpu_temp() {
+        let zram = "6857551872 4347801337 4379353088 0 15257485312 13515
+";
+        assert_eq!(parse_zram_mm_stat(zram), Some((6539, 4176)));
+
+        let status = "Name:	llama-server
+RssAnon:	34000000 kB
+RssFile:	20000000 kB
+RssShmem:	102400 kB
+";
+        assert_eq!(parse_proc_status_anon_shmem_kib(status), 34_102_400);
+
+        let readings = vec![
+            ("nvme".into(), Some("Composite".into()), 47850),
+            ("coretemp".into(), Some("Core 0".into()), 45000),
+            ("coretemp".into(), Some("Package id 0".into()), 56000),
+        ];
+        assert_eq!(
+            select_cpu_temp(&readings),
+            Some((56.0, "Package id 0".into()))
+        );
     }
 
     #[test]

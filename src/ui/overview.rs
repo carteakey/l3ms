@@ -118,7 +118,10 @@ pub struct OverviewInputs<'a> {
     pub cpu_percent: Option<f64>,
     pub cpu_history: &'a [u64],
     pub cpu_threads: usize,
+    pub cpu_temp_c: Option<f64>,
+    pub cpu_temp_label: Option<&'a str>,
     pub governor: Option<&'a str>,
+    pub headless: Option<bool>,
     pub disks: &'a [DiskFree],
     pub server_read: ServerRead,
     /// Newest first. `None` until the first poll answers.
@@ -221,7 +224,7 @@ pub fn draw(frame: &mut Frame, area: Rect, inputs: &OverviewInputs) {
         draw_memory(frame, halves[0], inputs);
         draw_requests(frame, halves[1], inputs);
     } else {
-        let memory_height = memory_bars(inputs).len() as u16 * 2 + 1;
+        let memory_height = memory_section_height(inputs);
         let stacked = Layout::default()
             .direction(Direction::Vertical)
             .constraints([Constraint::Min(4), Constraint::Length(memory_height)])
@@ -256,7 +259,18 @@ fn status_tail(inputs: &OverviewInputs) -> String {
                     .map(|rate| format!(" {rate:.1} tok/s"))
                     .unwrap_or_default()
             ),
-            Some(live) if live.state == "reading" => format!("{id}{sep}reading prompt"),
+            Some(live) if live.state == "reading" => {
+                let mut detail = match (live.prompt_read, live.live_prompt_tokens) {
+                    (Some(read), Some(total)) if total > 0 => {
+                        format!("reading {}/{}", compact(read), compact(total))
+                    }
+                    _ => "reading prompt".into(),
+                };
+                if let Some(pp) = live.prefill_tok_s {
+                    detail.push_str(&format!(" ({pp:.0} pp/s)"));
+                }
+                format!("{id}{sep}{detail}")
+            }
             _ => id.clone(),
         },
         RouterState::Loading(id) => format!("{id}{sep}loading"),
@@ -298,10 +312,13 @@ fn draw_hero(
     } else {
         theme::dim()
     };
-    let hw_note = inputs
+    let mut hw_note = inputs
         .gpu
         .map(|gpu| gpu.name.trim_start_matches("NVIDIA GeForce ").to_owned())
         .unwrap_or_else(|| "local inference workbench".into());
+    if inputs.headless == Some(true) {
+        hw_note.push_str(&format!("{}headless", glyphs::sep()));
+    }
     let mut status_spans = Vec::new();
     let mut room = cols[1].width as usize;
     if is_busy {
@@ -491,14 +508,18 @@ fn speed_tile(inputs: &OverviewInputs) -> Tile {
     // The resident model is already named in the header; name it here
     // only when the tile falls back to the last model that answered.
     let sep = glyphs::sep();
-    let mut detail = if inputs.router.model().is_some() {
-        format!("last {}{sep}median {median:.1}", recent.len())
+    let cache = cache_note(inputs, model);
+    let detail = if inputs.router.model().is_some() {
+        match cache {
+            Some(cache) => format!("last {}{sep}{cache}", recent.len()),
+            None => format!("last {}{sep}median {median:.1}", recent.len()),
+        }
     } else {
-        format!("{model}{sep}last {}", recent.len())
+        match cache {
+            Some(cache) => format!("{model}{sep}last {}{sep}{cache}", recent.len()),
+            None => format!("{model}{sep}last {}", recent.len()),
+        }
     };
-    if let Some(cache) = cache_note(inputs, model) {
-        detail.push_str(&format!("{sep}{cache}"));
-    }
     Tile {
         title: "Speed",
         value: format!("{mean:.1} tok/s"),
@@ -538,11 +559,89 @@ fn cache_note(inputs: &OverviewInputs, model: &str) -> Option<String> {
     crate::activity::prompt_cache_rate(recent).map(|rate| format!("cache {:.0} %", rate * 100.0))
 }
 
+fn prefill_tile(inputs: &OverviewInputs) -> Tile {
+    let sep = glyphs::sep();
+    if let Some(live) = inputs.engine {
+        if live.state != "idle" {
+            if let Some(rate) = live.prefill_tok_s {
+                let detail = match (live.state.as_str(), live.prompt_read, live.live_prompt_tokens) {
+                    ("reading", Some(read), Some(total)) if total > 0 => {
+                        format!("reading {}/{}", compact(read), compact(total))
+                    }
+                    ("reading", _, _) => "prefill now".into(),
+                    _ => "this request".into(),
+                };
+                let gauge = match (live.prompt_read, live.live_prompt_tokens) {
+                    (Some(read), Some(total)) if total > 0 => Gauge::Meter(ratio(read, total)),
+                    _ => Gauge::Meter((rate / 4000.0).min(1.0)),
+                };
+                return Tile {
+                    title: "Prefill",
+                    value: format!("{rate:.0} tok/s"),
+                    detail,
+                    level: Level::Ok,
+                    gauge,
+                };
+            }
+        }
+    }
+    if let Some(model) = speed_model(inputs) {
+        let recent: Vec<f64> = inputs
+            .requests
+            .unwrap_or_default()
+            .iter()
+            .filter(|r| r.model == model && r.ok() && r.prompt_per_second > 0.0)
+            .take(SPEED_WINDOW)
+            .map(|r| r.prompt_per_second)
+            .collect();
+        if !recent.is_empty() {
+            let mean = recent.iter().sum::<f64>() / recent.len() as f64;
+            let mut sorted = recent.clone();
+            sorted.sort_by(f64::total_cmp);
+            let median = sorted[sorted.len() / 2];
+            let peak = sorted.last().copied().unwrap_or(mean);
+            let detail = if inputs.router.model().is_some() {
+                format!("last {}{sep}median {median:.0}", recent.len())
+            } else {
+                format!("{model}{sep}last {}", recent.len())
+            };
+            return Tile {
+                title: "Prefill",
+                value: format!("{mean:.0} tok/s"),
+                detail,
+                level: Level::Ok,
+                gauge: Gauge::Spark(
+                    recent.iter().rev().map(|r| r.round() as u64).collect(),
+                    peak.ceil() as u64,
+                ),
+            };
+        }
+    }
+    if let Some(rate) = inputs.engine.and_then(|live| live.run_avg_prefill()) {
+        return Tile {
+            title: "Prefill",
+            value: format!("{rate:.0} tok/s"),
+            detail: "run average".into(),
+            level: Level::Ok,
+            gauge: Gauge::Meter((rate / 4000.0).min(1.0)),
+        };
+    }
+    Tile::missing("Prefill", "no prompts yet")
+}
+
 fn vram_tile(inputs: &OverviewInputs) -> Tile {
     let Some(gpu) = inputs.gpu else {
         return Tile::missing("VRAM", "not reported");
     };
     let fraction = ratio(gpu.used_vram_mib, gpu.total_vram_mib);
+    let mut detail = format!("{} MiB free", gpu.free_vram_mib);
+    if let Some(slots) = inputs.engine.and_then(|live| live.expert_slots) {
+        let experts = match inputs.engine.and_then(|live| live.expert_total) {
+            Some(total) if total > 0 => format!("{slots}/{total} exp"),
+            _ => format!("{slots} exp"),
+        };
+        detail.push_str(&format!("{}{experts}", glyphs::sep()));
+    }
     Tile {
         title: "VRAM",
         value: format!(
@@ -550,7 +649,7 @@ fn vram_tile(inputs: &OverviewInputs) -> Tile {
             gib(gpu.used_vram_mib),
             gib(gpu.total_vram_mib)
         ),
-        detail: format!("{} MiB free", gpu.free_vram_mib),
+        detail,
         level: level(Metric::VramPercent, fraction * 100.0),
         gauge: Gauge::Meter(fraction),
     }
@@ -561,7 +660,7 @@ fn gib(mib: u64) -> String {
 }
 
 fn tiles(inputs: &OverviewInputs) -> Vec<Tile> {
-    let mut tiles = vec![speed_tile(inputs), vram_tile(inputs)];
+    let mut tiles = vec![speed_tile(inputs), prefill_tile(inputs), vram_tile(inputs)];
     match inputs.gpu {
         Some(gpu) => {
             tiles.push(Tile {
@@ -602,10 +701,16 @@ fn tiles(inputs: &OverviewInputs) -> Vec<Tile> {
                     Tile {
                         title: "PCIe",
                         value: format!("Gen{gen} x{width} of x{max_width}"),
-                        detail: match (slow, working) {
-                            (true, true) => format!("busy below Gen{max_gen}: check ASPM"),
-                            (true, false) => format!("idle, max Gen{max_gen}"),
-                            _ => format!("max Gen{max_gen}"),
+                        detail: {
+                            let mut base = match (slow, working) {
+                                (true, true) => format!("busy below Gen{max_gen}: check ASPM"),
+                                (true, false) => format!("idle, max Gen{max_gen}"),
+                                _ => format!("max Gen{max_gen}"),
+                            };
+                            if let Some(rx) = inputs.engine.and_then(|live| live.pcie_rx_mb) {
+                                base = format!("to GPU {rx:.0} MB/s{}{base}", glyphs::sep());
+                            }
+                            base
                         },
                         level: if slow && working {
                             Level::Critical
@@ -644,6 +749,20 @@ fn tiles(inputs: &OverviewInputs) -> Vec<Tile> {
         None => Tile::missing("CPU", &format!("measuring{}", glyphs::ellipsis())),
     });
 
+    tiles.push(match inputs.cpu_temp_c {
+        Some(temp) => Tile {
+            title: "CPU temp",
+            value: format!("{temp:.0} {}", glyphs::deg_c()),
+            detail: inputs
+                .cpu_temp_label
+                .unwrap_or("package sensor")
+                .to_owned(),
+            level: level(Metric::CpuTemperatureC, temp),
+            gauge: Gauge::Meter((temp / 100.0).min(1.0)),
+        },
+        None => Tile::missing("CPU temp", "sensor not reported"),
+    });
+
     tiles.push(match inputs.server_read {
         ServerRead::Rate(rate) => {
             let mb = rate / (1024.0 * 1024.0);
@@ -675,12 +794,33 @@ struct MemoryBar {
     value: String,
     fraction: f64,
     level: Level,
+    note: Option<(String, Level)>,
 }
 
 fn memory_bars(inputs: &OverviewInputs) -> Vec<MemoryBar> {
     let mut bars = Vec::new();
     if let Some(memory) = inputs.memory {
         let fraction = ratio(memory.used_ram_mib, memory.total_ram_mib);
+        // Inference-mode RAM math: available + resident model anon/shmem = effective free if unloaded.
+        let note = if memory.model_anon_mib > 0 {
+            let eff = memory.effective_free_mib();
+            let note_level = if memory.available_ram_mib < 8_192 {
+                Level::Warn
+            } else {
+                Level::Ok
+            };
+            Some((
+                format!(
+                    "{}G avail + {}G model = {}G free",
+                    gib(memory.available_ram_mib),
+                    gib(memory.model_anon_mib),
+                    gib(eff)
+                ),
+                note_level,
+            ))
+        } else {
+            None
+        };
         bars.push(MemoryBar {
             label: "System RAM".into(),
             value: format!(
@@ -690,17 +830,39 @@ fn memory_bars(inputs: &OverviewInputs) -> Vec<MemoryBar> {
             ),
             fraction,
             level: level(Metric::RamPercent, fraction * 100.0),
+            note,
         });
         if memory.total_swap_mib > 0 {
-            bars.push(MemoryBar {
-                label: "Swap (zram)".into(),
-                value: format!(
+            let value = match (memory.zram_data_mib, memory.zram_ram_mib) {
+                (Some(data), Some(ram)) => format!("{}G in {}G RAM", gib(data), gib(ram)),
+                _ => format!(
                     "{} / {} GB",
                     gib(memory.used_swap_mib),
                     gib(memory.total_swap_mib)
                 ),
+            };
+            bars.push(MemoryBar {
+                label: "Swap (zram)".into(),
+                value,
                 fraction: ratio(memory.used_swap_mib, memory.total_swap_mib),
                 level: Level::Ok,
+                note: None,
+            });
+        }
+        if let Some(tmp_mib) = memory.tmpfs_used_mib.filter(|&mib| mib > 0) {
+            let tmp_level = if tmp_mib >= 6_144 {
+                Level::Critical
+            } else if tmp_mib >= 2_048 {
+                Level::Warn
+            } else {
+                Level::Ok
+            };
+            bars.push(MemoryBar {
+                label: "/tmp (RAM)".into(),
+                value: format!("{} GB used", gib(tmp_mib)),
+                fraction: ratio(tmp_mib, memory.total_ram_mib),
+                level: tmp_level,
+                note: None,
             });
         }
     }
@@ -711,9 +873,19 @@ fn memory_bars(inputs: &OverviewInputs) -> Vec<MemoryBar> {
             value: format!("{} GB free", disk.free_bytes / (1024 * 1024 * 1024)),
             fraction: percent as f64 / 100.0,
             level: level(Metric::DiskPercent, percent as f64),
+            note: None,
         });
     }
     bars
+}
+
+fn memory_section_height(inputs: &OverviewInputs) -> u16 {
+    let bars = memory_bars(inputs);
+    let rows: usize = bars
+        .iter()
+        .map(|item| 2 + usize::from(item.note.is_some()))
+        .sum();
+    (rows + 1) as u16
 }
 
 fn draw_memory(frame: &mut Frame, area: Rect, inputs: &OverviewInputs) {
@@ -727,6 +899,13 @@ fn draw_memory(frame: &mut Frame, area: Rect, inputs: &OverviewInputs) {
             item.level,
             width,
         ));
+        if let Some((note, note_level)) = item.note {
+            let style = match note_level {
+                Level::Ok => theme::dim(),
+                other => other.style(),
+            };
+            lines.push(Line::styled(widgets::clip(&note, width), style));
+        }
     }
     let used = lines.len() as u16;
     frame.render_widget(Paragraph::new(lines), area);
@@ -884,7 +1063,10 @@ pub(crate) mod tests {
             cpu_percent: Some(2.0),
             cpu_history: &[2, 3],
             cpu_threads: 16,
+            cpu_temp_c: None,
+            cpu_temp_label: None,
             governor: Some("performance"),
+            headless: None,
             disks: &[],
             server_read: ServerRead::Rate(0.0),
             requests,
@@ -1105,5 +1287,57 @@ pub(crate) mod tests {
         // Empty engines omit the extra row so the rule stays on row 3.
         let empty = render(100, 30, &self::inputs(&gpu, &memory, None));
         assert!(empty.lines().nth(3).unwrap().starts_with(" ───"));
+    }
+
+    #[test]
+    fn strata_prefill_cpu_temp_headless_and_inference_ram_math_render() {
+        let gpu = gpu();
+        let memory = SystemMemoryTelemetry {
+            total_ram_mib: 63_078,
+            available_ram_mib: 7_475,
+            used_ram_mib: 55_603,
+            total_swap_mib: 20_480,
+            free_swap_mib: 13_800,
+            used_swap_mib: 6_680,
+            model_anon_mib: 34_201,
+            zram_data_mib: Some(6_656),
+            zram_ram_mib: Some(4_198),
+            tmpfs_used_mib: Some(3_788),
+        };
+        let live = EngineLive {
+            state: "reading".into(),
+            prefill_tok_s: Some(1840.0),
+            prompt_read: Some(12_400),
+            live_prompt_tokens: Some(32_000),
+            expert_slots: Some(142),
+            expert_total: Some(256),
+            pcie_rx_mb: Some(920.0),
+            ..EngineLive::default()
+        };
+        let inputs = OverviewInputs {
+            cpu_temp_c: Some(56.0),
+            cpu_temp_label: Some("Package id 0"),
+            headless: Some(true),
+            engine: Some(&live),
+            ..inputs(&gpu, &memory, None)
+        };
+        let text = render(150, 36, &inputs);
+        for needle in [
+            "RTX 4070 · headless",
+            "reading 12.4k/32.0k (1840 pp/s)",
+            "Prefill",
+            "1840 tok/s",
+            "142/256 exp",
+            "to GPU 920 MB/s",
+            "CPU temp",
+            "56 °C",
+            "Package id 0",
+            "7.3G avail + 33.4G model = 40.7G free",
+            "6.5G in 4.1G RAM",
+            "/tmp (RAM)",
+            "3.7 GB used",
+        ] {
+            assert!(text.contains(needle), "missing {needle:?}\n{text}");
+        }
     }
 }

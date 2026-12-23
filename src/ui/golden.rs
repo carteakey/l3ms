@@ -555,7 +555,9 @@ mod tests {
                     vram_mib: Some((11_500, 12_288)),
                     ram_mib: Some((47_000, 61_440)),
                     cpu_percent: Some(12.0),
+                    cpu_temp_c: Some(56.0),
                     governor: Some("performance".into()),
+                    headless: Some(true),
                     fullest_disk: Some(("/mnt/dev".into(), 91)),
                     endpoint: ":8080".into(),
                 };

@@ -23,6 +23,7 @@ pub enum Metric {
     /// Percent used of the fullest watched filesystem.
     DiskPercent,
     GpuTemperatureC,
+    CpuTemperatureC,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -57,6 +58,11 @@ pub const THRESHOLDS: &[Threshold] = &[
         metric: Metric::GpuTemperatureC,
         warn: 80.0,
         critical: 87.0,
+    },
+    Threshold {
+        metric: Metric::CpuTemperatureC,
+        warn: 80.0,
+        critical: 90.0,
     },
 ];
 
@@ -116,7 +122,10 @@ pub struct StatusInputs {
     /// (used MiB, total MiB)
     pub ram_mib: Option<(u64, u64)>,
     pub cpu_percent: Option<f64>,
+    pub cpu_temp_c: Option<f64>,
     pub governor: Option<String>,
+    /// True when systemd `display-manager` is inactive (headless mode).
+    pub headless: Option<bool>,
     /// (watched path, used percent) of the fullest watched filesystem.
     pub fullest_disk: Option<(String, u64)>,
     /// Router host and port as shown to the user, e.g. `:8080`.
@@ -171,10 +180,17 @@ fn segments(inputs: &StatusInputs) -> Vec<Vec<Span<'static>>> {
         segments.push(seg);
     }
     if let Some(cpu) = inputs.cpu_percent {
-        segments.push(vec![
+        let mut seg = vec![
             Span::styled("CPU ", theme::dim()),
             Span::styled(format!("{cpu:.0}%"), level(Metric::CpuPercent, cpu).style()),
-        ]);
+        ];
+        if let Some(temp) = inputs.cpu_temp_c {
+            seg.push(Span::styled(
+                format!(" {temp:.0}{}", glyphs::deg_c()),
+                level(Metric::CpuTemperatureC, temp).style(),
+            ));
+        }
+        segments.push(seg);
     }
     if let Some((path, used)) = &inputs.fullest_disk {
         segments.push(vec![
@@ -190,6 +206,9 @@ fn segments(inputs: &StatusInputs) -> Vec<Vec<Span<'static>>> {
             governor.clone(),
             governor_level(governor).style(),
         )]);
+    }
+    if inputs.headless == Some(true) {
+        segments.push(vec![Span::styled("HEADLESS", theme::accent())]);
     }
     if !inputs.endpoint.is_empty() {
         segments.push(vec![Span::styled(inputs.endpoint.clone(), theme::dim())]);
@@ -249,7 +268,9 @@ mod tests {
             vram_mib: Some((11_500, 12_288)),
             ram_mib: Some((47_000, 61_440)),
             cpu_percent: Some(12.4),
+            cpu_temp_c: None,
             governor: Some("powersave".into()),
+            headless: None,
             fullest_disk: Some(("/home".into(), 91)),
             endpoint: ":8080".into(),
         }
@@ -263,6 +284,7 @@ mod tests {
             Metric::CpuPercent,
             Metric::DiskPercent,
             Metric::GpuTemperatureC,
+            Metric::CpuTemperatureC,
         ] {
             let entry = THRESHOLDS
                 .iter()
