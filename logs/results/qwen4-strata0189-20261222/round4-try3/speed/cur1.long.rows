@@ -1,0 +1,32 @@
+[
+ {
+  "prompt": 18257,
+  "out": 510,
+  "finish": "stop",
+  "pp": 3537,
+  "tg": 191.9,
+  "found": 5,
+  "repeated": 0.0,
+  "text": "harbor: 4623\nwalnut: 5636\ncopper: 6649\nmeadow: 7662\nfalcon: 8675\n\n---\n\nThe documentation set covers a homelab AI inference stack running on a single machine (Yeti) with an RTX 4070 12 GB GPU, 64 GB DDR5 RAM, and an Intel i5-12600K CPU. The central challenge is running large language models and image generation workloads on hardware where GPU VRAM is the primary bottleneck. Several technical themes emerge across the documents.\n\n**Hybrid CPU+GPU MoE inference** is the dominant theme. Models too large for 12 GB VRAM are split so that attention layers and early transformer blocks stay on GPU while expert tensors spill to system RAM. Benchmarking across multiple models (Qwen3-Coder-Next, Qwen3.5-122B, gpt-oss-120b, Qwen3.6-35B-A3B, Gemma-4-26B) reveals that token generation speed scales inversely with active parameter count per token, not total model size. A 3B-active model achieves ~40 t/s while a 10B-active model manages only ~10 t/s on the same hardware.\n\n**KV cache quantization** is a universal optimization. Using `q8_0` instead of `f16` for key-value cache halves VRAM consumption with negligible quality loss, freeing space for additional GPU layers and improving generation throughput by roughly 3 t/s across all tested models.\n\n**GPU mutual exclusion** governs operational workflow. The 12 GB card cannot simultaneously serve LLMs and image generation, requiring explicit service switching between `llama-swap` (text) and ComfyUI (image diffusion). Tailscale Funnel exposes whichever service is active on standard HTTPS port 443, enabling remote agent access through cloud sandboxes that restrict egress to ports 80 and 443 only.\n\n**ComfyUI integration** adds image and video generation via MCP protocol, with workflow templates symlinked into the user directory and upstream packages regularly upgraded. The **audio.cpp** runtime provides local TTS and voice cloning through BreezeTTS 2, achieving real-time-factor speeds above 2x on the same GPU."
+ },
+ {
+  "prompt": 41892,
+  "out": 480,
+  "finish": "stop",
+  "pp": 3516,
+  "tg": 176.7,
+  "found": 5,
+  "repeated": 0.0,
+  "text": "harbor: 5367\nwalnut: 6380\ncopper: 7393\nmeadow: 8406\nfalcon: 9419\n\n---\n\nThis documentation set describes a comprehensive local AI inference stack running on a single homelab machine (\"Yeti\") equipped with an RTX 4070 12 GB GPU, an Intel i5-12600K CPU, and 64 GB DDR5 RAM. The system serves language models, image generation, video synthesis, speech generation, and 3D modeling through a unified set of services, all exposed remotely via Tailscale Funnel on standard HTTPS port 443 to allow access from cloud sandboxes that restrict outbound traffic to ports 80 and 443 only.\n\nThe core serving layer uses `llama-swap` as a model router that manages exclusive GPU access between LLM inference and media generation workloads. Extensive benchmarking has been performed across multiple large Mixture-of-Experts models (Qwen3-Coder-Next, Qwen3.5-122B, gpt-oss-120b, Qwen3.6-35B-A3B, Gemma-4-26B), with detailed strategy sweeps covering tensor offload patterns, KV cache quantization, speculative decoding with MTP drafters, and CPU power state management. A critical finding is that `q8_0` KV cache quantization is a universal win, halving VRAM usage with negligible quality loss. The benchmarking infrastructure includes automated preflight checks, heavy-job slot locking, and standardized frontmatter logging to ensure reproducible results.\n\nThe media generation lane runs ComfyUI for image and video synthesis (Qwen Image 2.1, Krea 2, MiniMax-H3, LTX-2.5, YuE2), `audio.cpp` for text-to-speech and voice cloning (BreezeTTS 2), and Blender 5.2 for 3D modeling via MCP integration. All of these connect to AI agents through the Model Context Protocol, with both local and remote client configurations documented. A Colab burst lane is planned for fine-tuning and oversized models that exceed local VRAM capacity."
+ },
+ {
+  "prompt": 111311,
+  "out": 471,
+  "finish": "stop",
+  "pp": 3358,
+  "tg": 159.4,
+  "found": 5,
+  "repeated": 0.0,
+  "text": "harbor: 7227\nwalnut: 8240\ncopper: 9253\nmeadow: 10266\nfalcon: 11279\n\n---\n\nThis documentation set describes a comprehensive local AI inference platform built around a single consumer GPU (NVIDIA RTX 4070, 12 GB VRAM) paired with 64 GB DDR5 RAM on CachyOS Linux. The central challenge is running large language models, diffusion models, decision models, and speech systems on hardware that cannot hold any single model entirely in VRAM, requiring sophisticated hybrid CPU-GPU offloading strategies.\n\nThe platform uses `llama-swap` as a single-port OpenAI-compatible router that hot-swaps between dozens of model profiles. Each model requires carefully tuned tensor placement: attention layers stay on GPU while MoE expert tensors spill to system RAM or NVMe. Benchmarking across Qwen3-Coder-Next, Qwen3.6-35B-A3B, Qwen3.5-122B, gpt-oss-120b, and Gemma 4 26B revealed that KV cache quantization to `q8_0` is a universal win, and that `llama-fit-params`-derived placements consistently outperform manual strategies.\n\nInkling 2 Mini received the deepest optimization work. Its looped transformer architecture (24 physical blocks, 48 logical passes per token) broke naive offloading. Through fourteen tuning sweeps, a custom llama.cpp fork with elastic MoE caching, and ultimately PolyStrata with Ada INT8 tensor core kernels, decode speed climbed from 5.9 to 109.6 tok/s. The GSQ-RCO IQ3_S quant combined with DFlash 2 speculative drafting proved optimal on 12 GB.\n\nComfyUI handles image and video generation through MCP integration, with Tailscale Funnel exposing port 443 for cloud agent access. Decision models (d3-flash, Clef-Flash) provide sub-200ms typed classification. A fine-tuning pipeline for Inkling 2 Mini is planned using Colab burst compute and curated multi-harness agent trajectories."
+ }
+]

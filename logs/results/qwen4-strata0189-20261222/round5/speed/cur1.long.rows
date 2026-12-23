@@ -1,0 +1,32 @@
+[
+ {
+  "prompt": 18257,
+  "out": 413,
+  "finish": "stop",
+  "pp": 3537,
+  "tg": 207.4,
+  "found": 5,
+  "repeated": 0.0,
+  "text": "harbor: 4623\nwalnut: 5636\ncopper: 6649\nmeadow: 7662\nfalcon: 8675\n\n---\n\nThis documentation set describes a comprehensive local AI inference stack running on a single workstation equipped with an NVIDIA RTX 4070 (12 GB VRAM), an Intel i5-12600K, and 64 GB DDR5 RAM. The system serves both large language models and image/video generation workloads through mutually exclusive GPU modes, switching between `llama-swap` for text inference and ComfyUI for diffusion-based media generation.\n\nA central technical theme is the optimization of hybrid CPU+GPU inference for large Mixture-of-Experts (MoE) models that exceed available VRAM. The approach involves keeping attention layers and early transformer blocks on the GPU while offloading expert tensors to system RAM via `--override-tensor` patterns. Benchmarking across multiple models\u2014Qwen3-Coder-Next (80B), Qwen3.5-122B, gpt-oss-120b, and Qwen3.6-35B\u2014reveals that token generation speed scales inversely with active parameter count per token, not total model size. KV cache quantization to `q8_0` is a universal win, halving VRAM consumption with negligible quality loss and measurable throughput gains.\n\nThe ComfyUI integration exposes image generation workflows (Qwen Image 2.1, Krea 2, MiniMax-H3) through a Model Context Protocol server, enabling remote agents to trigger inference via Tailscale Funnel on port 443. The `audio.cpp` runtime adds local TTS and voice cloning via BreezeTTS 2, achieving real-time synthesis speeds. Operational runbooks cover service switching, benchmarking methodology, and incident postmortems, forming a reproducible homelab inference platform."
+ },
+ {
+  "prompt": 41892,
+  "out": 475,
+  "finish": "stop",
+  "pp": 3540,
+  "tg": 190.5,
+  "found": 5,
+  "repeated": 0.0,
+  "text": "harbor: 5367\nwalnut: 6380\ncopper: 7393\nmeadow: 8406\nfalcon: 9419\n\n---\n\nThis documentation set describes a comprehensive local AI inference stack running on a single homelab machine (\"Yeti\") equipped with an RTX 4070 12 GB GPU, an Intel i5-12600K CPU, and 64 GB DDR5 RAM. The system serves language models, image generation, speech synthesis, and 3D modeling through a unified routing layer called `llama-swap`, which enforces exclusive GPU access between workloads.\n\nA central technical theme is hybrid CPU+GPU inference for large Mixture-of-Experts (MoE) models that exceed VRAM capacity. Expert tensors spill to system RAM while attention layers remain on GPU. The documentation presents extensive benchmarking across multiple models (Qwen3-Coder-Next, Qwen3.5-122B, gpt-oss-120b, Gemma-4-26B), comparing tensor offload strategies, KV cache quantization (q8_0 as a universal win), and speculative decoding with MTP drafters. The key finding is that token generation speed scales with active parameter count per token, not total model size.\n\nNetwork exposure uses Tailscale Funnel on port 443 to allow cloud-based AI agents (Claude Code, Codex) to reach local services through strict egress firewalls. ComfyUI is exposed for image generation via its MCP protocol, with 40 tools available for workflow execution.\n\nCPU power management proved critical: `power-profiles-daemon` silently degraded token generation speeds between reboots. The fix involved persistent governor/EPP configuration through `cpupower.service`, with detailed diagnostics across 22 potential causes.\n\nAdditional runtimes include `audio.cpp` for BreezeTTS 2 speech synthesis (achieving 2.5x real-time), Cohere Transcribe 2.0 for ASR with speaker diarization, and Blender 5.2 for 3D scene generation via MCP. A Colab burst lane plan addresses fine-tuning and oversized models beyond local VRAM."
+ },
+ {
+  "prompt": 111311,
+  "out": 437,
+  "finish": "stop",
+  "pp": 3363,
+  "tg": 177.3,
+  "found": 5,
+  "repeated": 0.0,
+  "text": "harbor: 7227\nwalnut: 8240\ncopper: 9253\nmeadow: 10266\nfalcon: 11279\n\n---\n\nThis documentation set describes a comprehensive local AI inference platform built around a single consumer GPU (NVIDIA RTX 4070, 12 GB VRAM) paired with 64 GB DDR5 RAM and an Intel i5-12600K. The central engineering challenge is that 12 GB of VRAM is insufficient for most modern models, forcing sophisticated hybrid CPU+GPU strategies where attention layers and hot experts stay on the GPU while the bulk of mixture-of-experts weights spill to system RAM or NVMe storage.\n\nThe platform serves multiple model families through a unified router (`llama-swap`) that hot-swaps between language models, decision models, speech synthesis, and image generation. Each model requires carefully tuned tensor placement: benchmark sweeps across dozens of configurations reveal that optimal GPU layer counts, expert offload patterns, KV cache quantization (q8_0 being a universal win), and speculative decoding strategies vary dramatically by architecture. The documentation preserves extensive negative results\u2014failed optimizations, rejected engine upgrades, and measured regressions\u2014treating them as institutional knowledge.\n\nA major theme is the competitive evaluation of inference engines. PolyStrata emerged as the winner for MoE models on Ada Lovelace hardware, achieving 109.6 tok/s decode on Inkling 2 Mini through INT8 tensor core prefill kernels, elastic VRAM pools, and DFlash 2 speculative drafting. The platform also integrates ComfyUI for image/video generation, audio.cpp for speech synthesis, and native decision models (d3, Clef) for fast typed classification\u2014all competing for the same 12 GB card under strict mutual exclusion.\n\nOperational rigor extends to CPU power management forensics, Tailscale Funnel networking for remote agent access, and a planned fine-tuning pipeline using Colab burst compute to adapt Inkling 2 Mini on curated multi-harness agent trajectories."
+ }
+]

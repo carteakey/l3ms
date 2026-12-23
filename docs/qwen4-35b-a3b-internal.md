@@ -1,4 +1,4 @@
-# Qwen4-35B-A3B Internal Guide: IQ vs Scalar K-Quants & Strata 0.1.81 Upgrade
+# Qwen4-35B-A3B Internal Guide: IQ vs Scalar K-Quants & Strata Upgrades
 
 Canonical internal reference for serving **Qwen4-35B-A3B** on KPC (`RTX 4070 12 GB sm_89`, `i5-12600K`, `64 GB DDR5-5200`, NVMe).
 Captures the architectural differences between ISTA-DASLab's **IQ** and **Scalar K-quant** GSQ-RCO families, the `Q8_0` vs `BF16` PLE n-gram table trade-off, and the complete Before/After receipts from upgrading all four Strata profiles from `0.1.77`/`0.1.74` to **Strata v0.2.32 (`0.1.81` engine / `0.1.82` Control + PR `#9141` `0-ULP` Tier-1)**.
@@ -7,9 +7,9 @@ Captures the architectural differences between ISTA-DASLab's **IQ** and **Scalar
 
 | Date | Strata release | Engine | Control | Verdict | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-15 | `v0.2.32` | `0.1.81` | `0.1.82` | **Live** (Tier-1 env) | §3.1 to §3.3 |
+| 2026-12-15 | `v0.2.32` | `0.1.81` | `0.1.82` | Live on `-q4`, `-vision`, `-loop` (Tier-1 env); replaced on `qwen4-35b-a3b` 2026-12-23 | §3.1 to §3.3 |
 | 2026-12-16 | `v0.2.33` | `0.1.83` skipped | - | Only the calibrated `STRP` profile taken | §3.4 |
-| 2026-12-22 | `v0.2.38` (Qwen4 engine unchanged since `v0.2.37`) | `0.1.89` | `0.1.90` | **Candidate**: quality passed twice, clean speed run pending | §3.5 |
+| 2026-12-23 | `v0.2.38` (Qwen4 engine unchanged since `v0.2.37`) | `0.1.89` | `0.1.90` | **Live on `qwen4-35b-a3b` only**: engine defaults, no Tier-1 env, no `--pcie-frac` | §3.5 |
 
 Update recipe: unpack the release beside the live version, leave the machine alone, and run
 `bench-models/qwen4-engine-upgrade.sh ENGINE CONTROL`. It runs live / new / new without the env switches / live, then the quality
@@ -24,7 +24,11 @@ Evidence dirs:
 
 ---
 
-## 1. Live Serving Matrix (Unified on Strata `0.1.82` / `0.1.81`)
+## 1. Live Serving Matrix
+
+**Since 2026-12-23 `qwen4-35b-a3b` runs engine `0.1.89` with Control `0.1.90` and the engine's own defaults (§3.5): 6,173 expert slots plus a CPU
+pool for the rest.** The other three Strata profiles stay on `0.1.81` / `0.1.82`, because `UD-Q4_K_XL` has not been through the
+quality gate on `0.1.89`. The `qwen4-35b-a3b` slot and speed figures in the table below are from `0.1.81`.
 
 All four Qwen4 Strata profiles run on the unified `strata` binary from `strata-q4-lite-0.1.81-linux-x86_64-cuda-cuda13` with Control `0.1.82` and the verified PR `#9141` `0-ULP` Tier-1 env block (`vendor/strata-q4-next/components/`). Legacy `0.1.78`/`0.1.77` and `vendor/strata-q4` (`0.1.74`) binaries remain on disk for instant rollback.
 
@@ -155,7 +159,37 @@ Evaluated via `--spec-follow` + `--window-hashes` against same-GGUF `llama.cpp` 
   - **Throughput:** sampled decode **`217.3 t/s`** vs `212.3 / 215.3` controls (**`+1.6%`**), 8K/16K prefill **`+1.5%` to `+2.1%`** across all four long prompts, warm greedy decode flat within noise (`222.5` vs `221.4 / 225.6`, since `STRATA_ADAPT_FETCH=2` converges uniform to `98.8%` after request #1).
   - **Rollback:** original uniform profile saved alongside as `expert-profile-40x256.bin.uniform.bak`.
 
-### 3.5 Strata `v0.2.38` (`0.1.89` engine / `0.1.90` Control): round 1 (2026-12-22, not live yet)
+### 3.5 Strata `v0.2.38` (`0.1.89` engine / `0.1.90` Control): promoted 2026-12-23
+
+**Verdict: live on `qwen4-35b-a3b`, with no Tier-1 env and no `--pcie-frac`.** Reading is about 6% faster, writing is level or slightly
+faster, quality passes. Do not expect a big jump: the best runs of both engines are about 243 and 249 t/s greedy.
+
+| Five paired runs, t/s (mean) | `0.1.81` live settings | `0.1.89` defaults (`auto`) |
+|---|---:|---:|
+| Greedy | 208.7 (178.8 to 242.9) | **246.2** (243.3 to 248.8) |
+| Sampled | 207.7 (190.9 to 232.9) | **225.1** (210.1 to 238.7) |
+| Prefill, 9.6K / 21K tokens | not averaged | 3,681 / 3,742 |
+
+The `0.1.81` mean is pulled down by slow runs; on a quiet machine the two are close. Rounds 1 to 3 had other work on the machine. Round 4 is four runs stopped before the last arm.
+
+**Quality:** without `--pcie-frac` the engine measures the PCIe link at start and picks the split itself, so both splits the
+runs used were scored: 0.09 gives next-token 67.81%, top-1 95.03%; 0.55 gives 67.64% to 67.76%, 94.69% to 95.16%. `0.1.81` gives 67.42% to 67.86%,
+95.06% to 95.47%. All next-token scores are within one standard error (0.73 pp).
+
+**After switching models, both engines write about 25% slower** (greedy t/s, three swaps from `-q4` each, two passes per load):
+
+| | First pass | Second pass |
+|---|---|---|
+| `0.1.81` | 185, 179, 177 | 211, 202, 204 |
+| `0.1.89` | 194, 186, 184 | 219, 212, 204 |
+
+A plain restart of `0.1.89` gave 215 to 252. Cause unknown. It is not the measured link speed: a launcher that waited for an idle link made
+the engine pick the idle split every time, but two of three loads were still slow, so it was removed.
+
+**Rollback:** copy `vendor/strata-q4-next/rollback-0181-iq3xxs-df2-k8v4.json.bak` over the live config, change the two
+`strata_q4_main_*` macros to Control `0.1.82`, then restart `llama-swap`.
+
+#### Rounds 1 and 2 (as recorded 2026-12-22)
 
 What changed upstream for this card (release notes, not verified here): per-architecture CUDA defaults including Ada,
 concurrent CPU handling of missed experts, automatic K/V spill to RAM, faster prefill readahead, restored

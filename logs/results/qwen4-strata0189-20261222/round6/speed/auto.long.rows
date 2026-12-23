@@ -1,0 +1,32 @@
+[
+ {
+  "prompt": 18257,
+  "out": 497,
+  "finish": "stop",
+  "pp": 3745,
+  "tg": 209.2,
+  "found": 5,
+  "repeated": 0.0,
+  "text": "harbor: 4623\nwalnut: 5636\ncopper: 6649\nmeadow: 7662\nfalcon: 8675\n\n---\n\nThis documentation set covers a comprehensive local AI inference stack running on a single workstation with an RTX 4070 12 GB GPU, 64 GB DDR5 RAM, and an Intel i5-12600K CPU. The system serves both language models and media generation workloads through mutually exclusive GPU modes, managed via systemd services and Tailscale Funnel for remote access.\n\nThe core challenge addressed throughout is running large Mixture-of-Experts (MoE) models that exceed GPU VRAM by offloading expert tensors to CPU while keeping attention layers and early transformer blocks on GPU. Benchmarking across multiple models\u2014Qwen3-Coder-Next (80B), Qwen3.6-35B-A3B, Qwen3.5-122B-A10B, gpt-oss-120b, and Gemma-4-26B-A4B\u2014revealed that token generation speed scales inversely with active parameter count per token, not total model size. The 3B-active Qwen3-Coder-Next achieves ~40 t/s while the 10B-active Qwen3.5-122B manages only ~10 t/s on identical hardware.\n\nKey optimization findings include: q8_0 KV cache quantization is a universal free win, saving ~4 GB VRAM at 131k context with zero performance cost; `llama-fit-params`-derived tensor placement consistently outperforms manual `-ncmoe` strategies; and MTP speculative drafting delivers 1.5\u20131.9x token generation speedups where model heads support it. The default GGML MMQ build outperforms cuBLAS for mxfp4 quantized models.\n\nThe media generation side integrates ComfyUI for image/video workflows (Qwen Image 2.1, Krea 2, MiniMax-H3) and audio.cpp for TTS and voice cloning (BreezeTTS 2), both exposed via MCP servers for agent-driven automation. Tailscale Funnel on port 443 enables cloud sandbox access despite strict egress firewall policies."
+ },
+ {
+  "prompt": 41892,
+  "out": 452,
+  "finish": "stop",
+  "pp": 3756,
+  "tg": 185.7,
+  "found": 5,
+  "repeated": 0.0,
+  "text": "harbor: 5367\nwalnut: 6380\ncopper: 7393\nmeadow: 8406\nfalcon: 9419\n\n---\n\nThis documentation set describes a comprehensive local AI inference infrastructure built around a single NVIDIA RTX 4070 12 GB GPU on a CachyOS Linux host, organized into two repositories: L3MS for language model serving and L2M2 for media generation. The central engineering challenge is that 12 GB of VRAM is insufficient for most modern models, requiring sophisticated hybrid CPU+GPU placement strategies where attention layers and early transformer blocks stay on the GPU while MoE expert tensors spill to system RAM. The benchmarking work across Qwen3-Coder-Next, Qwen3.5-122B, gpt-oss-120b, and Gemma 4 demonstrates that `llama-fit-params`-derived tensor placement consistently outperforms manual `-ncmoe` or regex-based offloading, and that `q8_0` KV cache quantization is a universal free win\u2014halving VRAM consumption with negligible quality loss.\n\nA second major theme is CPU power management as a hidden performance variable. Token generation speed on hybrid inference is CPU-bound, and the documentation traces a frustrating intermittent 27\u201340 t/s variance to `power-profiles-daemon` silently resetting the CPU governor on some boots. The fix involved understanding the four-layer stack (governor, EPP, HWP, profile manager) and ultimately using `cpupower.service` with a persistent configuration file to survive reboots.\n\nThird, the infrastructure exposes services externally via Tailscale Funnel on port 443, enabling cloud-based AI agents (Claude Code, Codex) to reach local ComfyUI and llama-swap endpoints through strict egress firewalls. The ComfyUI MCP integration provides 40 tools for image generation workflows, while audio.cpp handles TTS and voice cloning with BreezeTTS 2. The Colab burst lane plan addresses fine-tuning and oversized models that exceed local VRAM entirely."
+ },
+ {
+  "prompt": 111311,
+  "out": 473,
+  "finish": "stop",
+  "pp": 3558,
+  "tg": 162.6,
+  "found": 5,
+  "repeated": 0.004,
+  "text": "harbor: 7227\nwalnut: 8240\ncopper: 9253\nmeadow: 10266\nfalcon: 11279\n\n---\n\nThis documentation set describes a comprehensive local AI inference platform built on a single consumer workstation: an RTX 4070 12 GB GPU paired with an Intel i5-12600K and 64 GB DDR5. The system serves language models, image/video generation, speech synthesis, transcription, 3D modeling, and decision models through a unified routing layer (llama-swap) that hot-swaps between models on demand, respecting the hard constraint that only one model can occupy VRAM at a time.\n\nThe central technical challenge is running large mixture-of-experts models that exceed GPU memory. Expert tensors spill to system RAM and stream over PCIe during inference, while attention layers and hot experts remain on GPU. Careful tensor placement (via llama-fit-params or hand-crafted override-tensor patterns), KV cache quantization (q8_0 is a universal win), and CPU power management (governor must be performance, not powersave) determine whether decode speeds reach 40\u2013110 tokens per second or collapse to 27\u201333. Multiple inference engines were benchmarked\u2014llama.cpp, ik_llama.cpp, Strata, PolyStrata, Project Maya\u2014with PolyStrata emerging as the fastest for Inkling 2 Mini on Ada Lovelace hardware, reaching 109.6 tok/s with GSQ-RCO IQ3_S quantization and DFlash 2 speculative drafting.\n\nBeyond raw inference, the platform integrates ComfyUI for image/video diffusion, audio.cpp for TTS and voice cloning, Blender for 3D scene generation, and native decision models (d3-flash, Clef-Flash) for typed classification\u2014all exposed through MCP servers and a Tailscale Funnel endpoint for remote agent access. A fine-tuning pipeline for Inkling 2 Mini is planned using Colab burst compute, with attention-only LoRA training exported back to local serving. The documentation emphasizes preserving negative results, rigorous A/B measurement with paired controls, and quality gates before promoting any configuration to production serving."
+ }
+]

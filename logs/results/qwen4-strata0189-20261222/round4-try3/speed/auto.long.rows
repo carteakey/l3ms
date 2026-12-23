@@ -1,0 +1,32 @@
+[
+ {
+  "prompt": 18257,
+  "out": 543,
+  "finish": "stop",
+  "pp": 3719,
+  "tg": 195.1,
+  "found": 5,
+  "repeated": 0.0,
+  "text": "harbor: 4623\nwalnut: 5636\ncopper: 6649\nmeadow: 7662\nfalcon: 8675\n\n---\n\nThis documentation set covers a comprehensive local AI inference stack running on a single homelab machine (Yeti) with an RTX 4070 12 GB GPU, 64 GB DDR5 RAM, and an Intel i5-12600K CPU. The primary technical themes span three domains: media generation, language model serving, and network exposure.\n\n**Media generation and MCP integration.** ComfyUI was configured as the image and video generation backend, with a Model Context Protocol (MCP) server exposing 40 tools for workflow execution, model search, and system stats. The MCP server was registered across multiple agent clients (Antigravity IDE, Codex CLI, Claude Code) using both local stdio transport and remote Tailscale Funnel endpoints. A workflow discovery issue was resolved by symlinking seven tracked workflow JSON files into ComfyUI's user directory. BreezeTTS 2 was integrated via `audio.cpp` for local speech synthesis, voice cloning, and voice design, achieving real-time factors between 0.38 and 0.48 on the RTX 4070.\n\n**Network exposure and GPU mutual exclusion.** Cloud sandbox environments restrict outbound traffic to ports 80 and 443 only. Tailscale Funnel was reconfigured to route port 443 to ComfyUI (8188) or llama-swap (8080) depending on the active mode. Because the 12 GB VRAM cannot simultaneously serve LLMs and diffusion models, a strict mutual-exclusion runbook governs switching between text and image modes via systemd service control.\n\n**Benchmarking and MoE serving optimization.** Extensive benchmarking of large Mixture-of-Experts models (Qwen3-Coder-Next 80B, Qwen3.5-122B, gpt-oss-120b, Qwen3.6-35B) established that `q8_0` KV cache quantization is a universal free win, saving ~4 GB VRAM with no performance cost. The key optimization technique is `llama-fit-params`-derived tensor placement: keeping early transformer blocks fully on GPU while offloading late-block expert tensors to CPU via `--override-tensor` patterns. Token generation speed scales inversely with active parameter count per token, not total model size."
+ },
+ {
+  "prompt": 41892,
+  "out": 465,
+  "finish": "stop",
+  "pp": 3747,
+  "tg": 178.3,
+  "found": 5,
+  "repeated": 0.0,
+  "text": "harbor: 5367\nwalnut: 6380\ncopper: 7393\nmeadow: 8406\nfalcon: 9419\n\n---\n\nThis documentation set describes a comprehensive local AI inference infrastructure built around a single NVIDIA RTX 4070 12 GB GPU on a CachyOS Linux host, with strict mutual exclusion between language model serving (via `llama-swap`) and image/video generation (via ComfyUI). The system exposes both workloads through Tailscale Funnel on port 443, enabling remote cloud sandboxes and agent clients to reach the machine without firewall restrictions. MCP (Model Context Protocol) bridges connect ComfyUI, Blender, and other tools to AI agents running locally or remotely, with verified handshakes and tool discovery across multiple client configurations.\n\nA major operational theme is hybrid CPU+GPU inference for large Mixture-of-Experts models that exceed VRAM. Expert tensors spill to system RAM while attention layers remain on GPU, with carefully tuned `-ot` regex patterns and `llama-fit-params` auto-placement determining which layers stay resident. Benchmarking across Qwen3-Coder-Next, Qwen3.5-122B, gpt-oss-120b, and Gemma-4-26B reveals that token generation speed is architecture-bound by active parameter count, not tunable away. KV cache quantization to `q8_0` is a universal win, halving VRAM footprint with negligible quality loss. CPU power state management proved critical: `power-profiles-daemon` silently degraded decode throughput across reboots until `cpupower.service` was configured to persist the performance governor.\n\nMedia generation spans image diffusion (Qwen Image 2.1, Krea 2, FLUX.2), video synthesis (MiniMax-H3, LTX-2.5), music generation (YuE2), speech synthesis (BreezeTTS 2 via `audio.cpp`), and transcription (Cohere Transcribe 2.0 with speaker diarization). A planned Colab burst lane extends capacity for fine-tuning and oversized models using Ada-compatible L4 instances."
+ },
+ {
+  "prompt": 111311,
+  "out": 531,
+  "finish": "stop",
+  "pp": 3552,
+  "tg": 159.7,
+  "found": 5,
+  "repeated": 0.0,
+  "text": "harbor: 7227\nwalnut: 8240\ncopper: 9253\nmeadow: 10266\nfalcon: 11279\n\n---\n\nThis documentation set describes a comprehensive local AI inference platform built on a single consumer workstation: an RTX 4070 12 GB GPU paired with an Intel i5-12600K and 64 GB DDR5. The system serves large language models, image/video generation, speech synthesis, and decision models through a unified router (`llama-swap`) that hot-swaps between models on demand, respecting the hard constraint that only one model can occupy VRAM at a time.\n\nA central technical theme is **hybrid CPU+GPU inference for models exceeding VRAM**. MoE models like Qwen3-Coder-Next (80B), gpt-oss-120b, and Qwen3.5-122B are split across GPU attention layers and CPU-resident expert tensors using `--override-tensor` patterns or `llama-fit-params` auto-placement. The documentation systematically sweeps offload strategies, KV cache quantization (q8_0 is a universal win), and speculative decoding, recording both positive and negative results with reproducible commands.\n\n**Inkling 2 Mini** receives the deepest optimization treatment. Its looped transformer architecture (24 physical blocks, 48 logical passes per token) breaks naive offloading. The journey from 5.9 to 109.6 tok/s involved custom llama.cpp forks, PolyStrata's Ada INT8 tensor-core kernels, elastic VRAM pools, DFlash 2 speculative drafting, and GSQ-RCO IQ3_S quantization \u2014 each step measured with bracketed A/B controls and quality gates.\n\n**ComfyUI integration** covers image generation (Qwen Image 2.1, Krea 2, FLUX.2 Klein, LTX-2.5 video) and exposes it via MCP for AI agent control, with Tailscale Funnel routing on port 443 for cloud sandbox access.\n\n**Fine-tuning plans** for Inkling 2 Mini detail a full pipeline from fleet agent log harvesting through Cartebase, to Colab QLoRA training, local LoRA merging, and four-tier evaluation.\n\n**Operational rigor** pervades everything: CPU power state management, GPU slot locking, maintenance windows, serving config validation, and structured evidence preservation with explicit acceptance criteria."
+ }
+]

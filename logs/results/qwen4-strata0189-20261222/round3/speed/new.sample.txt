@@ -1,0 +1,5 @@
+prose_0      prose     pt=    65 ct= 512 decode=   94.5 t/s prefill=    1.1
+prose_1      prose     pt=    65 ct= 512 decode=  104.4 t/s prefill=  172.9
+prose_2      prose     pt=    71 ct= 512 decode=  107.7 t/s prefill=  226.3
+prose_3      prose     pt=    68 ct= 512 decode=   94.9 t/s prefill=  194.5
+code_0       code      pt=    72 ct= 512 decode=  144.7 t/s prefill=  246.6

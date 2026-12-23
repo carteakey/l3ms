@@ -1,0 +1,32 @@
+[
+ {
+  "prompt": 18256,
+  "out": 473,
+  "finish": "stop",
+  "pp": 3797,
+  "tg": 191.4,
+  "found": 5,
+  "repeated": 0.0,
+  "text": "harbor: 4623\nwalnut: 5636\ncopper: 6649\nmeadow: 7662\nfalcon: 8675\n\n---\n\nThis documentation set describes a comprehensive local AI inference stack running on a single homelab machine (Yeti) with an RTX 4070 12 GB GPU, 64 GB DDR5 RAM, and an Intel i5-12600K. The system serves both large language models via llama.cpp and image/video generation via ComfyUI, with strict mutual exclusion between the two GPU workloads.\n\nA major technical theme is hybrid CPU+GPU inference for large Mixture-of-Experts (MoE) models that exceed VRAM capacity. The approach keeps attention layers and early transformer blocks on the GPU while offloading expert tensors to system RAM using llama.cpp's `--override-tensor` flag. Benchmarking across multiple models (Qwen3-Coder-Next, Qwen3.5-122B, gpt-oss-120b, Qwen3.6-35B-A3B) revealed that fit-derived placement, q8_0 KV cache quantization, and careful VRAM margin tuning are critical. The q8_0 KV cache is a universal win, halving VRAM consumption with negligible quality loss and measurable throughput gains.\n\nNetwork exposure is handled through Tailscale Funnel on port 443, chosen because cloud sandbox environments restrict outbound traffic to standard HTTPS ports. This enables remote agents (Claude Code cloud sessions, Codex CLI) to reach ComfyUI and llama-swap endpoints without firewall drops. The ComfyUI MCP server integration exposes 40 tools for image generation workflows, registered across multiple agent clients.\n\nThe audio.cpp runtime adds local TTS and voice cloning via BreezeTTS 2, achieving real-time-factor speeds of 0.38\u20130.48 on the same GPU. Speculative decoding with MTP drafters delivers 1.5\u20131.9x token generation speedups for models with built-in or external draft heads. The documentation emphasizes reproducibility, with pinned lockfiles, exact commit references, and standardized benchmark protocols across all measured configurations."
+ },
+ {
+  "prompt": 41891,
+  "out": 450,
+  "finish": "stop",
+  "pp": 3789,
+  "tg": 190.2,
+  "found": 5,
+  "repeated": 0.0,
+  "text": "harbor: 5367\nwalnut: 6380\ncopper: 7393\nmeadow: 8406\nfalcon: 9419\n\n---\n\nThis documentation set describes a comprehensive local AI inference infrastructure built around a single consumer workstation (RTX 4070 12 GB, 64 GB DDR5, Intel i5-12600K) running CachyOS Linux. The system serves language models, image generation, speech synthesis, and 3D rendering through mutually exclusive GPU access, coordinated by `llama-swap` as a model router and Tailscale Funnel for secure remote access.\n\nA central theme is hybrid CPU+GPU inference for large Mixture-of-Experts models that exceed VRAM. Expert tensors spill to system RAM while attention layers remain on GPU. The documentation systematically benchmarks tensor offload strategies (`-ot` regex patterns, `llama-fit-params` auto-placement, `-ncmoe` integer paths) across models ranging from 26B to 122B parameters. Key findings include: `q8_0` KV cache quantization is a universal free win; shared expert tensors (`_shexp`) must be explicitly included in offload patterns; and active parameter count per token, not total model size, determines decode speed.\n\nCPU power management proved critical for benchmark reproducibility. The `power-profiles-daemon` was identified as the root cause of intermittent 27\u201335 t/s decode speeds versus the expected 39\u201340 t/s. The fix involved persistent governor/EPP configuration through `cpupower.service` or `tuned`, with detailed documentation of the four-layer CPU power stack (governor, EPP, HWP, profile manager).\n\nThe media generation stack integrates ComfyUI for image/video diffusion, `audio.cpp` for TTS and voice cloning (BreezeTTS 2), and Blender 5.2 for 3D modeling\u2014all exposed through MCP servers for AI agent integration. A Colab burst lane plan addresses fine-tuning and oversized models beyond local VRAM constraints."
+ },
+ {
+  "prompt": 111310,
+  "out": 463,
+  "finish": "stop",
+  "pp": 3594,
+  "tg": 152.2,
+  "found": 5,
+  "repeated": 0.0,
+  "text": "harbor: 7227\nwalnut: 8240\ncopper: 9253\nmeadow: 10266\nfalcon: 11279\n\n---\n\nThis documentation set describes a comprehensive local AI inference platform built around a single consumer GPU (NVIDIA RTX 4070, 12 GB VRAM) paired with 64 GB DDR5 system RAM on a CachyOS Linux host. The central engineering challenge is running large language models, diffusion-based image generators, speech synthesis systems, and decision models on hardware that cannot hold any single model entirely in GPU memory. The solution is a hybrid CPU+GPU architecture where attention layers and hot expert weights stay on the GPU while the bulk of mixture-of-experts tensors are pinned in system RAM and streamed over PCIe or served from NVMe storage.\n\nA custom inference engine called llama-swap acts as a single-port OpenAI-compatible router that hot-swaps between dozens of model configurations, enforcing exclusive VRAM windows so that only one model family (text, image, or audio) occupies the GPU at a time. Tailscale Funnel exposes the active service on standard HTTPS port 443, enabling remote cloud sandboxes and agent clients to reach the endpoint without firewall restrictions.\n\nThe optimization work is deeply empirical. Each model receives systematic benchmarking across tensor placement strategies, KV cache quantization levels, speculative decoding configurations, and CPU power states. Inkling 2 Mini, for example, was pushed from 5.9 tok/s to over 109 tok/s through fourteen tuning sweeps, a custom elastic VRAM borrowing patch, and a five-engine shootout that ultimately selected PolyStrata with DFlash 2 drafting. Negative results are preserved alongside positive ones, creating an institutional memory that prevents repeated dead-end investigations.\n\nBeyond raw inference speed, the platform integrates ComfyUI for image and video generation, audio.cpp for speech synthesis and voice cloning, native decision models for typed classification tasks, and a fine-tuning pipeline targeting personal agent style distillation via Colab burst compute. Quality evaluation uses teacher-forced logit comparisons, KLD measurements, and held-out replay benchmarks to ensure that speed optimizations do not silently degrade output fidelity."
+ }
+]

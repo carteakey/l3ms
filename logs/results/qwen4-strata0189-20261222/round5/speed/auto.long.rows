@@ -1,0 +1,32 @@
+[
+ {
+  "prompt": 18257,
+  "out": 413,
+  "finish": "stop",
+  "pp": 3750,
+  "tg": 188.5,
+  "found": 5,
+  "repeated": 0.0,
+  "text": "**Harbor:** 4623\n**Walnut:** 5636\n**Copper:** 6649\n**Meadow:** 7662\n**Falcon:** 8675\n\n---\n\nThis documentation set describes a comprehensive local AI inference stack running on a single homelab machine equipped with an RTX 4070 12 GB GPU, an Intel i5-12600K CPU, and 64 GB of DDR5 RAM. The system serves multiple workloads\u2014large language models, image generation, and speech synthesis\u2014by enforcing strict mutual exclusion on GPU resources. When one service needs the GPU, the other must be stopped, and a Tailscale Funnel on port 443 exposes whichever service is active to remote agents and cloud sandboxes that restrict outbound traffic to standard HTTPS ports.\n\nA major technical theme is hybrid CPU+GPU inference for large Mixture-of-Experts models that exceed VRAM capacity. The benchmarking work systematically tests tensor offload strategies: keeping attention layers and early transformer blocks on GPU while spilling expert tensors to system RAM. The key insight is that active parameter count per token, not total model size, determines decode speed. A 122B model with 10B active parameters runs at roughly 10 tokens per second, while an 80B model with only 3B active parameters reaches nearly 40 tokens per second on the same hardware. KV cache quantization to q8_0 is a universal win, halving VRAM consumption with negligible quality loss and measurable throughput gains.\n\nThe ComfyUI integration adds image and video generation through MCP protocol support, with workflows symlinked into the user directory for API discovery. BreezeTTS 2 provides local speech synthesis with voice cloning capabilities, achieving real-time factors below 0.5 on the same GPU. Package upgrades, workflow templates, and frontend updates keep the media generation pipeline current with upstream releases."
+ },
+ {
+  "prompt": 41892,
+  "out": 482,
+  "finish": "stop",
+  "pp": 3744,
+  "tg": 180.7,
+  "found": 5,
+  "repeated": 0.0,
+  "text": "harbor: 5367\nwalnut: 6380\ncopper: 7393\nmeadow: 8406\nfalcon: 9419\n\n---\n\nThe documentation set describes a comprehensive local AI inference stack built around a single consumer workstation \u2014 an RTX 4070 12 GB GPU paired with 64 GB DDR5 RAM and an Intel i5-12600K \u2014 serving as a homelab for language models, image generation, speech synthesis, and 3D rendering. The central challenge is that 12 GB of VRAM cannot hold most modern models, so the entire operational design revolves around hybrid CPU+GPU inference: attention layers and early transformer blocks stay on the GPU while MoE expert tensors spill to system RAM. Benchmarking across multiple models (Qwen3-Coder-Next, Qwen3.6-35B-A3B, Qwen3.5-122B, gpt-oss-120b, Gemma 4) revealed that token generation speed is fundamentally bounded by active parameter count per token, not total model size, and that KV cache quantization to q8_0 is a universal free win \u2014 halving VRAM usage with negligible quality loss.\n\nA second major theme is CPU power management. Token generation throughput varied wildly between boots (27\u201340 t/s) until the root cause was traced to power-profiles-daemon resetting the energy performance preference on login. The fix involved layering governor, EPP, and HWP settings through cpupower.service or tuned, with detailed forensic documentation of how each layer interacts.\n\nThird, the stack exposes services externally via Tailscale Funnel on port 443, enabling cloud-based AI agents (Claude Code, Codex CLI) to reach local ComfyUI and llama-swap endpoints through strict egress firewalls. MCP (Model Context Protocol) bridges connect ComfyUI, Blender, and decision models to multiple agent clients over stdio.\n\nFinally, the documentation covers media generation pipelines \u2014 BreezeTTS 2 for speech, ComfyUI workflows for image/video synthesis, and a planned Colab burst lane for workloads exceeding local VRAM \u2014 all governed by exclusive GPU access protocols to prevent resource contention."
+ },
+ {
+  "prompt": 111311,
+  "out": 475,
+  "finish": "stop",
+  "pp": 3555,
+  "tg": 168.8,
+  "found": 5,
+  "repeated": 0.0,
+  "text": "harbor: 7227\nwalnut: 8240\ncopper: 9253\nmeadow: 10266\nfalcon: 11279\n\n---\n\nThis documentation set describes a comprehensive local AI inference platform built on a single consumer workstation: an RTX 4070 12 GB GPU paired with an Intel i5-12600K and 64 GB DDR5. The system serves multiple model families\u2014language, vision, audio, decision, and media generation\u2014through a unified router (`llama-swap`) that hot-swaps models into exclusive GPU VRAM windows.\n\nA central technical theme is **hybrid CPU+GPU MoE inference**. Large mixture-of-experts models (80B\u2013122B parameters) cannot fit entirely in 12 GB VRAM, so expert tensors spill to system RAM while attention and shared weights stay on GPU. Careful tensor placement via `--override-tensor` patterns, KV cache quantization (`q8_0`), and fit-derived layer counts determine throughput. The documentation records extensive benchmarking across Qwen3, Gemma 4, gpt-oss, and others, with measured prompt-processing and token-generation speeds.\n\n**Inkling 2 Mini optimization** represents the deepest case study. A 26.4B looped MoE model was pushed from 5.9 tok/s to 109.6 tok/s through engine selection (PolyStrata over llama.cpp), INT8 tensor-core prefill kernels, elastic VRAM pools, DFlash 2 speculative drafting, and GSQ-RCO quantization. The work documents why draft models hurt on tight VRAM, why visit-weighted cache budgeting matters for looped architectures, and how Ada Lovelace's INT8 path differs from FP16 defaults.\n\n**Operational rigor** pervades the documentation: CPU power-state forensics, negative-result preservation, quality gates via teacher-forced KLD measurements, and structured experiment reproducibility. The platform also integrates ComfyUI for image/video generation, audio.cpp for TTS, Blender MCP for 3D, and native decision models for fast typed classification\u2014all sharing the same GPU through documented switching procedures."
+ }
+]

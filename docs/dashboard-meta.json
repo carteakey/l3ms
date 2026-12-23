@@ -9,9 +9,9 @@
   "methodology": "The ranked list contains only results measured on the RTX 4070 12 GB node above under performance CPU governor, with active tiers gated on teacher-forced quality checks against same-GGUF llama.cpp FP16 KV (strict routing, routing shortcuts off). Historical fields not captured in the same run are shown as not recorded instead of being inferred. Community hardware stays in a separate, unranked dataset. Media and decision manifests describe native L3MS toolkit profiles and link directly to their setup guides and experiments; a listed profile is not a claim that its model is installed, running, or benchmarked.",
   "models": {
     "qwen4-35b-a3b": {
-      "profileSignature": "sha256:6eee33ce4dd91d9cf4f4063fcf6cdc1ff45b1fd84404e1721476581da38d486e",
+      "profileSignature": "sha256:9b25a8e4a8c33f09b9cf9d007de15031dba44373d8b913276d2ca325ee52cd4a",
       "displayName": "Qwen4 35B-A3B",
-      "summary": "Primary daily driver and startup preload on Strata 0.1.82 control + 0.1.81 unified engine with PR #9141 0-ULP VRAM switches and calibrated STRP expert profile. Pairs ISTA-DASLab GSQ-RCO-IQ3_XXS with NVMe Q8_0 PLE and DFlash 2 at 256k K8V4 context, delivering 229.8 t/s sampled (240.5 t/s greedy) decode, 3,444/3,488 t/s pp8k/pp16k prefill, and 95.33% top-1 / 67.76% next-token accuracy vs llama.cpp FP16.",
+      "summary": "Primary daily driver and startup preload on Strata engine 0.1.89 with Control 0.1.90 and the engine's own defaults. Pairs ISTA-DASLab GSQ-RCO-IQ3_XXS with NVMe Q8_0 PLE and DFlash 2 at 256k K8V4 context: 225.1 t/s sampled (246.2 t/s greedy) decode, 3,681/3,742 t/s pp8k/pp16k prefill, and 95.03% top-1 / 67.81% next-token accuracy vs llama.cpp FP16.",
       "role": "Primary Daily Driver (Preload)",
       "tier": "burst",
       "engine": "strata-q4-next",
@@ -23,14 +23,14 @@
       "ramGb": 20.0,
       "diskGb": 35.0,
       "nvmeStream": "20.3 GB Q8_0 PLE",
-      "tps": 229.8,
-      "pp": 3444,
-      "pp8k": 3444,
-      "pp16k": 3488,
+      "tps": 225.1,
+      "pp": 3681,
+      "pp8k": 3681,
+      "pp16k": 3742,
       "testedContext": "256k",
-      "cacheState": "k8v4 KV (--kv-grow); 6,793 GPU experts (97.2% cold / 99.0% warm hit); calibrated STRP; --pcie-frac 0.55; PR #9141 0-ULP Tier-1 env; strict routing (95.33% top-1 / 67.76% next-token acc vs 68.05% llama.cpp f16); 240.5 t/s greedy",
+      "cacheState": "k8v4 KV (--kv-grow); 6,173 GPU experts plus a concurrent CPU pool for misses; CPU/PCIe split chosen by the engine; calibrated STRP; strict routing (95.03% top-1 / 67.81% next-token acc vs 68.05% llama.cpp f16); 246.2 t/s greedy",
       "draftAcceptance": "DFlash 2 Q4_0 (--spec 6 --draft-conf 0.35 --draft-tap block-input)",
-      "llamaCppCommit": "strata-q4-next (Strata 0.1.82 control + 0.1.81 unified strata engine, Ada sm_89, PR #9141 0-ULP Tier-1 + calibrated STRP)",
+      "llamaCppCommit": "strata-q4-next (Strata 0.1.90 control + 0.1.89 engine, Ada sm_89, engine defaults + calibrated STRP)",
       "quant": "ISTA-DASLab GSQ-RCO-IQ3_XXS + Q8_0 PLE",
       "tags": [
         "MoE",
@@ -40,7 +40,7 @@
         "256k",
         "Preload"
       ],
-      "benchmark": "logs/results/qwen4-strp-20261216/README.md"
+      "benchmark": "logs/results/qwen4-strata0189-20261222/README.md"
     },
     "qwen4-35b-a3b-vision": {
       "profileSignature": "sha256:86c8fd448dea8040e9b0850f4283460228339ca43a69bd192a5e04bf93339a9d",
@@ -519,13 +519,13 @@
       "slot": "Primary Daily Driver (Preload)",
       "title": "Qwen4 35B-A3B",
       "modelId": "qwen4-35b-a3b",
-      "profileSignature": "sha256:6eee33ce4dd91d9cf4f4063fcf6cdc1ff45b1fd84404e1721476581da38d486e",
+      "profileSignature": "sha256:9b25a8e4a8c33f09b9cf9d007de15031dba44373d8b913276d2ca325ee52cd4a",
       "lane": "language",
       "engine": "strata-q4-next",
       "quant": "GSQ-RCO-IQ3_XXS + NVMe Q8_0 PLE + DFlash 2",
       "tier": "burst",
-      "headline": "218.2 t/s sampled · 240.0 greedy · 3,443 pp8k",
-      "subline": "Startup preload: Qwen4-35B-A3B GSQ-RCO-IQ3_XXS on Strata 0.1.78/0.1.77 with 256k K8V4 elastic KV and DFlash 2 (--spec 6 --draft-conf 0.35).",
+      "headline": "225.1 t/s sampled · 246.2 greedy · 3,681 pp8k",
+      "subline": "Startup preload: Qwen4-35B-A3B GSQ-RCO-IQ3_XXS on Strata 0.1.90/0.1.89 with 256k K8V4 elastic KV and DFlash 2 (--spec 6 --draft-conf 0.35).",
       "vramGb": 11.0,
       "ramGb": 20.0
     },

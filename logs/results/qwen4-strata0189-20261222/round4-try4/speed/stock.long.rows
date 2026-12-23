@@ -1,0 +1,32 @@
+[
+ {
+  "prompt": 18257,
+  "out": 478,
+  "finish": "stop",
+  "pp": 3738,
+  "tg": 207.1,
+  "found": 5,
+  "repeated": 0.0,
+  "text": "harbor: 4623\nwalnut: 5636\ncopper: 6649\nmeadow: 7662\nfalcon: 8675\n\n---\n\nThis documentation set covers a comprehensive local AI inference stack running on a single homelab machine (Yeti) with an RTX 4070 12 GB GPU, 64 GB DDR5 RAM, and an Intel i5-12600K CPU. The primary challenge is running large language models, image generation pipelines, and audio synthesis on consumer-grade hardware that cannot hold everything in VRAM simultaneously.\n\n**GPU memory management and model offloading** is the dominant technical theme. Large Mixture-of-Experts models (Qwen3-Coder-Next at 80B, Qwen3.5-122B, gpt-oss-120b) are split across GPU and CPU using llama.cpp's `--override-tensor` flags to place attention layers and early transformer blocks on the GPU while spilling expert tensors to system RAM. The `llama-fit-params` tool derives optimal layer splits automatically. A critical discovery is that shared expert tensors (`_shexp`) must be included in offload patterns alongside routed experts (`_exps`), or VRAM silently overflows. KV cache quantization to `q8_0` is a universal win \u2014 it halves VRAM usage with negligible quality loss and measurably improves token generation speed.\n\n**Mutual exclusion between workloads** is enforced through systemd services: `llama-swap` handles LLM serving while ComfyUI handles image diffusion, and only one can occupy the GPU at a time. Tailscale Funnel exposes whichever service is active on port 443, enabling remote access from cloud sandboxes that restrict outbound traffic to standard HTTPS ports.\n\n**Benchmarking methodology** is rigorous, measuring prompt processing (pp) and token generation (tg) across multiple offload strategies per model. Speculative decoding with MTP drafters yields 1.5\u20131.9x speedups on models with built-in prediction heads. The audio.cpp runtime adds BreezeTTS 2 for local voice synthesis and cloning at 2\u20132.6x real-time speed."
+ },
+ {
+  "prompt": 41892,
+  "out": 488,
+  "finish": "stop",
+  "pp": 3729,
+  "tg": 189.3,
+  "found": 5,
+  "repeated": 0.0,
+  "text": "**harbor: 5367**\n**walnut: 6380**\n**copper: 7393**\n**meadow: 8406**\n**falcon: 9419**\n\n---\n\nThis documentation set describes a comprehensive local AI inference infrastructure built around a single consumer workstation (RTX 4070 12 GB, 64 GB DDR5, Intel i5-12600K) running CachyOS Linux. The system serves multiple AI workloads\u2014language models, image generation, speech synthesis, 3D modeling, and decision models\u2014through a unified routing layer (`llama-swap`) that enforces exclusive GPU access between workloads.\n\nA major technical theme is **hybrid CPU+GPU MoE inference**. Large mixture-of-experts models (80B\u2013122B parameters) don't fit in 12 GB VRAM, so expert tensors are offloaded to system RAM while attention layers stay on GPU. The documentation systematically benchmarks tensor offload strategies (`-ot` regex patterns, `llama-fit-params` auto-placement, `-ncmoe` integer counts), KV cache quantization (`q8_0` as a universal win), and CPU power management (governor/EPP/HWP layering) to maximize token generation throughput. The root cause of intermittent performance degradation was traced to `power-profiles-daemon` silently resetting CPU power profiles across boots.\n\n**ComfyUI integration** covers GPU-accelerated image and video generation (Qwen Image 2.1, Krea 2, MiniMax-H3, LTX-2.5, YuE2), exposed remotely via Tailscale Funnel on port 443 to satisfy cloud sandbox egress restrictions. The Model Context Protocol (MCP) bridges AI agents to ComfyUI, Blender, and other tools through standardized stdio transport.\n\n**Audio and speech** run through `audio.cpp` (BreezeTTS 2 voice synthesis/cloning) and Cohere Transcribe 2.0 with speaker diarization. A **Colab burst lane** plan addresses fine-tuning and oversized models beyond local VRAM. Throughout, the documentation emphasizes reproducible benchmarking, evidence preservation, and strict operational runbooks for GPU mutual exclusion."
+ },
+ {
+  "prompt": 111311,
+  "out": 492,
+  "finish": "stop",
+  "pp": 3552,
+  "tg": 182.4,
+  "found": 5,
+  "repeated": 0.0,
+  "text": "harbor: 7227\nwalnut: 8240\ncopper: 9253\nmeadow: 10266\nfalcon: 11279\n\n---\n\nThis documentation set describes a comprehensive local AI inference platform built on a single consumer workstation: an RTX 4070 (12 GB VRAM), Intel i5-12600K, and 64 GB DDR5. The system serves language models, image/video generation, speech synthesis, transcription, 3D modeling, and decision models through a unified routing layer (`llama-swap`) that hot-swaps between models on demand.\n\n**Hybrid CPU+GPU inference** is the central technical challenge. Large Mixture-of-Experts models (80B\u2013122B parameters) cannot fit in 12 GB VRAM, so expert tensors spill to system RAM while attention layers stay on GPU. Careful tensor placement via `--override-tensor` patterns, KV cache quantization (`q8_0`), and fit-derived layer counts determine throughput. The documentation records extensive benchmarking across multiple models, with decode speeds ranging from 9.8 t/s (122B, 10B active) to 52 t/s (35B, 8B active).\n\n**Specialized inference engines** extend beyond stock llama.cpp. PolyStrata and Strata provide Ada-specific INT8 tensor core kernels, elastic VRAM pools, and speculative decoding (DFlash 2, DSpark). Inkling 2 Mini's looped transformer architecture required visit-weighted cache budgeting and custom CUDA MoE prompt kernels, ultimately reaching 109.6 t/s decode with the GSQ-RCO IQ3_S quant.\n\n**Media generation** runs through ComfyUI with MCP integration, supporting Qwen Image 2.1, Krea 2, FLUX.2 Klein, MiniMax-H3 video, and YuE2 music. Tailscale Funnel exposes the service on port 443 for cloud agent access. GPU exclusivity between text and image modes is strictly managed.\n\n**Fine-tuning planning** outlines a multi-stage QLoRA pipeline for Inkling 2 Mini using Colab burst compute, with personal agent trajectory data blended with public datasets and rigorous evaluation gates."
+ }
+]

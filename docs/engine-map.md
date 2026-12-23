@@ -24,8 +24,8 @@ vendor/polystrata-lean/build/strata --version
 
 | tier | engine binary | engine | control | config |
 | :--- | :--- | :--- | :--- | :--- |
-| `qwen4-35b-a3b` | `strata-q4-next/components/shapes/q4_lite/engine/0.1.81-linux-x86_64-cuda-cuda13/strata` | **0.1.81** | 0.1.82 | `strata-q4-next/strata-qwen4-35b-a3b-iq3xxs-df2-k8v4.json` |
-| `qwen4-35b-a3b-q4` | same | **0.1.81** | 0.1.82 | `strata-q4/strata-qwen4-35b-a3b.json` |
+| `qwen4-35b-a3b` | `strata-q4-next/components/shapes/q4_lite/engine/0.1.89-linux-x86_64-cuda-cuda13/strata` | **0.1.89** | 0.1.90 | `strata-q4-next/strata-qwen4-35b-a3b-iq3xxs-df2-k8v4.json` |
+| `qwen4-35b-a3b-q4` | `strata-q4-next/components/shapes/q4_lite/engine/0.1.81-linux-x86_64-cuda-cuda13/strata` | **0.1.81** | 0.1.82 | `strata-q4/strata-qwen4-35b-a3b.json` |
 | `qwen4-35b-a3b-vision` | same | **0.1.81** | 0.1.82 | `strata-q4/strata-qwen4-35b-a3b-vision.json` |
 | `qwen4-35b-a3b-loop` | same | **0.1.81** | 0.1.82 | `strata-q4/strata-qwen4-35b-a3b-loop.json` |
 | `qwen38-flash-next-plat` | `polystrata-lean/build/strata` | **0.1.66** | poly.12 | `polystrata-lean/strata-ud-iq2_xs-ple_q8.json` |
@@ -47,7 +47,8 @@ vendor/polystrata-lean/build/strata --version
 
 | our engine | upstream | our version | upstream newest (2026-12-16) | gap |
 | :--- | :--- | :--- | :--- | :--- |
-| Qwen4 tiers (all four) | `Niko1221/Strata` | **0.1.81** (`v0.2.26` package) | `v0.2.33`, engine `0.1.83` (no `sm_89` kernel delta vs `0.1.81`; calibrated `STRP` profile promoted from `0.1.82` data) | **current on Ada `sm_89`** |
+| `qwen4-35b-a3b` | `Niko1221/Strata` | **0.1.89** (`v0.2.37`) | `v0.2.38` (same Qwen4 engine) | **current** |
+| `qwen4-35b-a3b-q4`, `-vision`, `-loop` | `Niko1221/Strata` | **0.1.81** (`v0.2.32`) | `v0.2.38`, engine `0.1.89` | needs a `UD-Q4_K_XL` quality gate first |
 | `qwen38-flash-next-plat` family | `simplexai-labs/PolyStrata` (our lean cut) | **0.1.66** = poly.12, core Strata `0.2.20` | Strata `v0.2.32` engine `0.1.81`; PolyStrata `poly.16-rc.2` (core still `0.2.20`) | **11 engine releases behind** |
 | `inkling-2-mini` | `simplexai-labs/PolyStrata` (our lean cut) | `strata-poly` poly.12 | PolyStrata `poly.16-rc.2` (DMTP, BasinKV) | 4 poly releases behind |
 

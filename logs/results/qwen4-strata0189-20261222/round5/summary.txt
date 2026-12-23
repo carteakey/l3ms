@@ -1,0 +1,19 @@
+t/s                             cur1       new     stock      auto      cur2
+write, greedy                 242.86         -    242.34    248.26    242.24
+write, sample                 232.87         -    225.96    233.52     217.5
+read 18K                        3537         -      3745      3750      3562
+write after 18K                207.4         -     207.2     188.5     218.1
+facts found /5 at 18K              5         -         5         5         5
+repetition at 18K                0.0         -       0.0       0.0       0.0
+read 42K                        3540         -      3640      3744      3544
+write after 42K                190.5         -     180.7     180.7     204.2
+facts found /5 at 42K              5         -         5         5         5
+repetition at 42K                0.0         -       0.0       0.0       0.0
+read 110K                       3363         -      3547      3555      3345
+write after 110K               177.3         -     166.9     168.8     162.7
+facts found /5 at 110K             5         -         5         5         5
+repetition at 110K               0.0         -       0.0       0.0       0.0
+next-word accuracy %           67.59         -         -     67.76         -
+same top word as ref %         95.18         -         -     95.16         -
+outside ref top 5 %            0.049         -         -     0.098         -
+p, differs from cur1             1.0         -         -       1.0         -

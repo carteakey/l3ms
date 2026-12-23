@@ -1,0 +1,201 @@
+[strata] sampling defaults from the config: temperature=1.0, top_p=0.95, top_k=20, min_p=0.0, presence_penalty=0.0, repetition_penalty=1.0
+loading the model (the first start takes a minute or two) ...
+[strata] drafting: DFlash2 alone (--draft dflash2, --draft-conf 0.35)
+[strata] starting the engine: reading the model's weights ...
+[strata] still starting (20 s) - please wait ...
+[strata] still starting (40 s) - please wait ...
+[strata] loading the experts into RAM (about 15 GB) and locking part of them for the GPU.
+         YOUR PC CAN BE SLOW OR STOP RESPONDING FOR 1-3 MINUTES NOW - this is normal.
+         Please wait and don't close this window; the server says when it is ready.
+[strata] experts loaded: 11.28 GiB at 2.31 GiB/s (59 s so far)
+[strata] filling the GPU's expert cache (6809 experts, 7.48 GiB of VRAM) ...
+[strata] almost ready ...
+ready: http://127.0.0.1:8031/v1  (OpenAI: /v1/chat/completions, Anthropic: /v1/messages, context 262144 tokens)
+       open http://127.0.0.1:8031/ in a browser to chat; close this window to stop the model
+[strata] done: 8 tokens in 0 s (110.5 tok/s) (stop, cancel=False), expert cache 96.9% hit (+1.5% of the routed experts over PCIe)
+[strata] answering: 156 of max 512 tokens, 186.4 tok/s, 1 s
+[strata] answering: 324 of max 512 tokens, 176.2 tok/s, 2 s
+[strata] answering: 498 of max 512 tokens, 175.4 tok/s, 3 s
+[strata] done: 512 tokens in 3 s (174.7 tok/s) (length, cancel=False), expert cache 98.4% hit (+0.5% of the routed experts over PCIe)
+[strata] answering: 176 of max 512 tokens, 208.1 tok/s, 1 s
+[strata] answering: 360 of max 512 tokens, 194.2 tok/s, 2 s
+[strata] done: 512 tokens in 3 s (189.0 tok/s) (length, cancel=False), expert cache 99.0% hit (+0.2% of the routed experts over PCIe)
+[strata] answering: 169 of max 512 tokens, 207.9 tok/s, 1 s
+[strata] answering: 375 of max 512 tokens, 206.5 tok/s, 2 s
+[strata] done: 512 tokens in 3 s (197.5 tok/s) (length, cancel=False), expert cache 98.6% hit (+0.5% of the routed experts over PCIe)
+[strata] answering: 158 of max 512 tokens, 194.4 tok/s, 1 s
+[strata] answering: 347 of max 512 tokens, 190.8 tok/s, 2 s
+[strata] done: 512 tokens in 3 s (190.1 tok/s) (length, cancel=False), expert cache 98.8% hit (+0.3% of the routed experts over PCIe)
+[strata] answering: 202 of max 512 tokens, 246.4 tok/s, 1 s
+[strata] answering: 501 of max 512 tokens, 273.6 tok/s, 2 s
+[strata] done: 512 tokens in 2 s (274.5 tok/s) (length, cancel=False), expert cache 97.5% hit (+1.8% of the routed experts over PCIe)
+[strata] answering: 204 of max 512 tokens, 250.3 tok/s, 1 s
+[strata] done: 512 tokens in 2 s (286.3 tok/s) (length, cancel=False), expert cache 98.0% hit (+1.1% of the routed experts over PCIe)
+[strata] answering: 191 of max 512 tokens, 230.7 tok/s, 1 s
+[strata] answering: 435 of max 512 tokens, 237.8 tok/s, 2 s
+[strata] done: 512 tokens in 2 s (244.5 tok/s) (length, cancel=False), expert cache 98.1% hit (+1.0% of the routed experts over PCIe)
+[strata] answering: 181 of max 512 tokens, 212.7 tok/s, 1 s
+[strata] answering: 427 of max 512 tokens, 230.0 tok/s, 2 s
+[strata] done: 512 tokens in 2 s (237.9 tok/s) (length, cancel=False), expert cache 98.3% hit (+0.8% of the routed experts over PCIe)
+[strata] answering: 169 of max 768 tokens, 208.7 tok/s, 1 s
+[strata] answering: 427 of max 768 tokens, 235.8 tok/s, 2 s
+[strata] answering: 699 of max 768 tokens, 248.6 tok/s, 3 s
+[strata] done: 768 tokens in 3 s (249.7 tok/s) (length, cancel=False), expert cache 98.2% hit (+0.9% of the routed experts over PCIe)
+[strata] answering: 237 of max 768 tokens, 287.6 tok/s, 1 s
+[strata] answering: 584 of max 768 tokens, 319.5 tok/s, 2 s
+[strata] done: 768 tokens in 3 s (320.7 tok/s) (length, cancel=False), expert cache 98.0% hit (+1.2% of the routed experts over PCIe)
+[strata] answering: 125 of max 768 tokens, 300.9 tok/s, 1 s
+[strata] answering: 470 of max 768 tokens, 330.3 tok/s, 2 s
+[strata] done: 768 tokens in 3 s (334.0 tok/s) (length, cancel=False), expert cache 98.1% hit (+1.2% of the routed experts over PCIe)
+[strata] answering: 128 of max 768 tokens, 317.6 tok/s, 1 s
+[strata] answering: 519 of max 768 tokens, 365.9 tok/s, 2 s
+[strata] done: 768 tokens in 3 s (372.2 tok/s) (length, cancel=False), expert cache 98.4% hit (+1.0% of the routed experts over PCIe)
+[strata] reading the prompt: 4,096 of 9,596 tokens, 1 s so far
+[strata] reading the prompt: 8,192 of 9,596 tokens, 2 s so far
+[strata] answering: 53 of max 384 tokens, 142.3 tok/s, 3 s
+[strata] answering: 246 of max 384 tokens, 178.1 tok/s, 4 s
+[strata] done: 384 tokens in 5 s (187.4 tok/s) (length, cancel=False), expert cache 97.1% hit (+1.7% of the routed experts over PCIe)
+[strata] reading the prompt: 4,096 of 10,653 tokens, 1 s so far
+[strata] reading the prompt: 8,192 of 10,653 tokens, 2 s so far
+[strata] answering: 23 of max 384 tokens, 92.0 tok/s, 3 s
+[strata] answering: 243 of max 384 tokens, 210.6 tok/s, 4 s
+[strata] done: 384 tokens in 5 s (204.0 tok/s) (length, cancel=False), expert cache 99.1% hit (+0.2% of the routed experts over PCIe)
+[strata] reading the prompt: 4,096 of 21,109 tokens, 1 s so far
+[strata] reading the prompt: 8,192 of 21,109 tokens, 2 s so far
+[strata] reading the prompt: 12,288 of 21,109 tokens, 3 s so far
+[strata] reading the prompt: 16,384 of 21,109 tokens, 4 s so far
+[strata] reading the prompt: 20,480 of 21,109 tokens, 5 s so far
+[strata] answering: 107 of max 384 tokens, 189.5 tok/s, 6 s
+[strata] answering: 276 of max 384 tokens, 175.6 tok/s, 7 s
+[strata] done: 384 tokens in 8 s (175.1 tok/s) (length, cancel=False), expert cache 98.8% hit (+0.3% of the routed experts over PCIe)
+[strata] reading the prompt: 4,096 of 22,182 tokens, 1 s so far
+[strata] reading the prompt: 8,192 of 22,182 tokens, 2 s so far
+[strata] reading the prompt: 12,288 of 22,182 tokens, 3 s so far
+[strata] reading the prompt: 16,384 of 22,182 tokens, 4 s so far
+[strata] reading the prompt: 20,480 of 22,182 tokens, 6 s so far
+[strata] answering: 62 of max 384 tokens, 202.3 tok/s, 7 s
+[strata] answering: 236 of max 384 tokens, 179.1 tok/s, 8 s
+[strata] done: 384 tokens in 8 s (183.5 tok/s) (length, cancel=False), expert cache 99.2% hit (+0.2% of the routed experts over PCIe)
+[strata] reading the prompt: 4,096 of 18,257 tokens, 1 s so far
+[strata] reading the prompt: 8,192 of 18,257 tokens, 2 s so far
+[strata] reading the prompt: 12,288 of 18,257 tokens, 3 s so far
+[strata] reading the prompt: 16,384 of 18,257 tokens, 4 s so far
+[strata] answering: 54 of max 700 tokens, 205.2 tok/s, 5 s
+[strata] answering: 253 of max 700 tokens, 199.4 tok/s, 6 s
+[strata] answering: 452 of max 700 tokens, 198.9 tok/s, 7 s
+[strata] done: 510 tokens in 8 s (191.7 tok/s) (stop, cancel=False), expert cache 98.7% hit (+0.5% of the routed experts over PCIe)
+[strata] reading the prompt: 4,096 of 41,892 tokens, 1 s so far
+[strata] reading the prompt: 8,192 of 41,892 tokens, 2 s so far
+[strata] reading the prompt: 12,288 of 41,892 tokens, 3 s so far
+[strata] reading the prompt: 16,384 of 41,892 tokens, 4 s so far
+[strata] reading the prompt: 20,480 of 41,892 tokens, 6 s so far
+[strata] reading the prompt: 24,576 of 41,892 tokens, 7 s so far
+[strata] reading the prompt: 28,672 of 41,892 tokens, 8 s so far
+[strata] reading the prompt: 32,768 of 41,892 tokens, 9 s so far
+[strata] reading the prompt: 36,864 of 41,892 tokens, 10 s so far
+[strata] reading the prompt: 40,960 of 41,892 tokens, 11 s so far
+[strata] answering: 93 of max 700 tokens, 208.1 tok/s, 12 s
+[strata] answering: 276 of max 700 tokens, 189.7 tok/s, 13 s
+[strata] answering: 445 of max 700 tokens, 180.9 tok/s, 14 s
+[strata] done: 480 tokens in 15 s (176.5 tok/s) (stop, cancel=False), expert cache 99.0% hit (+0.3% of the routed experts over PCIe)
+[strata] reading the prompt: 4,096 of 111,311 tokens, 1 s so far
+[strata] reading the prompt: 8,192 of 111,311 tokens, 2 s so far
+[strata] reading the prompt: 12,288 of 111,311 tokens, 3 s so far
+[strata] reading the prompt: 16,384 of 111,311 tokens, 5 s so far
+[strata] reading the prompt: 20,480 of 111,311 tokens, 6 s so far
+[strata] reading the prompt: 24,576 of 111,311 tokens, 7 s so far
+[strata] reading the prompt: 28,672 of 111,311 tokens, 8 s so far
+[strata] reading the prompt: 32,768 of 111,311 tokens, 9 s so far
+[strata] reading the prompt: 36,864 of 111,311 tokens, 10 s so far
+[strata] reading the prompt: 40,960 of 111,311 tokens, 12 s so far
+[strata] reading the prompt: 45,056 of 111,311 tokens, 13 s so far
+[strata] reading the prompt: 49,152 of 111,311 tokens, 14 s so far
+[strata] reading the prompt: 53,248 of 111,311 tokens, 15 s so far
+[strata] reading the prompt: 57,344 of 111,311 tokens, 16 s so far
+[strata] reading the prompt: 61,440 of 111,311 tokens, 18 s so far
+[strata] reading the prompt: 65,536 of 111,311 tokens, 19 s so far
+[strata] reading the prompt: 69,632 of 111,311 tokens, 20 s so far
+[strata] reading the prompt: 73,728 of 111,311 tokens, 21 s so far
+[strata] reading the prompt: 77,824 of 111,311 tokens, 22 s so far
+[strata] reading the prompt: 81,920 of 111,311 tokens, 24 s so far
+[strata] reading the prompt: 86,016 of 111,311 tokens, 25 s so far
+[strata] reading the prompt: 90,112 of 111,311 tokens, 26 s so far
+[strata] reading the prompt: 94,208 of 111,311 tokens, 27 s so far
+[strata] reading the prompt: 98,304 of 111,311 tokens, 29 s so far
+[strata] reading the prompt: 102,400 of 111,311 tokens, 30 s so far
+[strata] reading the prompt: 106,496 of 111,311 tokens, 31 s so far
+[strata] reading the prompt: 110,592 of 111,311 tokens, 33 s so far
+[strata] answering: 92 of max 700 tokens, 191.6 tok/s, 34 s
+[strata] answering: 249 of max 700 tokens, 167.0 tok/s, 35 s
+[strata] answering: 403 of max 700 tokens, 161.3 tok/s, 36 s
+[strata] done: 471 tokens in 36 s (159.2 tok/s) (stop, cancel=False), expert cache 98.4% hit (+0.7% of the routed experts over PCIe)
+[strata] done: 8 tokens in 1 s (168.8 tok/s) (stop, cancel=False), expert cache 95.9% hit (+2.6% of the routed experts over PCIe)
+[strata] answering: 116 of max 512 tokens, 142.5 tok/s, 1 s
+[strata] answering: 251 of max 512 tokens, 137.7 tok/s, 2 s
+[strata] answering: 403 of max 512 tokens, 142.2 tok/s, 3 s
+[strata] done: 512 tokens in 4 s (144.2 tok/s) (length, cancel=False), expert cache 98.8% hit (+0.3% of the routed experts over PCIe)
+[strata] answering: 145 of max 512 tokens, 173.3 tok/s, 1 s
+[strata] answering: 284 of max 512 tokens, 154.1 tok/s, 2 s
+[strata] answering: 419 of max 512 tokens, 147.0 tok/s, 3 s
+[strata] done: 512 tokens in 4 s (145.8 tok/s) (length, cancel=False), expert cache 99.0% hit (+0.2% of the routed experts over PCIe)
+[strata] answering: 135 of max 512 tokens, 164.9 tok/s, 1 s
+[strata] answering: 310 of max 512 tokens, 170.3 tok/s, 2 s
+[strata] answering: 465 of max 512 tokens, 164.2 tok/s, 3 s
+[strata] done: 512 tokens in 3 s (161.5 tok/s) (length, cancel=False), expert cache 98.8% hit (+0.4% of the routed experts over PCIe)
+[strata] answering: 120 of max 512 tokens, 147.8 tok/s, 1 s
+[strata] answering: 278 of max 512 tokens, 153.4 tok/s, 2 s
+[strata] answering: 424 of max 512 tokens, 150.3 tok/s, 3 s
+[strata] done: 512 tokens in 4 s (150.1 tok/s) (length, cancel=False), expert cache 98.9% hit (+0.3% of the routed experts over PCIe)
+[strata] answering: 166 of max 512 tokens, 202.1 tok/s, 1 s
+[strata] answering: 418 of max 512 tokens, 228.6 tok/s, 2 s
+[strata] done: 512 tokens in 2 s (231.8 tok/s) (length, cancel=False), expert cache 97.4% hit (+1.9% of the routed experts over PCIe)
+[strata] answering: 188 of max 512 tokens, 232.3 tok/s, 1 s
+[strata] done: 512 tokens in 2 s (283.4 tok/s) (length, cancel=False), expert cache 98.0% hit (+1.1% of the routed experts over PCIe)
+[strata] answering: 168 of max 512 tokens, 203.8 tok/s, 1 s
+[strata] answering: 376 of max 512 tokens, 205.1 tok/s, 2 s
+[strata] done: 512 tokens in 3 s (213.6 tok/s) (length, cancel=False), expert cache 98.1% hit (+0.9% of the routed experts over PCIe)
+[strata] answering: 162 of max 512 tokens, 192.8 tok/s, 1 s
+[strata] answering: 400 of max 512 tokens, 216.5 tok/s, 2 s
+[strata] done: 512 tokens in 2 s (222.7 tok/s) (length, cancel=False), expert cache 98.3% hit (+0.8% of the routed experts over PCIe)
+[strata] answering: 179 of max 768 tokens, 219.1 tok/s, 1 s
+[strata] answering: 429 of max 768 tokens, 235.0 tok/s, 2 s
+[strata] answering: 671 of max 768 tokens, 237.2 tok/s, 3 s
+[strata] done: 768 tokens in 3 s (237.9 tok/s) (length, cancel=False), expert cache 98.2% hit (+0.9% of the routed experts over PCIe)
+[strata] answering: 249 of max 768 tokens, 304.2 tok/s, 1 s
+[strata] answering: 574 of max 768 tokens, 313.8 tok/s, 2 s
+[strata] done: 728 tokens in 2 s (320.4 tok/s) (stop, cancel=False), expert cache 97.9% hit (+1.3% of the routed experts over PCIe)
+[strata] answering: 145 of max 768 tokens, 353.1 tok/s, 1 s
+[strata] answering: 526 of max 768 tokens, 369.9 tok/s, 2 s
+[strata] done: 768 tokens in 3 s (373.1 tok/s) (length, cancel=False), expert cache 98.1% hit (+1.4% of the routed experts over PCIe)
+[strata] answering: 131 of max 768 tokens, 353.2 tok/s, 1 s
+[strata] answering: 505 of max 768 tokens, 367.3 tok/s, 2 s
+[strata] done: 768 tokens in 3 s (371.2 tok/s) (length, cancel=False), expert cache 98.4% hit (+1.1% of the routed experts over PCIe)
+[strata] reading the prompt: 4,096 of 9,597 tokens, 1 s so far
+[strata] reading the prompt: 8,192 of 9,597 tokens, 2 s so far
+[strata] answering: 60 of max 384 tokens, 150.1 tok/s, 3 s
+[strata] answering: 250 of max 384 tokens, 177.1 tok/s, 4 s
+[strata] done: 384 tokens in 5 s (177.2 tok/s) (length, cancel=False), expert cache 97.2% hit (+1.7% of the routed experts over PCIe)
+[strata] reading the prompt: 4,096 of 10,654 tokens, 1 s so far
+[strata] reading the prompt: 8,192 of 10,654 tokens, 2 s so far
+[strata] answering: 27 of max 384 tokens, 108.0 tok/s, 3 s
+[strata] answering: 199 of max 384 tokens, 170.8 tok/s, 4 s
+[strata] done: 384 tokens in 5 s (182.3 tok/s) (length, cancel=False), expert cache 98.8% hit (+0.4% of the routed experts over PCIe)
+[strata] reading the prompt: 4,096 of 21,110 tokens, 1 s so far
+[strata] reading the prompt: 8,192 of 21,110 tokens, 2 s so far
+[strata] reading the prompt: 12,288 of 21,110 tokens, 3 s so far
+[strata] reading the prompt: 16,384 of 21,110 tokens, 4 s so far
+[strata] reading the prompt: 20,480 of 21,110 tokens, 6 s so far
+[strata] answering: 96 of max 384 tokens, 171.2 tok/s, 7 s
+[strata] answering: 258 of max 384 tokens, 164.4 tok/s, 8 s
+[strata] done: 384 tokens in 8 s (162.0 tok/s) (length, cancel=False), expert cache 98.7% hit (+0.4% of the routed experts over PCIe)
+[strata] reading the prompt: 4,096 of 22,183 tokens, 1 s so far
+[strata] reading the prompt: 8,192 of 22,183 tokens, 2 s so far
+[strata] reading the prompt: 12,288 of 22,183 tokens, 3 s so far
+[strata] reading the prompt: 16,384 of 22,183 tokens, 4 s so far
+[strata] reading the prompt: 20,480 of 22,183 tokens, 6 s so far
+[strata] answering: 52 of max 384 tokens, 168.0 tok/s, 7 s
+[strata] answering: 234 of max 384 tokens, 177.7 tok/s, 8 s
+[strata] done: 384 tokens in 8 s (172.3 tok/s) (length, cancel=False), expert cache 99.0% hit (+0.3% of the routed experts over PCIe)
+
+[strata] stopping (Ctrl+C again to end the engine at once) ...
+[strata] stopped

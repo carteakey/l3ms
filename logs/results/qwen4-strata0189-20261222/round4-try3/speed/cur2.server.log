@@ -1,0 +1,32 @@
+[strata] sampling defaults from the config: temperature=1.0, top_p=0.95, top_k=20, min_p=0.0, presence_penalty=0.0, repetition_penalty=1.0
+loading the model (the first start takes a minute or two) ...
+[strata] drafting: DFlash2 alone (--draft dflash2, --draft-conf 0.35)
+[strata] starting the engine: reading the model's weights ...
+[strata] loading the experts into RAM (about 15 GB) and locking part of them for the GPU.
+         YOUR PC CAN BE SLOW OR STOP RESPONDING FOR 1-3 MINUTES NOW - this is normal.
+         Please wait and don't close this window; the server says when it is ready.
+[strata] experts loaded: 11.28 GiB at 2.33 GiB/s (24 s so far)
+[strata] filling the GPU's expert cache (6809 experts, 7.48 GiB of VRAM) ...
+[strata] almost ready ...
+ready: http://127.0.0.1:8031/v1  (OpenAI: /v1/chat/completions, Anthropic: /v1/messages, context 262144 tokens)
+       open http://127.0.0.1:8031/ in a browser to chat; close this window to stop the model
+[strata] done: 8 tokens in 0 s (96.7 tok/s) (stop, cancel=False), expert cache 96.7% hit (+1.7% of the routed experts over PCIe)
+[strata] answering: 94 of max 512 tokens, 121.7 tok/s, 1 s
+[strata] answering: 217 of max 512 tokens, 122.1 tok/s, 2 s
+[strata] answering: 326 of max 512 tokens, 116.8 tok/s, 3 s
+[strata] answering: 397 of max 512 tokens, 104.2 tok/s, 4 s
+[strata] done: 512 tokens in 5 s (106.3 tok/s) (length, cancel=False), expert cache 98.3% hit (+0.5% of the routed experts over PCIe)
+[strata] answering: 115 of max 512 tokens, 145.3 tok/s, 1 s
+[strata] answering: 239 of max 512 tokens, 132.7 tok/s, 2 s
+[strata] answering: 375 of max 512 tokens, 133.8 tok/s, 3 s
+[strata] answering: 503 of max 512 tokens, 132.2 tok/s, 4 s
+[strata] done: 512 tokens in 4 s (131.9 tok/s) (length, cancel=False), expert cache 98.9% hit (+0.3% of the routed experts over PCIe)
+[strata] answering: 97 of max 512 tokens, 125.4 tok/s, 1 s
+[strata] answering: 236 of max 512 tokens, 132.6 tok/s, 2 s
+[strata] answering: 371 of max 512 tokens, 132.9 tok/s, 3 s
+[strata] done: 512 tokens in 4 s (134.9 tok/s) (length, cancel=False), expert cache 98.7% hit (+0.5% of the routed experts over PCIe)
+
+[strata] stopping (Ctrl+C again to end the engine at once) ...
+[strata] the engine stopped unexpectedly (process exited; status unavailable): strata serve: decode expert cache hit rate: 98.7% (209780 hits / 212463 lookups); 977 more read by the GPU over PCIe or from another GPU (0.5% of all 213440 routed) | strata serve: suffix drafts: 1 windows, 2 of 3 drafts accepted | strata serve: conversation cache: skip parking (. The usual cause is running out of RAM: Linux then ends the biggest program (check: sudo dmesg | grep -i -E 'killed process|out of memory'); Windows slows down instead. Close other programs or use a smaller model (Q2_0 / IQ2_XS). The next request starts the engine again. Its log: /home/kchauhan/repos/l3ms/logs/results/qwen4-strata0189-20261222/round4-try3/speed/cur2.engine.log
+[strata] done: 62 tokens in 2 s (48.4 tok/s) (error, cancel=True)
+[strata] stopped

@@ -1,0 +1,32 @@
+[
+ {
+  "prompt": 18257,
+  "out": 474,
+  "finish": "stop",
+  "pp": 3733,
+  "tg": 202.6,
+  "found": 5,
+  "repeated": 0.0,
+  "text": "harbor: 4623\nwalnut: 5636\ncopper: 6649\nmeadow: 7662\nfalcon: 8675\n\n---\n\nThis documentation set describes a comprehensive local AI inference stack running on a single homelab machine (Yeti) with an RTX 4070 12 GB GPU, 64 GB DDR5 RAM, and an Intel i5-12600K CPU. The system serves both large language models and image/video generation workloads through mutually exclusive GPU sessions, switching between `llama-swap` for text inference and ComfyUI for diffusion-based media generation.\n\nA major technical theme is hybrid CPU+GPU inference for large Mixture-of-Experts (MoE) models that exceed VRAM capacity. The approach keeps attention layers and early transformer blocks on the GPU while offloading expert tensors to system RAM via `--override-tensor` patterns. Benchmarking across multiple models (Qwen3-Coder-Next, Qwen3.5-122B, gpt-oss-120b, Qwen3.6-35B-A3B, Gemma-4-26B) revealed that fit-derived placement, q8_0 KV cache quantization, and careful VRAM margin tuning are critical for stability. The q8_0 KV recommendation emerged as a universal win, halving cache memory with negligible quality loss.\n\nNetwork exposure is handled through Tailscale Funnel on port 443, enabling remote agents (Claude Code cloud sandboxes, Codex CLI, Gemini IDE) to reach both the LLM endpoint and ComfyUI's MCP server without firewall restrictions. The ComfyUI MCP integration exposes 40 tools for image generation, workflow execution, and model management.\n\nThe audio subsystem uses `audio.cpp` with BreezeTTS 2 for local speech synthesis, voice cloning, and streaming generation at roughly 2\u20132.6\u00d7 real-time speed. Speculative decoding via MTP drafters significantly boosts token generation for models like Gemma-4-26B and Qwen3.6-35B, achieving 1.5\u20131.9\u00d7 throughput gains over baseline configurations."
+ },
+ {
+  "prompt": 41892,
+  "out": 506,
+  "finish": "stop",
+  "pp": 3751,
+  "tg": 173.5,
+  "found": 5,
+  "repeated": 0.0,
+  "text": "## Access Numbers\n\nharbor: 5367\nwalnut: 6380\ncopper: 7393\nmeadow: 8406\nfalcon: 9419\n\n---\n\n## Summary of Technical Themes\n\nThe documentation describes a comprehensive local AI inference infrastructure built around a single RTX 4070 12 GB GPU on a homelab machine called Yeti, running CachyOS Linux. The central challenge is that 12 GB of VRAM is insufficient for most modern models, so the entire stack is designed around hybrid CPU+GPU execution where attention layers and early transformer blocks stay on the GPU while MoE expert tensors spill to system RAM. This pattern is formalized through `llama-fit-params` auto-placement and manual `-ot` override-tensor strategies, with extensive benchmarking across Qwen3, Qwen3.5, Qwen3.6, Gemma 4, and gpt-oss models. The key finding is that token generation speed is dominated by active parameter count per token, not total model size, and that KV cache quantization to `q8_0` is a universal free win that halves VRAM consumption with negligible quality loss.\n\nA second major theme is CPU power management. Intermittent decode-speed regressions were traced to `power-profiles-daemon` silently resetting the CPU governor and EPP hints on boot. The fix involved layering `cpupower.service` with explicit performance governor and EPP settings, with a narrow sudoers grant for a root-owned helper script to avoid privilege escalation risks.\n\nThird, the infrastructure exposes services externally through Tailscale Funnel on port 443, enabling cloud-based AI agents (Claude Code, Codex CLI) to reach local ComfyUI for image generation and `llama-swap` for LLM inference. The ComfyUI MCP integration provides 40 tools for workflow execution, model search, and system diagnostics.\n\nFinally, the stack extends beyond text into media generation: BreezeTTS 2 for speech synthesis and voice cloning via `audio.cpp`, Blender 5.2 for 3D modeling through MCP, and ComfyUI workflows for image and video generation using Qwen Image 2.1, Krea 2, LTX-2.5, and YuE2. A planned Colab burst lane addresses workloads exceeding local VRAM capacity."
+ },
+ {
+  "prompt": 111311,
+  "out": 430,
+  "finish": "stop",
+  "pp": 3554,
+  "tg": 142.1,
+  "found": 5,
+  "repeated": 0.0,
+  "text": "harbor: 7227\nwalnut: 8240\ncopper: 9253\nmeadow: 10266\nfalcon: 11279\n\n---\n\nThis documentation set describes a comprehensive local AI inference platform built on a single consumer workstation: an RTX 4070 12 GB GPU paired with an Intel i5-12600K and 64 GB DDR5. The system serves language models, image/video generation, speech synthesis, transcription, 3D modeling, and decision models through a unified routing layer (`llama-swap`) that hot-swaps between models on demand, respecting the hard constraint that only one model can occupy VRAM at a time.\n\nThe central technical challenge is running large mixture-of-experts models that exceed GPU memory. Expert tensors spill to system RAM and stream over PCIe during inference, while attention layers and hot experts remain on GPU. Careful tensor placement via `--override-tensor` patterns, KV cache quantization (`q8_0`), and engine-specific optimizations (PolyStrata's Ada INT8 tensor core kernels, elastic VRAM pools, visit-weighted expert caching) push decode speeds from single-digit tokens per second toward 100+ tok/s on models like Inkling 2 Mini. Benchmarking methodology is rigorous: bracketed A/B controls, teacher-forced quality gates, and preserved negative results prevent false promotions.\n\nA second theme is multi-engine specialization. Different engines (Strata, PolyStrata, llama.cpp, audio.cpp, ComfyUI) serve different model families, each compiled for Ada `sm_89` with specific CUDA fusions. The documentation tracks engine versions, upstream gaps, and rejected upgrades where newer builds regressed on this hardware.\n\nThird, the platform integrates deeply with AI agent workflows: MCP servers for ComfyUI and Blender, Tailscale Funnel for cloud sandbox access, and a fine-tuning pipeline targeting personal agent trajectory data distilled into local models via QLoRA on Colab burst compute."
+ }
+]

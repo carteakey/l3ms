@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Changed (Qwen4 engine, GPU slot and secret checks, 2026-12-23)
+
+- `qwen4-35b-a3b` now runs Strata engine `0.1.89` with Control `0.1.90` and the engine's own defaults: about 6% faster prompt reading, quality gate passed. `-q4`, `-vision` and `-loop` stay on `0.1.81`. Details: `docs/qwen4-35b-a3b-internal.md` §3.5.
+- Added `maintenance/gpu-slot.sh`: one shared GPU slot with a log of who took it and why.
+- Added `bench-models/qwen4-engine-upgrade.sh` to compare a new Strata release with the live one.
+- Added `maintenance/check-secrets.py`, a pre-commit hook in `.githooks/` and a CI step.
+- Moved speeds out of `AGENTS.md` and `llama-swap.yaml` to the model pages; old text is in `docs/serving-tiers.md`. Added `docs/gemma-4-26b-internal.md`.
+
 ### Changed (NemoChonk CPU/PCIe miss split, 2026-12-22)
 
 - `nemochonk-95b-a7b` now computes half of its missing experts on the CPU (4 threads) while PCIe copies the rest: about 24% faster writing on short prompts, less at 20K and beyond. The CPU math is approximate; KLD 0.0033 against 0.0030 without it, limit 0.013. Off for the image profile. `NEMOCHONK_CPU_SPLIT=0` turns it off.
