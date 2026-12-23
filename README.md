@@ -29,11 +29,15 @@ L3MS unifies three operational lanes under a single router ([`llama-swap`](llama
 4. **Empirical Benchmarking & Self-Tuning**:
    Houses automated dark testing harnesses ([`bench-models/`](bench-models/)), system frontmatter logging, paired A/B ladders, and the [Strata Tuning Matrix](docs/strata-tuning-matrix.md) to evaluate runtime switches against strict identity and quality gates.
 
-Everything is supervised via a fast, keyboard-driven Rust TUI with 720 unit tests, live process telemetry, and zero-downtime router reloading.
+Everything is supervised via a fast, keyboard-driven Rust TUI with over 770 unit tests, live process telemetry, and zero-downtime router reloading.
 
 ![L3MS Overview: router state, speed, prefill, VRAM, memory and recent requests](docs/screenshots/l3ms-overview-live.png)
 
-The same view on a plain Linux console: [ASCII mode](docs/screenshots/l3ms-overview-ascii.png).
+| Chat | Usage |
+|---|---|
+| ![Chat: one-line header with settings and context used](docs/screenshots/l3ms-chat.png) | ![Usage: requests, tokens, speed and busy time per model and day](docs/screenshots/l3ms-usage.png) |
+
+Also: the [Jobs list](docs/screenshots/l3ms-jobs-ops.png), and Overview on a plain Linux console in [ASCII mode](docs/screenshots/l3ms-overview-ascii.png).
 
 ## App Description
 

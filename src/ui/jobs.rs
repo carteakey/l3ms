@@ -186,7 +186,7 @@ pub fn draw_ops_modal(
     let height = area
         .height
         .saturating_sub(4)
-        .clamp(8, (crate::ops_jobs::OPS_JOBS.len() as u16) + 5);
+        .clamp(8, (crate::ops_jobs::OPS_JOBS.len() as u16) + 4);
     let modal = Rect {
         x: area.x + (area.width.saturating_sub(width)) / 2,
         y: area.y + (area.height.saturating_sub(height)) / 2,

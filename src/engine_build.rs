@@ -44,10 +44,13 @@ pub fn describe(dir: &Path) -> Option<String> {
     if dir.join(".git").exists() {
         return describe_git(dir);
     }
-    let build = std::fs::read_to_string(dir.join("BUILD.json")).ok()?;
-    let value: serde_json::Value = serde_json::from_str(&build).ok()?;
-    let version = value.get("version")?.as_str()?;
-    Some(format!("bundle {version} · updates via strata update"))
+    // Any file name works: the version is read from the folder it sits in.
+    binary_build("engine", dir).map(|version| bundle_line(&version))
+}
+
+/// `describe` for a release bundle of a known version.
+pub fn bundle_line(version: &str) -> String {
+    format!("bundle {version} · updates via strata update")
 }
 
 fn git(dir: &Path, args: &[&str]) -> Option<String> {

@@ -4180,6 +4180,18 @@ impl App {
         }
     }
 
+    /// Version of the engine binary a profile runs, from the file beside it.
+    fn profile_binary_build(&self, id: &str) -> Option<String> {
+        let binary = self
+            .resolved_profiles
+            .get(id)?
+            .contract
+            .engine
+            .binary
+            .as_deref()?;
+        crate::engine_build::binary_build(binary, &self.root)
+    }
+
     fn profile_quality_status(
         &self,
         id: &str,
@@ -4190,10 +4202,7 @@ impl App {
         let row = self.quality_rows.get(id);
         let resolved = self.resolved_profiles.get(id);
         let expected_sig = resolved.map(|p| p.signature.as_str());
-        let binary_build = resolved
-            .and_then(|p| p.contract.engine.binary.as_deref())
-            .and_then(|bin| crate::engine_build::binary_build(bin, &self.root));
-        let expected_build = binary_build.or_else(|| {
+        let expected_build = self.profile_binary_build(id).or_else(|| {
             self.engine_builds.get(id).and_then(|described| {
                 let build = parse_engine_summary(
                     String::new(),
@@ -4229,10 +4238,18 @@ impl App {
                 let value = self.yaml_macros.get(&format!("{}_server", server?))?;
                 let dir = crate::engine_build::checkout_dir(value, &self.root)?;
                 let canonical = fs::canonicalize(&dir).unwrap_or_else(|_| dir.clone());
-                let line = by_dir
-                    .entry(canonical.clone())
-                    .or_insert_with(|| crate::engine_build::describe(&dir))
-                    .clone()?;
+                // A bundle folder can hold several engine versions, so the
+                // binary the profile runs says more than the folder does.
+                let bundled = (!dir.join(".git").exists())
+                    .then(|| self.profile_binary_build(&entry.id))
+                    .flatten()
+                    .map(|version| crate::engine_build::bundle_line(&version));
+                let line = bundled.or_else(|| {
+                    by_dir
+                        .entry(canonical.clone())
+                        .or_insert_with(|| crate::engine_build::describe(&dir))
+                        .clone()
+                })?;
                 if !entry.disabled {
                     let needs_quality = !self.is_engine_entry(&entry.id)
                         && entry.tasks.iter().any(|task| task == "chat");
@@ -4253,13 +4270,14 @@ impl App {
             })
             .collect();
         let mut engines: Vec<(String, String, crate::ui::overview::EngineQuality)> = Vec::new();
-        let mut engine_index: HashMap<std::path::PathBuf, usize> = HashMap::new();
+        let mut engine_index: HashMap<(std::path::PathBuf, String), usize> = HashMap::new();
         for (id, canonical, name, line, needs_quality) in active_entries {
-            let idx = if let Some(&idx) = engine_index.get(&canonical) {
+            let key = (canonical, line.clone());
+            let idx = if let Some(&idx) = engine_index.get(&key) {
                 idx
             } else {
                 let idx = engines.len();
-                engine_index.insert(canonical, idx);
+                engine_index.insert(key, idx);
                 engines.push((name, line, crate::ui::overview::EngineQuality::default()));
                 idx
             };
@@ -13878,6 +13896,41 @@ models:
             app.serve_apply.is_none(),
             "failed-rollback config must not trigger apply"
         );
+    }
+
+    #[test]
+    fn overview_reads_the_engine_version_beside_the_served_binary() {
+        let fixture = AppFixture::new();
+        write_stack_fixture(&fixture);
+        let bundle = fixture.root.join("vendor/strata-q4-next");
+        let mut yaml = String::from(
+            "macros:\n  \"strata_server\": \"${env.L3MS_ROOT}/vendor/strata-q4-next/serve/server.py\"\nmodels:\n",
+        );
+        for (id, version) in [("chat-a", "0.1.89"), ("chat-b", "0.1.81")] {
+            let engine = bundle.join("engine").join(version);
+            fs::create_dir_all(&engine).unwrap();
+            let build = format!(r#"{{"version":"{version}"}}"#);
+            fs::write(engine.join("BUILD.json"), build).unwrap();
+            let config = bundle.join(format!("{id}.json"));
+            let exe = engine.join("strata");
+            fs::write(
+                &config,
+                format!(r#"{{"exe":"{}","args":[]}}"#, exe.display()),
+            )
+            .unwrap();
+            yaml.push_str(&format!(
+                "  \"{id}\":\n    cmd: |\n      python ${{strata_server}} --engine strata --config {} --port 8089\n",
+                config.display()
+            ));
+        }
+        // The folder's own file is from the release first unpacked there.
+        fs::write(bundle.join("BUILD.json"), r#"{"version":"0.1.74"}"#).unwrap();
+        fs::write(fixture.root.join("llama-swap.yaml"), yaml).unwrap();
+        let mut app = fixture.app();
+        app.refresh_stack_catalog();
+        app.refresh_bench_rates();
+        let builds: Vec<_> = app.overview_engines.iter().map(|e| &e.build).collect();
+        assert_eq!(builds, ["0.1.89", "0.1.81"]);
     }
 
     #[test]

@@ -40,7 +40,7 @@ pub const OPS_JOBS: &[OpsJobSpec] = &[
     OpsJobSpec {
         id: "health-check",
         label: "Health check",
-        summary: "Router, configs, bench drift, CPU, host, RAM and /tmp in one result",
+        summary: "Router, configs, bench drift, CPU, host, RAM",
         script_rel: "maintenance/health-check.sh",
         args: &[],
         risk: OpsRisk::ReadOnly,
@@ -48,7 +48,7 @@ pub const OPS_JOBS: &[OpsJobSpec] = &[
     OpsJobSpec {
         id: "engine-updates-check",
         label: "Check engine updates",
-        summary: "Fetch every engine checkout and refresh the +N counts",
+        summary: "Fetch all engines, refresh the +N counts",
         script_rel: "maintenance/check-engine-updates.sh",
         args: &[],
         risk: OpsRisk::ReadOnly,
@@ -64,7 +64,7 @@ pub const OPS_JOBS: &[OpsJobSpec] = &[
     OpsJobSpec {
         id: "llama-staged-build",
         label: "Build llama.cpp (staged)",
-        summary: "Builds beside the live engine; never replaces it",
+        summary: "Never replaces the live engine",
         script_rel: "maintenance/refresh-llama.sh",
         args: &["--gold", "--staged"],
         risk: OpsRisk::Mutating,
@@ -72,7 +72,7 @@ pub const OPS_JOBS: &[OpsJobSpec] = &[
     OpsJobSpec {
         id: "free-ram",
         label: "Free RAM held by /tmp",
-        summary: "Delete known caches over 12 h old; Health check previews them",
+        summary: "Delete known caches over 12 h old",
         script_rel: "maintenance/inference-mode.py",
         args: &["clean-tmp", "--yes"],
         risk: OpsRisk::Mutating,
