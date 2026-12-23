@@ -1,6 +1,7 @@
 use std::{
     collections::HashSet,
     process::{Command, Stdio},
+    time::{Duration, Instant},
 };
 
 #[cfg(target_os = "linux")]
@@ -34,6 +35,14 @@ pub struct GpuTelemetry {
     /// PCIe link as (current gen, current width, max gen, max width). The
     /// link drops to Gen1 at idle under ASPM, so read it alongside load.
     pub pcie: Option<(u32, u32, u32, u32)>,
+}
+
+/// One GPU compute process from `nvidia-smi --query-compute-apps`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GpuProcess {
+    pub pid: u32,
+    pub name: String,
+    pub used_mib: u64,
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -74,6 +83,9 @@ pub struct ServerIoTelemetry {
 pub struct SystemTelemetrySnapshot {
     pub resource_summary: String,
     pub gpu: Option<GpuTelemetry>,
+    /// Top GPU compute processes; `None` on ticks where they were not polled
+    /// (they refresh on a slower cadence than the rest of the snapshot).
+    pub gpu_processes: Option<Vec<GpuProcess>>,
     pub memory: Option<SystemMemoryTelemetry>,
     pub server_io: Option<ServerIoTelemetry>,
     pub host: HostTelemetry,
@@ -431,17 +443,15 @@ fn gpu_memory_mib(pids: &HashSet<u32>) -> Option<u64> {
     let output = {
         #[cfg(test)]
         let _fixture_guard = crate::control::process::executable_fixture_guard();
-        Command::new("nvidia-smi")
+        let mut command = Command::new("nvidia-smi");
+        command
             .args([
                 "--query-compute-apps=pid,used_memory",
                 "--format=csv,noheader,nounits",
             ])
-            .env("LC_ALL", "C")
-            .stdin(Stdio::null())
-            .stderr(Stdio::null())
-            .output()
-    }
-    .ok()?;
+            .env("LC_ALL", "C");
+        run_capped(&mut command, NVIDIA_SMI_TIMEOUT)
+    }?;
     if !output.status.success() {
         return None;
     }
@@ -525,25 +535,98 @@ fn parse_proc_net_dev(text: &str) -> Option<(u64, u64)> {
     found.then_some((rx, tx))
 }
 
+/// Cap on one `nvidia-smi` call: a wedged driver must not stall the telemetry
+/// thread, and with it every Overview reading, indefinitely.
+const NVIDIA_SMI_TIMEOUT: Duration = Duration::from_secs(5);
+
+/// Run a command with a hard timeout, capturing output like `Command::output`.
+/// Returns `None` when the command cannot start or exceeds `timeout`.
+fn run_capped(command: &mut Command, timeout: Duration) -> Option<std::process::Output> {
+    let mut child = command
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .ok()?;
+    let started = Instant::now();
+    loop {
+        if child.try_wait().ok()?.is_some() {
+            return child.wait_with_output().ok();
+        }
+        if started.elapsed() >= timeout {
+            let _ = child.kill();
+            let _ = child.wait();
+            return None;
+        }
+        std::thread::sleep(Duration::from_millis(10));
+    }
+}
+
 pub fn query_gpu_telemetry() -> Option<GpuTelemetry> {
     let output = {
         #[cfg(test)]
         let _fixture_guard = crate::control::process::executable_fixture_guard();
-        Command::new("nvidia-smi")
+        let mut command = Command::new("nvidia-smi");
+        command
             .args([
                 "--query-gpu=gpu_name,memory.total,memory.used,memory.free,utilization.gpu,utilization.memory,temperature.gpu,power.draw,power.limit,pcie.link.gen.current,pcie.link.width.current,pcie.link.gen.max,pcie.link.width.max",
                 "--format=csv,noheader,nounits",
             ])
-            .env("LC_ALL", "C")
-            .stdin(Stdio::null())
-            .stderr(Stdio::null())
-            .output()
-    }
-    .ok()?;
+            .env("LC_ALL", "C");
+        run_capped(&mut command, NVIDIA_SMI_TIMEOUT)
+    }?;
     if !output.status.success() {
         return None;
     }
     parse_nvidia_smi_gpu_query(&String::from_utf8_lossy(&output.stdout))
+}
+
+/// GPU compute processes holding VRAM, most first. Empty when `nvidia-smi`
+/// is unavailable, times out, or nothing holds the card.
+pub fn query_gpu_processes() -> Vec<GpuProcess> {
+    let output = {
+        #[cfg(test)]
+        let _fixture_guard = crate::control::process::executable_fixture_guard();
+        let mut command = Command::new("nvidia-smi");
+        command
+            .args([
+                "--query-compute-apps=pid,process_name,used_memory",
+                "--format=csv,noheader,nounits",
+            ])
+            .env("LC_ALL", "C");
+        run_capped(&mut command, NVIDIA_SMI_TIMEOUT)
+    };
+    let Some(output) = output else {
+        return Vec::new();
+    };
+    if !output.status.success() {
+        return Vec::new();
+    }
+    parse_gpu_processes(&String::from_utf8_lossy(&output.stdout))
+}
+
+/// Parse `--query-compute-apps=pid,process_name,used_memory` CSV, sorted by
+/// VRAM descending. Names can contain commas, so split on the first and last
+/// comma; rows with unparseable fields (e.g. `[N/A]` memory) are skipped.
+pub fn parse_gpu_processes(output: &str) -> Vec<GpuProcess> {
+    let mut processes: Vec<GpuProcess> = output
+        .lines()
+        .filter_map(|row| {
+            let row = row.trim();
+            if row.is_empty() {
+                return None;
+            }
+            let (pid, rest) = row.split_once(',')?;
+            let (name, memory) = rest.rsplit_once(',')?;
+            Some(GpuProcess {
+                pid: pid.trim().parse().ok()?,
+                name: name.trim().to_owned(),
+                used_mib: memory.trim().parse().ok()?,
+            })
+        })
+        .collect();
+    processes.sort_by(|a, b| b.used_mib.cmp(&a.used_mib).then_with(|| a.pid.cmp(&b.pid)));
+    processes
 }
 
 pub fn parse_nvidia_smi_gpu_query(output: &str) -> Option<GpuTelemetry> {
@@ -974,6 +1057,19 @@ mod tests {
             Some(3)
         );
         assert_eq!(pick_main_server(&[embed], |_| false), None);
+    }
+
+    #[test]
+    fn parse_gpu_processes_sorts_and_skips_bad_rows() {
+        let csv = "123, /opt/strata/engine, 11262\n456, Xorg, 302\n789, name, with, commas, 100\nbad row\n012, [N/A], [N/A]\n";
+        let processes = super::parse_gpu_processes(csv);
+        assert_eq!(processes.len(), 3);
+        assert_eq!(processes[0].pid, 123);
+        assert_eq!(processes[0].used_mib, 11262);
+        assert_eq!(processes[1].name, "Xorg");
+        assert_eq!(processes[2].name, "name, with, commas");
+        assert_eq!(processes[2].used_mib, 100);
+        assert!(super::parse_gpu_processes("").is_empty());
     }
 
     #[test]

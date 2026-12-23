@@ -14,7 +14,7 @@ use ratatui::{
 use unicode_width::UnicodeWidthStr;
 
 use crate::activity::{EngineLive, RequestRecord, RequestStats};
-use crate::telemetry::{DiskFree, GpuTelemetry, SystemMemoryTelemetry};
+use crate::telemetry::{DiskFree, GpuProcess, GpuTelemetry, SystemMemoryTelemetry};
 use crate::theme::{self, Level};
 use crate::ui::statusbar::{level, Metric};
 use crate::ui::widgets::{
@@ -160,6 +160,8 @@ pub struct OverviewInputs<'a> {
     pub endpoint: &'a str,
     pub gpu: Option<&'a GpuTelemetry>,
     pub gpu_history: &'a [u64],
+    /// Top GPU compute processes by VRAM (refreshed on a slower cadence).
+    pub gpu_processes: &'a [GpuProcess],
     pub memory: Option<&'a SystemMemoryTelemetry>,
     pub cpu_percent: Option<f64>,
     pub cpu_history: &'a [u64],
@@ -382,17 +384,46 @@ fn draw_hero(
         Some(who) => Span::styled(format!("  GPU slot: {who}"), theme::warning()),
         None => Span::styled("  GPU slot free", theme::dim()),
     });
+    if !inputs.gpu_processes.is_empty() {
+        let top = inputs
+            .gpu_processes
+            .iter()
+            .take(2)
+            .map(|process| {
+                let name = process.name.rsplit('/').next().unwrap_or(&process.name);
+                format!("{name} {}G", gib(process.used_mib))
+            })
+            .collect::<Vec<_>>()
+            .join(glyphs::sep());
+        router_line.spans.push(Span::styled(format!("  VRAM {top}"), theme::dim()));
+    }
     if let Some(unload) = &inputs.unload {
         router_line.spans.push(Span::styled(
             format!("{}{unload}", glyphs::sep()),
             theme::dim(),
         ));
     }
+    let mut hw_spans = vec![
+        Span::styled(wave, wave_style),
+        Span::styled(format!("  {hw_note}"), theme::dim()),
+    ];
+    if let Some(gpu) = inputs.gpu {
+        if let Some((gen, width, max_gen, max_width)) = gpu.pcie {
+            let link_level = pcie_link_level(gpu.pcie, gpu.gpu_util_percent);
+            let mut text = format!("{}PCIe gen{} x{}", glyphs::sep(), gen, width);
+            if link_level != Level::Ok {
+                text.push_str(&format!(" (max gen{} x{})", max_gen, max_width));
+            }
+            let style = if link_level == Level::Ok {
+                theme::dim()
+            } else {
+                link_level.style()
+            };
+            hw_spans.push(Span::styled(text, style));
+        }
+    }
     let right_lines = vec![
-        Line::from(vec![
-            Span::styled(wave, wave_style),
-            Span::styled(format!("  {hw_note}"), theme::dim()),
-        ]),
+        Line::from(hw_spans),
         router_line,
         Line::from(status_spans),
     ];
@@ -697,6 +728,39 @@ fn prefill_tile(inputs: &OverviewInputs) -> Tile {
     Tile::missing("Prefill", "no prompts yet")
 }
 
+/// Free VRAM under these levels risks failing the next allocation: an image
+/// encode graph needed 647 MiB on this card while only ~594 MiB was free.
+pub(crate) const VRAM_FREE_WARN_MIB: u64 = 1024;
+pub(crate) const VRAM_FREE_CRITICAL_MIB: u64 = 768;
+
+pub(crate) fn vram_free_level(free_mib: u64) -> Level {
+    if free_mib < VRAM_FREE_CRITICAL_MIB {
+        Level::Critical
+    } else if free_mib < VRAM_FREE_WARN_MIB {
+        Level::Warn
+    } else {
+        Level::Ok
+    }
+}
+
+/// PCIe link severity from (gen, width, max gen, max width). The link drops
+/// to Gen1 at idle under ASPM, which is normal, so a degraded link only warns
+/// while the GPU is busy.
+pub(crate) fn pcie_link_level(
+    pcie: Option<(u32, u32, u32, u32)>,
+    gpu_util_percent: u32,
+) -> Level {
+    let Some((gen, width, max_gen, max_width)) = pcie else {
+        return Level::Ok;
+    };
+    let degraded = gen < max_gen || width < max_width;
+    if degraded && gpu_util_percent >= 80 {
+        Level::Warn
+    } else {
+        Level::Ok
+    }
+}
+
 fn vram_tile(inputs: &OverviewInputs) -> Tile {
     let Some(gpu) = inputs.gpu else {
         return Tile::missing("VRAM", "not reported");
@@ -716,6 +780,10 @@ fn vram_tile(inputs: &OverviewInputs) -> Tile {
             detail = format!("{}G expert cache", gib(cache_mib));
         }
     }
+    let free_level = vram_free_level(gpu.free_vram_mib);
+    if free_level != Level::Ok && !detail.contains("free") {
+        detail.push_str(&format!("{}{} MiB free", glyphs::sep(), gpu.free_vram_mib));
+    }
     Tile {
         title: "VRAM",
         value: format!(
@@ -724,7 +792,7 @@ fn vram_tile(inputs: &OverviewInputs) -> Tile {
             gib(gpu.total_vram_mib)
         ),
         detail,
-        level: level(Metric::VramPercent, fraction * 100.0),
+        level: level(Metric::VramPercent, fraction * 100.0).max(free_level),
         gauge: Gauge::Meter(fraction),
     }
 }
@@ -1150,6 +1218,7 @@ pub(crate) mod tests {
             endpoint: ":8080",
             gpu: Some(gpu),
             gpu_history: &[0, 50, 100],
+            gpu_processes: &[],
             memory: Some(memory),
             cpu_percent: Some(2.0),
             cpu_history: &[2, 3],
@@ -1173,6 +1242,27 @@ pub(crate) mod tests {
             state_age: u64::MAX,
             rain_tick: 0,
         }
+    }
+
+    #[test]
+    fn vram_free_level_thresholds() {
+        assert_eq!(vram_free_level(2048), Level::Ok);
+        assert_eq!(vram_free_level(VRAM_FREE_WARN_MIB), Level::Ok);
+        assert_eq!(vram_free_level(VRAM_FREE_WARN_MIB - 1), Level::Warn);
+        assert_eq!(vram_free_level(VRAM_FREE_CRITICAL_MIB), Level::Warn);
+        assert_eq!(vram_free_level(VRAM_FREE_CRITICAL_MIB - 1), Level::Critical);
+        assert_eq!(vram_free_level(0), Level::Critical);
+    }
+
+    #[test]
+    fn pcie_link_level_ignores_idle_aspm_drop() {
+        let gen1_idle = Some((1, 16, 4, 16));
+        assert_eq!(pcie_link_level(gen1_idle, 0), Level::Ok);
+        assert_eq!(pcie_link_level(gen1_idle, 79), Level::Ok);
+        assert_eq!(pcie_link_level(gen1_idle, 80), Level::Warn);
+        assert_eq!(pcie_link_level(Some((4, 16, 4, 16)), 100), Level::Ok);
+        assert_eq!(pcie_link_level(Some((4, 8, 4, 16)), 90), Level::Warn);
+        assert_eq!(pcie_link_level(None, 100), Level::Ok);
     }
 
     pub(crate) fn gpu() -> GpuTelemetry {

@@ -1,4 +1,4 @@
- ╻   ┏━┓┏┳┓┏━┓  ▁▂▃▂▁───▁▂▃▂▁───  RTX 4070
+ ╻   ┏━┓┏┳┓┏━┓  ▁▂▃▂▁───▁▂▃▂▁───  RTX 4070 · PCIe gen1 x16
  ┃    ━┫┃┃┃┗━┓  Router  [● Serving]  GPU slot: nightly-bench · unloads in 8m
  ┗━╸ ┗━┛╹ ╹┗━┛  qwen38-flash-next-plat · :8080
  llama.cpp b13148 · strata-q4 0.1.74 no-kld · polystrata-lean +246

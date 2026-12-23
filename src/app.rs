@@ -70,10 +70,10 @@ use crate::{
     script_store::{collect_scripts_in, command_for_script, pretty_name, ScriptMode},
     state_store::{self, ChatSession, ChatSessionList, SavedChatSession},
     telemetry::{
-        cpu_percent_between, find_main_server, find_process_named, query_gpu_telemetry,
-        query_host_telemetry, query_server_io, query_system_memory, snapshot_descendants,
-        snapshot_process_group, GpuTelemetry, HostTelemetry, ServerIoTelemetry,
-        SystemMemoryTelemetry, SystemTelemetrySnapshot,
+        cpu_percent_between, find_main_server, find_process_named, query_gpu_processes,
+        query_gpu_telemetry, query_host_telemetry, query_server_io, query_system_memory,
+        snapshot_descendants, snapshot_process_group, GpuProcess, GpuTelemetry, HostTelemetry,
+        ServerIoTelemetry, SystemMemoryTelemetry, SystemTelemetrySnapshot,
     },
     text_buffer::TextBuffer,
     theme,
@@ -118,6 +118,9 @@ const BACKGROUND_QUEUE_CAPACITY: usize = 512;
 const EVENTS_PER_TICK: usize = 128;
 const MAX_PROCESS_LINE_BYTES: usize = 16 * 1024;
 const TELEMETRY_INTERVAL: Duration = Duration::from_secs(1);
+/// GPU process list refreshes every Nth telemetry tick; it is a second
+/// `nvidia-smi` spawn and does not need the 1 Hz cadence.
+const GPU_PROCESSES_EVERY_N_TICKS: u64 = 5;
 /// Time a stopped job has to clean up before it is killed. A bench may have to
 /// unload its model and start the router again.
 const STOP_GRACE: Duration = Duration::from_secs(30);
@@ -656,6 +659,10 @@ struct App {
     host: HostTelemetry,
     cpu_percent: Option<f64>,
     gpu_telemetry: Option<GpuTelemetry>,
+    /// Top GPU compute processes by VRAM, from the last polled tick.
+    gpu_processes: Vec<GpuProcess>,
+    /// Telemetry ticks since start; paces the slower GPU process poll.
+    telemetry_seq: u64,
     sys_memory: Option<SystemMemoryTelemetry>,
     server_io: Option<ServerIoTelemetry>,
     gpu_util_history: VecDeque<u64>,
@@ -865,6 +872,8 @@ impl App {
             host: HostTelemetry::default(),
             cpu_percent: None,
             gpu_telemetry: None,
+            gpu_processes: Vec::new(),
+            telemetry_seq: 0,
             sys_memory: None,
             server_io: None,
             gpu_util_history: VecDeque::with_capacity(60),
@@ -1548,6 +1557,9 @@ impl App {
                                 self.last_server_read_time = Some(Instant::now());
                             }
                             self.gpu_telemetry = snapshot.gpu;
+                            if let Some(processes) = snapshot.gpu_processes {
+                                self.gpu_processes = processes;
+                            }
                             self.sys_memory = snapshot.memory;
                             self.server_io = snapshot.server_io;
                             if let (Some(previous), Some(current)) =
@@ -1680,6 +1692,8 @@ impl App {
 
         self.telemetry_pending = true;
         self.telemetry_last_started = Some(Instant::now());
+        self.telemetry_seq += 1;
+        let poll_processes = self.telemetry_seq % GPU_PROCESSES_EVERY_N_TICKS == 0;
         let sender = self.sender.clone();
         thread::spawn(move || {
             let res_summary = if let Some((process_group, elapsed)) = running_target {
@@ -1701,6 +1715,7 @@ impl App {
             };
 
             let gpu = query_gpu_telemetry();
+            let gpu_processes = poll_processes.then(query_gpu_processes);
             let memory = query_system_memory();
             // Whichever model server is up: llama.cpp or a Strata build.
             let server_io = find_main_server(MODEL_SERVER_COMMANDS, INFERENCE_PORT)
@@ -1716,6 +1731,7 @@ impl App {
             let snapshot = SystemTelemetrySnapshot {
                 resource_summary: res_summary,
                 gpu,
+                gpu_processes,
                 memory,
                 server_io,
                 host: query_host_telemetry(&watched_disks),
@@ -4439,6 +4455,7 @@ impl App {
             endpoint: &endpoint,
             gpu: self.gpu_telemetry.as_ref(),
             gpu_history: &gpu_history,
+            gpu_processes: &self.gpu_processes,
             memory: self.sys_memory.as_ref(),
             cpu_percent: self.cpu_percent,
             cpu_history: &cpu_history,

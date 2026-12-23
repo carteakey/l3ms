@@ -6,6 +6,13 @@
 
 - `nemochonk-95b-a7b-vision` switched from `--mmproj-on-demand` to `--no-mmproj-offload`, and `-fitt 768` to `-fitt 512` (now matching the text profile, about 1,181 expert slots). A 72.6K-token three-image pi request OOMed the GPU encode graph (647 MiB alloc against ~594 MiB free VRAM, surfaced as `failed to process mtmd chunk`); with the encoder on host RAM the encode runs on the CPU and spends no GPU VRAM. Router smoke passed: exact known-answer image, VRAM flat (+48 MiB). Evidence: `logs/results/nemochonk-vision-ram-20261223/`; model page updated. Dashboard speed figures pending re-bench in this mode.
 
+### Added (Overview GPU telemetry: VRAM headroom alert, top consumers, PCIe link, 2026-12-23)
+
+- The Overview VRAM tile now warns on free VRAM, not just percent used: Warn under 1,024 MiB free, Critical under 768 MiB, with the free number appended to the tile detail while alerting (an image encode graph needed 647 MiB against ~594 MiB free in the mtmd OOM).
+- The hero line shows the PCIe link (gen/width) and warns when it is degraded under load; the Gen1 drop at idle under ASPM stays dim, as before.
+- The router line lists the top two GPU compute processes by VRAM, polled every fifth telemetry tick.
+- All `nvidia-smi` calls in `src/telemetry.rs` now run under a 5 s timeout so a wedged driver cannot stall the telemetry thread.
+
 ### Changed (docs and archive, 2026-12-23)
 
 - Restored the 2026-09-14 code review and the TUI redesign sketch into `docs/.archive/` from personal notes (privacy pass on restore; originals unchanged), and cross-linked them from the 2026-09-28 review and `docs/workbench-design.md`.
