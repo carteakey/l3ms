@@ -1,0 +1,5 @@
+ engine/src/nemochonk/nc_kernels.cuh |   27 ++
+ engine/src/nemochonk/nc_kernels.cu  |  181 +++++++++++
+ engine/src/nemochonk/nc_engine.hpp  |    3 
+ engine/src/nemochonk/nc_engine.cu   |  559 +++++++++++++++++++++++++++++++++++
+ 4 files changed, 764 insertions(+), 6 deletions(-)

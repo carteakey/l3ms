@@ -1,0 +1,22 @@
+
+=== ARM v20_turbo_128k_ub2048_needle (ub=2048, turbo=True, avail=53448 MiB) ===
+  ready in 29.7s, vram=11445 MiB, avail=4748 MiB
+  steady#0: 38.99 t/s
+  steady#1: 33.82 t/s
+  steady#2: 33.71 t/s
+  steady#3: 36.94 t/s
+  pp4096: 637.72 t/s (prompt_n=4325)
+  pp16k: 741.8 t/s (prompt_n=18302)
+  needle_22k: {'exact': True, 'ans': 'COBALT-4419', 'prompt_n': 21370, 'pp_tps': 726.92, 'tg_tps': 34.39}
+  needle_125k: {'exact': False, 'ans': '', 'prompt_n': 123789, 'pp_tps': 710.19, 'tg_tps': 34.31}
+  SUMMARY: {"arm": "v20_turbo_128k_ub2048_needle", "startup_s": 29.7, "steady_mean": 34.82, "steady": [33.82, 33.71, 36.94], "pp": {"pp4096": 637.72, "pp16k": 741.8}, "needles": {"22k": {"exact": true, "ans": "COBALT-4419", "prompt_n": 21370, "pp_tps": 726.92, "tg_tps": 34.39}, "125k": {"exact": false, "ans": "", "prompt_n": 123789, "pp_tps": 710.19, "tg_tps": 34.31}}, "peak_vram_mib": 11601, "min_ram_mib": 4373, "swap_peak": "0"}
+
+=== ARM v20_turbo_128k_ub4096 (ub=4096, turbo=True, avail=54854 MiB) ===
+  ready in 30.53s, vram=11403 MiB, avail=5739 MiB
+  steady#0: 33.79 t/s
+  steady#1: 29.86 t/s
+  steady#2: 30.38 t/s
+  steady#3: 31.83 t/s
+  pp4096: 817.24 t/s (prompt_n=4325)
+  pp16k: 981.67 t/s (prompt_n=18302)
+  SUMMARY: {"arm": "v20_turbo_128k_ub4096", "startup_s": 30.53, "steady_mean": 30.69, "steady": [29.86, 30.38, 31.83], "pp": {"pp4096": 817.24, "pp16k": 981.67}, "needles": {}, "peak_vram_mib": 11675, "min_ram_mib": 5497, "swap_peak": "0"}

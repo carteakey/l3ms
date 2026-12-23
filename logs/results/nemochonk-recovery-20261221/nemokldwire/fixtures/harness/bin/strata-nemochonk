@@ -1,0 +1,45 @@
+#!/usr/bin/env python3
+"""Synthetic candidate scorer with controllable expert-profile write-back."""
+import json
+import os
+from pathlib import Path
+import re
+import sys
+
+args = sys.argv[1:]
+
+
+def value(flag, default=""):
+    if flag in args:
+        return args[args.index(flag) + 1]
+    prefix = flag + "="
+    return next((a[len(prefix):] for a in args if a.startswith(prefix)), default)
+
+
+score_out = Path(value("--score-out"))
+profile = value("--expert-profile")
+readonly = os.environ.get("NC_EPROF_READONLY", "")
+n_ctx = int(value("--ctx", "8"))
+first = n_ctx // 2
+n_scored = n_ctx - 1 - first
+match = re.search(r"strata-c(\d+)\.hashes$", str(score_out))
+chunk = int(match.group(1)) if match else 0
+picks = [7] * n_scored
+if os.environ.get("FAKE_WRONG") == "1" and chunk == 0 and picks:
+    picks[0] = 0
+score_out.parent.mkdir(parents=True, exist_ok=True)
+score_out.write_text(f"0 {first} {n_scored} 0 " + " ".join(map(str, picks)) + "\n")
+
+log_path = os.environ.get("FAKE_LOG")
+if log_path:
+    with open(log_path, "a", encoding="utf-8") as log:
+        log.write(json.dumps({"argv": args, "profile": profile, "readonly": readonly}) + "\n")
+
+force_write = os.environ.get("FAKE_EPROF_WRITE") == "1"
+if profile and (force_write or readonly != "1"):
+    with open(profile, "ab") as handle:
+        handle.write(b"synthetic-unload-flush\n")
+    print(f"synthetic eprof flush: {profile} force_write={force_write} readonly={readonly}")
+else:
+    print(f"synthetic eprof read-only: profile={profile or 'none'} readonly={readonly}")
+print("synthetic candidate done")

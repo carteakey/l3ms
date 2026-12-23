@@ -16,7 +16,7 @@ The original migration copied 190 documents: 66 durable documents under `docs/ne
 
 ## Follow-up artifact preservation
 
-`artifacts-manifest.json` records 23 selected patch files (727,513 bytes) with their original repo-relative source, tracked destination, status, byte count, and SHA-256. The set covers active, validated-but-unapplied, held, blocked, queued, and upstream-draft work, including:
+`artifacts-manifest.json` records 30 reusable patch files (1,038,300 bytes) with their original repo-relative source, tracked destination, status, byte count, and SHA-256. The set covers active, validated-but-unapplied, held, blocked, queued, and upstream-draft work, including:
 
 - the Strata `d_slot` correctness fix and its two tree-specific ports;
 - W2 sparse, SLRU, hybrid split prefill, sampling, and scratch experiments;
@@ -25,9 +25,9 @@ The original migration copied 190 documents: 66 durable documents under `docs/ne
 - the borrow patch whose production risk needs an explicit decision;
 - the queued post-128K KV-offload patch.
 
-This is **not a complete historical patch archive**. The source workspace contains 101 patch/diff files with 79 unique hashes. Rejected, superseded, duplicate, generated, and third-party patches still need an explicit keep-or-discard disposition before cleanup. One consolidated KLD patch is listed under `withheld` in the manifest because its exact application context contains an operational dispatch ID; its original remains local and no altered copy was published.
+The patch/diff disposition is complete: all 101 source files are represented by 79 unique hashes, with 30 reusable preserved files, 4 withheld originals, 45 classified exclusions, and 22 duplicate mappings. Withheld files contain operational IDs in exact application context; their originals remain local and no altered copies were published. Exclusions cover upstream-recoverable, rejected, superseded, generated, and third-party artifacts, including one temporary consolidated patch explicitly marked do-not-commit. Exclusion records explain the reason and do not authorize deletion.
 
-Three KLD patches retain `/mnt/media` and `/mnt/dev` default paths. Those mount defaults already appear in tracked serving configuration; the patches contain no home-directory paths, hostnames, usernames, or detected credentials. Their bytes and original SHA-256 values are preserved exactly.
+Two preserved patches retain `/mnt/media` and `/mnt/dev` default paths. Those mount defaults already appear in tracked serving configuration; the preserved files contain no home-directory paths, hostnames, usernames, operational IDs, non-loopback IPs, or detected credentials. Their bytes and original SHA-256 values are preserved exactly.
 
 ## Cleanup warning
 

@@ -1,0 +1,39 @@
+#!<L3MS_ROOT>/.venv-comfy/bin/python
+"""Synthetic llama-perplexity: write a tiny valid base and emit parser-compatible lines."""
+import struct
+import sys
+from pathlib import Path
+import numpy as np
+
+args = sys.argv[1:]
+
+
+def value(flag, default=None):
+    return args[args.index(flag) + 1] if flag in args else default
+
+
+n_ctx = int(value("-c", "8"))
+n_chunk = int(value("--chunks", "1"))
+n_vocab = 8
+base = value("--kl-divergence-base")
+first = n_ctx // 2
+n_scored = n_ctx - 1 - first
+if base and ("--kl-divergence" not in args or not Path(base).is_file()):
+    tokens = (np.arange(n_chunk * n_ctx, dtype=np.int32).reshape(n_chunk, n_ctx) % n_vocab)
+    header = np.array([-1.0, 0.0], dtype=np.float32).view(np.uint16).reshape(1, 4)
+    q = np.array([[8, 7, 6, 5, 4, 3, 2, 1]], dtype=np.uint16)
+    row = np.concatenate([header, q], axis=1)
+    raw = np.repeat(row, n_scored, axis=0)
+    path = Path(base)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("wb") as handle:
+        handle.write(b"_logits_")
+        handle.write(struct.pack("<i", n_ctx))
+        handle.write(struct.pack("<ii", n_vocab, n_chunk))
+        handle.write(np.ascontiguousarray(tokens).tobytes())
+        for _ in range(n_chunk):
+            handle.write(raw.tobytes())
+    print(f"synthetic base: {base} n_ctx={n_ctx} n_chunk={n_chunk} n_vocab={n_vocab}")
+print(f"calculating perplexity over {n_chunk} chunks...")
+print("Same top p: 100.00")
+print("Mean    KLD: 0.000100")

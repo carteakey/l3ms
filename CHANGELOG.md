@@ -2,6 +2,22 @@
 
 ## [Unreleased]
 
+### Fixed (Local transcription restored on `/mnt/media`, 2026-12-22)
+
+- Reinstalled `cohere-transcribe-2.0` and `nemotron-3.5-transcribe`, deleted by mistake in the 2026-12-18 disk cleanup, under `/mnt/media/models/asr/{cohere,nemotron}`. The installers, server defaults and `llama-swap.yaml` use the new paths (`COHERE_ROOT` / `NEMOTRON_ROOT` override the install location).
+- `maintenance/cohere-asr-server.py` now sets `use_kernels=False`. Current `transformers` otherwise fetches Hub kernels at startup and the server exits when the publisher cannot be verified.
+
+### Fixed (TUI request log error, 2026-12-22)
+
+- The Overview request log now says when it cannot connect to `llama-swap` and when a request timed out, with the address, instead of "llama-swap metrics request failed" for both.
+
+### Added (Muse Glimmer 1.5 30B, 2026-12-22)
+
+- Added the optional `muse-glimmer-1.5-30b` profile: dense 30B, GSQ-RCO IQ3_XXS, text only, 64k context, not preloaded. It runs on `strata-glimmer` 0.1.90 with an 887 MiB DFlash 2 drafter and q4_1 KV: 51 to 84 t/s on short prompts and 35 to 43 t/s at 53k tokens, against 34 to 37 on `llama.cpp`. Reading a 53k prompt takes 54 s against 48 s.
+- Raised its prefill chunk from 512 to 1,024 tokens: a 53k prompt now reads in 48 s instead of 54 s, level with `llama.cpp`. The quality gate passed again (KLD 0.0062 and 0.0072).
+- Added `docs/muse-glimmer-1-5-30b-internal.md`.
+- Passed the quality gate against `llama.cpp` f16 KV: next-token accuracy within noise, KLD 0.0066 (1k chunks) and 0.0079 (6k), top-1 96.7% and 95.7% (`logs/results/muse-glimmer-kld-20261222/`). Speed comparison: `logs/results/muse-glimmer-20261222/`.
+
 ### Changed (NemoChonk chat parser and plain-text input, 2026-12-22)
 
 - Moved both NemoChonk profiles to `megachonk-v21-p0` (`e9ecaac`) with `LLAMA_NEMOCHONK_PARSER=1` and `--no-chat-input-special`. Fixes `tool_choice: none` and tools combined with a JSON schema, and keeps control text in user messages and tool results as plain text. KLD is identical and speed matches the previous build at equal pinned layers (`docs/nemochonk/V21-20261221.md`).

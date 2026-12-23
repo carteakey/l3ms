@@ -1,0 +1,4 @@
+synthetic base: <L3MS_ROOT>/.local/nemochonk-recovery/nemokldwire/fixtures/runs/harness/work/ref-nemo-f16.kld n_ctx=8 n_chunk=2 n_vocab=8
+calculating perplexity over 2 chunks...
+Same top p: 100.00
+Mean    KLD: 0.000100

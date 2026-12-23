@@ -1,0 +1,26 @@
+# nemochonk-kld harness
+date: 2026-12-19T15:44:47-05:00
+git_head: unknown
+git_dirty: no
+sha256_16 5b60b5a1e4e2d020 nemochonk-kld.sh
+sha256_16 2854707aef7825ad qwen4-strata-kld.py
+sha256_16 f6379ffefc315e27 llama-perplexity
+sha256_16 d31f8eefaa803933 strata-nemochonk
+chunks: 2 n_ctx: 8 spill_required: 0
+floor: own reference rerun
+model: <L3MS_ROOT>/.local/nemochonk-recovery/nemokldwire/fixtures/harness/model.gguf bytes=42 head16=22ddb39b62a352f1 tail16=22ddb39b62a352f1
+corpus: <L3MS_ROOT>/.local/nemochonk-recovery/nemokldwire/fixtures/harness/corpus.txt sha256_16 bd0abf0d0e1d1443
+reference_bin: <L3MS_ROOT>/.local/nemochonk-recovery/nemokldwire/fixtures/harness/bin/llama-perplexity sha256_16 f6379ffefc315e27
+cand_args: --ctx 8 --expert-profile <L3MS_ROOT>/.local/nemochonk-recovery/nemokldwire/fixtures/runs/harness/profile-write/result/eprof-scored.eprof --promote 3
+cand_env: NC_RAW_MMAP_EXPERTS=1
+candidate_src: <L3MS_ROOT>/.local/nemochonk-recovery/nemokldwire/fixtures/harness/cand-src
+score_flags_in_binary: 1
+label: write
+candidate_git_head: none (src-v3 is not its own git checkout; containing repo HEAD unknown)
+expert_profile eprof-scored.eprof sha256_16 d944dc6b38f6c7de
+expert_profile_isolation: private copy scored; source and copy hashed before/after
+expert_profile_readonly: 1
+expert_profile_source: profile.eprof sha256_16 d944dc6b38f6c7de
+expert_profile_source_before_sha256: d944dc6b38f6c7de9554d3fe27060ba164997b3a04277a8e138ec6f2c83fb000
+expert_profile_before_sha256: d944dc6b38f6c7de9554d3fe27060ba164997b3a04277a8e138ec6f2c83fb000
+expert_profile_after_chunk_0_sha256: 44878b945753e4634453fa6d5b6575c04b5d3402cc1b72188f6699ad38463f30

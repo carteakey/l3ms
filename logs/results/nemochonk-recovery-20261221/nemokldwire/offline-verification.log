@@ -1,0 +1,70 @@
+CPU-only offline verification: 2026-12-18T22:10:11Z
+No model is loaded; no GPU, router, lock, or serving service is used.
+
+== Syntax ==
+PASS bash -n and py_compile
+
+== JSONL pairing ==
+PASS multi-row _attach_pairing: last row used; b=2 c=1 n=8 delta=-12.5 pp
+PASS multi-row mcnemar CLI: last rows used; b=2 c=1 n=8
+PASS pretty-printed single JSON object remains accepted
+PASS mismatched token digest rejected: rows scored different token streams (digest-ok vs different-digest); not a paired comparison
+PASS missing token digest rejected: pairing needs tokens_sha256_16 on both rows; refusing unverified token identity
+PASS malformed JSONL rejected with line number: /tmp/nemo-next.87wW99cn/wave9/kld-hygiene/fixtures/runs/pairing-direct/malformed.jsonl:2: invalid compare-row JSON: Expecting property name enclosed in double quotes
+
+== Deterministic champ-v4 recomputation ==
+wrote /tmp/nemo-next.87wW99cn/wave9/kld-hygiene/work/l3ms/logs/results/nemochonk-20261218/sweep/champ-v4/table.md
+steady rows recomputed: 8; probe rows excluded: 32; run/PCIe cells preserved: 16
+PASS synthetic shared mask: valid t/s=[10,30], mean=20; valid hits=[50,70], mean=60
+PASS invalid extreme rows excluded: short rate=1000/hit=99, stop, and no_rate/hit=100
+PASS archive 0/base: published mean=47.347 -> None; hit=None; excluded=4
+PASS archive 1/v4_10c: published mean=42.35 -> None; hit=None; excluded=4
+PASS archive 2/v4_10c_cg: published mean=50.166 -> None; hit=None; excluded=4
+PASS archive 3/v4_12c: published mean=46.049 -> None; hit=None; excluded=4
+PASS archive 4/v4_mtp2: published mean=49.752 -> None; hit=None; excluded=4
+PASS archive 5/v4_mtp3: published mean=42.744 -> None; hit=None; excluded=4
+PASS archive 6/v4_mtp5_lk: published mean=48.705 -> None; hit=None; excluded=4
+PASS archive 7/base: published mean=45.584 -> None; hit=None; excluded=4
+PASS archived table/README: 32/32 probes excluded; 8 rows not comparable; no crowned champion
+
+== Real harness with synthetic reference/candidate executables ==
+PASS control synthetic gate completed; older JSONL row prepended
+PASS paired synthetic gate completed against multi-row control JSONL
+PASS mismatched digest run refused as expected
+PASS deliberate profile write refused as expected
+PASS frozen source stayed byte-identical: sha256=d944dc6b38f6c7de9554d3fe27060ba164997b3a04277a8e138ec6f2c83fb000
+PASS control per-arm profile hashes: before=after=d944dc6b38f6c7de9554d3fe27060ba164997b3a04277a8e138ec6f2c83fb000; chunks 0/1 unchanged
+PASS arm per-arm profile hashes: before=after=d944dc6b38f6c7de9554d3fe27060ba164997b3a04277a8e138ec6f2c83fb000; chunks 0/1 unchanged
+PASS harness multi-row pairing: older row ignored; control vs arm b=1 c=0 n=6
+PASS paired token digest: 8334b97b99c49618
+PASS harness mismatched token digest refused before README generation
+PASS deliberate write despite NC_EPROF_READONLY=1 refused after chunk 0
+PASS fake-exec launch receipts: 7/7 candidate processes received NC_EPROF_READONLY=1
+PASS all synthetic harness receipts verified
+
+== Engine patch scope ==
+PASS clean engine patch adds read-only guard and comp=/rate_n= only; no csignal/autosave addition
+PASS clean logging result is byte-identical to the existing src-pre HTTP logging split
+PASS clean and live engine variants have the identical guarded unload prefix; default else still flushes
+PASS live src-pre incremental contains only the missing read-only guard
+
+== git apply --check: frozen baselines ==
+PASS kld-gate-wiring.patch against frozen l3ms snapshot
+PASS eprof-readonly.patch against frozen src-v3 snapshot
+PASS eprof-readonly-live-incremental.patch against frozen src-pre snapshot
+
+== git apply --check: live trees (read-only) ==
+PASS kld-gate-wiring.patch against live l3ms
+PASS eprof-readonly.patch against live src-v3
+PASS eprof-readonly-live-incremental.patch against live src-pre
+
+== Applied content identity ==
+PASS applied patches reproduce every tested work file byte-for-byte (9 files)
+
+== Artifact hashes ==
+a167862e64b71e026875e13975819c9a7e4b6171f15ee6a4b1fe7c07ad68101e  /tmp/nemo-next.87wW99cn/wave9/kld-hygiene/baseline/SHA256SUMS
+d7f8cc1f4f85e3f7d479783868bedf84d26eae3a2be34b8902f008d43ba964af  /tmp/nemo-next.87wW99cn/wave9/kld-hygiene/kld-gate-wiring.patch
+0cf93e7b755f1d2e98064bf71150dac835214c6b4dab024c5c5644cb665dc58f  /tmp/nemo-next.87wW99cn/wave9/kld-hygiene/eprof-readonly.patch
+e33599ff8aff0b4693879e09d099606319f1bf07a81af87e2b96eaf40593f622  /tmp/nemo-next.87wW99cn/wave9/kld-hygiene/eprof-readonly-live-incremental.patch
+
+ALL OFFLINE CHECKS PASSED

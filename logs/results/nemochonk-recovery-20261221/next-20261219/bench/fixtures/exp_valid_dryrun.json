@@ -1,0 +1,101 @@
+{
+  "schema_version": 1,
+  "name": "valid-dryrun-test",
+  "workload": {
+    "corpus": "test.txt",
+    "template": "test.jinja",
+    "prefill_labels": [
+      512,
+      2048,
+      4096
+    ],
+    "prefill_target_chars": {
+      "512": 1950,
+      "2048": 7900,
+      "4096": 15800
+    },
+    "decode_tokens": 384,
+    "warmups": 6,
+    "measured_decodes": 6,
+    "temperature": 0.0,
+    "seed": 42,
+    "require_actual_prompt_tokens": {
+      "pp512": 512,
+      "pp2048": 2048,
+      "pp4096": 4096
+    },
+    "prompt_length_tolerance": 0
+  },
+  "constraints": {
+    "vram_mib": 12288,
+    "context": 6144
+  },
+  "arms": [
+    {
+      "id": "S",
+      "label": "serving-repro",
+      "load_mode": "auto",
+      "cache_mode": "default",
+      "env": {
+        "LLAMA_NEMOCHONK_GDP3": "compact",
+        "LLAMA_NEMOCHONK_MOE_PREFETCH": "1",
+        "LLAMA_MOE_CACHE_IN_GRAPH": null
+      },
+      "args": [
+        "-c",
+        "6144",
+        "--load-mode",
+        "auto"
+      ],
+      "runtime_identity": "auto:gdp3-compact:prefetch-1:graph-default"
+    },
+    {
+      "id": "A",
+      "label": "host-baseline",
+      "load_mode": "auto",
+      "cache_mode": "host",
+      "env": {
+        "LLAMA_NEMOCHONK_GDP3": "compact",
+        "LLAMA_NEMOCHONK_MOE_PREFETCH": "0",
+        "LLAMA_MOE_CACHE_IN_GRAPH": "0"
+      },
+      "args": [
+        "-c",
+        "6144",
+        "--load-mode",
+        "auto"
+      ],
+      "runtime_identity": "auto:gdp3-compact:prefetch-0:graph-0"
+    },
+    {
+      "id": "B",
+      "label": "pinned-no-graph",
+      "load_mode": "none",
+      "cache_mode": "host",
+      "env": {
+        "LLAMA_NEMOCHONK_GDP3": "compact",
+        "LLAMA_NEMOCHONK_MOE_PREFETCH": "0",
+        "LLAMA_MOE_CACHE_IN_GRAPH": "0"
+      },
+      "args": [
+        "-c",
+        "6144",
+        "--load-mode",
+        "none"
+      ],
+      "runtime_identity": "pinned:gdp3-compact:prefetch-0:graph-0"
+    }
+  ],
+  "adjacent_comparisons": [
+    {
+      "from": "S",
+      "to": "A",
+      "measures": "default vs host baseline"
+    },
+    {
+      "from": "A",
+      "to": "B",
+      "measures": "load mode"
+    }
+  ]
+}

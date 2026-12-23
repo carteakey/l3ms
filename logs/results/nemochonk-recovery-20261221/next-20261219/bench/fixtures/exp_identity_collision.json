@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "name": "collision-test",
+  "workload": {
+    "corpus": "test.txt",
+    "template": "test.jinja",
+    "prefill_labels": [
+      4096
+    ],
+    "prefill_target_chars": {
+      "4096": 15800
+    },
+    "decode_tokens": 384,
+    "warmups": 6,
+    "measured_decodes": 6,
+    "temperature": 0.0,
+    "seed": 42,
+    "require_actual_prompt_tokens": {
+      "pp4096": 4096
+    },
+    "prompt_length_tolerance": 0
+  },
+  "arms": [
+    {
+      "id": "A",
+      "load_mode": "auto",
+      "env": {
+        "LLAMA_NEMOCHONK_MOE_PREFETCH": "0",
+        "LLAMA_MOE_CACHE_IN_GRAPH": "0",
+        "LLAMA_NEMOCHONK_GDP3": "compact"
+      },
+      "runtime_identity": "auto:gdp3-compact:prefetch-0:graph-0"
+    },
+    {
+      "id": "B",
+      "load_mode": "none",
+      "env": {
+        "LLAMA_NEMOCHONK_MOE_PREFETCH": "0",
+        "LLAMA_MOE_CACHE_IN_GRAPH": "0",
+        "LLAMA_NEMOCHONK_GDP3": "compact"
+      },
+      "runtime_identity": "auto:gdp3-compact:prefetch-0:graph-0"
+    }
+  ]
+}

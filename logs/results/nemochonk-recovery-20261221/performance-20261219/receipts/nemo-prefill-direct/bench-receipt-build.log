@@ -1,0 +1,4 @@
+[1/4] Building CXX object CMakeFiles/strata-nemochonk.dir/nc_main.cpp.o
+[2/4] Linking CXX executable strata-nemochonk
+[3/4] Building CXX object CMakeFiles/nc_unit_test.dir/nc_unit_test.cpp.o
+[4/4] Linking CXX executable nc_unit_test

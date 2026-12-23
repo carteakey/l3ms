@@ -1,0 +1,192 @@
+
+== apply_sequential ==
+PASS [apply_sequential] merged patch touches four scripts only
+PASS [apply_sequential] gate-v2 checks alone
+PASS [apply_sequential] gate-v2 applies first
+PASS [apply_sequential] gate-v2 then wiring conflicts in shell
+PASS [apply_sequential] wiring checks alone
+PASS [apply_sequential] wiring applies first
+PASS [apply_sequential] wiring then gate-v2 conflicts in shell
+PASS [apply_sequential] py-gate-first first Python apply
+PASS [apply_sequential] py-gate-first second Python apply
+PASS [apply_sequential] py-wiring-first first Python apply
+PASS [apply_sequential] py-wiring-first second Python apply
+PASS [apply_sequential] GIT_CEILING_DIRECTORIES blocks live repository discovery
+PASS [apply_sequential] merged patch checks on fresh baseline
+PASS [apply_sequential] merged patch stat
+PASS [apply_sequential] merged patch applies on fresh baseline
+PASS [apply_sequential] fresh apply reproduces bench-models/nemochonk-kld.sh
+PASS [apply_sequential] fresh apply reproduces bench-models/qwen4-strata-kld.py
+PASS [apply_sequential] fresh apply reproduces logs/results/nemochonk-20261218/sweep/steady.py
+PASS [apply_sequential] fresh apply reproduces logs/results/nemochonk-20261218/sweep/summarize_sweep.py
+PASS [apply_sequential] merged patch leaves document unchanged: logs/results/nemochonk-20261218/sweep/champ-v4/table.md
+PASS [apply_sequential] merged patch leaves document unchanged: logs/results/nemochonk-20261218/sweep/champ-v4/README.md
+PASS [apply_sequential] applied shell syntax
+PASS [apply_sequential] applied Python syntax bench-models/qwen4-strata-kld.py
+PASS [apply_sequential] applied Python syntax logs/results/nemochonk-20261218/sweep/steady.py
+PASS [apply_sequential] applied Python syntax logs/results/nemochonk-20261218/sweep/summarize_sweep.py
+
+== legacy_compare ==
+PASS [legacy_compare] baseline top-1 compare
+PASS [legacy_compare] merged top-1 compare
+PASS [legacy_compare] legacy JSON rows are exactly equal
+PASS [legacy_compare] legacy JSONL bytes are exactly equal
+PASS [legacy_compare] legacy metric remains top1-only
+PASS [legacy_compare] legacy top-1 has no candidate KLD/PPL fields
+PASS [legacy_compare] legacy top-1 value independently matches fixture
+PASS [legacy_compare] existing compare output is refused
+PASS [legacy_compare] refused compare leaves existing output byte-identical
+PASS [legacy_compare] explicit --append is the only append path
+PASS [legacy_compare] explicit append creates exactly two rows
+
+== strict_compare ==
+PASS [strict_compare] seal synthetic strict chunks
+PASS [strict_compare] seal writes one sidecar per chunk
+PASS [strict_compare] sidecar 0 binds actual logits SHA-256
+PASS [strict_compare] sidecar 1 binds actual logits SHA-256
+PASS [strict_compare] strict full-logits compare
+PASS [strict_compare] strict metric is llama-perplexity KLD
+PASS [strict_compare] strict identity marker present
+PASS [strict_compare] strict position/chunk counts exact
+PASS [strict_compare] strict top-1 matches independent calculation
+PASS [strict_compare] strict KLD matches independent calculation
+PASS [strict_compare] strict PPL matches independent calculation
+
+== strict_negative ==
+PASS [strict_negative] missing chunk refused
+PASS [strict_negative] wrong chunk IDs/order refused
+PASS [strict_negative] wrong token digest refused
+PASS [strict_negative] modified logits content refused by seal
+PASS [strict_negative] truncated chunk refused by header size
+PASS [strict_negative] trailing chunk data refused by header size
+PASS [strict_negative] wrong vocab refused
+PASS [strict_negative] wrong row count refused
+PASS [strict_negative] missing identity sidecar refused
+PASS [strict_negative] malformed identity sidecar refused
+PASS [strict_negative] strict hashes can never yield KLD
+PASS [strict_negative] strict without follow refused
+
+== pairing ==
+PASS [pairing] pairing arm row
+PASS [pairing] multi-row JSONL pairing uses last row
+PASS [pairing] multi-row pairing counts and label
+PASS [pairing] mcnemar CLI accepts multi-row JSONL
+PASS [pairing] mcnemar CLI uses last rows
+PASS [pairing] pretty single JSON object remains valid
+PASS [pairing] mismatched digest refused
+PASS [pairing] missing digest refused
+PASS [pairing] invalid position values refused
+PASS [pairing] shape mismatch refused
+PASS [pairing] malformed JSONL reports line number
+
+== steady_mask ==
+PASS [steady_mask] throughput uses only valid probes
+PASS [steady_mask] hit rate uses the same valid probes
+PASS [steady_mask] invalid reasons and short probes stay visible
+PASS [steady_mask] NaN rate and malformed predicted_n cannot enter either metric
+PASS [steady_mask] summarizer recomputes synthetic steady ledgers
+PASS [steady_mask] summarizer uses recomputed mean/hit not published 999
+PASS [steady_mask] invalid-only arm has no steady fallback
+PASS [steady_mask] missing steady ledger refuses published aggregates
+PASS [steady_mask] large valid spread is not comparable
+
+== harness_integration ==
+PASS [harness_legacy] baseline synthetic harness
+PASS [harness_legacy] merged default legacy harness
+PASS [harness_legacy] baseline and merged harness rows are identical
+PASS [harness_legacy] legacy hash chunk 0 byte parity
+PASS [harness_legacy] legacy hash chunk 1 byte parity
+PASS [harness_legacy] default mode never passes score-logits
+PASS [harness_legacy] every merged candidate process gets read-only profile env
+PASS [harness_legacy] top-1 harness row cannot be KLD evidence
+PASS [harness_legacy] top-1 README explicitly refuses KLD-pass label
+PASS [harness_legacy] profile source and scored copy have before/after identity
+PASS [harness_legacy] frozen source profile stays byte-identical
+PASS [harness_guards] same-day repeated result directory is refused
+PASS [harness_guards] refused rerun changes no result bytes
+PASS [harness_guards] refused rerun launches no candidate
+PASS [harness_strict_disk] strict harness passes at exact required bytes
+PASS [harness_strict_disk] strict harness emits full-logit metric and KLD fields
+PASS [harness_strict_disk] strict harness emits sealed sidecars
+PASS [harness_strict_disk] strict candidate receives score-logits and read-only env
+PASS [harness_strict_disk] tiny fixture disk formula is exact
+PASS [harness_strict_disk] disk guard uses real local df flags
+PASS [harness_strict_disk] strict README reports actual KLD metric
+PASS [harness_strict_disk] review-scale formula equals 4,286,578,752 final bytes
+PASS [harness_strict_disk] strict harness passes through the real local df guard
+PASS [harness_strict_disk] real local df reports sufficient exact bytes
+PASS [harness_strict_disk] one byte below requirement refuses before candidate
+PASS [harness_strict_disk] low-disk refusal launches no candidate
+PASS [harness_strict_disk] low-disk refusal writes no quality row
+PASS [harness_guards] explicit strict mode refuses unpatched binary before scoring
+PASS [harness_guards] unsupported strict probe creates no result/scratch or receipts
+PASS [harness_guards] deliberate profile write-back is refused
+PASS [harness_guards] write-back stops after chunk zero
+PASS [harness_guards] write-back refuses compare and README
+PASS [harness_guards] write-back never changes frozen source
+PASS [harness_guards] write-back changes only the private scored copy
+PASS [harness_guards] writable profile opt-out is refused before writes
+PASS [harness_guards] harness pairing accepts multi-row control
+PASS [harness_guards] harness pairing uses last control row
+PASS [harness_guards] harness refuses mismatched pairing digest
+PASS [harness_guards] mismatched pairing writes no row or README
+
+== per-group counts ==
+apply_sequential: PASS=25 FAIL=0
+harness_guards: PASS=15 FAIL=0
+harness_legacy: PASS=11 FAIL=0
+harness_strict_disk: PASS=13 FAIL=0
+legacy_compare: PASS=11 FAIL=0
+pairing: PASS=11 FAIL=0
+steady_mask: PASS=9 FAIL=0
+strict_compare: PASS=11 FAIL=0
+strict_negative: PASS=12 FAIL=0
+TOTAL: PASS=118 FAIL=0
+
+== Final artifact and live-state verification ==
+verified_utc: 2026-12-19T22:57:42.421300+00:00
+output: <L3MS_ROOT>/.local/nemochonk-recovery/next-20261219/quality
+patch_sha256: ed8cc9acecc371a8a1a22eb2d68513091816488cd196477a822d2552f59e1cce
+--- git apply --stat ---
+ bench-models/nemochonk-kld.sh                      |  472 ++++++++++++--------
+ bench-models/qwen4-strata-kld.py                   |  275 ++++++++++--
+ logs/results/nemochonk-20261218/sweep/steady.py    |  119 +++--
+ .../nemochonk-20261218/sweep/summarize_sweep.py    |   55 ++
+ 4 files changed, 632 insertions(+), 289 deletions(-)
+--- baseline/candidate script hashes ---
+path	baseline_bytes	baseline_sha256	candidate_bytes	candidate_sha256
+bench-models/nemochonk-kld.sh	41426	68545b65498e634d60212c0fb4a1b6b43c36c3235b4a217b4a3c6bdfd34871c1	48571	4b942d189a5ab1881a3c51972db1e30fa9a195fa8f4a299bf78146ce60def122
+bench-models/qwen4-strata-kld.py	14130	49e1fd38d5eea79e3093f82363b51fbb4b4d5e7f6d09707fcaed327cad68612d	22253	8de187fdaf05fd86ac7f45527d865db2a01d71322ab93ca6cdf3124b437a87e7
+logs/results/nemochonk-20261218/sweep/steady.py	10188	81e72fdd15d712cffbc6b9e125a7340144162fa7528075c1e54e37008c66a786	10385	36b31dff64e35b44e1f0cbeeec623bc7673b45bf2a0b163ea893a7ce37ce5a1d
+logs/results/nemochonk-20261218/sweep/summarize_sweep.py	7587	925432d9ff6f1273199e2afb93008a1994bec9324b833282e28afd4599f10d76	9537	5c4366c020520faf61b3d1f17ea5548613ebded980b1be62f2d9918dbbef72ee
+BASELINE MANIFEST OK 103/103 files, sizes and SHA-256 unchanged
+FINAL APPLIED CONTENT OK bench-models/nemochonk-kld.sh
+FINAL APPLIED CONTENT OK bench-models/qwen4-strata-kld.py
+FINAL APPLIED CONTENT OK logs/results/nemochonk-20261218/sweep/steady.py
+FINAL APPLIED CONTENT OK logs/results/nemochonk-20261218/sweep/summarize_sweep.py
+--- final per-group counts ---
+apply_sequential: PASS=25 FAIL=0
+harness_guards: PASS=15 FAIL=0
+harness_legacy: PASS=11 FAIL=0
+harness_strict_disk: PASS=13 FAIL=0
+legacy_compare: PASS=11 FAIL=0
+pairing: PASS=11 FAIL=0
+steady_mask: PASS=9 FAIL=0
+strict_compare: PASS=11 FAIL=0
+strict_negative: PASS=12 FAIL=0
+TOTAL: PASS=118 FAIL=0
+--- live identity ---
+live_head: dec3d57d8263395efc909723d853f8ea65045c7f (unchanged; no commit created)
+live_nemochonk_kld_sha256: 68545b65498e634d60212c0fb4a1b6b43c36c3235b4a217b4a3c6bdfd34871c1
+live_compare_sha256: 49e1fd38d5eea79e3093f82363b51fbb4b4d5e7f6d09707fcaed327cad68612d
+src_pre_head: 545158e5bb1efe057a134a6117883744731b8b47
+src_pre_dirty_diff_sha256: 5ffaa30a5116e465eda7cc3fd60d0715756a96c06800bd811a251e772de64284
+llama-swap.service: inactive
+live status saved to <L3MS_ROOT>/.local/nemochonk-recovery/next-20261219/quality/live-status-after.txt (pre-existing dirty work remains unedited)
+--- real local df form ---
+Filesystem     Type      1-blocks         Used   Available Capacity Mounted on
+/dev/nvme0n1p1 btrfs 495478374400 444280016896 48043421696      91% /home
+--- engine help interface statically confirmed ---
+src-pre:575:if (a == "--help" || a == "-h") { print_usage(); return 0; }
+src-v3:575:if (a == "--help" || a == "-h") { print_usage(); return 0; }
+CPU-only synthetic checks complete. No build, inference, GPU job, model launch, service change, commit, push, new worktree, or worker dispatch was performed.

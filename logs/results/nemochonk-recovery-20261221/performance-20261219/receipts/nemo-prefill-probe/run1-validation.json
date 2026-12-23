@@ -1,0 +1,77 @@
+{
+  "receipt": ".local/nemochonk-recovery/performance-20261219/receipts/nemo-prefill-probe/run1-receipt.json",
+  "valid": true,
+  "checks_passed": 209,
+  "sizes": [
+    {
+      "size_index": 0,
+      "arena_bytes": 4194304,
+      "experts": 1,
+      "median_direct_ms": 1.0368,
+      "median_bounce_ms": 1.296384,
+      "median_delta_ms": -0.25651199999999996,
+      "min_delta_ms": -0.278528,
+      "max_delta_ms": -0.25088,
+      "direct_gbps": 3.2237037037037033,
+      "bounce_gbps": 2.5781990521327014,
+      "speedup": 1.2503703703703704,
+      "all_pair_deltas_negative": true
+    },
+    {
+      "size_index": 1,
+      "arena_bytes": 6684672,
+      "experts": 2,
+      "median_direct_ms": 2.069504,
+      "median_bounce_ms": 2.369536,
+      "median_delta_ms": -0.29644800000000004,
+      "min_delta_ms": -0.309248,
+      "max_delta_ms": -0.292864,
+      "direct_gbps": 3.2300841167738747,
+      "bounce_gbps": 2.821089023336214,
+      "speedup": 1.144977733795151,
+      "all_pair_deltas_negative": true
+    },
+    {
+      "size_index": 2,
+      "arena_bytes": 67108864,
+      "experts": 20,
+      "median_direct_ms": 2.75744,
+      "median_bounce_ms": 5.605312,
+      "median_delta_ms": -2.842192,
+      "min_delta_ms": -2.891552,
+      "max_delta_ms": -0.980991,
+      "direct_gbps": 24.242311709411627,
+      "bounce_gbps": 11.925602000388205,
+      "speedup": 2.032795636532436,
+      "all_pair_deltas_negative": true
+    },
+    {
+      "size_index": 3,
+      "arena_bytes": 268435456,
+      "experts": 80,
+      "median_direct_ms": 11.060224,
+      "median_bounce_ms": 22.2764645,
+      "median_delta_ms": -11.2223845,
+      "min_delta_ms": -12.357633,
+      "max_delta_ms": -11.098305,
+      "direct_gbps": 24.175539301916487,
+      "bounce_gbps": 12.003111175922912,
+      "speedup": 2.0141060886289464,
+      "all_pair_deltas_negative": true
+    },
+    {
+      "size_index": 4,
+      "arena_bytes": 1073741824,
+      "experts": 321,
+      "median_direct_ms": 44.3989125,
+      "median_bounce_ms": 97.5020485,
+      "median_delta_ms": -53.116609499999996,
+      "min_delta_ms": -57.683132,
+      "max_delta_ms": -49.913052,
+      "direct_gbps": 24.164777819727004,
+      "bounce_gbps": 11.003767331103816,
+      "speedup": 2.1960458716190403,
+      "all_pair_deltas_negative": true
+    }
+  ]
+}

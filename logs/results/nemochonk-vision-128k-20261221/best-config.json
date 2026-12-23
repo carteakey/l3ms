@@ -1,0 +1,39 @@
+{
+  "status": "deployed PASS; main 128K text profile restored and healthy",
+  "profile": "nemochonk-95b-a7b-vision",
+  "engine": "carteakey/megachonk@76a83626ab2398bd6254b1deda8966ebfb08fe6c",
+  "context": 131072,
+  "batch": 4096,
+  "ubatch": 512,
+  "cache_ram": 0,
+  "kv": "q8_0",
+  "pin_layers": 24,
+  "pin_reserve_mib": 9444,
+  "direct_io": 0,
+  "mmproj": "<HOME>/models/AtomicChat/mmproj-NemoChonk-Nano-95B-A7B-Preview-BF16.gguf",
+  "mmproj_offload": false,
+  "sampling": "defaults; no greedy-argmax flags; 256-token final-content budget",
+  "isolated_near_128k": {
+    "prompt_tokens": 129992,
+    "needle_fraction": 0.9805757277370916,
+    "image": "TEXT: ZEBRA-7241 / COLOR: red",
+    "retrieval": "ORBIT-5529",
+    "prefill_tps": 314.2620268395335,
+    "decode_tps": 36.07642016545907,
+    "peak_vram_mib": 11357,
+    "min_ram_mib": 9210,
+    "swap_peak": "0"
+  },
+  "live_22k": {
+    "prompt_tokens": 21999,
+    "image": "TEXT: ZEBRA-7241 / COLOR: red",
+    "retrieval": "ORBIT-5529",
+    "prefill_tps": 310.6933139660303,
+    "decode_tps": 43.738262790650055,
+    "peak_vram_mib": 11369,
+    "min_ram_mib": 10205
+  },
+  "yaml_sha256": "e85470bf124558dc9c615e4bceb9e128de09468dad667cd0fbf03c795dd66e50",
+  "evidence": "logs/results/nemochonk-vision-128k-20261221/README.md",
+  "main_restore": "nemochonk-95b-a7b wake HTTP 200; smoke content OK; router health OK; unit active"
+}

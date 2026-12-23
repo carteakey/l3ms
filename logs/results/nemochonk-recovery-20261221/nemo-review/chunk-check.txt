@@ -1,0 +1,13 @@
+chunk 0 ones 497 n 511 top1 0.9726027397260274
+chunk 1 ones 452 n 511 top1 0.8845401174168297
+chunk 2 ones 452 n 511 top1 0.8845401174168297
+chunk 3 ones 492 n 511 top1 0.9628180039138943
+chunk 4 ones 450 n 511 top1 0.8806262230919765
+chunk 5 ones 450 n 511 top1 0.8806262230919765
+chunk 6 ones 498 n 511 top1 0.974559686888454
+chunk 7 ones 454 n 511 top1 0.8884540117416829
+first2 949 /1022 0.9285714285714286 last6 2796 /3066 0.9119373776908023 delta_pp -1.6634050880626305
+first2 vs omni4pre different_bits 46
+first2 vs omni4pre-A different_bits 34
+first2 vs omni4pre-B different_bits 39
+first2 vs omni4pre-rawconv0 different_bits 43

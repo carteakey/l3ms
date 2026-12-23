@@ -36,4 +36,4 @@ This directory contains sanitized copies of first-party NemoChonk documentation 
 
 ## Preservation addendum
 
-A follow-up audit added this current gap analysis and preserved 23 selected active/held/draft patch files with exact SHA-256 records in the operational archive. One ID-bearing consolidated patch remains local pending an explicit publication decision. The local recovery workspace still contains historical patches, raw evidence, and other artifacts that have not all been classified. **`.local/` is not yet authorized or verified as safe to delete**; see the [cleanup gate](../local-workspace-policy.md#cleanup-gate).
+A follow-up audit added this current gap analysis and completed the patch/diff disposition: 30 byte-identical reusable files, 4 withheld ID-bearing originals, 45 classified exclusions, and 22 duplicate mappings cover all 101 source files. Raw evidence and other artifact types still need classification. **`.local/` is not yet authorized or verified as safe to delete**; see the [cleanup gate](../local-workspace-policy.md#cleanup-gate).

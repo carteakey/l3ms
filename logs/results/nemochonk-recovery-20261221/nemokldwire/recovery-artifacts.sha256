@@ -1,0 +1,7 @@
+d7f8cc1f4f85e3f7d479783868bedf84d26eae3a2be34b8902f008d43ba964af  <L3MS_ROOT>/.local/nemochonk-recovery/nemokldwire/kld-gate-wiring.patch
+0cf93e7b755f1d2e98064bf71150dac835214c6b4dab024c5c5644cb665dc58f  <L3MS_ROOT>/.local/nemochonk-recovery/nemokldwire/eprof-readonly.patch
+e33599ff8aff0b4693879e09d099606319f1bf07a81af87e2b96eaf40593f622  <L3MS_ROOT>/.local/nemochonk-recovery/nemokldwire/eprof-readonly-live-incremental.patch
+a167862e64b71e026875e13975819c9a7e4b6171f15ee6a4b1fe7c07ad68101e  <L3MS_ROOT>/.local/nemochonk-recovery/nemokldwire/baseline/SHA256SUMS
+5961e8b14cc5a78d964067729c834c72d2df3d6b9976cc483637e292a7995b52  <L3MS_ROOT>/.local/nemochonk-recovery/nemokldwire/offline-verification.log
+0cb3ff8a4b1a95d7ad8d4f036cac1ff6603250724c1f35ede4a1e4cb43e22618  <L3MS_ROOT>/.local/nemochonk-recovery/nemokldwire/recovery-verification.log
+6800e8d38ec70a1ec7cd2a1301e3cd11c4c499c6bb29f6a3aaabe2e1779b2603  <L3MS_ROOT>/.local/nemochonk-recovery/nemokldwire/recovery-fixtures.sha256

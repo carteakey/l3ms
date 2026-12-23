@@ -1,0 +1,37 @@
+{
+  "choices": [
+    {
+      "finish_reason": "stop",
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "TEXT: ZEBRA-7241\nCOLOR: red",
+        "reasoning_content": "I'll respond only two lines? User format TEXT: <exact text> COLOR: <color>. User says only two lines in this format: TEXT... COLOR... Ambiguity: likely two lines means TEXT line then COLOR line. The exact text should be ZEBRA-7241. Background red. Respond:\nTEXT: ZEBRA-7241\nCOLOR: red\nNo explanation."
+      }
+    }
+  ],
+  "created": 1797878232,
+  "model": "nemochonk-95b-a7b-vision",
+  "system_fingerprint": "b12-76a8362",
+  "object": "chat.completion",
+  "usage": {
+    "completion_tokens": 95,
+    "prompt_tokens": 259,
+    "total_tokens": 354,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    }
+  },
+  "id": "chatcmpl-goM0NqZL5uIUKuRhjHZpn6jz5aACGdRh",
+  "timings": {
+    "cache_n": 0,
+    "prompt_n": 259,
+    "prompt_ms": 8669.229,
+    "prompt_per_token_ms": 33.47192664092664,
+    "prompt_per_second": 29.875782494613997,
+    "predicted_n": 95,
+    "predicted_ms": 2762.264,
+    "predicted_per_token_ms": 29.385787234042553,
+    "predicted_per_second": 34.03005650437467
+  }
+}

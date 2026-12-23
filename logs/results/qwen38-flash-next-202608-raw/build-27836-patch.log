@@ -1,0 +1,40 @@
+[  1%] Built target llama-ui-embed
+[  2%] Built target vendor-hash
+[  2%] Built target llama-common-base
+[  2%] Built target cpp-httplib
+[  5%] Built target ggml-base
+[  5%] Provisioning UI assets
+-- UI: downloading from b10682: https://huggingface.co/buckets/ggml-org/llama-ui/resolve/b10682/dist.tar.gz
+[  8%] Built target ggml-cpu
+[ 45%] Built target ggml-cuda
+[ 45%] Built target ggml
+[ 45%] Building CXX object src/CMakeFiles/llama.dir/models/qwen4exp.cpp.o
+-- UI: download dist.tar.gz from b10682 failed: "HTTP response code said error"
+-- UI: downloading from latest: https://huggingface.co/buckets/ggml-org/llama-ui/resolve/latest/dist.tar.gz
+[ 45%] Linking CXX static library libllama.a
+[ 80%] Built target llama
+[ 87%] Built target llama-common
+[ 97%] Built target mtmd
+[ 98%] Built target server-context
+-- UI: archive verified and extracted
+-- UI: HF download succeeded, stamp updated (latest)
+-- UI: gzip compression applied (<L3MS_ROOT>/vendor/llama.cpp-pr-test-27836/build/tools/ui/dist/_gzip)
+[ 98%] Built target llama-ui-assets
+[ 98%] Built target llama-ui
+[ 98%] Built target llama-server-impl
+[ 98%] Linking CXX executable ../../bin/llama-server
+[100%] Built target llama-server
+[  0%] Built target cpp-httplib
+[  3%] Built target ggml-base
+[  3%] Built target llama-common-base
+[  6%] Built target ggml-cpu
+[ 49%] Built target ggml-cuda
+[ 49%] Built target ggml
+[ 90%] Built target llama
+[ 98%] Built target llama-common
+[100%] Building CXX object tools/quantize/CMakeFiles/llama-quantize-impl.dir/quantize.cpp.o
+[100%] Linking CXX static library libllama-quantize-impl.a
+[100%] Built target llama-quantize-impl
+[100%] Building CXX object tools/quantize/CMakeFiles/llama-quantize.dir/main.cpp.o
+[100%] Linking CXX executable ../../bin/llama-quantize
+[100%] Built target llama-quantize
