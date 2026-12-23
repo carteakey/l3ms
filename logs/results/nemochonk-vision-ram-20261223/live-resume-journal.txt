@@ -1,0 +1,78 @@
+Dec 23 18:44:04 yeti-cachy sh[3003936]: 6.24.238.188 I slot launch_slot_: id  0 | task 315 | processing task, is_child = 0
+Dec 23 18:44:04 yeti-cachy sh[3003936]: 6.24.238.220 I slot   operator(): id  0 | task 315 | new prompt, n_ctx_slot = 131072, n_keep = 0, task.n_tokens = 72630
+Dec 23 18:44:04 yeti-cachy sh[3003936]: 6.24.238.265 I slot   operator(): id  0 | task 315 | forcing full prompt re-processing due to lack of cache data (likely due to SWA or hybrid/recurrent memory, see https://github.com/ggml-org/llama.cpp/pull/13194#issuecomment-2868343055)
+Dec 23 18:44:04 yeti-cachy sh[3003936]: 6.24.238.272 I slot   operator(): id  0 | task 315 | cached n_tokens = 0, memory_seq_rm [0, end)
+Dec 23 18:44:08 yeti-cachy sh[3003936]: 6.28.497.157 I slot print_timing: id  0 | task 315 | prompt processing, n_tokens =   4096, progress = 0.06, t =   4.26 s / 961.75 tokens per second
+Dec 23 18:44:08 yeti-cachy sh[3003936]: 6.28.497.159 I slot   operator(): id  0 | task 315 | cached n_tokens = 4096, memory_seq_rm [4096, end)
+Dec 23 18:44:12 yeti-cachy sh[3003936]: 6.32.336.993 I slot print_timing: id  0 | task 315 | prompt processing, n_tokens =   8192, progress = 0.11, t =   8.10 s / 1011.52 tokens per second
+Dec 23 18:44:12 yeti-cachy sh[3003936]: 6.32.336.995 I slot   operator(): id  0 | task 315 | cached n_tokens = 8192, memory_seq_rm [8192, end)
+Dec 23 18:44:16 yeti-cachy sh[3003936]: 6.36.190.196 I slot print_timing: id  0 | task 315 | prompt processing, n_tokens =  12288, progress = 0.17, t =  11.95 s / 1028.12 tokens per second
+Dec 23 18:44:16 yeti-cachy sh[3003936]: 6.36.190.198 I slot   operator(): id  0 | task 315 | cached n_tokens = 12288, memory_seq_rm [12288, end)
+Dec 23 18:44:20 yeti-cachy sh[3003936]: 6.40.122.213 I slot print_timing: id  0 | task 315 | prompt processing, n_tokens =  16384, progress = 0.23, t =  15.88 s / 1031.48 tokens per second
+Dec 23 18:44:20 yeti-cachy sh[3003936]: 6.40.122.215 I slot   operator(): id  0 | task 315 | cached n_tokens = 16384, memory_seq_rm [16384, end)
+Dec 23 18:44:24 yeti-cachy sh[3003936]: 6.43.931.710 I slot print_timing: id  0 | task 315 | prompt processing, n_tokens =  20480, progress = 0.28, t =  19.69 s / 1039.94 tokens per second
+Dec 23 18:44:24 yeti-cachy sh[3003936]: 6.43.931.712 I slot   operator(): id  0 | task 315 | cached n_tokens = 20480, memory_seq_rm [20480, end)
+Dec 23 18:44:27 yeti-cachy sh[3003936]: 6.47.695.969 I slot print_timing: id  0 | task 315 | prompt processing, n_tokens =  24576, progress = 0.34, t =  23.46 s / 1047.67 tokens per second
+Dec 23 18:44:27 yeti-cachy sh[3003936]: 6.47.695.971 I slot   operator(): id  0 | task 315 | cached n_tokens = 24576, memory_seq_rm [24576, end)
+Dec 23 18:44:31 yeti-cachy sh[3003936]: 6.51.453.625 I slot print_timing: id  0 | task 315 | prompt processing, n_tokens =  28672, progress = 0.39, t =  27.22 s / 1053.52 tokens per second
+Dec 23 18:44:31 yeti-cachy sh[3003936]: 6.51.453.628 I slot   operator(): id  0 | task 315 | cached n_tokens = 28672, memory_seq_rm [28672, end)
+Dec 23 18:44:35 yeti-cachy sh[3003936]: 6.55.217.754 I slot print_timing: id  0 | task 315 | prompt processing, n_tokens =  32768, progress = 0.45, t =  30.98 s / 1057.73 tokens per second
+Dec 23 18:44:35 yeti-cachy sh[3003936]: 6.55.217.755 I slot   operator(): id  0 | task 315 | cached n_tokens = 32768, memory_seq_rm [32768, end)
+Dec 23 18:44:39 yeti-cachy sh[3003936]: 6.59.075.014 I slot print_timing: id  0 | task 315 | prompt processing, n_tokens =  36864, progress = 0.51, t =  34.84 s / 1058.19 tokens per second
+Dec 23 18:44:39 yeti-cachy sh[3003936]: 6.59.075.017 I slot   operator(): id  0 | task 315 | cached n_tokens = 36864, memory_seq_rm [36864, end)
+Dec 23 18:44:43 yeti-cachy sh[3003936]: 7.02.882.887 I slot print_timing: id  0 | task 315 | prompt processing, n_tokens =  40960, progress = 0.56, t =  38.64 s / 1059.91 tokens per second
+Dec 23 18:44:43 yeti-cachy sh[3003936]: 7.02.882.889 I slot   operator(): id  0 | task 315 | cached n_tokens = 40960, memory_seq_rm [40960, end)
+Dec 23 18:44:46 yeti-cachy sh[3003936]: 7.06.607.769 I slot print_timing: id  0 | task 315 | prompt processing, n_tokens =  45056, progress = 0.62, t =  42.37 s / 1063.41 tokens per second
+Dec 23 18:44:46 yeti-cachy sh[3003936]: 7.06.607.771 I slot   operator(): id  0 | task 315 | cached n_tokens = 45056, memory_seq_rm [45056, end)
+Dec 23 18:44:50 yeti-cachy sh[3003936]: 7.10.392.666 I slot print_timing: id  0 | task 315 | prompt processing, n_tokens =  49152, progress = 0.68, t =  46.15 s / 1064.95 tokens per second
+Dec 23 18:44:50 yeti-cachy sh[3003936]: 7.10.392.668 I slot   operator(): id  0 | task 315 | cached n_tokens = 49152, memory_seq_rm [49152, end)
+Dec 23 18:44:54 yeti-cachy sh[3003936]: 7.14.235.024 I slot print_timing: id  0 | task 315 | prompt processing, n_tokens =  53248, progress = 0.73, t =  50.00 s / 1065.03 tokens per second
+Dec 23 18:44:54 yeti-cachy sh[3003936]: 7.14.235.026 I slot   operator(): id  0 | task 315 | cached n_tokens = 53248, memory_seq_rm [53248, end)
+Dec 23 18:44:58 yeti-cachy sh[3003936]: 7.17.944.936 I slot print_timing: id  0 | task 315 | prompt processing, n_tokens =  57344, progress = 0.79, t =  53.71 s / 1067.73 tokens per second
+Dec 23 18:44:58 yeti-cachy sh[3003936]: 7.17.944.938 I slot   operator(): id  0 | task 315 | cached n_tokens = 57344, memory_seq_rm [57344, end)
+Dec 23 18:45:02 yeti-cachy sh[3003936]: 7.21.850.783 I slot print_timing: id  0 | task 315 | prompt processing, n_tokens =  61440, progress = 0.85, t =  57.61 s / 1066.43 tokens per second
+Dec 23 18:45:02 yeti-cachy sh[3003936]: 7.21.850.785 I slot   operator(): id  0 | task 315 | cached n_tokens = 61440, memory_seq_rm [61440, end)
+Dec 23 18:45:05 yeti-cachy sh[3003936]: 7.25.623.695 I slot print_timing: id  0 | task 315 | prompt processing, n_tokens =  65536, progress = 0.90, t =  61.39 s / 1067.61 tokens per second
+Dec 23 18:45:05 yeti-cachy sh[3003936]: 7.25.623.698 I slot   operator(): id  0 | task 315 | cached n_tokens = 65536, memory_seq_rm [65536, end)
+Dec 23 18:45:07 yeti-cachy sh[3003936]: 7.27.232.127 I slot print_timing: id  0 | task 315 | prompt processing, n_tokens =  66563, progress = 0.92, t =  62.99 s / 1056.66 tokens per second
+Dec 23 18:45:07 yeti-cachy sh[3003936]: 7.27.232.129 I slot   operator(): id  0 | task 315 | cached n_tokens = 66563, memory_seq_rm [66563, end)
+Dec 23 18:45:07 yeti-cachy sh[3003936]: 7.27.257.601 I slot create_check: id  0 | task 315 | created context checkpoint 1 of 32 (pos_min = 66562, pos_max = 66562, n_tokens = 66563, size = 30.188 MiB)
+Dec 23 18:45:07 yeti-cachy sh[3003936]: 7.27.461.312 I slot print_timing: id  0 | task 315 | prompt processing, n_tokens =  66572, progress = 0.92, t =  63.22 s / 1052.97 tokens per second
+Dec 23 18:45:07 yeti-cachy sh[3003936]: 7.27.461.314 I slot   operator(): id  0 | task 315 | cached n_tokens = 66572, memory_seq_rm [66572, end)
+Dec 23 18:45:07 yeti-cachy sh[3003936]: 7.27.461.330 I slot encode_mtmd_: id  0 | task 315 | encoding mtmd batch from idx = 66572, n_chunks = 1
+Dec 23 18:45:44 yeti-cachy sh[3003936]: 8.03.813.406 I decoding image batch 1/1, n_tokens_batch = 942
+Dec 23 18:45:45 yeti-cachy sh[3003936]: 8.05.593.672 I slot print_timing: id  0 | task 315 | prompt processing, n_tokens =  67515, progress = 0.93, t = 101.36 s / 666.12 tokens per second
+Dec 23 18:45:45 yeti-cachy sh[3003936]: 8.05.593.681 I slot   operator(): id  0 | task 315 | cached n_tokens = 67515, memory_seq_rm [67515, end)
+Dec 23 18:45:45 yeti-cachy sh[3003936]: 8.05.593.741 I slot encode_mtmd_: id  0 | task 315 | encoding mtmd batch from idx = 67515, n_chunks = 1
+Dec 23 18:46:17 yeti-cachy sh[3003936]: 8.37.578.487 I decoding image batch 1/1, n_tokens_batch = 1043
+Dec 23 18:46:19 yeti-cachy sh[3003936]: 8.39.278.729 I slot print_timing: id  0 | task 315 | prompt processing, n_tokens =  68559, progress = 0.94, t = 135.04 s / 507.69 tokens per second
+Dec 23 18:46:19 yeti-cachy sh[3003936]: 8.39.278.736 I slot   operator(): id  0 | task 315 | cached n_tokens = 68559, memory_seq_rm [68559, end)
+Dec 23 18:46:19 yeti-cachy sh[3003936]: 8.39.278.750 I slot encode_mtmd_: id  0 | task 315 | encoding mtmd batch from idx = 68559, n_chunks = 1
+Dec 23 18:47:25 yeti-cachy sh[3003936]: 9.45.030.423 I decoding image batch 1/1, n_tokens_batch = 1735
+Dec 23 18:47:27 yeti-cachy sh[3003936]: 9.47.038.668 I slot print_timing: id  0 | task 315 | prompt processing, n_tokens =  70295, progress = 0.97, t = 202.80 s / 346.62 tokens per second
+Dec 23 18:47:27 yeti-cachy sh[3003936]: 9.47.038.674 I slot   operator(): id  0 | task 315 | cached n_tokens = 70295, memory_seq_rm [70295, end)
+Dec 23 18:47:27 yeti-cachy sh[3003936]: 9.47.041.449 I slot encode_mtmd_: id  0 | task 315 | encoding mtmd batch from idx = 70295, n_chunks = 1
+Dec 23 18:47:59 yeti-cachy sh[3003936]: 10.19.073.889 I decoding image batch 1/1, n_tokens_batch = 1043
+Dec 23 18:48:00 yeti-cachy sh[3003936]: 10.20.632.908 I slot print_timing: id  0 | task 315 | prompt processing, n_tokens =  71339, progress = 0.98, t = 236.39 s / 301.78 tokens per second
+Dec 23 18:48:00 yeti-cachy sh[3003936]: 10.20.632.916 I slot   operator(): id  0 | task 315 | cached n_tokens = 71339, memory_seq_rm [71339, end)
+Dec 23 18:48:00 yeti-cachy sh[3003936]: 10.20.632.932 I slot encode_mtmd_: id  0 | task 315 | encoding mtmd batch from idx = 71339, n_chunks = 1
+Dec 23 18:48:44 yeti-cachy sh[3003936]: 11.03.875.635 I decoding image batch 1/1, n_tokens_batch = 1287
+Dec 23 18:48:45 yeti-cachy sh[3003936]: 11.05.570.864 I slot init_sampler: id  0 | task 315 | init sampler, took 5.56 ms, tokens: text = 66580, total = 72630
+Dec 23 18:48:48 yeti-cachy sh[3003936]: 11.08.725.515 I slot print_timing: id  0 | task 315 | n_gen =    125, tg =  41.28 t/s, tg_3s =  41.62 t/s
+Dec 23 18:48:51 yeti-cachy sh[3003936]: 11.11.735.125 I slot print_timing: id  0 | task 315 | n_gen =    259, tg =  42.90 t/s, tg_3s =  44.52 t/s
+Dec 23 18:48:54 yeti-cachy sh[3003936]: 11.14.747.447 I slot print_timing: id  0 | task 315 | n_gen =    391, tg =  43.21 t/s, tg_3s =  43.82 t/s
+Dec 23 18:48:57 yeti-cachy sh[3003936]: 11.17.747.917 I slot print_timing: id  0 | task 315 | n_gen =    519, tg =  43.07 t/s, tg_3s =  42.66 t/s
+Dec 23 18:49:00 yeti-cachy sh[3003936]: 11.20.757.592 I slot print_timing: id  0 | task 315 | n_gen =    647, tg =  42.96 t/s, tg_3s =  42.53 t/s
+Dec 23 18:49:03 yeti-cachy sh[3003936]: 11.23.768.600 I slot print_timing: id  0 | task 315 | n_gen =    773, tg =  42.78 t/s, tg_3s =  41.85 t/s
+Dec 23 18:49:07 yeti-cachy sh[3003936]: 11.26.790.985 I slot print_timing: id  0 | task 315 | n_gen =    898, tg =  42.57 t/s, tg_3s =  41.36 t/s
+Dec 23 18:49:10 yeti-cachy sh[3003936]: 11.29.814.400 I slot print_timing: id  0 | task 315 | n_gen =   1022, tg =  42.38 t/s, tg_3s =  41.01 t/s
+Dec 23 18:49:13 yeti-cachy sh[3003936]: 11.32.832.924 I slot print_timing: id  0 | task 315 | n_gen =   1142, tg =  42.09 t/s, tg_3s =  39.75 t/s
+Dec 23 18:49:16 yeti-cachy sh[3003936]: 11.35.846.899 I slot print_timing: id  0 | task 315 | n_gen =   1265, tg =  41.96 t/s, tg_3s =  40.81 t/s
+Dec 23 18:49:19 yeti-cachy sh[3003936]: 11.38.859.148 I slot print_timing: id  0 | task 315 | n_gen =   1393, tg =  42.01 t/s, tg_3s =  42.49 t/s
+Dec 23 18:49:20 yeti-cachy sh[3003936]: 11.40.576.151 I slot print_timing: id  0 | task 315 | prompt eval time =  281483.59 ms / 72630 tokens (    3.88 ms per token,   258.03 tokens per second)
+Dec 23 18:49:20 yeti-cachy sh[3003936]: 11.40.576.156 I slot print_timing: id  0 | task 315 |        eval time =   34854.34 ms /  1466 tokens (   23.79 ms per token,    42.03 tokens per second)
+Dec 23 18:49:20 yeti-cachy sh[3003936]: 11.40.576.156 I slot print_timing: id  0 | task 315 |       total time =  316337.93 ms / 74096 tokens
+Dec 23 18:49:20 yeti-cachy sh[3003936]: 11.40.576.157 I slot print_timing: id  0 | task 315 |    graphs reused =       1765
+Dec 23 18:49:20 yeti-cachy sh[3003936]: 11.40.576.157 I slot print_timing: id  0 | task 315 |   graph reallocs =         36    /     3        (same size) / (changed size)
+Dec 23 18:49:20 yeti-cachy sh[3003936]: 11.40.598.225 I slot      release: id  0 | task 315 | stop processing: n_tokens = 74095, truncated = 0
+Dec 23 18:49:20 yeti-cachy sh[3003936]: [INFO] Request 127.0.0.1 "POST /v1/chat/completions HTTP/1.1" 200 392384 "pi/1.11.0 (linux; node/v24.19.0; x64)" 5m16.90706657s

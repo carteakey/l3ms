@@ -19,10 +19,15 @@ Smoke through the router (`smoke-vision-ram.py`, known-answer `zebra-red.png` fr
 10.7 s wall, decode 42.2 t/s, VRAM 11,428 to 11,476 MiB (+48 MiB across the whole request — no encode
 transient, against the 647 MiB alloc that failed before).
 
-Open:
-- Multi-image long-context re-qual (the original 72K three-image shape).
-- Speed re-bench in this mode; `docs/dashboard-meta.json` tps/pp still carry on-demand figures.
-- CPU encode time per image on this engine: the old ~50 s/image figure predates v2.1.0; this smoke finished
-  image plus answer in 10.7 s wall.
+Live multi-image re-qual (18:45-18:49, task 315, client pi/1.11.0): the user resumed the chat that OOMed at
+18:23. The same ~72.6K-token prompt re-encoded all three original image chunks (idx 66572, 67515, 68559 — the
+third is the one that failed before) plus a fourth (idx 70295), each on CPU in 32-66 s, then completed:
+HTTP 200, 392,384-byte response in 5m16.9s, prompt eval 72,630 tokens in 281 s (258 t/s including the CPU
+encodes), 1,466 tokens generated at 42 t/s, `truncated = 0`, no errors, VRAM flat at 11,434 MiB throughout.
+Journal excerpt: `live-resume-journal.txt`. This closes the original failure shape live; it also measures CPU
+encode time on this engine at roughly 32-66 s per image (the old ~50 s/image figure predates v2.1.0).
 
-Files: `smoke-vision-ram.py` (probe), `smoke-result.json` (observed output).
+Open:
+- Speed re-bench in this mode; `docs/dashboard-meta.json` tps/pp still carry on-demand figures.
+
+Files: `smoke-vision-ram.py` (probe), `smoke-result.json` (observed output), `live-resume-journal.txt`.
