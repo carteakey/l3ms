@@ -17,8 +17,8 @@ registering workflows for native ComfyUI inference. Ranked #10 overall (#1 open 
 
 ## Install & Location
 
-Installed on the secondary NVMe Games drive to preserve root filesystem space:
-- Storage root: `/run/media/kchauhan/Games/models/media/Z-Image-Turbo`
+Installed on the secondary NVMe media disk (`/mnt/media`) to preserve root filesystem space:
+- Storage root: `/mnt/media/models/media/Z-Image-Turbo`
 - Symlinks into: `vendor/ComfyUI/models/` (`diffusion_models`, `text_encoders`, `vae`)
 - Workflows:
   - `workflows/z-image-turbo/image_z_image_turbo.json`

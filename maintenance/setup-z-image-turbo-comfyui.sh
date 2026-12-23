@@ -9,10 +9,15 @@ comfy_revision="20b46065ef7f34fa21e8abebe8d0cca90a904d6d"
 workflow_dir="$root/workflows/z-image-turbo"
 py="$root/.venv-comfy/bin/python"
 
+# External media weights root. The media disk is mounted by /etc/fstab at
+# /mnt/media; udisks only creates /run/media/$USER/<label> for removable media,
+# so the old /run/media/kchauhan/Games/... default never resolved on this host.
+media_root="/mnt/media/models/media"
+
 model_root="$(printenv L2M2_Z_IMAGE_TURBO_ROOT || true)"
 if [[ -z "$model_root" ]]; then
-    if [[ -d "/run/media/kchauhan/Games/models/media" ]]; then
-        model_root="/run/media/kchauhan/Games/models/media/Z-Image-Turbo"
+    if [[ -d "$media_root" ]]; then
+        model_root="$media_root/Z-Image-Turbo"
     else
         model_root="$HOME/models/media/Z-Image-Turbo"
     fi

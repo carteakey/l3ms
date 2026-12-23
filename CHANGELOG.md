@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed (media weights paths, 2026-12-23)
+
+- `maintenance/setup-flux-3-klein-comfyui.sh`, `maintenance/setup-z-image-turbo-comfyui.sh` and `maintenance/download-media-stack.sh` looked for media weights under `/run/media/kchauhan/Games/...`. That path is only created by udisks for removable media; this disk is mounted by `/etc/fstab` at `/mnt/media`, so the fallback never resolved. They now use `/mnt/media/models/media` (the setup scripts keep `$HOME/models/media` and their `L2M2_*_ROOT` overrides). `docs/z-image-turbo-setup.md` records the same storage root.
+
 ### Changed (NemoChonk on chonk.cpp v2.1.0, 2026-12-23)
 
 - `nemochonk-95b-a7b` and `-vision` now run MegaChonk on chonk.cpp v2.1.0 (`carteakey/megachonk`, branch `megachonk-v2.1.0-ada`). Speed and quality are level with before. A new question after the same long system prompt starts in about 0.23 s instead of 2 to 3 s. `NEMOCHONK_ENGINE=vendor/llama.cpp-chonk` goes back.

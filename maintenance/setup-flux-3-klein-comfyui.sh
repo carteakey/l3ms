@@ -9,12 +9,17 @@ comfy_revision="20b46065ef7f34fa21e8abebe8d0cca90a904d6d"
 workflow_dir="$root/workflows/flux-3-klein"
 py="$root/.venv-comfy/bin/python"
 
+# External media weights root. The media disk is mounted by /etc/fstab at
+# /mnt/media; udisks only creates /run/media/$USER/<label> for removable media,
+# so the old /run/media/kchauhan/Games/... default never resolved on this host.
+media_root="/mnt/media/models/media"
+
 model_root="$(printenv L2M2_FLUX_3_KLEIN_ROOT || true)"
 if [[ -z "$model_root" ]]; then
     if [[ -d "$HOME/models/media" ]]; then
         model_root="$HOME/models/media/FLUX.3-Klein"
-    elif [[ -d "/run/media/kchauhan/Games/models/media" ]]; then
-        model_root="/run/media/kchauhan/Games/models/media/FLUX.3-Klein"
+    elif [[ -d "$media_root" ]]; then
+        model_root="$media_root/FLUX.3-Klein"
     else
         model_root="$HOME/models/media/FLUX.3-Klein"
     fi
@@ -50,7 +55,7 @@ existing_vae=""
 for candidate in \
     "$HOME/models/media/FLUX.2-Klein-9B/vae/flux2-vae.safetensors" \
     "$workspace/models/vae/flux2-vae.safetensors" \
-    "/run/media/kchauhan/Games/models/media/FLUX.2-Klein-9B/vae/flux2-vae.safetensors"; do
+    "$media_root/FLUX.2-Klein-9B/vae/flux2-vae.safetensors"; do
     if [[ -f "$candidate" ]]; then
         existing_vae="$candidate"
         break
