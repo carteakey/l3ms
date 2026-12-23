@@ -1,0 +1,1 @@
+{"arm": "v210-s1", "pin": "24", "20000": {"prompt": 20322, "read": 622.0, "write": 45.21, "n": 742, "found": 8, "in_reasoning": 8, "missed": []}, "122000": {"prompt": 122110, "read": 700.9, "write": 43.11, "n": 1042, "found": 8, "in_reasoning": 8, "missed": []}, "vram": 11596, "avail": 7048}

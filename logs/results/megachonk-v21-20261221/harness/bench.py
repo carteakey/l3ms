@@ -57,10 +57,27 @@ def vram():
     return int(subprocess.check_output(['nvidia-smi', '--query-gpu=memory.used', '--format=csv,noheader,nounits'], text=True))
 
 
-def guard():
+# RAM a NemoChonk test needs before it starts: all 28 expert layers (pinned or not), the server, and room for other apps to grow.
+# With less, the unpinned layers are read from disk again on every pass: 200 to 310 t/s instead of about 1,150 (2026-12-23).
+NEED_RAM = 28 * 1632 + 3000
+
+
+def ram_low(pins=24):
+    """Below this many MiB free while serving, the unpinned layers no longer fit in RAM: throw the speeds away."""
+    return (28 - int(pins)) * 1632 + 500
+
+
+def guard(need=NEED_RAM):
+    """Wait up to a minute for RAM and VRAM, then refuse. LOW_RAM_OK=1 skips the RAM check, for pass/fail tests only, never for speed."""
     s = subprocess.run(['systemctl', '--user', 'is-active', 'llama-swap.service'], capture_output=True, text=True).stdout.strip()
     assert s != 'active', 'llama-swap is active; stop it first'
-    assert avail() >= 45000, f'only {avail()} MiB available'
+    if os.environ.get('LOW_RAM_OK') == '1':
+        need = 45000
+    for _ in range(60):
+        if avail() >= need and vram() < 600:
+            break
+        time.sleep(1)
+    assert avail() >= need, f'only {avail()} MiB RAM available, need {need}: close apps first'
     assert vram() < 600, f'{vram()} MiB VRAM already in use'
 
 
@@ -160,7 +177,7 @@ def serve(name, tag):
     stream = re.findall(r'"(prefill_(?:layers_staged|fallback_count|h2d_pairs|leased_mib))":([\d.]+)', txt)
     hit = re.findall(r'"hit_rate_pct":([\d.]+)', txt)
     row.update(slots=int(s[-1]) if s else None, pinned=pin[-1] if pin else None, hit=float(hit[-1]) if hit else None,
-               prefill_stream=dict(stream), peak_vram=peak, min_ram=low)
+               prefill_stream=dict(stream), peak_vram=peak, min_ram=low, low_ram=low < ram_low(PIN or 24))
     record(row)
 
 

@@ -1,0 +1,152 @@
+[
+ [
+  "new_short",
+  "I'll respond to user: explain curious adult why sky blue but sunsets red, about four paragraphs. I'll",
+  ""
+ ],
+ [
+  "new_short",
+  "I'll respond to the user request: Write Python class LRU cache get put delete resize type hints docstrings then",
+  ""
+ ],
+ [
+  "new_short",
+  "I'll respond with the full file with type hints added and file closed properly, change nothing else. Should decide exact",
+  ""
+ ],
+ [
+  "new_short",
+  "I'll respond only JSON array one object per planet solar system keys name order type moons radius_km has_rings",
+  ""
+ ],
+ [
+  "new_short_system",
+  "I'll respond to user: explain curious adult why sky blue but sunsets red, about four paragraphs. I'll",
+  ""
+ ],
+ [
+  "new_short_system",
+  "I'll respond to the user request: write Python class LRU cache get put delete resize type hints docstrings then",
+  ""
+ ],
+ [
+  "new_short_system",
+  "I'll respond with the full file with type hints added and file closed properly, change nothing else. Should decide exact",
+  ""
+ ],
+ [
+  "new_short_system",
+  "I'll respond only JSON array one object per planet solar system keys name order type moons radius_km has_rings",
+  ""
+ ],
+ [
+  "new_short",
+  "I'll respond to user: explain curious adult why sky blue but sunsets red, about four paragraphs. I'll",
+  ""
+ ],
+ [
+  "new_short",
+  "I'll respond to the user: write Python class LRU cache get put delete resize type hints docstrings then few",
+  ""
+ ],
+ [
+  "new_short",
+  "I'll respond with the full file with type hints added and file closed properly, change nothing else. Should decide type",
+  ""
+ ],
+ [
+  "new_short",
+  "I'll respond only JSON array one object per planet solar system keys name order type moons radius_km has_rings",
+  ""
+ ],
+ [
+  "new_short_system",
+  "I'll respond to user: explain curious adult why sky blue but sunsets red, about four paragraphs. I'll",
+  ""
+ ],
+ [
+  "new_short_system",
+  "I'll respond to the user request: write Python class LRU cache get put delete resize type hints docstrings then",
+  ""
+ ],
+ [
+  "new_short_system",
+  "I'll respond with the full file with type hints added and file closed properly, change nothing else. Should decide type",
+  ""
+ ],
+ [
+  "new_short_system",
+  "I'll respond only JSON array one object per planet solar system keys name order type moons radius_km has_rings",
+  ""
+ ],
+ [
+  "new_long",
+  "I'll respond exactly OK. User",
+  ""
+ ],
+ [
+  "swap_3k",
+  "I'll respond to user: \"Name one bug in the code above and explain it briefly.\" Should inspect code. Repeated definitions load total cheapest. Bug",
+  ""
+ ],
+ [
+  "swap_3k",
+  "I should respond to user asks which function above slowest and why. Should analyze code repeated definitions. Functions load, total, cheapest. Should explain complexity and",
+  ""
+ ],
+ [
+  "swap_3k",
+  "I'll respond to user: \"Suggest a better name for one function above.\" Should inspect code. Functions load, total, cheapest. Better name one function",
+  ""
+ ],
+ [
+  "swap_20k",
+  "I'll respond to user: \"Name one bug in the code above and explain it briefly.\" Should inspect code. Repeated load total cheapest. Bugs",
+  ""
+ ],
+ [
+  "swap_20k",
+  "I should respond to the user. Should inspect prompt: huge repeated code load,total,cheapest. User asks which function above is slowest and why",
+  ""
+ ],
+ [
+  "swap_20k",
+  "I should respond to user: \"Suggest a better name for one function above.\" Context code repeated load, total, cheapest. I'll suggest better name for",
+  ""
+ ],
+ [
+  "turns",
+  "I'll respond to user \"Tell me about the history of the bicycle.\" I'll provide informative history, likely chronological overview. No tools are required. Make sure the facts are accurate. I can structure timeline: early precursors, 1817 Karl Drais Laufmaschine/draisienne, no pedals, steerable front wheel, wooden, 19th c. 1860s pedals attached front wheel, velocipede, boneshaker, Michaux etc contested. 1870s high wheel penny-farthing, larger wheel speed, dangers. 1880s safety bicycle chain drive rear wheel, equal wheels, pneumatic tires John Boyd Dunlop 1888, John Kemp Starley Rover 1885 often credited. Women's bloomers, cycling",
+  ""
+ ],
+ [
+  "turns",
+  "I should respond to user \"What changed after 1900?\" Context history bicycle. I'll explain developments after 1900. Should be accurate, concise but enough. Could structure key changes: safety bicycle dominance, pneumatic tires, gearing, materials, mass production, motorization, women's mobility, racing, suspension, derailleurs, coaster brakes, freewheel, chain? Timeline. Should distinguish after 1900. I should mention early 1900s safety bicycle with diamond frame, pneumatic tires, chain drive already established. Changes: mass production and standardization, better components (ball bearings, freewheel, coaster brake, derailleur), lighter stronger steel, later aluminum/carbon, suspension and disc brakes, motorcycles/mopeds and motorcycles?",
+  ""
+ ],
+ [
+  "turns",
+  "I'll respond to user \"How do gears work on a modern one?\" Context bicycle history, after 1900, modern bicycle gears. I'll explain derailleur gears, internal hub, fixed/single speed perhaps. Should be clear concise moderate. No tools are required. I should describe chain, chainrings front, sprockets rear, derailleurs move chain, gear ratios, shifting under pedaling, cadence, mechanical advantage, examples, internal hub, electronic. Perhaps mention modern one bicycle. Avoid overlong. Could structure. Make sure the technical details are accurate: front chainrings and rear cassette, ratio chainring teeth / rear sprocket teeth. Larger chainring or smaller rear sprocket = harder/higher gear, more distance per pedal revolution; smaller chainring",
+  ""
+ ],
+ [
+  "turns",
+  "I'll respond to user \"Which materials are used for frames?\" Context bicycle history, after 1900, gears, now frame materials. I'll provide a concise but informative overview of bicycle frame materials: steel (high tensile, chromoly), aluminum alloys, titanium, carbon fiber reinforced polymer, perhaps bamboo, wood, magnesium? Modern common. Explain properties, pros cons, use. Could mention lugs, welding, carbon layup. No need to overdo. I should respond directly. Perhaps table with material, characteristics, typical uses. Include steel durable repairable heavy, chromoly light strong; aluminum light stiff affordable, fatigue and ride harsh; titanium light strong corrosion resistant expensive; carbon fiber light stiff customizable expensive impact damage; bamboo sustainable niche. Also note frame material not sole determinant",
+  ""
+ ],
+ [
+  "turns",
+  "I should respond to the user's question \"What should a beginner buy?\" Context bicycle history, after 1900, gears, materials. I'll recommend a beginner bike, likely concise but useful. Should consider no specific budget/location/use. I can give general recommendation: comfortable hybrid or step-through city bike, upright fit, 7-8 speed internal hub or simple derailleur, hydraulic/mechanical disc or rim brakes, steel/aluminum frame, tires 35-45mm, avoid suspension and expensive carbon. If commuting vs leisure. Budget ranges perhaps USD, used bike. Fit and safety: helmet, lock, lights, bell, fenders, rack. Test ride, local bike shop, professional fitting. Perhaps ask at end budget and use. Should not overdo.",
+  ""
+ ],
+ [
+  "edit_last",
+  "I should respond to the user's latest: \"What should an experienced rider buy?\" Context bicycle history, after 1900, gears, materials. User",
+  ""
+ ],
+ [
+  "edit_older",
+  "I'll respond to user \"What changed before 1900?\" Context history bicycle. Should interpret likely asks what changed before 1900, perhaps summarize key",
+  ""
+ ]
+]

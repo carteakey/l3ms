@@ -17,7 +17,8 @@ Canonical internal reference for serving **Mistral NemoChonk Nano 95B-A7B Previe
 | 12-21 | MegaChonk v2.0 `b6a31fc` | 128K, `-ub 2048` | 42.3 | 792 (pp16k) | Promoted | [E5] |
 | 12-22 | + single-bank streaming prefill | 128K | 42.6 | 1,401 (pp14k) | Promoted | [E6] |
 | 12-22 | + chat parser `e9ecaac` | 128K | 41.4 | 1,095 (pp14k) | Promoted | [E6] |
-| 12-22 | + CPU/PCIe miss split, 4 threads, idle CPU fix `5355c51` | 128K, 25 pinned | **48.6** | 1,037 (pp14k) | **Live** (split for text only) | [E11], §5.6 |
+| 12-22 | + CPU/PCIe miss split, 4 threads, idle CPU fix `5355c51` | 128K, 25 pinned | **48.6** | 1,037 (pp14k) | Promoted; fallback now (split for text only) | [E11], §5.6 |
+| 12-23 | v2.1.0 port + checkpoint before user messages, `faf0e49` | 128K, 24 pinned | 52.3, 52.2 (live beside it: 51.3, 51.1) | 1,125 to 1,174 (pp14k) | **Live** since 2026-12-23 as `c9fca8d` (one more server fix) | [E13] |
 
 Rows differ in context, prompt and pinned layers, so they show history, not a controlled comparison. §3 has the controlled ones.
 
@@ -36,6 +37,9 @@ Evidence:
 - **[E9]** [`logs/results/nemochonk-borrow-div-20261221/`](../logs/results/nemochonk-borrow-div-20261221/README.md) (cache borrow, 24 vs 26 pins)
 - **[E10]** [`logs/results/nemochonk-recovery-20261221/`](../logs/results/nemochonk-recovery-20261221/README.md) (Strata experiments)
 - **[E11]** [`logs/results/nemochonk-dflash2-20261222/`](../logs/results/nemochonk-dflash2-20261222/README.md) (DFlash 2 port, CPU/PCIe miss split)
+- **[E12]** [`logs/results/nemochonk-user-marker-20261223/`](../logs/results/nemochonk-user-marker-20261223/README.md) (checkpoint before a user message)
+- **[E13]** [`logs/results/megachonk-v2.1.0-20261223/`](../logs/results/megachonk-v2.1.0-20261223/README.md) (v2.1.0 port: quality, recall, speed)
+- **[E14]** [`logs/results/nemochonk-less-copy-20261223/`](../logs/results/nemochonk-less-copy-20261223/README.md) (scratch size, cache borrow, drafter at 256 MiB)
 
 ---
 
@@ -52,11 +56,12 @@ Evidence:
 | Token guessing | off | off |
 | Aliases | `nemochonk`, `megachonk` | `nemochonk-vision`, `megachonk-vision` |
 
-- **Engine:** `vendor/llama.cpp-chonk`, branch `megachonk-v21-p0`, commit `5355c51` (`b6a31fc` + chat parser + DFlash 2 port + idle CPU fix).
-  Pushed to `carteakey/megachonk` on 2026-12-23, branch `megachonk-v21-p0`.
+- **Engine (since 2026-12-23):** `vendor/llama.cpp-chonk-v21`, branch `megachonk-v2.1.0-ada`, local `aab16ac`: chonk.cpp v2.1.0 + our patches + checkpoint before
+  the last user message. On `carteakey/megachonk` as `c9fca8d` (same files, base commit without parents; local branch `megachonk-v2.1.0-ada-public`) [E13].
+- **Rollback to the v2.0.0 build:** set `ENGINE` in the launcher to `vendor/llama.cpp-chonk` (`5355c51`) and reload the model.
 - **Launcher:** `maintenance/nemochonk-chonk-serve.sh`. On: single-bank streaming prefill, NemoChonk parser,
   `--no-chat-input-special`, automatic pinning. Off: cache borrow, direct I/O.
-- **Rollback, last step only:** move `build-v21-p0-pre-idle` back to `build`, or set `NEMOCHONK_CPU_SPLIT=0` to turn off just the split.
+- **CPU/PCIe split only:** `NEMOCHONK_CPU_SPLIT=0` turns it off.
 - **Rollback to v2.0:** `git -C vendor/llama.cpp-chonk switch megachonk-v20-ada`, move `build-v20-pre-p0` back to `build`, restore the
   launcher from `.local/backups/`.
 
@@ -95,9 +100,21 @@ A pinned layer needs 1,632 MiB. The launcher pins as many of the 28 as fit when 
 | Free at start | 11,690 |
 | Dense weights and output head | 4,379 |
 | Context: K/V 544, indexer 136, recurrent state 30 | 712 |
-| Compute buffer, **including an 816 MiB copy of one expert bank** | 2,240 |
+| Compute buffer, including an 816 MiB copy of one expert bank (in use, see below) | 2,240 |
 | Safety margin (`-fitt`) and rounding | 584 |
 | **Left for experts** | **3,774 = 1,181 slots, 8% of all experts** |
+
+**The 816 MiB copy is not a leftover.** It holds one expert block while batches of about 32 to 127 tokens are read, and it is the
+fallback when streaming cannot run. Measured on 2026-12-23 [E14], removing it saves less than its size, because other scratch
+data then sets the peak:
+
+| Batch width (`-ub`) | With the copy, MiB | Without, MiB | Saved |
+|---:|---:|---:|---:|
+| 2048 (live) | 2,240 | 1,776 | **464** |
+| 1024 | 1,592 | 888 | 704 |
+| 512 | 1,268 | 452 | 816 |
+
+464 MiB is about 145 slots, or about +1.4 t/s by §2.3, so the engine work was stopped.
 
 ### 2.3 What limits writing speed
 
@@ -172,7 +189,8 @@ cause: 24 and 26 pinned layers split at token 100 over a 0.163 against 0.160 cho
 |---|---|
 | `-ub 4096` at 128K | Reads faster, writes 37.1; exposes only 771 slots |
 | `CHONK_TURBO=1` | Writing 34.8, and it missed the hidden code at 125K |
-| Cache borrow | +1.7% at 128K; open upstream crash report (Issue #9) |
+| Cache borrow | +1.7% at 128K, `-ub 512`. Retested 2026-12-23 at `-ub 2048`: **+3%** with a 256 MiB VRAM margin, -4% and +2% with 512 [E14]. Open upstream crash report (Issue #9) |
+| Drafter on v2.1.0, 24 pins, 4 threads (2026-12-23) | 45.9 against 48.2 and 48.7 t/s; level only on edits and JSON. Out of memory with a 256 MiB margin, or together with borrow [E14] |
 | Sparse attention switches | `MIN_KV=4096` no gain; `NCOLS1` writes 5 to 7% slower |
 | `wide_mxfp4`, fused `CLAMPED_RELU2` | No clear gain |
 | Indexer tiling | Buffer grows from 2,240 to 2,448 MiB |
@@ -182,7 +200,7 @@ cause: 24 and 26 pinned layers split at token 100 over a 0.163 against 0.160 cho
 | Registering the mapped file with CUDA | The installed driver rejects it, so pinning needs a real copy |
 | Preloading the whole file into page cache | Only 30% stayed resident |
 | Upstream v2.0.2 | No clear gain, same quality, no chat parser |
-| Upstream v2.1.0 (2026-12-22) | Same text, 46.7 and 48.5 t/s against 49.3 and 49.0 live. Its single-sweep reading declines on every prompt here. [E11] |
+| Upstream v2.1.0 (2026-12-22) | Same text, 46.7 and 48.5 t/s against 49.3 and 49.0 live. Its single-sweep reading declines on every prompt here [E11]. **Retested 2026-12-23: level or about 2% faster, passes quality and recall [E13]** |
 | Mistral vLLM kernels for Hopper and Blackwell | Cannot run on Ada |
 
 ### 4.3 The Strata line (closed 2026-12-22)
@@ -342,7 +360,8 @@ That is **39.2 to 46.2 t/s, +18%**. Reading speed did not change clearly.
 | # | Item | Why | Needs |
 |---|---|---|---|
 | 1 | ~~Back up `5355c51` to `carteakey/megachonk`~~ | Done 2026-12-23, branch `megachonk-v21-p0` | - |
-| 2 | Remove the 816 MiB expert-bank copy now that streaming runs | About 256 slots, or about +2.5 t/s; would pay for a drafter | Code, GPU, gate |
+| 2 | ~~Remove the 816 MiB expert-bank copy~~ | Stopped 2026-12-23: still used, and only 464 MiB would be freed (§2.2) | - |
+| 2b | ~~Serve the user-message checkpoint~~ Done 2026-12-23 with v2.1.0 | A new question after the same long system prompt starts in 0.24 s instead of 2.1 s [E12]. `megachonk-v2.1.0-ada` includes it | Image, tool and long-chat tests passed. A full 40K re-read was 17% slower because of extra splits; fixed locally by splitting only at the latest user message, now level [E13] |
 | 3 | Long chats with tools on the live build | Normal use, never tested; Issue #9 is a long-session crash | GPU |
 | 4 | Test Basalt-Ada | Community reports 68 t/s on a 5060 Ti 8 GB with MTP; not checked here | A 55 GiB pack and disk space |
 | 5 | Rerun one 4K gate with cache borrow off | Matches serving | GPU |
@@ -351,7 +370,7 @@ That is **39.2 to 46.2 t/s, +18%**. Reading speed did not change clearly.
 | 8 | ~~Update names and speeds in `llama-swap.yaml`~~ | Done 2026-12-22; speeds removed | - |
 | 9 | Open GitHub issues for the items kept | None exist for NemoChonk | Approval |
 
-**Waiting:** the next chonk.cpp release. v2.1.0 was ported and compared on 2026-12-22 and not adopted (§4). PR #15 (partial pinning) is
+**Waiting:** the next chonk.cpp release. v2.1.0 is live since 2026-12-23 [E13]. PR #15 (partial pinning) is
 still open, and v2.1 only pins every layer. Use the `chonk-refresh` skill for the next one.
 
 **Reopen only if:** short chats leave VRAM unused (expert bank that resizes with context); profiling shows the recurrent step
@@ -363,6 +382,8 @@ more than 128K.
 ## 7. Rules Learned
 
 - **Equal pins in every arm**, or the test measures free RAM.
+- **Enough RAM first:** 48.7 GB available before start with the router down, over 7 GB while serving. Below that the unpinned layers come from disk
+  on every pass, and reading falls to 200 to 310 t/s on any build [E13]. The test harness refuses to start; `maintenance/inference-mode.py` helps free RAM.
 - **Record page-cache reads.** Several early "wins" had controls that drifted 8 to 18%.
 - Benchmark with nothing else running. Do not clear zram swap: it cost about 12 GB of free RAM before a load.
 - Older 45 to 54 t/s figures come from 2K or 6K setups. Never compare them with 128K.

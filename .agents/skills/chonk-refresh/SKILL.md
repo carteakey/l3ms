@@ -10,7 +10,7 @@ Read it first, so nothing already rejected is tested again. Versions and speeds 
 
 | What | Where |
 |---|---|
-| Live engine | `vendor/llama.cpp-chonk`, remote `carteakey/megachonk` (public) |
+| Live engine | `vendor/llama.cpp-chonk-v21` (since 2026-12-23; `vendor/llama.cpp-chonk` is the v2.0.0 fallback), remote `carteakey/megachonk` (public) |
 | Launcher, all runtime switches | `maintenance/nemochonk-chonk-serve.sh` |
 | Upstream | `V3sr/chonk.cpp`: one patch over a pinned llama.cpp commit, not a normal fork |
 | Benchmark, quality, recall and live checks | `logs/results/nemochonk-dflash2-20261222/harness/` |
@@ -24,6 +24,9 @@ cd vendor/llama.cpp-chonk
 git fetch https://github.com/V3sr/chonk.cpp.git refs/tags/vX:refs/tags/upstream-vX
 git show upstream-vX:README.md | sed -n '/What.s New/,/^## GPUs/p'
 ```
+
+Also search open and recent PRs in `ggml-org/llama.cpp` (NemoChonk, moe-cache, gated delta net, lightning indexer, checkpoint, CUDA flash
+attention). Check each against our source before calling it useful: we use our own chat parser and already carry several of them.
 
 Skip what cannot run here: Blackwell or AMD only, AVX-512 only, or anything needing all experts pinned (about 45 GiB of RAM).
 **Done when** you can name what should improve on this card, or have said there is nothing to pull.
@@ -49,7 +52,8 @@ For each conflict, first check whether upstream already has the change, and drop
 Every variable the launcher exports must still be read: `git grep -l NAME -- src common ggml/src tools`. A renamed one is ignored
 silently.
 
-Build with the live cache options (`build/live-options.txt`), `nice -n 15 ninja -j 8 llama-server llama-perplexity`, on disk and
+Build with the live options (copy `live-options.txt` from another `vendor/llama.cpp-chonk-*/build`; the live `build` has none, so
+compare the `CMakeCache.txt` settings), `nice -n 15 ninja -j 8 llama-server llama-perplexity`, on disk and
 never in `/tmp`. Do not build while a benchmark runs.
 **Done when** both programs exist, our patches are listed as kept or absorbed, and the live folder is unchanged.
 

@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Changed (NemoChonk on chonk.cpp v2.1.0, 2026-12-23)
+
+- `nemochonk-95b-a7b` and `-vision` now run MegaChonk on chonk.cpp v2.1.0 (`carteakey/megachonk`, branch `megachonk-v2.1.0-ada`). Speed and quality are level with before. A new question after the same long system prompt starts in about 0.23 s instead of 2 to 3 s. `NEMOCHONK_ENGINE=vendor/llama.cpp-chonk` goes back.
+
+### Added (inference mode, 2026-12-23)
+
+- `maintenance/inference-mode.py` and the `inference-mode` skill free RAM before a large model runs: what uses it, safe cleanup of `/tmp`, closing desktop apps, and headless mode. Nothing changes without `--yes`.
+
 ### Changed (l3ms.carteakey.dev layout, 2026-12-23)
 
 - The public page now opens with the six models in use: speed, memory, context, a guide link and a setup to copy. Images, speech, music and the rest follow in a second table. Engines, speed limits, hardware and retired models keep their tabs.

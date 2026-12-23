@@ -61,17 +61,7 @@ PROMPTS = {
  'json': 'Return only a JSON array with one object per planet of the solar system, with keys name, order, type, moons, radius_km, has_rings.',
 }
 
-def guard():
-    # RAM for the pinned layers (1,632 MiB each) + the engine's 6,144 MiB reserve + 1,500 for the rest of the process.
-    # Waits a little, because the job before us may still be giving memory back.
-    need = int(os.environ['V21_PIN_LAYERS']) * 1632 + 6144 + 1500
-    for _ in range(60):
-        if b.avail() >= need and b.vram() < 600: break
-        time.sleep(1)
-    assert b.avail() >= need, f'only {b.avail()} MiB available, need {need}'
-    assert b.vram() < 600, f'{b.vram()} MiB VRAM already in use'
-    s = subprocess.run(['systemctl', '--user', 'is-active', 'llama-swap.service'], capture_output=True, text=True).stdout.strip()
-    assert s != 'active', 'llama-swap is active'
+def guard(): b.guard()  # RAM and VRAM needed: see bench.py
 
 def cpu_s(pid):  # CPU seconds used by the whole process
     f = Path(f'/proc/{pid}/stat').read_text().rsplit(')', 1)[1].split(); return (int(f[11]) + int(f[12])) / os.sysconf('SC_CLK_TCK')

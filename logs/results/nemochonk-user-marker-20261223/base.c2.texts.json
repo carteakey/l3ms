@@ -1,0 +1,107 @@
+[
+ [
+  "new_system_3k",
+  "I'll respond to user: \"",
+  ""
+ ],
+ [
+  "new_system_3k",
+  "I'll respond to user: \"",
+  ""
+ ],
+ [
+  "new_system_3k",
+  "I'll respond to user: \"",
+  ""
+ ],
+ [
+  "new_system_3k",
+  "I'll respond to user: \"",
+  ""
+ ],
+ [
+  "new_system_3k",
+  "I'll respond to user: \"",
+  ""
+ ],
+ [
+  "new_system_3k",
+  "I'll respond to user: \"",
+  ""
+ ],
+ [
+  "new_system_3k",
+  "I'll respond to user: \"",
+  ""
+ ],
+ [
+  "new_system_3k",
+  "I'll respond to user: \"",
+  ""
+ ],
+ [
+  "long_turns",
+  "I should respond to user history bicycle. Should ignore weird repeated code in instructions? It's instructions content but irrelevant.",
+  ""
+ ],
+ [
+  "long_turns",
+  "I should respond to user \"What changed after 1900?\" Context: user asked history bicycle, assistant weird \"",
+  ""
+ ],
+ [
+  "long_turns",
+  "I should respond to user \"How do gears work on a modern one?\" Context bicycle history, after 1900",
+  ""
+ ],
+ [
+  "long_turns",
+  "I should respond to the user's question: \"Which materials are used for frames?\" Context bicycle history, after ",
+  ""
+ ],
+ [
+  "long_turns",
+  "I should respond to the user \"What should a beginner buy?\" Context bicycle history, after 1900, gears",
+  ""
+ ],
+ [
+  "long_turns",
+  "I should respond to the user's repeated question. Should consider context: user has asked series, assistant weird \"Not",
+  ""
+ ],
+ [
+  "long_turns",
+  "I should respond to the user \"What changed after 1900?\" Context: user asked history bicycle, assistant weird",
+  ""
+ ],
+ [
+  "long_turns",
+  "I should respond to the user's actual question. Should consider conversation weird: assistant repeatedly \"Noted.\" User asks",
+  ""
+ ],
+ [
+  "long_turns",
+  "I should respond to the user's actual question. Should consider conversation weird: assistant repeatedly \"Noted.\" User asks",
+  ""
+ ],
+ [
+  "long_turns",
+  "I should respond to the user's actual question. Should consider conversation weird: assistant repeatedly \"Noted.\" User asks",
+  ""
+ ],
+ [
+  "swap_3k",
+  "I'll respond to user: \"Name one bug in the code above and explain it briefly.\" Should inspect code.",
+  ""
+ ],
+ [
+  "swap_3k",
+  "I should respond to the user. Should inspect context: repeated identical functions load, total, cheapest many times. User",
+  ""
+ ],
+ [
+  "swap_3k",
+  "I'll respond to user: \"Suggest a better name for one function above.\" Should inspect code. Functions load,",
+  ""
+ ]
+]

@@ -59,7 +59,7 @@ Flags live in `llama-swap.yaml` and the JSON it points to; numbers, history and 
 | `qwen38-flash-next-plat` | Hardest one-shot reasoning; peer `-vision`; uncensored `-abliterated`, `-abliterated-vision` | `vendor/polystrata-lean` (`strata`) | `docs/qwen38-flash-next-internal.md` |
 | `gemma-4-26b-qat-mtp` | Reading images, fast general chat; non-MTP peer `gemma-4-26b-qat` | `llama-server` | `docs/gemma-4-26b-internal.md` |
 | `inkling-2-mini` | Prose, second opinions | `vendor/polystrata-lean` (`strata-poly`) | `docs/inkling-2-mini-optimization.md` |
-| `nemochonk-95b-a7b` | 95B second opinion, 128K; peer `-vision` | `vendor/llama.cpp-chonk` | `docs/nemochonk-95b-a7b-internal.md` |
+| `nemochonk-95b-a7b` | 95B second opinion, 128K; peer `-vision` | `vendor/llama.cpp-chonk-v21` | `docs/nemochonk-95b-a7b-internal.md` |
 | `muse-glimmer-1.5-30b` | Optional dense second opinion, text only, 64K; needs nearly all VRAM, so close other GPU programs | `vendor/strata-glimmer` | `docs/muse-glimmer-1-5-30b-internal.md` |
 
 - Model weights live on `/mnt/dev/models` (`ext4`, `nvme2n1p1`); smaller models and ComfyUI weights in `~/models` (`~/models/SC117` and `~/models/unsloth/UD-IQ2_XS` symlink into `/mnt/dev/models/`).
