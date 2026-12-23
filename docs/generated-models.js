@@ -299,7 +299,7 @@ window.L3MS_DASHBOARD = {
   ],
   "models": [
     {
-      "profileSignature": "sha256:9b25a8e4a8c33f09b9cf9d007de15031dba44373d8b913276d2ca325ee52cd4a",
+      "profileSignature": "sha256:74a4f015ada9f64a7e84d3b779241ade32d2daf82fdcb18018fc445215c96bc8",
       "displayName": "Qwen4 35B-A3B",
       "summary": "Primary daily driver and startup preload on Strata engine 0.1.89 with Control 0.1.90 and the engine's own defaults. Pairs ISTA-DASLab GSQ-RCO-IQ3_XXS with NVMe Q8_0 PLE and DFlash 2 at 256k K8V4 context: 225.1 t/s sampled (246.2 t/s greedy) decode, 3,681/3,742 t/s pp8k/pp16k prefill, and 95.03% top-1 / 67.81% next-token accuracy vs llama.cpp FP16.",
       "role": "Primary Daily Driver (Preload)",

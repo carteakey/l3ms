@@ -11,13 +11,7 @@ py="$root/.venv-comfy/bin/python"
 
 model_root="$(printenv L2M2_FLUX_3_KLEIN_ROOT || true)"
 if [[ -z "$model_root" ]]; then
-    if [[ -d "$HOME/models/media" ]]; then
-        model_root="$HOME/models/media/FLUX.3-Klein"
-    elif [[ -d "/run/media/kchauhan/Games/models/media" ]]; then
-        model_root="/run/media/kchauhan/Games/models/media/FLUX.3-Klein"
-    else
-        model_root="$HOME/models/media/FLUX.3-Klein"
-    fi
+    model_root="$HOME/models/media/FLUX.3-Klein"
 fi
 case "$model_root" in
     /*) ;;
@@ -49,8 +43,7 @@ cp "$manifest" "$root/.toolkit/model_config_versions/flux-3-klein-comfyui-files-
 existing_vae=""
 for candidate in \
     "$HOME/models/media/FLUX.2-Klein-9B/vae/flux2-vae.safetensors" \
-    "$workspace/models/vae/flux2-vae.safetensors" \
-    "/run/media/kchauhan/Games/models/media/FLUX.2-Klein-9B/vae/flux2-vae.safetensors"; do
+    "$workspace/models/vae/flux2-vae.safetensors"; do
     if [[ -f "$candidate" ]]; then
         existing_vae="$candidate"
         break
