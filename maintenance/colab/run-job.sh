@@ -3,12 +3,13 @@
 # the VM, poll it, ALWAYS bring /content/out back (also after a failure or timeout), then stop the VM.
 #
 # Usage:
-#   maintenance/colab/run-job.sh <pro|pro2> <T4|L4|A100|G4|H100> <bundle.tar.gz> <remote_cmd> [local_out_dir]
+#   maintenance/colab/run-job.sh <pro|pro2> <CPU|T4|L4|A100|G4|H100> <bundle.tar.gz> <remote_cmd> [local_out_dir]
 # The command runs in /content/work (the unpacked bundle) and leaves its results in /content/out.
 #
 # Env: COLAB_MAX_CU       stop the job once this many CU are spent (default 10)
 #      COLAB_JOB_TIMEOUT  seconds the job may run (default 14400)
 #      COLAB_POLL         seconds between polls (default 30)
+#      COLAB_HIGH_MEM=1   ask for the high-RAM machine (the A100 comes in more than one size)
 #      COLAB_TRIES / COLAB_RETRY_WAIT   capacity retries (default 6 x 90 s)
 #
 # Why detached + polled: `colab exec` drops out after 30 s without output, and on 2026-11-26 a lost
@@ -17,7 +18,7 @@
 # Exit: the job's own exit code; 3 no capacity; 4 lost contact; 5 results missing or corrupt; 124 timeout; 125 CU cap.
 set -uo pipefail
 
-[[ $# -ge 4 ]] || { sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
+[[ $# -ge 4 ]] || { sed -n '2,21p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
 profile="$1"; gpu="$2"; bundle="$3"; remote_cmd="$4"
 local_out="${5:-.local/colab-jobs/$(date +%Y%m%d-%H%M%S)}"
 [[ -f "$bundle" ]] || { echo "ERROR: bundle not found: $bundle" >&2; exit 2; }
@@ -26,6 +27,8 @@ acct="$(cd -- "$(dirname -- "$0")" && pwd)/colab-acct.sh"
 sess="l3ms-job-$$"
 tries="${COLAB_TRIES:-6}"; wait_s="${COLAB_RETRY_WAIT:-90}"; poll="${COLAB_POLL:-30}"
 job_timeout="${COLAB_JOB_TIMEOUT:-14400}"; max_cu="${COLAB_MAX_CU:-10}"
+shape=(); [[ "$gpu" == CPU ]] || shape=(--gpu "$gpu")
+[[ "${COLAB_HIGH_MEM:-0}" != 1 ]] || shape+=(--high-mem)
 
 c() { local t="$1"; shift; timeout --kill-after=15 "$t" "$acct" "$profile" "$@" 2>&1 | grep -v -e '^\[colab\] \(A new version\|You can run\|Run .\(uv\|colab\)\|To silence\)' -e '^$'; return "${PIPESTATUS[0]}"; }
 rpy() { local t="$1"; c "$t" exec -s "$sess" --timeout "$t"; }          # python on stdin -> VM kernel
@@ -51,7 +54,7 @@ trap cleanup EXIT; trap 'exit 130' INT; trap 'exit 143' TERM
 t0=$(date +%s)
 for ((i=1; ; i++)); do
   t_vm=$(date +%s)
-  c 300 new -s "$sess" --gpu "$gpu" | tail -3
+  c 300 new -s "$sess" "${shape[@]}" | tail -3
   c 60 sessions | grep -q "$sess" && break          # `status` exits 0 even when the VM was refused
   ((i < tries)) || { echo "ERROR: no $gpu capacity after $tries tries" >&2; exit 3; }
   echo "no $gpu capacity (try $i/$tries), retrying in ${wait_s}s"; sleep "$wait_s"
