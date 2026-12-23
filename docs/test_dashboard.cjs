@@ -74,10 +74,11 @@ document = {
   querySelector: selector => queryAll(selector)[0] || null,
   addEventListener: (type, handler) => listeners.set(type, handler),
 };
+let copied = "";
 const context = vm.createContext({
   document,
   window: { matchMedia: () => ({ matches: false }) },
-  navigator: { clipboard: { writeText: async () => {} } },
+  navigator: { clipboard: { writeText: async text => { copied = text; } } },
   CSS: { escape: value => value },
   setTimeout,
   console,
@@ -144,6 +145,13 @@ for (const entry of dash.mainModels) {
   const model = dash.models.find(item => item.id === entry.modelId);
   assert.ok(mainHtml.includes(`<strong>${Math.round(model.tps)}</strong>`), `front page speed for ${model.id}`);
   assert.ok(mainHtml.includes(entry.guideUrl) && mainHtml.includes(`data-copy="${model.id}"`));
+  assert.ok(entry.downloads.length, `downloads for ${model.id}`);
+  context.copyCommand(model.id, { textContent: "" });
+  for (const file of entry.downloads) {
+    assert.ok(mainHtml.includes(`https://huggingface.co/${file.repo}/resolve/main/${file.file}`));
+    assert.ok(copied.includes(`hf download ${file.repo} ${file.file} `));
+  }
+  assert.ok(copied.endsWith(model.command));
 }
 assert.equal((byId.get("media-list").innerHTML.match(/<article\b/g) || []).length, dash.media.length);
 assert.equal((byId.get("decision-list").innerHTML.match(/<article\b/g) || []).length, dash.decisions.length);

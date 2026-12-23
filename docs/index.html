@@ -315,7 +315,7 @@
 
     .main-row {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) 7.5rem 12.5rem 4.5rem 20rem;
+      grid-template-columns: minmax(0, 1fr) 7rem 12.2rem 4rem 23.5rem;
       gap: 1rem;
       align-items: center;
       padding: .85rem 1.1rem;
@@ -332,6 +332,12 @@
     .main-actions a { font-size: .82rem; text-decoration: underline; white-space: nowrap; }
     .main-actions .button { font-size: .78rem; padding: .35rem .6rem; white-space: nowrap; }
     .main-detail .model-details > *, .job-body > * { min-width: 0; }
+    .downloads { padding: .95rem 1rem; font-size: .82rem; }
+    .downloads h4 { margin: 0 0 .4rem; color: #fff; font-size: .85rem; }
+    .downloads ul { margin: 0; padding: 0; list-style: none; }
+    .downloads li { display: grid; grid-template-columns: 17rem minmax(0, 1fr) auto; gap: .15rem 1rem; padding: .4rem 0; border-bottom: 1px solid var(--border); }
+    .downloads a { overflow-wrap: anywhere; text-decoration: underline; }
+    .downloads p { margin: .5rem 0 0; color: var(--muted); font-family: var(--sans); }
     .main-detail { border-top: 1px dashed var(--border-bright); background: #0a1012; }
 
     .job-row + .job-row { border-top: 1px solid var(--border); }
@@ -1062,6 +1068,7 @@
     }
 
     @media (max-width: 820px) {
+      .downloads li { grid-template-columns: minmax(0, 1fr); }
       .top-header { grid-template-columns: minmax(0, 1fr); }
       .header-status { grid-auto-flow: column; justify-content: space-between; align-items: center; justify-items: start; order: -1; }
       .desktop-table { display: none; }
@@ -1580,7 +1587,7 @@
     </footer>
   </main>
 
-  <script src="generated-models.js?v=20261223"></script>
+  <script src="generated-models.js?v=20261223b"></script>
   <script>
     const dashboard = window.L3MS_DASHBOARD;
     const models = dashboard.models || [];
@@ -1707,6 +1714,23 @@
       return parts.join(" + ") || "In the cloud";
     }
 
+    const downloadUrl = file => `https://huggingface.co/${file.repo}/resolve/main/${file.file}?download=true`;
+
+    function downloadCommands(entry) {
+      return `# Download the files\n${entry.downloads.map(file => `hf download ${file.repo} ${file.file} --local-dir models`).join("\n")}\n\n`;
+    }
+
+    function downloadList(entry, model) {
+      return `
+        <div class="downloads">
+          <h4>Files to download</h4>
+          <ul>${entry.downloads.map(file => `
+            <li><span>${escapeHtml(file.what)}</span><a href="${escapeHtml(downloadUrl(file))}">${escapeHtml(file.file.split("/").pop())}</a><span>${file.gb < 0.1 ? "under 0.1" : file.gb} GB</span></li>`).join("")}
+          </ul>
+          ${model.recipeKind === "llama.cpp" ? "" : '<p>Strata also needs a few files that aren\'t plain downloads. <a href="https://github.com/Niko1221/Strata">See Strata\'s own setup</a>.</p>'}
+        </div>`;
+    }
+
     // Speeds, memory and setups come from the measured profile, so they are never typed twice.
     function renderMainModels() {
       document.getElementById("main-models").innerHTML = `
@@ -1726,10 +1750,10 @@
                 <div class="main-actions">
                   <a href="${escapeHtml(entry.guideUrl)}" aria-label="Read the ${escapeHtml(entry.name)} guide">Read the guide</a>
                   <button class="button" type="button" data-copy="${id}" aria-label="Copy ${escapeHtml(entry.name)} setup">Copy setup</button>
-                  <button class="button" type="button" data-main-toggle="${id}" aria-controls="main-detail-${id}" aria-expanded="false" aria-label="${escapeHtml(entry.name)} details">Details</button>
+                  <button class="button" type="button" data-main-toggle="${id}" aria-controls="main-detail-${id}" aria-expanded="false" aria-label="${escapeHtml(entry.name)} files and details">Files + details</button>
                 </div>
               </div>
-              <div class="main-detail" id="main-detail-${id}" hidden>${modelDetails(model)}</div>
+              <div class="main-detail" id="main-detail-${id}" hidden>${downloadList(entry, model)}${modelDetails(model)}</div>
             </article>`;
         }).join("")}`;
     }
@@ -1738,7 +1762,7 @@
       const detail = document.getElementById(`main-detail-${modelId}`);
       detail.hidden = !detail.hidden;
       button.setAttribute("aria-expanded", String(!detail.hidden));
-      button.textContent = detail.hidden ? "Details" : "Close";
+      button.textContent = detail.hidden ? "Files + details" : "Close";
     }
 
     function renderSpotlight() {
@@ -2034,13 +2058,15 @@
       const allRecipes = [...models, ...unmeasuredModels, ...embeddingProfiles];
       const item = allRecipes.find(entry => entry.id === modelId);
       if (!item || !item.command) return;
+      const entry = (dashboard.mainModels || []).find(main => main.modelId === modelId);
+      const text = (entry ? downloadCommands(entry) : "") + item.command;
       const originalLabel = button.textContent;
       try {
-        await navigator.clipboard.writeText(item.command);
+        await navigator.clipboard.writeText(text);
         button.textContent = "Copied";
       } catch {
         const fallback = document.createElement("textarea");
-        fallback.value = item.command;
+        fallback.value = text;
         fallback.setAttribute("readonly", "");
         fallback.style.position = "fixed";
         fallback.style.opacity = "0";
