@@ -4,7 +4,7 @@ import json, os, shutil, struct, sys
 from math import comb
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-ARMS = ("cur1", "new", "stock", "auto", "cur2")
+ARMS = ("cur1", "new", "stock", "auto", "low", "cur2")
 PARTS = os.path.join(REPO, "vendor/strata-q4-next/components")
 # Quality runs score 1K chunks from token files, so the chat cache is off and the context is small.
 DROP = {"--conversation-cache-mib", "--conversation-cache-slots", "--conversation-cache-min-free-mib",
@@ -13,7 +13,8 @@ DROP = {"--conversation-cache-mib", "--conversation-cache-slots", "--conversatio
 
 def prepare(live, engine, control, out):
     """cur1/cur2 = the live config; new = same with the new versions; stock = new without the env switches;
-    auto = stock without --pcie-frac, so the engine picks the CPU/GPU split itself."""
+    auto = stock without --pcie-frac, so the engine picks the CPU/GPU split itself
+    (from a link probe that reads 3.4 or 25 GB/s depending on whether the GPU was idle); low = stock with the split fixed at 0.09."""
     base = json.load(open(live))
     lib = f"{PARTS}/shapes/q4_lite/engine/{engine}-linux-x86_64-cuda-cuda13"; ctl = f"{PARTS}/control/{control}"
     for need in (lib + "/strata", ctl + "/serve/server.py"):
@@ -22,8 +23,10 @@ def prepare(live, engine, control, out):
     for arm in ARMS:
         c = json.loads(json.dumps(base))
         if not arm.startswith("cur"): c.update(exe=lib + "/strata", cwd=ctl); c["lib_dirs"][0] = lib
-        if arm in ("stock", "auto"): c["env"] = {}
-        if arm == "auto": k = c["args"].index("--pcie-frac"); del c["args"][k:k + 2]
+        if arm in ("stock", "auto", "low"): c["env"] = {}
+        if arm in ("auto", "low") and "--pcie-frac" in c["args"]:      # the live config may not set it
+            k = c["args"].index("--pcie-frac"); del c["args"][k:k + 2]
+        if arm == "low": c["args"] += ["--pcie-frac", "0.09"]
         i = c["args"].index("--expert-profile") + 1          # own copy: the engine may update it
         c["args"][i] = shutil.copy(c["args"][i], f"{out}/profiles/{arm}.bin")
         json.dump(c, open(f"{out}/cfg-{arm}.json", "w"), indent=1)

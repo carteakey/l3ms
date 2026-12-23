@@ -10,6 +10,7 @@
 # Takes the shared GPU slot and stops llama-swap for the run. Do nothing else heavy on the machine meanwhile.
 # PARTS="speed" or PARTS="quality" runs one half into the same OUT_DIR. Only speed needs a quiet machine: other programs
 # using over half a CPU core are logged every 10 s in speed/other-load.txt. Discard speeds if that file is not empty.
+# ORDER="low cur1" picks the arms and their order; low (off by default) = stock with --pcie-frac 0.09.
 # Judge it with: next-word accuracy within 0.73 points of cur, 5/5 facts, no repetition, and speed no worse than both cur arms.
 set -euo pipefail
 REPO="$(cd -- "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"; cd "$REPO"
@@ -18,7 +19,7 @@ ENGINE="${1:?usage: qwen4-engine-upgrade.sh ENGINE CONTROL [OUT_DIR]}"; CONTROL=
 OUT="$(realpath -m "${3:-logs/results/qwen4-strata${ENGINE//./}-$(date +%Y%m%d-%H%M)}")"
 W="${W:-/mnt/dev/kld-tmp}"; REF="${REF:-/mnt/media/kld-tmp/ref-iq3xxs-llama-f16.kld}"
 PY="$REPO/.venv-comfy/bin/python"; TOOL="$REPO/bench-models/qwen4-engine-upgrade.py"
-PARTS="${PARTS:-speed quality}"; export PARTS
+PARTS="${PARTS:-speed quality}"; ORDER="${ORDER:-cur1 new stock auto cur2}"; export PARTS ORDER
 [ ! -e "$OUT/run.done" ] || { echo "$OUT already holds a finished run" >&2; exit 1; }
 
 if [ "${PREPARE_ONLY:-0}" != 1 ] && [ "${L3MS_HEAVY_SLOT_HELD:-0}" != 1 ]; then
@@ -38,7 +39,7 @@ if [[ " $PARTS " == *" speed "* ]]; then
   done > "$OUT/speed/other-load.txt" ) & watcher=$!
 trap 'kill "$watcher" 2>/dev/null' EXIT
 ARMS=""
-for arm in cur1 new stock auto cur2; do
+for arm in $ORDER; do
   server="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["cwd"])' "$OUT/cfg-$arm.json")/serve/server.py"
   ARMS+="$arm=strata:$OUT/cfg-$arm.json:$server "
 done
@@ -48,7 +49,7 @@ fi
 
 if [[ " $PARTS " == *" quality "* ]]; then
 rm -f "$OUT/kld.jsonl"
-for arm in cur1 new stock auto cur2; do
+for arm in $ORDER; do
   cfg="$OUT/cfg-$arm.json"; dumps=()
   mapfile -t args < <(python3 "$TOOL" args "$cfg")
   mapfile -t envs < <(python3 -c 'import json,sys; [print(f"{k}={v}") for k, v in json.load(open(sys.argv[1]))["env"].items()]' "$cfg")

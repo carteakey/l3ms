@@ -255,11 +255,11 @@ slot run --who alice --why "kld gate" -- bash -c 'exit 7' >/dev/null 2>&1; rc=$?
 [ "$rc" = 7 ] && slot log | grep -q 'RELEASE .*who=alice why=kld gate (exit 7)' && ok "gpu-slot: job exit code and release are recorded" \
   || no "gpu-slot: rc=$rc or RELEASE line missing"
 slot run --who bob --why "no reason needed" -- 2>/dev/null; [ $? = 2 ] && ok "gpu-slot: refuses without a command" || no "gpu-slot: ran without a command"
-slot run --who carol --why "long job" -- sleep 20 >/dev/null 2>&1 & sleep 1
+slot run --who carol --why "long job" -- bash -c "setsid sleep 20.25; true" >/dev/null 2>&1 & sleep 1
 slot status | grep -q 'BUSY.*who=carol why=long job' && ok "gpu-slot: status names the holder" || no "gpu-slot: holder missing from status"
 slot run --who dave --why "in a hurry" --wait 1 -- true >/dev/null 2>&1 && no "gpu-slot: ran while busy" || ok "gpu-slot: refuses while busy"
 pkill -TERM -f "$SLOT run --who carol" ; sleep 1
-slot status | grep -q '^slot: free' && slot log | grep -q 'RELEASE .*who=carol.*(exit 143)' && ok "gpu-slot: TERM stops the job and frees the slot" \
+! pgrep -f 'sleep 20.25' >/dev/null && slot status | grep -q '^slot: free' && slot log | grep -q 'RELEASE .*who=carol.*(exit 143)' && ok "gpu-slot: TERM stops the job and frees the slot" \
   || no "gpu-slot: slot still busy after TERM"
 slot run --who erin --why nested -- bash -c "source '$REPO/bench-models/bench-env.sh'; HEAVY_SLOT_WAIT=0 require_heavy_slot" >/dev/null 2>&1 \
   && ok "gpu-slot: a harness inside the job reuses the slot" || no "gpu-slot: nested harness was refused"
