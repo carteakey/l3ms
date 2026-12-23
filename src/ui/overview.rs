@@ -339,16 +339,18 @@ fn draw_hero(
     is_down: bool,
 ) {
     let band = Rect::new(header_area.x, header_area.y, header_area.width, 3);
-    let status_width = band.width.saturating_sub(15).min(72);
+    let logo = brand::logo_shimmer(inputs.tick);
+    let logo_width = if logo.is_empty() { 0 } else { 15 };
+    let status_width = band.width.saturating_sub(logo_width).min(72);
     let cols = Layout::default()
         .direction(Direction::Horizontal)
         .constraints([
-            Constraint::Length(15),
+            Constraint::Length(logo_width),
             Constraint::Length(status_width),
             Constraint::Min(0),
         ])
         .split(band);
-    frame.render_widget(Paragraph::new(brand::logo_shimmer(inputs.tick)), cols[0]);
+    frame.render_widget(Paragraph::new(logo), cols[0]);
 
     let wave = brand::signal_wave(inputs.tick, is_busy, is_down, 16);
     let wave_style = if is_down {

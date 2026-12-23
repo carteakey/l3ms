@@ -70,7 +70,9 @@ it is doing, with the existing decode effect.
 - **Fixed.** `embeddinggemma-2` could be shown as the main model because it sorts
   first. Models in `exclusive: false` groups are now skipped.
 
-## ASCII (proposed)
+## ASCII
+
+**Decided 2026-12-23:** the logo is gone in ASCII mode; tile boxes stay.
 
 The fallback works and the tiles are readable; the three-line logo is not. Drop
 it there, since the `L3MS` badge is already in the top bar, and drop tile boxes.

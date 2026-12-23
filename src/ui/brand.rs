@@ -10,8 +10,6 @@ use crate::ui::glyphs;
 
 /// Compact 3-row box-drawing wordmark (`13` cells wide).
 pub const LOGO: [&str; 3] = ["╻   ┏━┓┏┳┓┏━┓", "┃    ━┫┃┃┃┗━┓", "┗━╸ ┗━┛╹ ╹┗━┛"];
-/// Pure 7-bit ASCII wordmark (`13` cells wide) for Linux VT / `--ascii`.
-pub const LOGO_ASCII: [&str; 3] = ["|  __ |\\/| __", "|  _| |  |(_ ", "|_ __||  |__)"];
 
 const SPINNER_FRAMES: [&str; 10] = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
 const SPINNER_ASCII: [&str; 4] = ["|", "/", "-", "\\"];
@@ -21,14 +19,6 @@ const ACTIVE_WAVE: [char; 8] = ['▁', '▂', '▃', '▄', '▅', '▆', '▇',
 const ACTIVE_WAVE_ASCII: [char; 8] = ['.', '_', '-', '=', '+', '*', '#', '@'];
 const IDLE_WAVE: [char; 8] = ['▁', '▂', '▃', '▂', '▁', '─', '─', '─'];
 const IDLE_WAVE_ASCII: [char; 8] = ['.', '_', '-', '_', '.', '-', '-', '-'];
-
-pub fn logo_rows() -> &'static [&'static str; 3] {
-    if glyphs::is_ascii() {
-        &LOGO_ASCII
-    } else {
-        &LOGO
-    }
-}
 
 /// Smooth 10-frame braille spinner (or 4-frame ASCII spinner) for busy states.
 pub fn spinner(tick: u64) -> &'static str {
@@ -82,42 +72,17 @@ pub fn signal_wave(tick: u64, active: bool, offline: bool, width: usize) -> Stri
     }
 }
 
-/// 3-line L3MS wordmark with a live status wave beside it.
-pub fn logo_lines(tick: u64, active: bool, offline: bool, caption: &str) -> Vec<Line<'static>> {
-    let wave = signal_wave(tick, active, offline, 14);
-    let wave_style = if offline {
-        theme::error()
-    } else if active {
-        theme::title()
-    } else {
-        theme::dim()
-    };
-    let logo = logo_rows();
-    vec![
-        Line::from(vec![
-            Span::styled(logo[0], theme::title()),
-            Span::raw("  "),
-            Span::styled(wave, wave_style),
-        ]),
-        Line::from(vec![
-            Span::styled(logo[1], theme::title()),
-            Span::raw("  "),
-            Span::styled("local inference workbench", theme::text()),
-        ]),
-        Line::from(vec![
-            Span::styled(logo[2], theme::title()),
-            Span::raw("  "),
-            Span::styled(caption.to_owned(), theme::dim()),
-        ]),
-    ]
-}
-
 /// The wordmark with a bright scanline sweeping across it now and then.
+///
+/// Empty in ASCII mode: the mark is unreadable there and the toolbar badge
+/// already says L3MS.
 pub fn logo_shimmer(tick: u64) -> Vec<Line<'static>> {
+    if glyphs::is_ascii() {
+        return Vec::new();
+    }
     // One column per tick across the 13-cell mark, then a pause.
     let sweep = (tick % 48) as usize;
-    logo_rows()
-        .iter()
+    LOGO.iter()
         .map(|row| {
             Line::from(
                 row.chars()

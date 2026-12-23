@@ -225,8 +225,8 @@ When running on a limited console such as the Linux text VT in headless mode
 
 - Every UI glyph routes through `src/ui/glyphs.rs` and degrades to pure 7-bit
   ASCII (`+ - |` box borders, `=`/`-` meters, `#`/`.` bars, `._-=+*#@`
-  sparklines, `|/-\` spinners, `*`/`!`/`x`/`o` dots, 13-cell ASCII `L3MS`
-  wordmark).
+  sparklines, `|/-\` spinners, `*`/`!`/`x`/`o` dots). There is no wordmark: the toolbar
+  badge already says L3MS (2026-12-23).
 - Digital rain defaults to `off` on ASCII consoles unless `L3MS_RAIN=ascii` is
   explicitly set; katakana never renders in ASCII mode.
 - `src/theme.rs` drops 24-bit RGB tokens to a 16-color Construct ANSI palette

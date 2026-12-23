@@ -580,7 +580,7 @@ mod tests {
                     non_ascii.is_empty(),
                     "Overview ASCII mode emitted non-ASCII chars {non_ascii:?}:\n{ov}"
                 );
-                assert!(ov.contains("|  __ |\\/| __"), "{ov}");
+                assert!(!ov.contains("__"), "no wordmark in ASCII mode: {ov}");
                 assert!(ov.contains("[* Serving]"), "{ov}");
                 assert!(ov.contains("+ Speed -"), "{ov}");
                 assert!(ov.contains("33 C"), "{ov}");

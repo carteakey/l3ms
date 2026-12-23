@@ -9,6 +9,7 @@
 - Staged llama.cpp builds run at the lowest priority on 4 threads (`L3MS_BUILD_JOBS`).
 - Overview no longer shows the embedding model as the main one, reads its disk use, calls loading "expert spill", or counts dropped requests (499) as errors.
 - The chat model picker key is `Ctrl+T`; most terminals send `Ctrl+M` as Enter.
+- ASCII mode no longer draws the three-line logo; the toolbar badge names the app.
 - Added the [TUI review](docs/tui-review-2026-12-23.md) and put the Overview screenshot in the README.
 
 ### Added (headless TUI, telemetry and operations, 2026-12-23)
