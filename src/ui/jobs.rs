@@ -154,6 +154,7 @@ pub fn draw(frame: &mut Frame, area: Rect, data: &JobsViewData) {
     frame.render_widget(
         Paragraph::new(widgets::key_hints(&[
             ("j/k", "move"),
+            ("n", "ops"),
             ("Enter", "log"),
             ("e", if data.errors_only { "all" } else { "errors" }),
             ("s", "stop"),
@@ -163,6 +164,82 @@ pub fn draw(frame: &mut Frame, area: Rect, data: &JobsViewData) {
         ])),
         Rect {
             y: inner.bottom() - 1,
+            height: 1,
+            ..inner
+        },
+    );
+}
+
+/// Centered modal listing curated operational jobs runnable from Jobs (`n`).
+pub fn draw_ops_modal(frame: &mut Frame, area: Rect, selected: usize, headless: Option<bool>) {
+    use ratatui::text::Span;
+    use ratatui::widgets::Clear;
+
+    if area.width < 30 || area.height < 8 {
+        return;
+    }
+    let width = area.width.saturating_sub(8).clamp(30, 88);
+    let height = area
+        .height
+        .saturating_sub(4)
+        .clamp(8, (crate::ops_jobs::OPS_JOBS.len() as u16) + 5);
+    let modal = Rect {
+        x: area.x + (area.width.saturating_sub(width)) / 2,
+        y: area.y + (area.height.saturating_sub(height)) / 2,
+        width,
+        height,
+    };
+    frame.render_widget(Clear, modal);
+    let title = match headless {
+        Some(true) => "Run ops job (headless)",
+        Some(false) => "Run ops job (desktop)",
+        None => "Run ops job",
+    };
+    let block = widgets::modal_block(title);
+    let inner = block.inner(modal);
+    frame.render_widget(block, modal);
+    if inner.height < 2 || inner.width < 10 {
+        return;
+    }
+    let list_height = inner.height.saturating_sub(1) as usize;
+    let offset = (selected + 1).saturating_sub(list_height);
+    let mut lines: Vec<Line<'static>> = Vec::with_capacity(list_height);
+    let sep = glyphs::sep();
+    for (idx, spec) in crate::ops_jobs::OPS_JOBS
+        .iter()
+        .enumerate()
+        .skip(offset)
+        .take(list_height)
+    {
+        let is_sel = idx == selected;
+        let marker = if is_sel { glyphs::play_marker() } else { "  " };
+        let risk = format!("[{}]", spec.risk.label());
+        let text = format!("{marker}{} {risk}{sep}{}", spec.label, spec.summary);
+        let clipped = widgets::clip(&text, inner.width as usize);
+        let style = if is_sel {
+            theme::selected()
+        } else if spec.risk == crate::ops_jobs::OpsRisk::Mutating {
+            theme::warning()
+        } else {
+            theme::text()
+        };
+        lines.push(Line::from(Span::styled(clipped, style)));
+    }
+    frame.render_widget(
+        Paragraph::new(lines),
+        Rect {
+            height: inner.height.saturating_sub(1),
+            ..inner
+        },
+    );
+    frame.render_widget(
+        Paragraph::new(widgets::key_hints(&[
+            ("j/k", "select"),
+            ("Enter", "run"),
+            ("Esc", "close"),
+        ])),
+        Rect {
+            y: inner.bottom().saturating_sub(1),
             height: 1,
             ..inner
         },

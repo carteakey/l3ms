@@ -1386,6 +1386,13 @@
       "status": "supported",
       "kind": "ops",
       "summary": "llama-swap launcher for NemoChonk 95B-A7B on chonk.cpp with a RAM preflight before pinning experts."
+    },
+    {
+      "path": "maintenance/check-engine-updates.sh",
+      "area": "maintenance",
+      "status": "supported",
+      "kind": "ops",
+      "summary": "Read-only upstream git fetch and version audit across active vendor/ engine checkouts."
     }
   ]
 }

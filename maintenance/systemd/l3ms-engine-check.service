@@ -1,0 +1,10 @@
+[Unit]
+Description=L3MS read-only upstream check across vendor engine checkouts
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=%h/repos/l3ms/maintenance/check-engine-updates.sh
+Nice=15
+IOSchedulingClass=idle

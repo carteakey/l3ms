@@ -1,0 +1,10 @@
+[Unit]
+Description=Daily read-only L3MS vendor engine upstream check
+
+[Timer]
+OnCalendar=*-*-* 05:30:00
+RandomizedDelaySec=15m
+Persistent=true
+
+[Install]
+WantedBy=timers.target

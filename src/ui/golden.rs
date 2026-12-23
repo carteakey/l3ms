@@ -585,6 +585,12 @@ mod tests {
                     frame.render_widget(ratatui::widgets::Paragraph::new(line), frame.area());
                 });
                 assert!(sb.is_ascii(), "Statusbar emitted non-ASCII: {sb:?}");
+
+                let ops = render(100, 24, |frame| {
+                    jobs::draw_ops_modal(frame, frame.area(), 0, Some(true));
+                });
+                assert!(ops.is_ascii(), "Ops modal emitted non-ASCII: {ops:?}");
+                assert!(ops.contains("Run ops job (headless)"), "{ops}");
             });
         });
     }

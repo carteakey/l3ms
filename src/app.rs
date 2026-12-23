@@ -496,6 +496,8 @@ struct App {
     error_log: crate::error_log::ErrorLog,
     jobs_errors_only: bool,
     jobs_inspect_log: Option<(u64, String)>,
+    jobs_ops_open: bool,
+    jobs_ops_selected: usize,
     sender: mpsc::SyncSender<BackgroundEvent>,
     receiver: mpsc::Receiver<BackgroundEvent>,
 
@@ -728,6 +730,8 @@ impl App {
             error_log,
             jobs_errors_only: false,
             jobs_inspect_log: None,
+            jobs_ops_open: false,
+            jobs_ops_selected: 0,
             sender,
             receiver,
             models: Vec::new(),
@@ -1738,6 +1742,10 @@ impl App {
             && key.modifiers == KeyModifiers::NONE
         {
             self.show_help = true;
+            return Ok(());
+        }
+        if self.jobs_ops_open {
+            self.handle_jobs_key(key);
             return Ok(());
         }
         // Bare 1–4 switch views whenever nothing is taking typed text, as in
@@ -2918,13 +2926,59 @@ impl App {
         }
     }
 
+    fn launch_selected_ops_job(&mut self) {
+        let Some(spec) = crate::ops_jobs::OPS_JOBS.get(self.jobs_ops_selected) else {
+            return;
+        };
+        match crate::ops_jobs::build_argv(&self.root, spec) {
+            Ok(argv) => {
+                self.jobs_ops_open = false;
+                self.jobs_inspect_log = None;
+                self.jobs_errors_only = false;
+                self.start_process_from_parts(spec.id.to_owned(), "ops", argv);
+            }
+            Err(error) => {
+                self.jobs_ops_open = false;
+                let msg = format!("Ops job {}: {error:#}", spec.id);
+                self.status = msg.clone();
+                self.error_log.record(
+                    crate::error_log::LogLevel::Error,
+                    "ops",
+                    msg.clone(),
+                    None,
+                );
+                self.push_log(msg);
+            }
+        }
+    }
+
     fn handle_jobs_key(&mut self, key: KeyEvent) {
+        if self.jobs_ops_open {
+            let count = crate::ops_jobs::OPS_JOBS.len();
+            match key.code {
+                KeyCode::Esc | KeyCode::Char('q') => self.jobs_ops_open = false,
+                KeyCode::Up | KeyCode::Char('k') => {
+                    self.jobs_ops_selected = self.jobs_ops_selected.saturating_sub(1);
+                }
+                KeyCode::Down | KeyCode::Char('j') => {
+                    if self.jobs_ops_selected + 1 < count {
+                        self.jobs_ops_selected += 1;
+                    }
+                }
+                KeyCode::Enter => self.launch_selected_ops_job(),
+                _ => {}
+            }
+            return;
+        }
         match key.code {
             KeyCode::Up | KeyCode::Char('k') => {
                 select_previous_table(&mut self.jobs_state, self.job_history.records().len())
             }
             KeyCode::Down | KeyCode::Char('j') => {
                 select_next_table(&mut self.jobs_state, self.job_history.records().len())
+            }
+            KeyCode::Char('n') | KeyCode::Char('o') => {
+                self.jobs_ops_open = true;
             }
             KeyCode::Enter | KeyCode::Char('l') => {
                 if self.jobs_inspect_log.is_some() {
@@ -4034,6 +4088,9 @@ impl App {
                     format!("{name} exited with {exit} after {elapsed}"),
                     Some(log_file.display().to_string()),
                 );
+            }
+            if exit_code == 0 && name == "engine-updates-check" {
+                self.refresh_bench_rates();
             }
             self.persist_jobs("finish");
         }
@@ -5986,6 +6043,9 @@ impl App {
             headless: self.host.headless,
         };
         jobs::draw(frame, area, &data);
+        if self.jobs_ops_open {
+            jobs::draw_ops_modal(frame, area, self.jobs_ops_selected, self.host.headless);
+        }
     }
 
     fn draw_maintenance(&mut self, frame: &mut Frame, area: Rect) {

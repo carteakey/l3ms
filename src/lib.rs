@@ -19,6 +19,7 @@ pub(crate) mod fs_util;
 pub mod gguf;
 pub mod job_history;
 pub mod llama_swap;
+pub mod ops_jobs;
 pub mod param_builder;
 pub mod param_registry;
 pub mod profile_contract;

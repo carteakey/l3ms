@@ -13,6 +13,7 @@
 #   --gold           Refresh and rebuild only the gold tier (vendor/llama.cpp-master)
 #   --mtp            Refresh and rebuild only the MTP tier (vendor/llama.cpp-pr-test-28770-28699-28213)
 #   --all            Refresh and rebuild both tiers (default)
+#   --staged         Target vendor/llama.cpp-master-next instead of live llama.cpp-master
 #   --dry-run        Check upstream status and PRs without modifying files or building
 #   --check-prs      Query GitHub for active upstream Qwen/MTP/QSA pull requests
 #   --smoke          Run chat completion smoke tests against llama-swap after build
@@ -22,9 +23,15 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 MASTER_DIR="${ROOT}/vendor/llama.cpp-master"
-MTP_DIR="${ROOT}/vendor/llama.cpp-pr-test-28770-28699-28213"
+STAGED_DIR="${ROOT}/vendor/llama.cpp-master-next"
+if [ -d "${ROOT}/vendor/llama.cpp-exp-stack-v2/.git" ]; then
+    MTP_DIR="${ROOT}/vendor/llama.cpp-exp-stack-v2"
+else
+    MTP_DIR="${ROOT}/vendor/llama.cpp-pr-test-28770-28699-28213"
+fi
 
 TARGET="all"
+STAGED=0
 DRY_RUN=0
 CHECK_PRS=0
 DO_SMOKE=0
@@ -57,6 +64,11 @@ while [[ $# -gt 0 ]]; do
             ;;
         --all)
             TARGET="all"
+            shift
+            ;;
+        --staged)
+            STAGED=1
+            MASTER_DIR="${STAGED_DIR}"
             shift
             ;;
         --dry-run)
@@ -102,7 +114,11 @@ fi
 # Gold Tier Refresh (vendor/llama.cpp-master)
 # -----------------------------------------------------------------------------
 refresh_gold() {
-    log "Inspecting Gold tier (vendor/llama.cpp-master)..."
+    local tier_label="Gold tier (vendor/llama.cpp-master)"
+    if [ "${STAGED}" = "1" ]; then
+        tier_label="Staged Gold tier (vendor/llama.cpp-master-next)"
+    fi
+    log "Inspecting ${tier_label}..."
     if [ ! -d "${MASTER_DIR}/.git" ]; then
         err "Directory not found: ${MASTER_DIR}"
         return 1

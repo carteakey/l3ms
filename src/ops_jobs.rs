@@ -1,0 +1,174 @@
+//! Curated operational jobs launchable directly from the Jobs view (`n`).
+//!
+//! Every entry maps to an explicit, shell-free argv invoking an existing
+//! repository script under `maintenance/`. Destructive or host-level actions
+//! (like toggling `display-manager` for headless mode) default to read-only /
+//! print-command forms unless explicitly safe.
+
+use std::ffi::OsString;
+use std::path::Path;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum OpsRisk {
+    /// Read-only inspection or git fetch (never modifies live servers or files).
+    ReadOnly,
+    /// Modifies staged builds or cleans recognized `/tmp` caches.
+    Mutating,
+}
+
+impl OpsRisk {
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::ReadOnly => "read-only",
+            Self::Mutating => "staged/write",
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OpsJobSpec {
+    pub id: &'static str,
+    pub label: &'static str,
+    pub summary: &'static str,
+    pub script_rel: &'static str,
+    pub args: &'static [&'static str],
+    pub risk: OpsRisk,
+}
+
+pub const OPS_JOBS: &[OpsJobSpec] = &[
+    OpsJobSpec {
+        id: "engine-updates-check",
+        label: "Check engine upstream updates",
+        summary: "git fetch active vendor/ checkouts & refresh +N counts",
+        script_rel: "maintenance/check-engine-updates.sh",
+        args: &[],
+        risk: OpsRisk::ReadOnly,
+    },
+    OpsJobSpec {
+        id: "llama-refresh-dry-run",
+        label: "llama.cpp master dry-run",
+        summary: "Preview upstream llama.cpp commits & PRs without building",
+        script_rel: "maintenance/refresh-llama.sh",
+        args: &["--gold", "--dry-run"],
+        risk: OpsRisk::ReadOnly,
+    },
+    OpsJobSpec {
+        id: "llama-staged-build",
+        label: "Build llama.cpp (staged)",
+        summary: "Fetch & compile latest master into vendor/llama.cpp-master-next",
+        script_rel: "maintenance/refresh-llama.sh",
+        args: &["--gold", "--staged"],
+        risk: OpsRisk::Mutating,
+    },
+    OpsJobSpec {
+        id: "audio-cpp-check",
+        label: "audio.cpp upstream check",
+        summary: "Check audio.cpp upstream commits without rebuilding",
+        script_rel: "maintenance/refresh-audio-cpp.sh",
+        args: &["--dry-run"],
+        risk: OpsRisk::ReadOnly,
+    },
+    OpsJobSpec {
+        id: "inference-ram-status",
+        label: "Inference RAM & headless status",
+        summary: "Available RAM, model anon, zram, /tmp, desktop & open apps",
+        script_rel: "maintenance/inference-mode.py",
+        args: &["status"],
+        risk: OpsRisk::ReadOnly,
+    },
+    OpsJobSpec {
+        id: "clean-tmp-dry-run",
+        label: "Scan /tmp RAM leftovers (dry-run)",
+        summary: "List stale /tmp folders in RAM safe to delete",
+        script_rel: "maintenance/inference-mode.py",
+        args: &["clean-tmp"],
+        risk: OpsRisk::ReadOnly,
+    },
+    OpsJobSpec {
+        id: "clean-tmp-apply",
+        label: "Clean /tmp RAM leftovers",
+        summary: "Delete recognized stale /tmp caches (>12h, not in use)",
+        script_rel: "maintenance/inference-mode.py",
+        args: &["clean-tmp", "--yes"],
+        risk: OpsRisk::Mutating,
+    },
+    OpsJobSpec {
+        id: "serving-config-check",
+        label: "Validate serving configs",
+        summary: "Run check-serving-configs.py against llama-swap.yaml",
+        script_rel: "maintenance/check-serving-configs.py",
+        args: &[],
+        risk: OpsRisk::ReadOnly,
+    },
+    OpsJobSpec {
+        id: "host-tuning-check",
+        label: "Host tuning & CPU power check",
+        summary: "Verify performance governor & host bench readiness",
+        script_rel: "maintenance/host-tuning-check.sh",
+        args: &[],
+        risk: OpsRisk::ReadOnly,
+    },
+    OpsJobSpec {
+        id: "router-health",
+        label: "Router /health check",
+        summary: "Check llama-swap router health via l3ms-ctl.sh",
+        script_rel: "maintenance/l3ms-ctl.sh",
+        args: &["health"],
+        risk: OpsRisk::ReadOnly,
+    },
+    OpsJobSpec {
+        id: "headless-command",
+        label: "Print headless mode command (2h)",
+        summary: "Show exact sudo command to stop display-manager for 2h",
+        script_rel: "maintenance/inference-mode.py",
+        args: &["headless", "--for", "2h"],
+        risk: OpsRisk::ReadOnly,
+    },
+    OpsJobSpec {
+        id: "desktop-command",
+        label: "Print restore desktop command",
+        summary: "Show exact sudo command to restart display-manager",
+        script_rel: "maintenance/inference-mode.py",
+        args: &["desktop"],
+        risk: OpsRisk::ReadOnly,
+    },
+];
+
+/// Build a shell-free argv for an ops job rooted at `repo_root`.
+pub fn build_argv(repo_root: &Path, spec: &OpsJobSpec) -> anyhow::Result<Vec<OsString>> {
+    let script_path = repo_root.join(spec.script_rel);
+    if !script_path.is_file() {
+        anyhow::bail!("ops script not found: {}", script_path.display());
+    }
+    let mut argv: Vec<OsString> = if script_path
+        .extension()
+        .and_then(|ext| ext.to_str())
+        .is_some_and(|ext| ext.eq_ignore_ascii_case("py"))
+    {
+        vec![OsString::from("python3"), script_path.into_os_string()]
+    } else {
+        vec![OsString::from("bash"), script_path.into_os_string()]
+    };
+    for arg in spec.args {
+        argv.push(OsString::from(arg));
+    }
+    Ok(argv)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::collections::HashSet;
+
+    #[test]
+    fn every_ops_job_has_unique_id_and_exists_in_repo() {
+        let repo = Path::new(env!("CARGO_MANIFEST_DIR"));
+        let mut ids = HashSet::new();
+        for spec in OPS_JOBS {
+            assert!(ids.insert(spec.id), "duplicate ops job id {}", spec.id);
+            let argv = build_argv(repo, spec)
+                .unwrap_or_else(|e| panic!("ops job {} missing script: {e}", spec.id));
+            assert!(argv.len() >= 2);
+        }
+    }
+}

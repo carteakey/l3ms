@@ -27,4 +27,4 @@
 
 
 
- j/k move  Enter log  e errors  s stop  r retry  c clear jobs  C clear activity
+ j/k move  n ops  Enter log  e errors  s stop  r retry  c clear jobs  C clear activity
