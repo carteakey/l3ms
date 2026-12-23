@@ -16,7 +16,11 @@ two to four times, so nothing stands out.
 - **Old review notes:** `app.rs` was flagged at 7,800 lines and is now 14,000.
   Move Jobs out of it as part of the Jobs work.
 
-## Overview: one sentence and five tiles (proposed)
+## Overview: one sentence and five tiles (tiles rejected)
+
+**Decided 2026-12-23:** keep as many stats as possible on Overview. No tile is
+removed or hidden; new stats are added beside the current ones. The sketch below
+is kept as the record of what was turned down.
 
 On one screen `? help` appears four times. VRAM, RAM, CPU, CPU temperature,
 disk, governor and headless each appear twice.

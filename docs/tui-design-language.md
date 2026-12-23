@@ -129,8 +129,9 @@ utilities should become forms rather than be restyled.
 - **2026-12-23**: Jobs has two more states, `waiting` (in the GPU slot queue,
   with who holds it) and `refused`, both amber with a word. The model picker key
   is `Ctrl+T`: most terminals send `Ctrl+M` as Enter. A request the client
-  dropped (499) reads `Left`, dim, and is not an error. Proposed and not yet
-  decided: a one-sentence, five-tile Overview ([review](tui-review-2026-12-23.md)).
+  dropped (499) reads `Left`, dim, and is not an error. Overview keeps
+  as many stats as possible: a trim to five tiles was proposed and turned down
+  ([review](tui-review-2026-12-23.md)).
 - **2026-12-11**: Chat overhaul. The composer is a multiline `ChatComposer`
   (history recall with draft preservation, word and line editing, wrapped
   viewport) with slash commands (`/model`, `/think`, `/temp`, `/max`,
