@@ -6,6 +6,7 @@
 
 use ratatui::{
     layout::{Constraint, Direction, Layout, Rect},
+    style::Style,
     text::{Line, Span},
     widgets::Paragraph,
     Frame,
@@ -162,6 +163,8 @@ pub struct OverviewInputs<'a> {
     pub gpu_history: &'a [u64],
     /// Top GPU compute processes by VRAM (refreshed on a slower cadence).
     pub gpu_processes: &'a [GpuProcess],
+    /// Used-VRAM samples, one per telemetry tick, oldest first.
+    pub vram_history: &'a [u64],
     pub memory: Option<&'a SystemMemoryTelemetry>,
     pub cpu_percent: Option<f64>,
     pub cpu_history: &'a [u64],
@@ -203,6 +206,10 @@ pub struct OverviewInputs<'a> {
 const SPEED_WINDOW: usize = 10;
 /// Rows the lower half needs before tiles give way on short panes.
 const LOWER_MIN_HEIGHT: u16 = 6;
+/// Height of the bottom history-graph strip: title row, graph rows, scale row.
+const GRAPH_STRIP_HEIGHT: u16 = 6;
+/// Graph body rows inside the strip.
+const GRAPH_ROWS: usize = 4;
 
 pub fn draw(frame: &mut Frame, area: Rect, inputs: &OverviewInputs) {
     if area.height < 3 || area.width < 20 {
@@ -269,6 +276,22 @@ pub fn draw(frame: &mut Frame, area: Rect, inputs: &OverviewInputs) {
     widgets::draw_tiles(frame, rows[1], &tiles);
 
     let lower = rows[3];
+    // Carve a history-graph strip off the bottom when the memory and request
+    // sections still keep their full height above it.
+    let (lower, graphs) = if lower.height
+        >= GRAPH_STRIP_HEIGHT + LOWER_MIN_HEIGHT + memory_section_height(inputs)
+    {
+        let parts = Layout::default()
+            .direction(Direction::Vertical)
+            .constraints([Constraint::Min(0), Constraint::Length(GRAPH_STRIP_HEIGHT)])
+            .split(lower);
+        (parts[0], Some(parts[1]))
+    } else {
+        (lower, None)
+    };
+    if let Some(area) = graphs {
+        draw_graphs(frame, area, inputs);
+    }
     if lower.width >= 100 {
         let halves = Layout::default()
             .direction(Direction::Horizontal)
@@ -1041,6 +1064,169 @@ fn memory_section_height(inputs: &OverviewInputs) -> u16 {
     (rows + 1) as u16
 }
 
+/// Bottom strip: three history graphs side by side — used VRAM (columns
+/// colored by the free-VRAM alert levels), GPU util and CPU, one column per
+/// telemetry sample.
+fn draw_graphs(frame: &mut Frame, area: Rect, inputs: &OverviewInputs) {
+    if area.width < 24 || area.height < GRAPH_STRIP_HEIGHT {
+        return;
+    }
+    let panels = Layout::default()
+        .direction(Direction::Horizontal)
+        .constraints([
+            Constraint::Percentage(34),
+            Constraint::Percentage(33),
+            Constraint::Percentage(33),
+        ])
+        .spacing(2)
+        .split(area);
+    let width = |rect: Rect| rect.width as usize;
+
+    let has_gpu = inputs.gpu.is_some();
+    let total = inputs.gpu.map(|gpu| gpu.total_vram_mib).unwrap_or(0);
+    // No GPU reading means no VRAM history to draw, even if samples exist.
+    let vram_series = if has_gpu { inputs.vram_history } else { &[] };
+    let now = inputs.vram_history.last().copied();
+    let note = match (now, inputs.gpu) {
+        (Some(now), Some(gpu)) => format!(
+            "now {}G{}free {} MiB",
+            gib(now),
+            glyphs::sep(),
+            gpu.free_vram_mib
+        ),
+        _ => "collecting".to_owned(),
+    };
+    let vram_color = |value: u64| -> Style {
+        match vram_free_level(total.saturating_sub(value)) {
+            Level::Ok => theme::title(),
+            other => other.style(),
+        }
+    };
+    let scale = format!(
+        "0{}warn {}G{}crit {}G",
+        glyphs::sep(),
+        gib(total.saturating_sub(VRAM_FREE_WARN_MIB)),
+        glyphs::sep(),
+        gib(total.saturating_sub(VRAM_FREE_CRITICAL_MIB))
+    );
+    let lines = graph_panel_lines(
+        "VRAM 60s",
+        &note,
+        vram_series,
+        0,
+        total.max(1),
+        width(panels[0]),
+        vram_color,
+        &scale,
+    );
+    frame.render_widget(Paragraph::new(lines), panels[0]);
+
+    let accent = |_value: u64| theme::title();
+    let pct_scale = |w: usize| format!("0{:>w$}", "100%", w = w.saturating_sub(1));
+    let util_note = inputs
+        .gpu_history
+        .last()
+        .map(|v| format!("now {v}%"))
+        .unwrap_or_else(|| "collecting".to_owned());
+    let lines = graph_panel_lines(
+        "GPU util 60s",
+        &util_note,
+        if has_gpu { inputs.gpu_history } else { &[] },
+        0,
+        100,
+        width(panels[1]),
+        accent,
+        &pct_scale(width(panels[1])),
+    );
+    frame.render_widget(Paragraph::new(lines), panels[1]);
+
+    let cpu_note = inputs
+        .cpu_history
+        .last()
+        .map(|v| format!("now {v}%"))
+        .unwrap_or_else(|| "collecting".to_owned());
+    let lines = graph_panel_lines(
+        "CPU 60s",
+        &cpu_note,
+        inputs.cpu_history,
+        0,
+        100,
+        width(panels[2]),
+        accent,
+        &pct_scale(width(panels[2])),
+    );
+    frame.render_widget(Paragraph::new(lines), panels[2]);
+}
+
+/// Lines for one history graph panel: section title with the current reading,
+/// `GRAPH_ROWS` rows of block columns, and a dim scale row.
+fn graph_panel_lines(
+    title: &str,
+    note: &str,
+    series: &[u64],
+    lo: u64,
+    hi: u64,
+    width: usize,
+    color: impl Fn(u64) -> Style,
+    scale: &str,
+) -> Vec<Line<'static>> {
+    let mut lines = vec![section(title, Some(note.to_owned()))];
+    if series.is_empty() || width == 0 || hi <= lo {
+        lines.push(Line::styled(
+            widgets::clip("collecting history", width),
+            theme::dim(),
+        ));
+        return lines;
+    }
+    lines.extend(graph_rows(series, lo, hi, width, GRAPH_ROWS, color));
+    lines.push(Line::styled(widgets::clip(scale, width), theme::dim()));
+    lines
+}
+
+/// Block-column rows for `series`, normalized to `[lo, hi]`: one column per
+/// sample across `width` columns (the newest `width` samples when the series
+/// is longer, nearest-neighbor stretch when shorter), each column `height`
+/// rows tall with a half-block cap. `color` styles each column by value.
+fn graph_rows(
+    series: &[u64],
+    lo: u64,
+    hi: u64,
+    width: usize,
+    height: usize,
+    color: impl Fn(u64) -> Style,
+) -> Vec<Line<'static>> {
+    let span = hi.saturating_sub(lo).max(1);
+    let index = |x: usize| -> usize {
+        if series.len() > width {
+            series.len() - width + x
+        } else {
+            x * series.len() / width.max(1)
+        }
+    };
+    let mut rows: Vec<Vec<Span<'static>>> = (0..height).map(|_| Vec::with_capacity(width)).collect();
+    for x in 0..width {
+        let value = series[index(x).min(series.len() - 1)];
+        let filled = ((value.saturating_sub(lo) as u128 * (height * 2) as u128) / span as u128) as usize;
+        let filled = filled.min(height * 2);
+        // Any value above the baseline shows at least a half block.
+        let filled = filled.max(usize::from(value > lo));
+        let style = color(value);
+        for (r, row) in rows.iter_mut().enumerate() {
+            // Cell r covers sub-rows 2*(height-1-r) (lower half) and +1 (upper).
+            let lower_sub = 2 * (height - 1 - r);
+            let ch = if filled >= lower_sub + 2 {
+                glyphs::bar_filled()
+            } else if filled == lower_sub + 1 {
+                glyphs::graph_half()
+            } else {
+                " "
+            };
+            row.push(Span::styled(ch.to_owned(), style));
+        }
+    }
+    rows.into_iter().map(Line::from).collect()
+}
+
 fn draw_memory(frame: &mut Frame, area: Rect, inputs: &OverviewInputs) {
     let width = area.width as usize;
     let mut lines = vec![section("Memory and disk", None)];
@@ -1207,6 +1393,7 @@ pub(crate) mod tests {
 
     static NO_RATES: std::sync::OnceLock<std::collections::HashMap<String, f64>> =
         std::sync::OnceLock::new();
+    static VRAM_HIST: std::sync::OnceLock<Vec<u64>> = std::sync::OnceLock::new();
 
     pub(crate) fn inputs<'a>(
         gpu: &'a GpuTelemetry,
@@ -1219,6 +1406,13 @@ pub(crate) mod tests {
             gpu: Some(gpu),
             gpu_history: &[0, 50, 100],
             gpu_processes: &[],
+            vram_history: VRAM_HIST
+                .get_or_init(|| {
+                    (0..60)
+                        .map(|i| 9_000 + (i as u64) * 38 + (i as u64 % 5) * 40)
+                        .collect()
+                })
+                .as_slice(),
             memory: Some(memory),
             cpu_percent: Some(2.0),
             cpu_history: &[2, 3],
@@ -1242,6 +1436,35 @@ pub(crate) mod tests {
             state_age: u64::MAX,
             rain_tick: 0,
         }
+    }
+
+    #[test]
+    fn graph_rows_maps_columns_and_caps_half_blocks() {
+        let rows = graph_rows(&[0, 25, 50, 100], 0, 100, 4, 2, |_| theme::text());
+        assert_eq!(rows.len(), 2);
+        let text = |line: &Line| -> String {
+            line.spans.iter().map(|s| s.content.as_ref()).collect()
+        };
+        // Bottom row: 0 empty, 25 half, 50 full, 100 full. Top row: only 100.
+        assert_eq!(
+            text(&rows[1]),
+            format!(" {}{}{}", glyphs::graph_half(), glyphs::bar_filled(), glyphs::bar_filled())
+        );
+        assert_eq!(text(&rows[0]), format!("   {}", glyphs::bar_filled()));
+    }
+
+    #[test]
+    fn graph_rows_takes_newest_samples_when_narrow() {
+        let rows = graph_rows(&[0, 0, 0, 100], 0, 100, 2, 1, |_| theme::text());
+        let text: String = rows[0].spans.iter().map(|s| s.content.as_ref()).collect();
+        assert_eq!(text, format!(" {}", glyphs::bar_filled()));
+    }
+
+    #[test]
+    fn graph_panel_shows_collecting_when_empty() {
+        let lines = graph_panel_lines("VRAM 60s", "collecting", &[], 0, 100, 20, |_| theme::text(), "0  100%");
+        assert_eq!(lines.len(), 2);
+        assert!(lines[1].spans[0].content.contains("collecting"));
     }
 
     #[test]

@@ -198,6 +198,15 @@ pub fn bar_empty() -> &'static str {
     }
 }
 
+/// Lower-half block capping a history-graph column; ASCII mode falls back to `-`.
+pub fn graph_half() -> &'static str {
+    if is_ascii() {
+        "-"
+    } else {
+        "▄"
+    }
+}
+
 pub fn spark_chars() -> [char; 8] {
     if is_ascii() {
         ['.', '_', '-', '=', '+', '*', '#', '@']

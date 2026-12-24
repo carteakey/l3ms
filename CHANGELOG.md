@@ -12,6 +12,7 @@
 - The hero line shows the PCIe link (gen/width) and warns when it is degraded under load; the Gen1 drop at idle under ASPM stays dim, as before.
 - The router line lists the top two GPU compute processes by VRAM, polled every fifth telemetry tick.
 - All `nvidia-smi` calls in `src/telemetry.rs` now run under a 5 s timeout so a wedged driver cannot stall the telemetry thread.
+- The bottom of the Overview gains a history-graph strip when height allows: used VRAM over the last 60 s (columns colored by the free-VRAM alert levels, warn/crit marks on the scale row), plus GPU util and CPU graphs — half-block resolution, one column per telemetry sample, ASCII-mode fallbacks, and "collecting" placeholders when no GPU is reporting.
 
 ### Changed (docs and archive, 2026-12-23)
 

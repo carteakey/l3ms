@@ -4448,6 +4448,7 @@ impl App {
         let router = self.router_state();
         let endpoint = self.status_inputs().endpoint;
         let gpu_history: Vec<u64> = self.gpu_util_history.iter().copied().collect();
+        let vram_history: Vec<u64> = self.vram_history.iter().copied().collect();
         let cpu_history: Vec<u64> = self.cpu_history.iter().copied().collect();
         let inputs = OverviewInputs {
             unload: self.unload_note(&router),
@@ -4456,6 +4457,7 @@ impl App {
             gpu: self.gpu_telemetry.as_ref(),
             gpu_history: &gpu_history,
             gpu_processes: &self.gpu_processes,
+            vram_history: &vram_history,
             memory: self.sys_memory.as_ref(),
             cpu_percent: self.cpu_percent,
             cpu_history: &cpu_history,

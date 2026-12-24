@@ -11,20 +11,20 @@
  Memory and disk                              Recent requests
  System RAM                  40.4 / 62.0 GB   Request log unavailable: llama-swap metrics returned 401
  ███████████████████████████░░░░░░░░░░░░░░░
-                                                                                                           ｺ
-                                                                                                           1
-                                                                                                           ｽ
-                                                                                  7          5             ｾ   ﾘ
-                                                                                  <          ﾖ             1   ｵ
-                                                                                  ﾙ          ｻ                 ｼ
-                                                                                  5          ｺ                 9
-                     ﾐ                                           ﾚ                ﾏ          ﾓ
-                     ﾔ                                           ﾙ                ｺ          "
-                     ｾ                                           8                ﾛ          *
-                     ﾌ                                           ﾖ                ｷ          ｺ
-                     ｴ                                           ﾕ                ｴ          ﾝ
-                                                                 ﾄ     ｼ          ｾ
-                                                                 ｹ     ﾍ          >
-                                                                 >     "          ¦
-                                                              ﾃ        ﾎ
-                                                              *        ﾗ
+                                                                                           >            5
+                     ｵ                                                                     ﾂ            ﾑ
+                                                      :                                                 ｺ
+                                                      ﾕ                           7                     ﾆ
+                                                      |                           <          ﾖ
+                                                      0                           ﾙ          ｻ
+                                                                                  5          ｺ
+                                                                                  ﾏ          ﾓ
+                                                                       ｵ          ｺ          "
+                                                                       ﾛ     ﾂ    ﾛ          *
+                                                                       ｶ     ¦    ｷ          ｺ
+ VRAM 60s  collecting                    GPU util 60s  now 100%                  CPU 60s  now 3%
+ collecting history                      collecting history
+
+
+                                                                                 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
+                                                                                 0                                 100%
