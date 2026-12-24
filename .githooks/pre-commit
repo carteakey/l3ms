@@ -1,2 +1,15 @@
 #!/bin/sh
-exec python3 "$(git rev-parse --show-toplevel)/maintenance/check-secrets.py" --staged
+root="$(git rev-parse --show-toplevel)"
+python3 "$root/maintenance/check-secrets.py" --staged || exit 1
+# Reminder only, never blocks: a serving change without its docs is how the pages go stale.
+staged="$(git diff --cached --name-only)"
+if echo "$staged" | grep -qE '^(llama-swap\.yaml|maintenance/configs/)'; then
+  for f in 'docs/.*-internal\.md' 'CHANGELOG\.md' 'docs/dashboard-meta\.json'; do
+    echo "$staged" | grep -qE "^$f$" || echo "reminder: serving settings changed but not $f - see .agents/skills/finish-change/SKILL.md" >&2
+  done
+fi
+for d in "$root"/.agents/skills/*/; do
+  n="$(basename "$d")"
+  [ -e "$root/.claude/skills/$n" ] || echo "reminder: Claude Code cannot see the skill $n - ln -s ../../.agents/skills/$n .claude/skills/$n" >&2
+done
+exit 0

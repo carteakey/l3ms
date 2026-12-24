@@ -1,0 +1,24 @@
+[strata] sampling defaults from the config: temperature=1.0, top_p=1.0, min_p=0.005
+loading the model (the first start takes a minute or two) ...
+[strata] starting the engine: reading the model's weights ...
+[strata] still starting (20 s) - please wait ...
+[strata] still starting (40 s) - please wait ...
+[strata] NemoChonk-Nano-95B-A7B: reasoning effort is high for requests that name none; sampling temperature 1.0, top_p 1.0, min_p 0.005 unless the request says
+[strata] also answers to the host names yeti-cachy.llama-alnair.ts.net, yeti-cachy, 100.110.126.24 (allowed_hosts)
+ready: http://127.0.0.1:18089/v1  (OpenAI: /v1/chat/completions, Anthropic: /v1/messages, context 131072 tokens, images on)
+       open http://127.0.0.1:18089/ in a browser to chat; close this window to stop the model
+[strata] reading the prompt: 229 of 229 tokens, 7 s so far
+[strata] thinking: 83 of max 700 tokens, 84.1 tok/s, 8 s
+[strata] done: 132 tokens in 9 s (79.8 tok/s) (stop, cancel=False), expert cache 68.4% hit [request 5d8cc5e8f377, 2026-12-24 18:40:51]
+[strata] reading the prompt: 1,255 tokens, 10 s so far
+[strata] reading the prompt: 1,255 tokens, 20 s so far
+[strata] reading the prompt: 1,255 tokens, 30 s so far
+[strata] reading the prompt: 1,255 tokens, 40 s so far
+[strata] reading the prompt: 1,255 tokens, 50 s so far
+[strata] reading the prompt: 1,255 of 1,255 tokens, 60 s so far
+[strata] thinking: 66 of max 700 tokens, 65.9 tok/s, 61 s
+[strata] thinking: 140 of max 700 tokens, 69.7 tok/s, 62 s
+[strata] done: 191 tokens in 63 s (75.0 tok/s) (stop, cancel=False), expert cache 63.6% hit [request 336fc7fb5d3a, 2026-12-24 18:41:54]
+
+[strata] stopping (Ctrl+C again to end the engine at once) ...
+[strata] stopped

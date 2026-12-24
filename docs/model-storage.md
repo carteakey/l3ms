@@ -16,6 +16,7 @@ Three NVMe drives, checked 2026-12-23. Identify them by model or mount point: `n
 | `qwen38-flash-next-plat`, `-vision` | `/mnt/dev/models/unsloth/UD-IQ2_XS` and `PLE-Q8`; pack and MTP in `vendor/Strata-data`; image files in `~/models/unsloth/Qwen3.8-Flash-Next-GGUF` |
 | `inkling-2-mini` | `/mnt/dev/models/ISTA-DASLab/Inkling-2-Mini-GSQ-RCO-GGUF`, image file in `/mnt/dev/models/unsloth/Inkling-2-Mini-GGUF` |
 | `nemochonk-95b-a7b-iq3s` | `/mnt/dev/models/ISTA-DASLab/NemoChonk-Nano-95B-A7B-Preview-GSQ-RCO-GGUF`; drafter and tokenizer in `/mnt/dev/models/strata-engine/NemoChonk-Nano-95B-A7B-Preview-Strata` |
+| `nemochonk-95b-a7b-iq3s-vision` | Same files, plus `NemoChonk-Nano-95B-A7B-Vision.strata` in the same folder; its tokenizer in `/mnt/dev/models/strata-engine/NemoChonk-Nano-95B-A7B-Preview-Strata-vision` links to the first one |
 | `nemochonk-95b-a7b`, `-vision` | `/mnt/media/models/` (top level) |
 | `gemma-4-26b-qat`, `-mtp`; `muse-glimmer-1.5-30b`; `humanizer-12b`; `embeddinggemma-2` | `~/models` |
 | `vllm-d3-27b`, `liquid-d1-2b` | `/mnt/dev/models/turintech`, `/mnt/dev/models/liquid`, linked from `~/models` |

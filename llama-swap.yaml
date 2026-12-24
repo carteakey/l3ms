@@ -51,6 +51,8 @@ macros:
   # nemochonk-95b-a7b-iq3s: Strata v0.2.42 `ncx` + 3 upstream PRs + our PCIe wake-up fix; served by the Control python of strata-q4-next
   "strata_ncx_server":            "${env.L3MS_ROOT}/vendor/strata-ncx-patched/terminal/serve/server.py"
   "strata_ncx_iq3s_config":       "${env.L3MS_ROOT}/vendor/strata-ncx-patched/strata-nemochonk-iq3s.json"
+  "strata_ncx_vision_server":     "${env.L3MS_ROOT}/vendor/strata-ncx-vision/terminal/serve/server.py"
+  "strata_ncx_vision_config":     "${env.L3MS_ROOT}/vendor/strata-ncx-vision/strata-nemochonk-iq3s-vision.json"
   # strata-glimmer: Strata v0.2.38 control + strata-glimmer 0.1.90 engine (Muse Glimmer IQ3_XXS + DFlash 2 Q2_K_S mix)
   "strata_glimmer_python":  "${env.L3MS_ROOT}/vendor/strata-glimmer/control-0.1.90/python/bin/python3.12"
   "strata_glimmer_server":  "${env.L3MS_ROOT}/vendor/strata-glimmer/control-0.1.90/serve/server.py"
@@ -190,6 +192,23 @@ models:
       ${strata_ncx_server}
       --engine strata
       --config ${strata_ncx_iq3s_config}
+      --fit-max-tokens
+      --host 0.0.0.0
+      --port ${inference_port}
+
+  "nemochonk-95b-a7b-iq3s-vision":
+    name: "NemoChonk 95B-A7B IQ3_S Vision (Strata ncx · 128K · MTP)"
+    description: "The daily NemoChonk plus images: same weights, drafting and context, with the vision encoder in RAM and VRAM borrowed only while a picture is read. The native MXFP4 vision build stays as nemochonk-95b-a7b-vision. Results and history: docs/nemochonk-95b-a7b-internal.md"
+    aliases:
+      - "nemochonk-iq3s-vision"
+      - "local-vision/mistral-5-0-nano"  # Vibe matches the name after the slash and uses its Mistral 5 instructions
+    ttl: 1800
+    proxy: http://127.0.0.1:${inference_port}
+    cmd: |
+      taskset -c ${cpu_range} ${strata_q4_main_python}
+      ${strata_ncx_vision_server}
+      --engine strata
+      --config ${strata_ncx_vision_config}
       --fit-max-tokens
       --host 0.0.0.0
       --port ${inference_port}

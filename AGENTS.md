@@ -27,6 +27,7 @@ One product, three lanes (Language, Media, Decisions), served by shared engines 
 
 ## Engineering Rules
 
+- **Before calling a serving change done:** go through `.agents/skills/finish-change/SKILL.md` (docs, site, clients, posts, checks) and report every row. New skills go in `.agents/skills/` **and** need a link in `.claude/skills/`, or Claude Code does not see them.
 - **One living page per model:** `docs/<model>-internal.md` holds what is live, version history, what was dropped and why, and next steps. Update it with every engine or profile change. Dated reports are evidence: link them, never edit them later.
 - **No benchmark numbers here or in `llama-swap.yaml` names and descriptions.** Put them on the model's page.
 - **GPU slot:** run every GPU job, including manual ones, through `maintenance/gpu-slot.sh run --who NAME --why "REASON" [--router-down] -- COMMAND`. Check `maintenance/gpu-slot.sh status` first. Do not book the GPU by message. Bench harnesses that call `require_heavy_slot` already use the same slot.
@@ -59,7 +60,7 @@ Flags live in `llama-swap.yaml` and the JSON it points to; numbers, history and 
 | `qwen38-flash-next-plat` | Hardest one-shot reasoning; peer `-vision` | `vendor/polystrata-lean` (`strata`) | `docs/qwen38-flash-next-internal.md` |
 | `gemma-4-26b-qat-mtp` | Reading images, fast general chat; non-MTP peer `gemma-4-26b-qat` | `llama-server` | `docs/gemma-4-26b-internal.md` |
 | `inkling-2-mini` | Prose, second opinions | `vendor/polystrata-lean` (`strata-poly`) | `docs/inkling-2-mini-optimization.md` |
-| `nemochonk-95b-a7b-iq3s` | Daily 95B second opinion, text only, 128K | `vendor/strata-ncx-topk` | `docs/nemochonk-95b-a7b-internal.md` |
+| `nemochonk-95b-a7b-iq3s` | Daily 95B second opinion, text only, 128K; peer `-vision` (`vendor/strata-ncx-vision`) | `vendor/strata-ncx-topk` | `docs/nemochonk-95b-a7b-internal.md` |
 | `nemochonk-95b-a7b` | Native MXFP4 for comparison, 128K; peer `-vision` | `vendor/llama.cpp-chonk-v21` | `docs/nemochonk-95b-a7b-internal.md` |
 | `muse-glimmer-1.5-30b` | Optional dense second opinion, text only, 64K; needs nearly all VRAM, so close other GPU programs | `vendor/strata-glimmer` | `docs/muse-glimmer-1-5-30b-internal.md` |
 

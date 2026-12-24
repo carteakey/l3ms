@@ -9,6 +9,8 @@
 - Engine tree `vendor/strata-ncx-topk` (server files from `vendor/strata-ncx-patched`): four upstream PRs plus a local fix for the PCIe speed being measured before the idle link wakes up. PR 11136 raised writing after a 120K prompt from 58.3 to 61.4 t/s.
 - Router alias `local/mistral-5-0-nano` for the same profile: Mistral Vibe 3.2.9 picks its Mistral 5 summary instructions by the model name after the slash. Added to Pi and Vibe; both fixed the same small bug-fix task.
 - Dashboard: `IQ3_S` joins the main models list next to MXFP4.
+- New profile `nemochonk-95b-a7b-iq3s-vision`: the same model with images, on `vendor/strata-ncx-vision` (upstream PRs 10758 and 10932). A 1288x728 screenshot takes 2.0 s instead of 58.6 s on the CPU; pictures returned by tools work. Results: `logs/results/nemochonk-iq3s-vision-20261224/README.md`.
+- New skill `finish-change`: the closing checklist for docs, site, clients and posts. All skills are now linked in `.claude/skills/`, and the commit hook reminds when a serving change has no docs.
 
 ### Fixed (NemoChonk vision mtmd OOM: encoder back on host RAM, 2026-12-23)
 

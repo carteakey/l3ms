@@ -1,0 +1,29 @@
+require_heavy_slot: slot taken
+206 cases, 0 failed, CUDA: no error
+== serve
+[zebra] PASS 4.5s prompt=229 out=132 write=75.0 t/s | 'The text reads **“ZEBRA-7241”** in white. The background colour is **red**.'
+[screenshot 1288x728] PASS 5.7s prompt=1255 out=193 write=74.7 t/s | '- **Failed job:** `unit-tests`\n- **Duration:** 94 seconds\n- **Error line:** `Error: expected 418 but got 503 in test_teapot_status`'
+[follow-up, same picture] PASS 1.8s prompt=1301 out=109 write=71.1 t/s | 'The jobs that passed were **lint** (12 s) and **docs** (31 s).'
+[same picture, new chat] PASS 2.0s prompt=1246 out=77 write=77.8 t/s | 'The job number is **5831**.'
+[two pictures] PASS 2.9s prompt=1452 out=146 write=82.5 t/s | '- **First picture text:** ZEBRA-7241  \n- **Second picture job number:** 5831'
+[picture from a tool] FAIL HTTP 400 b'{"error": {"type": "invalid_request_error", "message": "the prompt and its pictures do not match (0 [IMG] for 1 pictures)"}}'
+[picture after 50K tokens] PASS 36.3s prompt=53076 out=166 write=69.9 t/s | 'The **unit-tests** job failed after **94 seconds**.\n\nError line: **“Error: expected 418 but got 503 in test_teapot_status”**'
+[text only, after pictures] FAIL 12.3s prompt=26 out=900 write=76.5 t/s | ''
+lowest free VRAM: 119 MiB; free RAM: 9102 MiB
+== serve-cpu
+[zebra] PASS 8.6s prompt=229 out=132 write=79.8 t/s | 'The text reads **“ZEBRA-7241”** in white. The background colour is **red**.'
+[screenshot 1288x728] PASS 62.5s prompt=1255 out=191 write=75.0 t/s | '- **Failed job:** `unit-tests`\n- **Duration:** 94 seconds\n- **Error:** `Error: expected 418 but got 503 in test_teapot_status`'
+lowest free VRAM: 195 MiB; free RAM: 12217 MiB
+      3 [ncx] vision cache hit: 1196 tokens (0.0 ms)
+      1 [ncx] vision cache hit: 190 tokens (0.0 ms)
+      1 [ncx] vision encode (CPU): 1288x728 -> 1196 tokens in 58575.7 ms (patch 183.3, 30L 58148.6, proj 243.8)
+      1 [ncx] vision encode (CPU): 532x280 -> 190 tokens in 5878.8 ms (patch 30.2, 30L 5811.9, proj 36.7)
+      1 [ncx] vision encode (GPU-borrowed): 1288x728 -> 1196 tokens in 1989.4 ms (patch 2.2, 30L 1974.5, proj 12.7)
+      1 [ncx] vision encode (GPU-borrowed): 532x280 -> 190 tokens in 677.6 ms (patch 86.8, 30L 570.8, proj 20.1)
+      1 [ncx] vision encoder on CPU: VRAM 0.00 GiB, RAM 1.75 GiB (0.3s)
+      1 [ncx] vision encoder on CPU: VRAM 0.00 GiB, RAM 1.75 GiB (1.3s)
+      1 [strata] 2026-12-24 18:37:39 engine started: /home/kchauhan/repos/l3ms/vendor/strata-ncx-vision/build-ada/strata-nemochonk --serve --model /mnt/dev/models/ISTA-DASLab/NemoChonk-Nano-
+      1 [strata] 2026-12-24 18:39:48 engine started: /home/kchauhan/repos/l3ms/vendor/strata-ncx-vision/build-ada/strata-nemochonk --serve --model /mnt/dev/models/ISTA-DASLab/NemoChonk-Nano-
+golden rc=0
+ncx-vision: n=4094 KLD(top64) 0.042131 +- 0.003118 median 0.008358 | same top-1 92.79% | PPL ref 2.9619 candidate 3.0408 (next token in top-64: 95.0%)
+bench_router_restore: llama-swap.service restarted (it was active before the heavy job)

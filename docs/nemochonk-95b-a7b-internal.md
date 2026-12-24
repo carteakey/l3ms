@@ -21,6 +21,7 @@ Canonical internal reference for serving **Mistral NemoChonk Nano 95B-A7B Previe
 | 12-23 | v2.1.0 port + checkpoint before user messages, `faf0e49` | 128K, 24 pinned | 52.3, 52.2 (live beside it: 51.3, 51.1) | 1,125 to 1,174 (pp14k) | **Live** since 2026-12-23 as `c9fca8d` (one more server fix) | [E13] |
 | 12-23 | same engine, graph cache off, all 28 layers in RAM or no start | 128K, now 28 pinned (27 in the speed test) | 41.5 over 9,000 tokens | - | **Live**: fixes the abort near 5,000 tokens. Quality gate not rerun | [E15] |
 | 12-24 | **Strata v0.2.42 `ncx`**, `GSQ-RCO-IQ3_S`, DMTP-5 | 128K | 76.5 (code, temperature 1.0), 72.2 at 116K | 1,580 (18K), 1,521 (116K) | **Live** as `nemochonk-95b-a7b-iq3s`, the daily. Slightly lower quality than MXFP4 | [E16] |
+| 12-24 | Same engine + PRs 10758, 10932, same weights + vision encoder | 128K | 70 to 82 on picture prompts | about 1,565 (53K) | **Live** as `nemochonk-95b-a7b-iq3s-vision`. A 1288x728 screenshot takes 2.0 s, 58.6 s on the CPU | [E17] |
 
 Rows differ in context, prompt and pinned layers, so they show history, not a controlled comparison. §3 has the controlled ones.
 
@@ -44,6 +45,7 @@ Evidence:
 - **[E14]** [`logs/results/nemochonk-less-copy-20261223/`](../logs/results/nemochonk-less-copy-20261223/README.md) (scratch size, cache borrow, drafter at 256 MiB)
 - **[E15]** [`logs/results/nemochonk-graph-cache-20261223/`](../logs/results/nemochonk-graph-cache-20261223/README.md) (out of GPU memory in long replies, RAM check at start)
 - **[E16]** [`logs/results/nemochonk-iq3s-strata-20261224/`](../logs/results/nemochonk-iq3s-strata-20261224/README.md) (IQ3_S on Strata `ncx`: speed, drafting, quality, go-live checks)
+- **[E17]** [`logs/results/nemochonk-iq3s-vision-20261224/`](../logs/results/nemochonk-iq3s-vision-20261224/README.md) (IQ3_S with images: speed, tool pictures, quality)
 
 ---
 
@@ -59,7 +61,7 @@ Evidence:
 | Config | `vendor/strata-ncx-patched/strata-nemochonk-iq3s.json`, mirror in `maintenance/configs/strata/` |
 | Context, K/V | 128K, `q8_0` |
 | Conversations | One request at a time; up to 4 parked in 3 GiB of RAM, so agents taking turns do not reread their prompts |
-| Images | No; use `nemochonk-95b-a7b-vision` |
+| Images | No; use `nemochonk-95b-a7b-iq3s-vision` (below) |
 
 - **Against MXFP4:** about 1.5 times the writing speed; same top token 92.8%, KLD 0.042, perplexity about 3% higher. The loss is the
   quant, not the engine: llama.cpp scores the same file the same.
@@ -75,6 +77,22 @@ Evidence:
 - **Rollback of PR 11136:** set `exe` and `cwd` in the JSON back to `vendor/strata-ncx-patched/build-ada`.
 - **Decision (2026-12-24):** keep both. MXFP4 stays installed and keeps being optimized; lower quants are the option when speed matters more.
 - **Rollback:** move the `nemochonk` alias back to `nemochonk-95b-a7b` in `llama-swap.yaml`.
+
+### Images on the 3-bit build: `nemochonk-95b-a7b-iq3s-vision` (since 2026-12-24)
+
+Everything as in the daily, with these differences [E17]:
+
+| | |
+|---|---|
+| Aliases | `nemochonk-iq3s-vision`, `local-vision/mistral-5-0-nano` (for Vibe) |
+| Engine and server | `vendor/strata-ncx-vision`, branch `ncx-0242-vision`: the daily's engine + PR 10758 (borrowed VRAM for pictures) + PR 10932 (pictures returned by tools) |
+| Config | `vendor/strata-ncx-vision/strata-nemochonk-iq3s-vision.json`, mirror in `maintenance/configs/strata/` |
+| Vision encoder | `NemoChonk-Nano-95B-A7B-Vision.strata`, 1.62 GiB, kept in RAM |
+| Tokenizer | Its own folder, `...-Strata-vision/tokenizer`: the server reads the chat template there, and PR 10932 needs the new one |
+
+- **Speed:** 2.0 s for a 1288x728 screenshot, 0 s when the same picture comes again. `NCX_VISION_BORROW=0` goes back to the CPU encoder (58.6 s).
+- **Text quality is identical to the daily.** Switching between the two profiles still reloads the model.
+- **Neither PR is merged upstream.** Check them again at the next Strata release.
 
 ### Comparison and vision: MXFP4 on MegaChonk
 

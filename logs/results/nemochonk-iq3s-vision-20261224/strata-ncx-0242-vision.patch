@@ -1,0 +1,846 @@
+diff --git a/engine/src/nemochonk/ncx/ncx_dmtp.inc b/engine/src/nemochonk/ncx/ncx_dmtp.inc
+index 5405366e2..f604d5448 100644
+--- a/engine/src/nemochonk/ncx/ncx_dmtp.inc
++++ b/engine/src/nemochonk/ncx/ncx_dmtp.inc
+@@ -339,7 +339,7 @@ void Engine::mtp_begin_request(const int* prompt, int n) {
+     // Walk backwards from the end of the prompt to keep the latest <= 384 unique out-of-Tier-0 tokens
+     for (int i = n - 1; i >= 0 && m.ctx_prompt_used < Mtp::PROXY_PROMPT; --i) {
+         const int tok = prompt[i];
+-        if (tok < 0 || tok >= VOCAB || m.in_sub[(size_t)tok] != 0) continue;
++        if (tok < 0 || tok >= VOCAB || tok == 10 || m.in_sub[(size_t)tok] != 0) continue;
+         const int slot = m.ctx_prompt_used++;
+         m.in_sub[(size_t)tok] = 2;
+         m.ctx_ids[(size_t)slot] = tok;
+@@ -354,7 +354,7 @@ void Engine::mtp_note_tokens(const int* toks, int n) {
+     if (!m.loaded) return;
+     for (int i = 0; i < n; ++i) {
+         const int tok = toks[i];
+-        if (tok < 0 || tok >= VOCAB || m.in_sub[(size_t)tok] != 0) continue;
++        if (tok < 0 || tok >= VOCAB || tok == 10 || m.in_sub[(size_t)tok] != 0) continue;
+         const int slot = Mtp::PROXY_PROMPT + (m.ctx_reply_cursor++ & (Mtp::PROXY_CTX - Mtp::PROXY_PROMPT - 1));
+         if (m.ctx_ids[(size_t)slot] >= 0) m.in_sub[(size_t)m.ctx_ids[(size_t)slot]] = 0;
+         m.in_sub[(size_t)tok] = 2;
+diff --git a/engine/src/nemochonk/ncx/ncx_main.cu b/engine/src/nemochonk/ncx/ncx_main.cu
+index 584592aea..39d51ae5b 100644
+--- a/engine/src/nemochonk/ncx/ncx_main.cu
++++ b/engine/src/nemochonk/ncx/ncx_main.cu
+@@ -639,6 +639,8 @@ struct Engine {
+     void alloc_row_scratch(size_t T);
+     int pp_begin(int n_tokens, int tmax);  // returns the chunk size the caller should use for a prefill of n_tokens rows (Tmax when the borrow is not possible / not useful)
+     void pp_end();
++    void* borrow_vision_arena(size_t need_bytes, std::vector<PPEvict>& saved_ev);
++    void restore_vision_arena(const std::vector<PPEvict>& saved_ev);
+     void fetch_experts_batch(const int* gs, const int* slots, int count, cudaStream_t cs);
+     void prefill_super(const int* ids, int M_tot, bool want_last_logits);
+     void prefill_prompt(const int* ids, int n_tokens, int tmax, bool want_last_logits);
+@@ -757,6 +759,8 @@ struct Engine {
+     bool img_active = false;
+     std::vector<uint16_t> img_emb;  // [img_count, 3072] bf16 rows from the vision encoder
+     size_t img_count = 0, img_next = 0;
++    int img_span_start = 0;
++    std::vector<int32_t> img_pos_map;
+     std::vector<std::pair<uint64_t, cudaGraphExec_t>> seg_graphs;
+     int32_t* d_amax_id = nullptr;
+     float* d_amax_val = nullptr;
+@@ -1383,7 +1387,7 @@ struct Engine {
+         }
+     }
+ 
+-    void embed_rows(const int* ids, int T) {
++    void embed_rows(const int* ids, int T, int pos_base = -1) {
+         if (emb_inflight && ev_emb_done) { CK(cudaEventSynchronize(ev_emb_done)); emb_inflight = false; }
+         for (int t = 0; t < T; ++t) std::memcpy(h_emb_raw + (size_t)t * emb_row_bytes, emb_host.data() + (size_t)ids[t] * emb_row_bytes, emb_row_bytes);
+         if (embed_t->code == ncx::C_BF16) {
+@@ -1394,9 +1398,30 @@ struct Engine {
+             if (ev_emb_done) { CK(cudaEventRecord(ev_emb_done, st)); emb_inflight = true; }
+             ncx::launch_decode_bf16(embed_t->code, d_emb_raw, T, H, embed_t->fwht, d_e8p, d_emb, st);
+         }
+-        if (img_active)  // [IMG] (id 10) positions take the next row of the vision encoder output
+-            for (int t = 0; t < T; ++t)
+-                if (ids[t] == 10 && img_next < img_count) { CK(cudaMemcpyAsync(d_emb + (size_t)t * H, img_emb.data() + img_next * H, (size_t)H * 2, cudaMemcpyHostToDevice, st)); ++img_next; }
++        if (img_active) {  // [IMG] (id 10) positions take the corresponding row of the vision encoder output
++            if (!img_pos_map.empty() && pos_base >= 0) {
++                for (int t = 0; t < T;) {
++                    if (ids[t] != 10) { ++t; continue; }
++                    const int rel = (pos_base + t) - img_span_start;
++                    if (rel < 0 || (size_t)rel >= img_pos_map.size()) { ++t; continue; }
++                    const int ir0 = img_pos_map[(size_t)rel];
++                    if (ir0 < 0 || (size_t)ir0 >= img_count) { ++t; continue; }
++                    int run = 1;
++                    while (t + run < T && ids[t + run] == 10) {
++                        const int rel2 = rel + run;
++                        if (rel2 < 0 || (size_t)rel2 >= img_pos_map.size()) break;
++                        const int ir2 = img_pos_map[(size_t)rel2];
++                        if (ir2 != ir0 + run || (size_t)ir2 >= img_count) break;
++                        ++run;
++                    }
++                    CK(cudaMemcpyAsync(d_emb + (size_t)t * H, img_emb.data() + (size_t)ir0 * H, (size_t)run * H * 2, cudaMemcpyHostToDevice, st));
++                    t += run;
++                }
++            } else {
++                for (int t = 0; t < T; ++t)
++                    if (ids[t] == 10 && img_next < img_count) { CK(cudaMemcpyAsync(d_emb + (size_t)t * H, img_emb.data() + img_next * H, (size_t)H * 2, cudaMemcpyHostToDevice, st)); ++img_next; }
++            }
++        }
+     }
+ 
+     // Metadata-only plan of the start VRAM (no GPU needed): trunk + state + scratch + expert tier + CUDA context.
+@@ -3520,6 +3545,53 @@ void Engine::pp_end() {
+     pp_ev.clear();
+ }
+ 
++void* Engine::borrow_vision_arena(size_t need_bytes, std::vector<PPEvict>& saved_ev) {
++    saved_ev.clear();
++    if (pp_on || tier.full || peer || tier.nhot_active < 16 || need_bytes == 0) return nullptr;
++    const size_t hot_base = tier.slot_off[0];
++    const size_t hot_end = tier.slot_off[(size_t)tier.nhot_active - 1] + tier.slot_cap[(size_t)tier.nhot_active - 1];
++    const size_t hot_span = hot_end > hot_base ? (hot_end - hot_base) : 0;
++    if ((double)need_bytes > 0.80 * (double)hot_span) return nullptr;
++    int k = tier.nhot_active - 1;
++    while (k > 0 && hot_end - ((tier.slot_off[(size_t)k] + 255) & ~(size_t)255) < need_bytes) --k;
++    const size_t start = (tier.slot_off[(size_t)k] + 255) & ~(size_t)255;
++    if (hot_end - start < need_bytes) return nullptr;
++    CK(cudaStreamSynchronize(st));
++    if (stc) CK(cudaStreamSynchronize(stc));
++    std::fill(promo_pending.begin(), promo_pending.end(), 0);
++    for (int s = k; s < tier.nhot_active; ++s) {
++        const int g = tier.slot_g[(size_t)s];
++        if (g >= 0) {
++            saved_ev.push_back({s, g, tier.last[(size_t)s]});
++            tier.res[(size_t)g] = -1;
++            tier.slot_g[(size_t)s] = -1;
++        }
++    }
++    return tier.d_pool + start;
++}
++
++void Engine::restore_vision_arena(const std::vector<PPEvict>& saved_ev) {
++    CK(cudaStreamSynchronize(st));
++    if (stc) CK(cudaStreamSynchronize(stc));
++    if (saved_ev.empty()) return;
++    const size_t fb = tier.fetch_bytes;
++    std::vector<int> r_gs, r_slots;
++    r_gs.reserve(saved_ev.size());
++    r_slots.reserve(saved_ev.size());
++    for (const PPEvict& v : saved_ev) {
++        r_gs.push_back(v.g);
++        r_slots.push_back(v.slot);
++        tier.res[(size_t)v.g] = v.slot;
++        tier.slot_g[(size_t)v.slot] = v.g;
++        tier.last[(size_t)v.slot] = v.last;
++    }
++    std::fill(tab_dirty.begin(), tab_dirty.end(), 1);
++    std::fill(promo_pending.begin(), promo_pending.end(), 0);
++    fetch_experts_batch(r_gs.data(), r_slots.data(), (int)r_gs.size(), stc ? stc : st);
++    tier.fetch_bytes = fb;
++    if (stc) { CK(cudaEventRecord(ev_copy, stc)); CK(cudaStreamWaitEvent(st, ev_copy, 0)); }
++}
++
+ bool Engine::ensure_stage() {
+     if (tier.h_stage) return true;
+     if (tier.stage_unavailable) return false;
+@@ -3609,7 +3681,7 @@ void Engine::prefill_super(const int* ids, int M_tot, bool want_last_logits) {
+         const int off = c * C;
+         const int Tc = std::min(C, M_tot - off);
+         if (c > 0) CK(cudaStreamSynchronize(st));
+-        embed_rows(ids + off, Tc);
++        embed_rows(ids + off, Tc, pos + off);
+         nc_embed_to_wide_streams(d_emb, d_lm_streams + (size_t)off * R * H, Tc, H, R, st);
+     }
+     // Step 1: inter-layer double-buffered staging runner across ALL MoE layers (zero host sync!)
+@@ -4664,7 +4736,7 @@ void Engine::forward(const int* ids, int T) {
+     pmark("start");
+     kv_ensure(pos + T);
+     if (peer) peer->begin_token(T, CLAMP);  // direct mode: the peer card runs the whole step as one graph, handshakes by mailbox
+-    embed_rows(ids, T);
++    embed_rows(ids, T, pos);
+     nc_embed_to_wide_streams(d_emb, d_streams, T, H, R, st);
+     int bi = 0;
+     static const int dbgp = std::getenv("NCX_DBG_SKIP") ? std::atoi(std::getenv("NCX_DBG_SKIP")) : 0;  // timing probes: 4 = no GDP layers, 8 = no shared experts, 16 = no router/down/up of the routed branch
+diff --git a/engine/src/nemochonk/ncx/ncx_serve.inc b/engine/src/nemochonk/ncx/ncx_serve.inc
+index 8531562eb..73d76b8a4 100644
+--- a/engine/src/nemochonk/ncx/ncx_serve.inc
++++ b/engine/src/nemochonk/ncx/ncx_serve.inc
+@@ -451,6 +451,11 @@ static int run_serve_ncx(Engine& e, int tmax, bool prefix_cache, int max_ckpts,
+     int live_prompt_len = 0;  // prompt length of the live conversation's most recent turn (#10551)
+     uint64_t clock = 0;
+     const size_t conv_cache_bytes = conv_on ? (size_t)conv_cache_mib * 1048576ull : 0ull;
++    struct NcxCachedImg { uint64_t hash = 0, bytes = 0, used = 0; int nt = 0; std::vector<uint16_t> emb; };
++    const size_t img_cache_max_bytes = (size_t)(std::getenv("NCX_IMG_CACHE_MIB") ? std::max(0, std::atoi(std::getenv("NCX_IMG_CACHE_MIB"))) : 256) * 1048576ull;
++    std::vector<NcxCachedImg> img_cache;
++    size_t img_cache_bytes = 0;
++    uint64_t img_cache_clock = 0;
+     std::vector<std::unique_ptr<NcxParkedConv>> parked;
+     size_t parked_bytes = 0;
+     uint64_t park_clock = 0, park_evictions = 0;
+@@ -690,39 +695,96 @@ static int run_serve_ncx(Engine& e, int tmax, bool prefix_cache, int max_ckpts,
+         const size_t chosen_pc = chosen ? chosen->toks.size() : 0;
+         std::vector<NcxImgSig> new_live_imgs;
+         bool has_new_img_tokens = false;
++        e.img_pos_map.clear();
++        e.img_count = 0;
++        e.img_next = 0;
+         if (has_img) {
+-            // Only encode images that are NOT already inside the matched prefix checkpoint!
+             const size_t img_skip = chosen ? chosen->imgs.size() : 0;
+             if (chosen) new_live_imgs = chosen->imgs;
+-            std::vector<uint16_t> all;
+-            size_t total_new = 0;
++            const size_t n_req_new = image_paths.size() - img_skip;
++            struct PendingImg { size_t k = 0; bool hit = false, ok = false; int ih = 0, iw = 0, gh = 0, gw = 0, nt = 0; std::vector<float> chw; std::vector<uint16_t> emb; };
++            std::vector<PendingImg> pimgs(n_req_new);
++            size_t max_borrow_need = 0;
+             bool bad = false;
+-            for (size_t k = img_skip; k < image_paths.size(); ++k) {
+-                std::vector<float> chw;
+-                int ih = 0, iw = 0, gh = 0, gw = 0;
+-                std::string verr;
+-                std::vector<uint16_t> emb;
++            std::string verr;
++            for (size_t idx = 0; idx < n_req_new; ++idx) {
++                const size_t k = img_skip + idx;
++                PendingImg& pi = pimgs[idx]; pi.k = k;
++                if (img_cache_max_bytes > 0 && (req_img_h[k] != 0 || req_img_b[k] != 0)) {
++                    for (auto& ce : img_cache) {
++                        if (ce.hash == req_img_h[k] && ce.bytes == req_img_b[k]) {
++                            ce.used = ++img_cache_clock; pi.hit = pi.ok = true; pi.nt = ce.nt; pi.emb = ce.emb;
++                            std::fprintf(stderr, "[ncx] vision cache hit: %d tokens (0.0 ms)\n", pi.nt);
++                            break;
++                        }
++                    }
++                }
++                if (pi.hit) continue;
+                 try {
+-                    if (!ncx_load_image_rgb(image_paths[k], 0, 0, chw, &ih, &iw) || !vis->encode(chw.data(), ih, iw, emb, gh, gw, verr)) {
+-                        std::printf("ERR image_failed %s\n", verr.c_str());
+-                        bad = true;
+-                        break;
++                    if (!ncx_load_image_rgb(image_paths[k], 0, 0, pi.chw, &pi.ih, &pi.iw)) {
++                        std::printf("ERR image_failed load_failed\n"); bad = true; break;
+                     }
+                 } catch (const std::bad_alloc&) {
+-                    std::printf("ERR image_failed out_of_memory\n");
+-                    bad = true;
+-                    break;
++                    std::printf("ERR image_failed out_of_memory\n"); bad = true; break;
+                 } catch (const std::exception& ex) {
+-                    std::printf("ERR image_failed %s\n", ex.what());
+-                    bad = true;
+-                    break;
++                    std::printf("ERR image_failed %s\n", ex.what()); bad = true; break;
++                }
++                if (!vis->on_gpu()) max_borrow_need = std::max(max_borrow_need, vis->gpu_borrow_need_bytes(pi.ih, pi.iw));
++            }
++            if (bad) { std::fflush(stdout); continue; }
++            static const bool vis_borrow_on = !std::getenv("NCX_VISION_BORROW") || std::atoi(std::getenv("NCX_VISION_BORROW")) != 0;
++            std::vector<Engine::PPEvict> vis_ev;
++            void* d_vis_arena = (!vis->on_gpu() && vis_borrow_on && max_borrow_need > 0) ? e.borrow_vision_arena(max_borrow_need, vis_ev) : nullptr;
++            for (size_t idx = 0; idx < n_req_new; ++idx) {
++                PendingImg& pi = pimgs[idx];
++                if (pi.hit) continue;
++                const char* mode = vis->on_gpu() ? "GPU" : "CPU";
++                try {
++                    if (d_vis_arena) {
++                        if (vis->encode_borrowed(pi.chw.data(), pi.ih, pi.iw, d_vis_arena, max_borrow_need, e.st, e.cb, pi.emb, pi.gh, pi.gw, verr)) {
++                            pi.ok = true; mode = "GPU-borrowed";
++                        } else {
++                            std::fprintf(stderr, "[ncx] vision GPU-borrowed fallback to CPU: %s\n", verr.c_str()); verr.clear();
++                        }
++                    }
++                    if (!pi.ok) {
++                        if (!vis->encode(pi.chw.data(), pi.ih, pi.iw, pi.emb, pi.gh, pi.gw, verr)) {
++                            std::printf("ERR image_failed %s\n", verr.c_str()); bad = true; break;
++                        }
++                        pi.ok = true;
++                    }
++                } catch (const std::bad_alloc&) {
++                    std::printf("ERR image_failed out_of_memory\n"); bad = true; break;
++                } catch (const std::exception& ex) {
++                    std::printf("ERR image_failed %s\n", ex.what()); bad = true; break;
++                }
++                pi.nt = pi.gh * pi.gw;
++                std::fprintf(stderr, "[ncx] vision encode (%s): %dx%d -> %d tokens in %.1f ms (patch %.1f, 30L %.1f, proj %.1f)\n",
++                             mode, pi.iw, pi.ih, pi.nt, vis->last_ms[3], vis->last_ms[0], vis->last_ms[1], vis->last_ms[2]);
++                if (img_cache_max_bytes > 0 && (req_img_h[pi.k] != 0 || req_img_b[pi.k] != 0)) {
++                    const size_t ebytes = pi.emb.size() * 2;
++                    if (ebytes <= img_cache_max_bytes) {
++                        while (!img_cache.empty() && img_cache_bytes + ebytes > img_cache_max_bytes) {
++                            size_t vi = 0;
++                            for (size_t ci = 1; ci < img_cache.size(); ++ci) if (img_cache[ci].used < img_cache[vi].used) vi = ci;
++                            img_cache_bytes -= img_cache[vi].emb.size() * 2;
++                            img_cache.erase(img_cache.begin() + (long)vi);
++                        }
++                        img_cache.push_back(NcxCachedImg{req_img_h[pi.k], req_img_b[pi.k], ++img_cache_clock, pi.nt, pi.emb});
++                        img_cache_bytes += ebytes;
++                    }
+                 }
+-                const int nt = gh * gw;
+-                total_new += (size_t)nt;
+-                all.insert(all.end(), emb.begin(), emb.end());
+-                new_live_imgs.push_back(NcxImgSig{req_img_h[k], req_img_b[k], nt});
+             }
++            if (d_vis_arena) e.restore_vision_arena(vis_ev);
+             if (bad) { std::fflush(stdout); continue; }
++            std::vector<uint16_t> all;
++            size_t total_new = 0;
++            for (size_t idx = 0; idx < n_req_new; ++idx) {
++                PendingImg& pi = pimgs[idx];
++                total_new += (size_t)pi.nt;
++                all.insert(all.end(), pi.emb.begin(), pi.emb.end());
++                new_live_imgs.push_back(NcxImgSig{req_img_h[pi.k], req_img_b[pi.k], pi.nt});
++            }
+             size_t n10_tail = 0;
+             for (size_t i = chosen_pc; i < ids.size(); ++i) n10_tail += (ids[i] == 10);
+             if (n10_tail != total_new) {
+@@ -733,20 +795,27 @@ static int run_serve_ncx(Engine& e, int tmax, bool prefix_cache, int max_ckpts,
+             e.img_emb.swap(all);
+             e.img_count = total_new;
+             e.img_next = 0;
++            e.img_span_start = (int)chosen_pc;
++            e.img_pos_map.assign(ids.size() - chosen_pc, -1);
++            int32_t next_ir = 0;
++            for (size_t i = chosen_pc; i < ids.size(); ++i) if (ids[i] == 10) e.img_pos_map[i - chosen_pc] = next_ir++;
+             has_new_img_tokens = (total_new > 0);
+             e.img_active = has_new_img_tokens;
+         }
+         const double t0 = now_s();
+-        bool mtp_live = e.mtp.loaded && g_serve_spec && !has_new_img_tokens;  // the MTP cells are kept in step through this request
++        bool mtp_live = e.mtp.loaded && g_serve_spec;  // keep DMTP-5 active across image turns as well
+         bool have_prev = false;
+         if (use_parked) {
+             best_parked->used = ++park_clock;
+             park_live(best_parked);
+-            if (!best_parked_ckpt->mtp_ok) mtp_live = false;
+             have_prev = true;
+             const double tr0 = now_s();
+             const size_t h2d_bytes = ncx_park_restore(e, *best_parked, *best_parked_ckpt);
+             reused = (int)best_parked_ckpt->toks.size();
++            if (!best_parked_ckpt->mtp_ok) {
++                if ((int)ids.size() - reused > e.mtp.W_mtp) { e.mtp.reset_ring(reused); have_prev = false; }
++                else mtp_live = false;
++            }
+             live = best_parked_ckpt->toks;
+             live_imgs = new_live_imgs;
+             cks.clear();
+@@ -768,10 +837,13 @@ static int run_serve_ncx(Engine& e, int tmax, bool prefix_cache, int max_ckpts,
+             std::printf("RESUME %d\n", reused);
+         } else if (best) {
+             if (conv_on && live.size() > best->toks.size() && (int)(live.size() - ncx_lcp(live, ids, live.size())) >= conv_min_tokens) park_live();
+-            if (!best->mtp_ok) mtp_live = false;
+             have_prev = true;
+             ncx_ckpt_restore(e, *best);
+             reused = (int)best->toks.size();
++            if (!best->mtp_ok) {
++                if ((int)ids.size() - reused > e.mtp.W_mtp) { e.mtp.reset_ring(reused); have_prev = false; }
++                else mtp_live = false;
++            }
+             const_cast<NcxCkpt*>(best)->used = ++clock;
+             live.resize((size_t)reused);  // KV beyond the resume point is about to be overwritten
+             live_imgs = new_live_imgs;
+@@ -805,7 +877,8 @@ static int run_serve_ncx(Engine& e, int tmax, bool prefix_cache, int max_ckpts,
+             if (pt < n && pt > reused && pt >= 16) pre_tail = pt;
+         }
+         const int pp_main_end = (pre_tail > 0 ? pre_tail : n);
+-        const int ppc = has_new_img_tokens ? tmax : e.pp_begin(pp_main_end - o, tmax);  // sp-pp-pool: big prefill chunk on the row scratch borrowed from the cold hot slots (restored by the first decode step)
++        static const bool img_pp_on = !std::getenv("NCX_IMG_PP") || std::atoi(std::getenv("NCX_IMG_PP")) != 0;
++        const int ppc = (!has_new_img_tokens || img_pp_on) ? e.pp_begin(pp_main_end - o, tmax) : tmax;  // sp-pp-pool: big prefill chunk on the row scratch borrowed from the cold hot slots (restored by the first decode step)
+         while (o < n) {
+             const int T = ncx::next_serve_prefill_chunk(o, n, pre_tail, ppc, tmax, e.pp_on, e.Tcap, e.Tmax);
+             e.forward(ids.data() + o, T);
+@@ -821,6 +894,8 @@ static int run_serve_ncx(Engine& e, int tmax, bool prefix_cache, int max_ckpts,
+             }
+             if (stop_req()) { stopped = true; break; }
+         }
++        e.img_active = false;
++        e.img_pos_map.clear();
+         const double pp_ms = (now_s() - t0) * 1000.0;
+         if (stopped) {
+             if (e.pp_on) e.pp_end();
+diff --git a/engine/src/nemochonk/ncx/ncx_spec2.inc b/engine/src/nemochonk/ncx/ncx_spec2.inc
+index a07f3a525..653699845 100644
+--- a/engine/src/nemochonk/ncx/ncx_spec2.inc
++++ b/engine/src/nemochonk/ncx/ncx_spec2.inc
+@@ -193,7 +193,10 @@ struct SuffixDrafter {
+         if (best_end < 0 || best_len < n) return 0;
+         match_len = best_len;
+         int out_k = 0;
+-        for (int q = best_end + 1; q <= cur && out_k < max_k; ++q) out[out_k++] = at(q);
++        for (int q = best_end + 1; q <= cur && out_k < max_k; ++q) {
++            if (at(q) == 10) break;
++            out[out_k++] = at(q);
++        }
+         return out_k;
+     }
+ };
+@@ -402,7 +405,11 @@ struct Spec2 {
+         if (L < cfg.look_min) return c;
+         ++st.look_minlen;
+         st.look_Lsum += (uint64_t)L;
+-        const int avail = std::min(cfg.max_t - 1, (int)H.size() - 1 - end);
++        int avail = std::min(cfg.max_t - 1, (int)H.size() - 1 - end);
++        int max_clean = 0;
++        while (max_clean < avail && H[(size_t)(end + 1 + max_clean)] != 10) ++max_clean;
++        if (max_clean <= 0) return c;
++        avail = max_clean;
+         const int b = look_bin(L);
+         const double q = bin_q(lb[b], look_prior(b), 4.0);
+         int k = 0;
+@@ -418,14 +425,14 @@ struct Spec2 {
+ // ---- the MTP chain (Fast Partial-MTP graph-captured depth 1..3) and its K/V-only catch-up ----
+ // K/V-only MTP cells for N (token, trunk hidden) pairs: split W_e+W_h -> u0 -> attn_norm -> wk, wv -> INT8 KV ring.
+ // When save_last_anchor=true, caches the last row's (u0, x_attn) into (u0_anchor, x_attn_anchor) so Pass 1 reuses it directly.
+-static void mtp_kv_only(Engine& e, const int* tok, const bf16* hidden, int N, bool save_last_anchor = false) {
++static void mtp_kv_only(Engine& e, const int* tok, const bf16* hidden, int N, bool save_last_anchor = false, int pos_base = -1) {
+     Engine::Mtp& m = e.mtp;
+     Layer& l = m.l;
+     Dsa& d = l.dsa;
+     const int cap = std::max(1, m.scratch_rows);
+     for (int off = 0; off < N; off += cap) {
+         const int n = std::min(cap, N - off);
+-        e.embed_rows(tok + off, n);
++        e.embed_rows(tok + off, n, pos_base >= 0 ? (pos_base + off) : -1);
+         nc_rmsnorm_bf16(e.d_emb, m.norm_e, m.pe, n, H, EPS, e.st);
+         nc_rmsnorm_bf16(hidden + (size_t)off * H, m.norm_h, m.ph, n, H, EPS, e.st);
+         e.qlin(m.lin_e, m.pe, n, m.u0_e);
+@@ -468,10 +475,10 @@ static void mtp_prefill_chunk(Engine& e, const int* prompt, int o, int T, int Pn
+             const int c0 = std::min(N, m.scratch_rows);
+             CK(cudaMemcpyAsync(m.u1, m.h_prev, (size_t)H * 2, cudaMemcpyDeviceToDevice, e.st));
+             if (c0 > 1) CK(cudaMemcpyAsync(m.u1 + H, e.d_final_h, (size_t)(c0 - 1) * H * 2, cudaMemcpyDeviceToDevice, e.st));
+-            mtp_kv_only(e, prompt + o, m.u1, c0);
+-            if (N > c0) mtp_kv_only(e, prompt + o + c0, e.d_final_h + (size_t)(c0 - 1) * H, N - c0);
++            mtp_kv_only(e, prompt + o, m.u1, c0, false, o);
++            if (N > c0) mtp_kv_only(e, prompt + o + c0, e.d_final_h + (size_t)(c0 - 1) * H, N - c0, false, o + c0);
+         } else {
+-            mtp_kv_only(e, prompt + run_beg + 1, e.d_final_h + (size_t)(run_beg - o) * H, run_end - run_beg);
++            mtp_kv_only(e, prompt + run_beg + 1, e.d_final_h + (size_t)(run_beg - o) * H, run_end - run_beg, false, run_beg + 1);
+         }
+     } else if (c_end > m.mpos) {
+         m.mpos = c_end;
+diff --git a/engine/src/nemochonk/ncx/ncx_vision.cu b/engine/src/nemochonk/ncx/ncx_vision.cu
+index b8f2d928c..2e9c3c10c 100644
+--- a/engine/src/nemochonk/ncx/ncx_vision.cu
++++ b/engine/src/nemochonk/ncx/ncx_vision.cu
+@@ -462,21 +462,265 @@ void GpuVision::ncxv_f32_to_bf16(const float* a, bf16* b, size_t cnt) { k_f32_to
+ // ------------------------------------------------------------------------------------------------
+ struct NcxVisionImpl {
+     bool gpu = false;
++    ncx::Pack pk;
+     std::unique_ptr<GpuVision> g;
+     std::unique_ptr<ncxv::CpuVision> c;
++    uint8_t* h_stage_pin = nullptr;
++    size_t h_stage_cap = 0;
++    cudaEvent_t stage_ev[2] = {nullptr, nullptr};
++    bool stage_ev_ready = false;
++
++    ~NcxVisionImpl() {
++        if (stage_ev_ready) {
++            for (int i = 0; i < 2; ++i) {
++                if (stage_ev[i]) (void)cudaEventDestroy(stage_ev[i]);
++                stage_ev[i] = nullptr;
++            }
++            stage_ev_ready = false;
++        }
++        if (h_stage_pin) { (void)cudaFreeHost(h_stage_pin); h_stage_pin = nullptr; h_stage_cap = 0; }
++    }
+ };
+ 
++namespace {
++struct BorrowVisionLayout {
++    size_t max_raw_bytes = 0, max_w_elems = 0;
++    int hp = 0, wp = 0, n = 0, gh = 0, gw = 0, nt = 0, hc = 1;
++    size_t E = 4, nn = 0, total = 0;
++    size_t o_fr = 0, o_norm = 0, o_raw = 0, o_wscr = 0, o_img = 0, o_pt = 0, o_hid = 0, o_xn = 0;
++    size_t o_q = 0, o_k = 0, o_v = 0, o_ao = 0, o_a = 0, o_b = 0, o_s = 0, o_p = 0;
++    size_t o_unf = 0, o_mg = 0, o_ai = 0, o_yo = 0, o_ob = 0;
++};
++
++static bool build_borrow_layout(const ncx::Pack& pk, int h, int w, bool fp32_act, BorrowVisionLayout& lo) {
++    if (!pk.map || h <= 0 || w <= 0 || (h % 28) != 0 || (w % 28) != 0) return false;
++    lo = BorrowVisionLayout{};
++    for (const auto& t : pk.tensors) {
++        if (t.code == ncx::C_S8_K || t.code == ncx::C_BF16) {
++            lo.max_raw_bytes = std::max<size_t>(lo.max_raw_bytes, (size_t)t.bytes);
++            lo.max_w_elems = std::max<size_t>(lo.max_w_elems, (size_t)t.numel());
++        }
++    }
++    if (lo.max_raw_bytes == 0 || lo.max_w_elems == 0) return false;
++    constexpr int D = 2048, FF = 6144;
++    lo.hp = h / 14; lo.wp = w / 14; lo.n = lo.hp * lo.wp;
++    lo.gh = lo.hp / 2; lo.gw = lo.wp / 2; lo.nt = lo.gh * lo.gw;
++    lo.E = fp32_act ? 4 : 2;
++    lo.nn = (size_t)lo.n * (size_t)lo.n;
++    lo.hc = (int)std::max<size_t>(1, std::min<size_t>(16, (size_t)(256ull << 20) / std::max<size_t>(1, lo.nn * (4 + lo.E))));
++    while (16 % lo.hc) --lo.hc;
++    size_t off = 0;
++    auto take = [&](size_t b) { const size_t o = off; off += (b + 255) / 256 * 256; return o; };
++    const size_t nd = (size_t)lo.n * D * lo.E, nf = (size_t)lo.n * FF * lo.E;
++    lo.o_fr = take(64 * 4); lo.o_norm = take(8192 * 4);
++    lo.o_raw = take(lo.max_raw_bytes); lo.o_wscr = take(lo.max_w_elems * lo.E);
++    lo.o_img = take((size_t)3 * h * w * 4); lo.o_pt = take((size_t)lo.n * 588 * lo.E);
++    lo.o_hid = take(nd); lo.o_xn = take(nd); lo.o_q = take(nd); lo.o_k = take(nd);
++    lo.o_v = take(nd); lo.o_ao = take(nd); lo.o_a = take(nf); lo.o_b = take(nf);
++    lo.o_s = take(lo.nn * (size_t)lo.hc * 4); lo.o_p = take(lo.nn * (size_t)lo.hc * lo.E);
++    lo.o_unf = take((size_t)lo.nt * 4 * D * lo.E); lo.o_mg = take((size_t)lo.nt * D * lo.E);
++    lo.o_ai = take((size_t)lo.nt * 3072 * lo.E); lo.o_yo = take((size_t)lo.nt * 3072 * lo.E);
++    lo.o_ob = take((size_t)lo.nt * 3072 * 2);
++    lo.total = off + 4096;
++    return true;
++}
++
++struct CublasStreamGuard {
++    cublasHandle_t cb = nullptr;
++    cudaStream_t prev = nullptr;
++    bool restore = false;
++    CublasStreamGuard(cublasHandle_t h, cudaStream_t s) : cb(h) {
++#if !defined(STRATA_USE_HIP)
++        if (cb && cublasGetStream(cb, &prev) == CUBLAS_STATUS_SUCCESS) restore = true;
++#endif
++        if (cb) (void)cublasSetStream(cb, s);
++    }
++    ~CublasStreamGuard() { if (restore && cb) (void)cublasSetStream(cb, prev); }
++};
++
++template <typename T>
++static bool encode_borrowed_t(NcxVisionImpl& impl, const BorrowVisionLayout& lo, bool allow_tf32,
++                              const float* chw, int h, int w, void* d_arena, cudaStream_t st, cublasHandle_t cb,
++                              std::vector<uint16_t>& out, double ms[4], std::string& err) {
++    const ncx::Pack& pk = impl.pk;
++    const size_t stage_need = std::max<size_t>({lo.max_raw_bytes, (size_t)3 * h * w * 4, 34ull << 20});
++    if (!impl.h_stage_pin || impl.h_stage_cap < stage_need) {
++        if (impl.h_stage_pin) { (void)cudaFreeHost(impl.h_stage_pin); impl.h_stage_pin = nullptr; impl.h_stage_cap = 0; }
++        cudaError_t rc = cudaMallocHost((void**)&impl.h_stage_pin, 2 * stage_need);
++        if (rc != cudaSuccess) {
++            impl.h_stage_pin = nullptr; (void)cudaGetLastError();
++            err = std::string("CUDA: borrowed vision staging alloc failed: ") + cudaGetErrorString(rc);
++            return false;
++        }
++        impl.h_stage_cap = stage_need;
++    }
++    if (!impl.stage_ev_ready) {
++        for (int i = 0; i < 2; ++i) {
++            cudaError_t rc = cudaEventCreateWithFlags(&impl.stage_ev[i], cudaEventDisableTiming);
++            if (rc != cudaSuccess) {
++                if (i > 0 && impl.stage_ev[0]) (void)cudaEventDestroy(impl.stage_ev[0]);
++                impl.stage_ev[0] = impl.stage_ev[1] = nullptr; (void)cudaGetLastError();
++                err = std::string("CUDA: borrowed vision event init failed: ") + cudaGetErrorString(rc);
++                return false;
++            }
++        }
++        impl.stage_ev_ready = true;
++    }
++
++    int si = 0;
++    bool ev_used[2] = {false, false};
++    auto stage_upload = [&](const void* src, size_t bytes, void* dst) -> bool {
++        if (bytes > impl.h_stage_cap) { err = "borrowed vision staging overflow"; return false; }
++        if (ev_used[si]) VCK(cudaEventSynchronize(impl.stage_ev[si]));
++        uint8_t* hb = impl.h_stage_pin + (size_t)si * impl.h_stage_cap;
++        std::memcpy(hb, src, bytes);
++        VCK(cudaMemcpyAsync(dst, hb, bytes, cudaMemcpyHostToDevice, st));
++        VCK(cudaEventRecord(impl.stage_ev[si], st));
++        ev_used[si] = true;
++        si ^= 1;
++        return true;
++    };
++    auto get_t = [&](const std::string& name, int code) -> const ncx::Tensor* {
++        const ncx::Tensor* t = pk.find(name);
++        if (!t) err = "vision pack: missing tensor " + name;
++        else if (t->code != code) { err = "vision pack: " + name + " has format " + t->fmt; t = nullptr; }
++        return t;
++    };
++
++    uint8_t* base = static_cast<uint8_t*>(d_arena);
++    float* d_fr = reinterpret_cast<float*>(base + lo.o_fr);
++    float* d_norm = reinterpret_cast<float*>(base + lo.o_norm);
++    uint8_t* d_raw = base + lo.o_raw;
++    void* wscr = base + lo.o_wscr;
++    float* d_img = reinterpret_cast<float*>(base + lo.o_img);
++    T *pt = reinterpret_cast<T*>(base + lo.o_pt), *hid = reinterpret_cast<T*>(base + lo.o_hid),
++      *xn = reinterpret_cast<T*>(base + lo.o_xn), *q = reinterpret_cast<T*>(base + lo.o_q),
++      *k = reinterpret_cast<T*>(base + lo.o_k), *v = reinterpret_cast<T*>(base + lo.o_v),
++      *ao = reinterpret_cast<T*>(base + lo.o_ao), *a = reinterpret_cast<T*>(base + lo.o_a),
++      *b = reinterpret_cast<T*>(base + lo.o_b), *P = reinterpret_cast<T*>(base + lo.o_p),
++      *unf = reinterpret_cast<T*>(base + lo.o_unf), *mg = reinterpret_cast<T*>(base + lo.o_mg),
++      *ai = reinterpret_cast<T*>(base + lo.o_ai), *yo = reinterpret_cast<T*>(base + lo.o_yo);
++    float* S = reinterpret_cast<float*>(base + lo.o_s);
++    bf16* ob = reinterpret_cast<bf16*>(base + lo.o_ob);
++
++    const cublasComputeType_t ctype = (sizeof(T) == 4 && allow_tf32) ? CUBLAS_COMPUTE_32F_FAST_TF32 : CUBLAS_COMPUTE_32F;
++    const cudaDataType_t dt = DT<T>::v;
++    const float one = 1.f, zero = 0.f;
++    auto gemm = [&](const T* W, int N, int K, const T* X, int M, size_t ldx, T* Y) -> bool {
++        VCB(cublasGemmEx(cb, CUBLAS_OP_T, CUBLAS_OP_N, N, M, K, &one, W, dt, K, X, dt, (int)ldx, &zero, Y, dt, N, ctype, CUBLAS_GEMM_DEFAULT));
++        return true;
++    };
++    auto qlinear_stream = [&](const std::string& name, const T* X, int M, T* Y) -> bool {
++        const ncx::Tensor* t = get_t(name, ncx::C_S8_K);
++        if (!t) return false;
++        const int N = (int)t->shape[0], K = (int)t->shape[1];
++        if ((size_t)N * K % 256 || K % 128 || t->bytes != (size_t)N * K / 256 * 262) {
++            err = "vision pack: " + name + " has an unexpected S8_K size"; return false;
++        }
++        if (!stage_upload(pk.ptr(*t), (size_t)t->bytes, d_raw)) return false;
++        if (sizeof(T) == 2) ncx::launch_decode_bf16(ncx::C_S8_K, d_raw, N, K, t->fwht, nullptr, (bf16*)wscr, st);
++        else ncx::launch_decode_f32(ncx::C_S8_K, d_raw, N, K, t->fwht, nullptr, (float*)wscr, st);
++        return gemm((const T*)wscr, N, K, X, M, (size_t)K, Y);
++    };
++    auto blinear_stream = [&](const std::string& name, const T* X, int M, size_t ldx, T* Y) -> bool {
++        const ncx::Tensor* t = get_t(name, ncx::C_BF16);
++        if (!t) return false;
++        const int N = (int)t->shape[0], K = (int)(t->numel() / N);
++        if (!stage_upload(pk.ptr(*t), (size_t)t->bytes, d_raw)) return false;
++        const T* wt = reinterpret_cast<const T*>(d_raw);
++        if (sizeof(T) == 4) {
++            const size_t cnt = (size_t)N * K;
++            k_bf16_to_f32<<<grid_for(cnt), 256, 0, st>>>(reinterpret_cast<const bf16*>(d_raw), reinterpret_cast<float*>(wscr), cnt);
++            wt = reinterpret_cast<const T*>(wscr);
++        }
++        return gemm(wt, N, K, X, M, ldx, Y);
++    };
++    auto norm_stream = [&](const std::string& name, const T* x, int rows, int D, float eps, T* y) -> bool {
++        const ncx::Tensor* t = get_t(name, ncx::C_F32);
++        if (!t) return false;
++        if (t->bytes > 8192 * 4) { err = "vision pack: norm too large: " + name; return false; }
++        if (!stage_upload(pk.ptr(*t), (size_t)t->bytes, d_norm)) return false;
++        k_rmsnorm<T><<<rows, 256, 0, st>>>(x, d_norm, D, eps, y);
++        return true;
++    };
++
++    CublasStreamGuard guard(cb, st);
++    constexpr int D = 2048, FF = 6144;
++    const float eps = 1e-5f;
++    const int n = lo.n, wp = lo.wp, gw = lo.gw, nt = lo.nt, hc = lo.hc;
++    const size_t nn = lo.nn;
++    const double t0 = now_ms();
++    float fr[64];
++    for (int j = 0; j < 64; ++j) fr[j] = 1.0f / std::pow(10000.0f, (float)(2 * j) / 128.0f);
++    if (!stage_upload(fr, sizeof(fr), d_fr) || !stage_upload(chw, (size_t)3 * h * w * 4, d_img)) return false;
++    k_im2col<T><<<n, 128, 0, st>>>(d_img, h, w, wp, pt);
++    if (!blinear_stream("vision_encoder.patch_conv.weight", pt, n, 588, a) ||
++        !norm_stream("vision_encoder.ln_pre.weight", a, n, D, eps, hid)) return false;
++    VCK(cudaGetLastError());
++    VCK(cudaStreamSynchronize(st));
++    const double t1 = now_ms();
++
++    const float scale = 1.0f / std::sqrt(128.0f);
++    const unsigned g_nd = grid_for((size_t)n * D), g_nf = grid_for((size_t)n * FF);
++    for (int l = 0; l < 30; ++l) {
++        const std::string p = "vision_encoder.transformer.layers." + std::to_string(l) + ".";
++        if (!norm_stream(p + "attention_norm.weight", hid, n, D, eps, xn) ||
++            !qlinear_stream(p + "attention.wq.weight", xn, n, q) ||
++            !qlinear_stream(p + "attention.wk.weight", xn, n, k) ||
++            !qlinear_stream(p + "attention.wv.weight", xn, n, v)) return false;
++        k_rope<T><<<(n * 1024 + 255) / 256, 256, 0, st>>>(q, n, wp, d_fr);
++        k_rope<T><<<(n * 1024 + 255) / 256, 256, 0, st>>>(k, n, wp, d_fr);
++        for (int h0 = 0; h0 < 16; h0 += hc) {
++            VCB(cublasGemmStridedBatchedEx(cb, CUBLAS_OP_T, CUBLAS_OP_N, n, n, 128, &one, k + h0 * 128, dt, 2048, 128, q + h0 * 128,
++                                           dt, 2048, 128, &zero, S, CUDA_R_32F, n, (long long)nn, hc, ctype, CUBLAS_GEMM_DEFAULT));
++            k_softmax<T><<<(unsigned)(n * hc), 256, 0, st>>>(S, n, scale, P);
++            VCB(cublasGemmStridedBatchedEx(cb, CUBLAS_OP_N, CUBLAS_OP_N, 128, n, n, &one, v + h0 * 128, dt, 2048, 128, P, dt, n,
++                                           (long long)nn, &zero, ao + h0 * 128, dt, 2048, 128, hc, ctype, CUBLAS_GEMM_DEFAULT));
++        }
++        if (!qlinear_stream(p + "attention.wo.weight", ao, n, q)) return false;
++        k_add<T><<<g_nd, 256, 0, st>>>(hid, q, (size_t)n * D);
++        if (!norm_stream(p + "ffn_norm.weight", hid, n, D, eps, xn) ||
++            !qlinear_stream(p + "feed_forward.w1.weight", xn, n, a) ||
++            !qlinear_stream(p + "feed_forward.w3.weight", xn, n, b)) return false;
++        k_swiglu<T><<<g_nf, 256, 0, st>>>(a, b, (size_t)n * FF);
++        if (!qlinear_stream(p + "feed_forward.w2.weight", a, n, q)) return false;
++        k_add<T><<<g_nd, 256, 0, st>>>(hid, q, (size_t)n * D);
++    }
++    VCK(cudaGetLastError());
++    VCK(cudaStreamSynchronize(st));
++    const double t2 = now_ms();
++
++    if (!norm_stream("pre_mm_projector_norm.weight", hid, n, D, eps, xn)) return false;
++    k_unfold<T><<<nt, 256, 0, st>>>(xn, wp, gw, D, unf);
++    if (!blinear_stream("patch_merger.merging_layer.weight", unf, nt, 8192, mg) ||
++        !blinear_stream("vision_language_adapter.w_in.weight", mg, nt, 2048, ai)) return false;
++    k_gelu<T><<<grid_for((size_t)nt * 3072), 256, 0, st>>>(ai, (size_t)nt * 3072);
++    if (!blinear_stream("vision_language_adapter.w_out.weight", ai, nt, 3072, yo)) return false;
++    const bf16* res = reinterpret_cast<const bf16*>(yo);
++    if (sizeof(T) == 4) {
++        k_f32_to_bf16<<<grid_for((size_t)nt * 3072), 256, 0, st>>>(reinterpret_cast<const float*>(yo), ob, (size_t)nt * 3072);
++        res = ob;
++    }
++    out.resize((size_t)nt * 3072);
++    VCK(cudaMemcpyAsync(out.data(), res, out.size() * 2, cudaMemcpyDeviceToHost, st));
++    VCK(cudaStreamSynchronize(st));
++    VCK(cudaGetLastError());
++    const double t3 = now_ms();
++    ms[0] = t1 - t0; ms[1] = t2 - t1; ms[2] = t3 - t2; ms[3] = t3 - t0;
++    return true;
++}
++}  // namespace
++
+ NcxVision::NcxVision() {}
+ NcxVision::~NcxVision() {}
+ 
+ bool NcxVision::load(const std::string& vision_pack, bool use_gpu, std::string& err) {
+     err.clear();
+     impl.reset(new NcxVisionImpl());
+-    ncx::Pack pk;
+-    if (!pk.open(vision_pack, err)) return false;
+-    if (!pk.find("vision_encoder.patch_conv.weight")) {
++    if (!impl->pk.open(vision_pack, err)) { impl.reset(); return false; }
++    if (!impl->pk.find("vision_encoder.patch_conv.weight")) {
+         err = "not a Vision pack (no vision_encoder.patch_conv.weight): " + vision_pack;
+-        return false;
++        impl.reset(); return false;
+     }
+     impl->gpu = use_gpu;
+     if (use_gpu) {
+@@ -484,22 +728,38 @@ bool NcxVision::load(const std::string& vision_pack, bool use_gpu, std::string&
+         impl->g->dev = cuda_device;
+         impl->g->fp32 = fp32_activations;
+         impl->g->tf32 = allow_tf32;
+-        if (!impl->g->load(pk, err)) {
+-            impl.reset();
+-            return false;
+-        }
++        if (!impl->g->load(impl->pk, err)) { impl.reset(); return false; }
+     } else {
+         impl->c.reset(new ncxv::CpuVision());
+         impl->c->threads = threads;
+         impl->c->round_bf16 = !fp32_activations;
+-        if (!impl->c->load(pk, err)) {
+-            impl.reset();
+-            return false;
+-        }
++        if (!impl->c->load(impl->pk, err)) { impl.reset(); return false; }
+     }
+     return true;
+ }
+ 
++size_t NcxVision::gpu_borrow_need_bytes(int h, int w) const {
++    if (!impl) return 0;
++    BorrowVisionLayout lo;
++    return build_borrow_layout(impl->pk, h, w, fp32_activations, lo) ? lo.total : 0;
++}
++
++bool NcxVision::encode_borrowed(const float* chw, int h, int w, void* d_arena, size_t arena_bytes, void* cuda_stream,
++                                void* cublas_handle, std::vector<uint16_t>& out, int& grid_h, int& grid_w, std::string& err) {
++    err.clear();
++    if (!impl || !impl->pk.map) { err = "vision encoder not loaded"; return false; }
++    BorrowVisionLayout lo;
++    if (!build_borrow_layout(impl->pk, h, w, fp32_activations, lo)) {
++        err = "invalid image size or vision pack for borrowed GPU encode"; return false;
++    }
++    if (!d_arena || !cuda_stream || !cublas_handle || lo.total > arena_bytes) {
++        err = "borrowed GPU vision arena too small or null handle"; return false;
++    }
++    grid_h = lo.gh; grid_w = lo.gw;
++    return fp32_activations ? encode_borrowed_t<float>(*impl, lo, allow_tf32, chw, h, w, d_arena, (cudaStream_t)cuda_stream, (cublasHandle_t)cublas_handle, out, last_ms, err)
++                            : encode_borrowed_t<bf16>(*impl, lo, allow_tf32, chw, h, w, d_arena, (cudaStream_t)cuda_stream, (cublasHandle_t)cublas_handle, out, last_ms, err);
++}
++
+ bool NcxVision::encode(const float* chw, int h, int w, std::vector<uint16_t>& out, int& grid_h, int& grid_w, std::string& err) {
+     err.clear();
+     if (!impl) {
+diff --git a/engine/src/nemochonk/ncx/ncx_vision.hpp b/engine/src/nemochonk/ncx/ncx_vision.hpp
+index 622805ad3..41bbae052 100644
+--- a/engine/src/nemochonk/ncx/ncx_vision.hpp
++++ b/engine/src/nemochonk/ncx/ncx_vision.hpp
+@@ -47,6 +47,10 @@ struct NcxVision {
+     // out_bf16: n_tokens*3072 bf16 bit patterns; grid_h = h/28, grid_w = w/28 (merged grid).
+     bool encode(const float* rgb_chw_normalized, int h, int w, std::vector<uint16_t>& out_bf16, int& grid_h, int& grid_w,
+                 std::string& err);
++    size_t gpu_borrow_need_bytes(int h, int w) const;
++    bool encode_borrowed(const float* rgb_chw_normalized, int h, int w,
++                         void* d_arena, size_t arena_bytes, void* cuda_stream, void* cublas_handle,
++                         std::vector<uint16_t>& out_bf16, int& grid_h, int& grid_w, std::string& err);
+     size_t vram_bytes() const;  // weights + scratch held on the GPU
+     size_t ram_bytes() const;   // weights + scratch held in host RAM
+     bool on_gpu() const;
+diff --git a/terminal/data/nemochonk-chat_template.jinja b/terminal/data/nemochonk-chat_template.jinja
+index f07a64140..65a0b5088 100644
+--- a/terminal/data/nemochonk-chat_template.jinja
++++ b/terminal/data/nemochonk-chat_template.jinja
+@@ -67,8 +67,14 @@
+         {{- "[TOOL_RESULTS]" -}}
+         {%- if msg["content"] is string -%}
+             {{- msg["content"] -}}
+-        {%- else -%}
+-            {{- msg["content"] | tojson -}}
++        {%- elif msg["content"] -%}
++            {%- for part in msg["content"] -%}
++                {%- if part["type"] == "text" -%}
++                    {{- part["text"] -}}
++                {%- elif part["type"] == "image" or part["type"] == "image_url" -%}
++                    {{- "[IMG]" -}}
++                {%- endif -%}
++            {%- endfor -%}
+         {%- endif -%}
+         {{- "[/TOOL_RESULTS]" -}}
+     {%- endif -%}
+diff --git a/terminal/serve/nemochonk_dialect.py b/terminal/serve/nemochonk_dialect.py
+index 71a8ba9df..155b2cb03 100644
+--- a/terminal/serve/nemochonk_dialect.py
++++ b/terminal/serve/nemochonk_dialect.py
+@@ -552,7 +552,7 @@ def wants_thinking(kwargs: dict | None) -> bool:
+ # ---- tools and the response schema, in the form mistral_common's Tekken v15 writes (checked against 1.13.1: tests/data/nemochonk/mistral_common_render2.json) ----
+ 
+ #: the SHA-256 of the pack's own chat_template.jinja (LF text): the template this module knows how to extend.  Another template is used as it is: no tool rewrite, no native json_schema.
+-PINNED_TEMPLATE_SHA256 = "e4e23e1b23855c04f60e1b70371cf91e6d1f925e7e720b816a5df4ec5bcbf093"
++PINNED_TEMPLATE_SHA256 = "44b49173f3107e0514f754b7dba90cc074f69591e71906aa6d99821d5be14d47"
+ _SETTINGS_OLD = ("{%- if ns.reasoning_effort is not none -%}\n"
+                  "    {{- '[MODEL_SETTINGS]{\"reasoning_effort\": \"' + ns.reasoning_effort + '\"}[/MODEL_SETTINGS]' -}}\n"
+                  "{%- endif -%}")
+diff --git a/terminal/serve/test_nemochonk_images_followup.py b/terminal/serve/test_nemochonk_images_followup.py
+index fd78dfcc9..b4702ce22 100644
+--- a/terminal/serve/test_nemochonk_images_followup.py
++++ b/terminal/serve/test_nemochonk_images_followup.py
+@@ -35,6 +35,19 @@ class PicturesOfFollowUps(unittest.TestCase):
+             text = t.render(conversation(), reasoning_effort=effort)
+             self.assertEqual(text.count("[IMG]"), 2, effort)
+ 
++    def test_a_tool_result_picture_gets_its_img_too(self):
++        # #10650: a tool result with pictures (Claude Code's Read of a picture, Codex's view_image) reached the
++        # template as a content list, and the template wrote it as JSON with no [IMG]: every such request was a
++        # 400 "the prompt and its pictures do not match (0 [IMG] for N pictures)".
++        messages = [{"role": "user", "content": "shot it"},
++                    {"role": "tool", "_call_id": "c1", "content": [{"type": "text", "text": "here"},
++                                                                   {"type": "image", "source": "A"},
++                                                                   {"type": "image", "source": "B"}]}]
++        text = ChatTemplate(TEMPLATE).render(messages)
++        self.assertIn("[TOOL_RESULTS]here[IMG][IMG][/TOOL_RESULTS]", text)
++        self.assertEqual(text.count("[IMG]"), 2)
++        self.assertEqual(images_of(messages), ["A", "B"])
++
+ 
+ if __name__ == "__main__":
+     unittest.main()
+diff --git a/terminal/serve/test_nemochonk_tekken.py b/terminal/serve/test_nemochonk_tekken.py
+index fdb6e1f06..37fe35091 100644
+--- a/terminal/serve/test_nemochonk_tekken.py
++++ b/terminal/serve/test_nemochonk_tekken.py
+@@ -28,7 +28,7 @@ from serve import test_nemochonk_tokenizer as TT
+ REAL_TEKKEN = TT.TEKKEN
+ REAL_HF = TT.HF_JSON
+ BUNDLED = TERMINAL / "data" / "nemochonk-chat_template.jinja"
+-PINNED = "e4e23e1b23855c04f60e1b70371cf91e6d1f925e7e720b816a5df4ec5bcbf093"
++PINNED = "44b49173f3107e0514f754b7dba90cc074f69591e71906aa6d99821d5be14d47"
+ WORDS = [b"he", b"ll", b"hell", b"hello", b" w", b"or", b" wor", b"ld", b" world", b"in", b"ing", b"ing ", b"\xc3\xa9", b"\xe4\xbd", b"\xe4\xbd\xa0"]
+ 
+ 
+diff --git a/terminal/tests/data/nemochonk/chat_template.jinja b/terminal/tests/data/nemochonk/chat_template.jinja
+index f07a64140..65a0b5088 100644
+--- a/terminal/tests/data/nemochonk/chat_template.jinja
++++ b/terminal/tests/data/nemochonk/chat_template.jinja
+@@ -67,8 +67,14 @@
+         {{- "[TOOL_RESULTS]" -}}
+         {%- if msg["content"] is string -%}
+             {{- msg["content"] -}}
+-        {%- else -%}
+-            {{- msg["content"] | tojson -}}
++        {%- elif msg["content"] -%}
++            {%- for part in msg["content"] -%}
++                {%- if part["type"] == "text" -%}
++                    {{- part["text"] -}}
++                {%- elif part["type"] == "image" or part["type"] == "image_url" -%}
++                    {{- "[IMG]" -}}
++                {%- endif -%}
++            {%- endfor -%}
+         {%- endif -%}
+         {{- "[/TOOL_RESULTS]" -}}
+     {%- endif -%}

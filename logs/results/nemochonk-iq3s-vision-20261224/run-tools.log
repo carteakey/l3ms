@@ -1,0 +1,22 @@
+require_heavy_slot: slot taken
+== serve
+[zebra] PASS 4.0s prompt=229 out=132 write=78.0 t/s | 'The text reads **“ZEBRA-7241”** in white. The background colour is **red**.' finish=stop
+[screenshot 1288x728] PASS 5.6s prompt=1255 out=193 write=76.2 t/s | '- **Failed job:** `unit-tests`\n- **Duration:** 94 seconds\n- **Error line:** `Error: expected 418 but got 503 in test_teapot_status`' finish=stop
+[picture from a tool] PASS 2.5s prompt=1315 out=104 write=73.0 t/s | '- **Failed job:** `unit-tests`\n- **Duration:** 94 seconds\n- **Error line:** `Error: expected 418 but got 503 in test_teapot_status`' finish=stop
+[real tool call] PASS 1.0s prompt=63 out=47 write=79.1 t/s | "[{'name': 'screenshot', 'arguments': '{}'}]" finish=tool_calls
+[text only, after pictures] PASS 37.3s prompt=26 out=3001 write=81.1 t/s | 'Here’s a standard-library-only implementation using `OrderedDict`. Both `get` and `put` run in average **O(1)** time.\n\n```python\nfrom collections impo' finish=stop
+lowest free VRAM: 195 MiB; free RAM: 11740 MiB
+      4 [ncx] vision cache hit: 1196 tokens (0.0 ms)
+      1 [ncx] vision cache hit: 190 tokens (0.0 ms)
+      1 [ncx] vision encode (CPU): 1288x728 -> 1196 tokens in 58575.7 ms (patch 183.3, 30L 58148.6, proj 243.8)
+      1 [ncx] vision encode (CPU): 532x280 -> 190 tokens in 5878.8 ms (patch 30.2, 30L 5811.9, proj 36.7)
+      1 [ncx] vision encode (GPU-borrowed): 1288x728 -> 1196 tokens in 1989.4 ms (patch 2.2, 30L 1974.5, proj 12.7)
+      1 [ncx] vision encode (GPU-borrowed): 1288x728 -> 1196 tokens in 2022.7 ms (patch 2.1, 30L 2008.5, proj 12.1)
+      1 [ncx] vision encode (GPU-borrowed): 532x280 -> 190 tokens in 1299.6 ms (patch 154.0, 30L 1105.9, proj 39.7)
+      1 [ncx] vision encode (GPU-borrowed): 532x280 -> 190 tokens in 677.6 ms (patch 86.8, 30L 570.8, proj 20.1)
+      1 [ncx] vision encoder on CPU: VRAM 0.00 GiB, RAM 1.75 GiB (0.3s)
+      2 [ncx] vision encoder on CPU: VRAM 0.00 GiB, RAM 1.75 GiB (1.3s)
+      1 [strata] 2026-12-24 18:37:39 engine started: /home/kchauhan/repos/l3ms/vendor/strata-ncx-vision/build-ada/strata-nemochonk --serve --model /mnt/dev/models/ISTA-DASLab/NemoChonk-Nano-
+      1 [strata] 2026-12-24 18:39:48 engine started: /home/kchauhan/repos/l3ms/vendor/strata-ncx-vision/build-ada/strata-nemochonk --serve --model /mnt/dev/models/ISTA-DASLab/NemoChonk-Nano-
+      1 [strata] 2026-12-24 18:43:49 engine started: /home/kchauhan/repos/l3ms/vendor/strata-ncx-vision/build-ada/strata-nemochonk --serve --model /mnt/dev/models/ISTA-DASLab/NemoChonk-Nano-
+bench_router_restore: llama-swap.service restarted (it was active before the heavy job)

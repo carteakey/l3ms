@@ -65,7 +65,8 @@
       "name": "Strata 0.2.42 ncx (strata-ncx-topk)",
       "role": "Daily NemoChonk 95B-A7B engine",
       "targets": [
-        "nemochonk-95b-a7b-iq3s"
+        "nemochonk-95b-a7b-iq3s",
+        "nemochonk-95b-a7b-iq3s-vision"
       ],
       "arch": "Ada Lovelace sm_89 · CUDA 13 · vendor/strata-ncx-topk/build-ada/ncx, control python 0.1.90",
       "commitStack": [
