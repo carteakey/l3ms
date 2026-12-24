@@ -8,6 +8,7 @@
 - Writes about 1.5 times as fast as MXFP4 and leaves about 14 GiB of RAM free. Quality is slightly lower: same top token as MXFP4 92.8% of the time, KLD 0.042, perplexity about 3% higher. Results: `logs/results/nemochonk-iq3s-strata-20261224/README.md`.
 - Engine tree `vendor/strata-ncx-topk` (server files from `vendor/strata-ncx-patched`): four upstream PRs plus a local fix for the PCIe speed being measured before the idle link wakes up. PR 11136 raised writing after a 120K prompt from 58.3 to 61.4 t/s.
 - Router alias `local/mistral-5-0-nano` for the same profile: Mistral Vibe 3.2.9 picks its Mistral 5 summary instructions by the model name after the slash. Added to Pi and Vibe; both fixed the same small bug-fix task.
+- Dashboard: `IQ3_S` joins the main models list next to MXFP4.
 
 ### Fixed (NemoChonk vision mtmd OOM: encoder back on host RAM, 2026-12-23)
 

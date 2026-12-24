@@ -73,6 +73,7 @@ Evidence:
 - **Transcription unloads it:** each `cohere-transcribe-2.0` request evicts NemoChonk, and the next chat waits 50 to 80 s for a reload.
 - **Do not raise the expert slots further:** 3,122 slots left 69 MiB of VRAM free, for about 2% more speed [E16].
 - **Rollback of PR 11136:** set `exe` and `cwd` in the JSON back to `vendor/strata-ncx-patched/build-ada`.
+- **Decision (2026-12-24):** keep both. MXFP4 stays installed and keeps being optimized; lower quants are the option when speed matters more.
 - **Rollback:** move the `nemochonk` alias back to `nemochonk-95b-a7b` in `llama-swap.yaml`.
 
 ### Comparison and vision: MXFP4 on MegaChonk
