@@ -1,0 +1,42 @@
+{
+ "id": "chatcmpl-f356a7212cf54c0b9921af9d",
+ "object": "chat.completion",
+ "created": 1798148929,
+ "model": "nemochonk-95b-a7b-iq3s",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "",
+    "reasoning_content": "I need respond to user: \"Say it in five words.\" Context: previous user huge changelog and \"Summarise in one line.\" Assistant? I need infer last assistant response perhaps not shown? I need now produce five words summarizing? Should carefully parse conversation. User gave massive text ending \"Summarise in one line.\" Then user says \"Say it in five words.\" I need respond exactly five words likely a summary of huge text. Should determine what \"it\" refers to: previous request summarize in one line, now say it in five words. I should produce a five-word summary of the entire changelog. Perhaps \"Extensive serving, media, and workbench updates.\" Count: Extensive1 serving2 media3 and 4 workbench5 updates6. Should have five words. \"Major serving, media, and UI updates.\" Major1 serving2 media3 and 4 UI5 updates6. Should have exactly five. \"Extensive serving, media, and UI changes.\" Extensive1 serving2 media3 and 4 UI5 changes6. Should have five words: \"Serving, media, and workbench changes.\" Serving1 media2 and 3 workbench4 changes5. That"
+   },
+   "finish_reason": "length"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 16259,
+  "completion_tokens": 250,
+  "total_tokens": 16509,
+  "prompt_tokens_details": {
+   "cached_tokens": 16249
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 249
+  },
+  "service_tier": "standard"
+ },
+ "timings": {
+  "cache_n": 16249,
+  "prompt_n": 10,
+  "prompt_ms": 154.7,
+  "prompt_per_token_ms": 15.474,
+  "prompt_per_second": 64.6,
+  "predicted_n": 250,
+  "predicted_ms": 3188.3,
+  "predicted_per_token_ms": 12.753,
+  "predicted_per_second": 78.4,
+  "draft_n": 137,
+  "draft_n_accepted": 97
+ }
+}

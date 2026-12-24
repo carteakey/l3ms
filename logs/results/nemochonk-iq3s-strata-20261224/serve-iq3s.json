@@ -1,0 +1,39 @@
+{
+ "exe": "/home/kchauhan/repos/l3ms/vendor/strata-ncx-patched/build-ada/strata-nemochonk",
+ "lib_dirs": [
+  "/opt/cuda/lib64"
+ ],
+ "cwd": "/home/kchauhan/repos/l3ms/vendor/strata-ncx-patched/build-ada",
+ "tokenizer": "/mnt/dev/models/strata-engine/NemoChonk-Nano-95B-A7B-Preview-Strata/tokenizer",
+ "model_name": "nemochonk-95b-a7b-iq3s",
+ "arch": "nemochonk",
+ "family": "nemochonk",
+ "backend": "cuda",
+ "log": "/home/kchauhan/repos/l3ms/logs/results/nemochonk-iq3s-strata-20261224/r6-server.log",
+ "port": 18089,
+ "gpu": 0,
+ "sampling": {
+  "temperature": 1.0,
+  "top_p": 1.0,
+  "min_p": 0.005
+ },
+ "env": {
+  "NCX_SPEC_CPU": "0",
+  "NCX_SPEC_SAMPLED": "1"
+ },
+ "nemochonk_dmtp5": "/mnt/dev/models/strata-engine/NemoChonk-Nano-95B-A7B-Preview-Strata/NemoChonk-Nano-95B-A7B-DMTP5.strata",
+ "args": [
+  "--model",
+  "/mnt/dev/models/ISTA-DASLab/NemoChonk-Nano-95B-A7B-Preview-GSQ-RCO-GGUF/NemoChonk-Nano-95B-A7B-Preview-GSQ-RCO-IQ3_S.gguf",
+  "--ctx",
+  "131072",
+  "--kv",
+  "q8_0",
+  "--dmtp5",
+  "/mnt/dev/models/strata-engine/NemoChonk-Nano-95B-A7B-Preview-Strata/NemoChonk-Nano-95B-A7B-DMTP5.strata",
+  "--conversation-cache-mib",
+  "3072",
+  "--conversation-cache-slots",
+  "4"
+ ]
+}

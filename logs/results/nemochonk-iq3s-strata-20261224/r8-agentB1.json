@@ -1,0 +1,42 @@
+{
+ "id": "chatcmpl-ea4afaa5bda5453b8687561f",
+ "object": "chat.completion",
+ "created": 1798153207,
+ "model": "nemochonk-95b-a7b-iq3s",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "",
+    "reasoning_content": "I need respond exactly five words summarizing previous. I'll count. \"Optimized serving, refreshed media tools, simplified workbench.\" Count Optimized1 serving2 refreshed3 media4 tools5 simplified6 workbench7. Should have five words. \"Optimized serving; improved media; simplified workbench.\" Optimized1 serving2 improved3 media4 simplified5 workbench6. Should have 5. \"Optimized serving, improved media, simplified workbench.\" 6? Optimized1 serving2 improved3 media4 simplified5 workbench6. Could do \"Optimized serving, media, workbench\u2014simplified and documented.\" Optimized1 serving2 media3 workbench4 simplified5 and 6 documented7. Should have five words exactly. Perhaps \"Optimized serving; media improved; workbench simplified.\" Optimized1 serving2 media3 improved4 workbench5 simplified6. Hmm.\n\n\"Serving optimized, media enhanced, workbench simplified.\" Serving1 optimized2 media3 enhanced4 workbench5 simplified6.\n\nFive words: \"Optimized serving, refreshed media, simplified workbench.\" 6 as above. Drop serving? \"Optimized Strata, refreshed media, simplified workbench.\""
+   },
+   "finish_reason": "length"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 16508,
+  "completion_tokens": 250,
+  "total_tokens": 16758,
+  "prompt_tokens_details": {
+   "cached_tokens": 16498
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 249
+  },
+  "service_tier": "standard"
+ },
+ "timings": {
+  "cache_n": 16498,
+  "prompt_n": 10,
+  "prompt_ms": 147.4,
+  "prompt_per_token_ms": 14.745,
+  "prompt_per_second": 67.8,
+  "predicted_n": 250,
+  "predicted_ms": 2768.2,
+  "predicted_per_token_ms": 11.073,
+  "predicted_per_second": 90.3,
+  "draft_n": 180,
+  "draft_n_accepted": 119
+ }
+}

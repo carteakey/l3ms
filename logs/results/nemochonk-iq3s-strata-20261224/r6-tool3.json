@@ -1,0 +1,60 @@
+{
+ "id": "chatcmpl-ee0ef6e1de5b4802ae987634",
+ "object": "chat.completion",
+ "created": 1798148881,
+ "model": "nemochonk-95b-a7b-iq3s",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": null,
+    "reasoning_content": "I need respond tool parallel read files first 20 lines. Should comply. Should call both at once via multi_tool parallel. Paths /etc/hosts /etc/fstab max_lines 20. Then output results perhaps summarize contents. Should see tool results.",
+    "tool_calls": [
+     {
+      "id": "call_f9ecebe018de4e63acc4123e",
+      "type": "function",
+      "function": {
+       "name": "read_file",
+       "arguments": "{\"path\": \"/etc/hosts\", \"max_lines\": 20}"
+      }
+     },
+     {
+      "id": "call_b2e56e17b6d74ffaa5e6a671",
+      "type": "function",
+      "function": {
+       "name": "read_file",
+       "arguments": "{\"path\": \"/etc/fstab\", \"max_lines\": 20}"
+      }
+     }
+    ]
+   },
+   "finish_reason": "tool_calls"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 223,
+  "completion_tokens": 92,
+  "total_tokens": 315,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 52
+  },
+  "service_tier": "standard"
+ },
+ "timings": {
+  "cache_n": 0,
+  "prompt_n": 223,
+  "prompt_ms": 599.5,
+  "prompt_per_token_ms": 2.688,
+  "prompt_per_second": 372.0,
+  "predicted_n": 92,
+  "predicted_ms": 1264.3,
+  "predicted_per_token_ms": 13.743,
+  "predicted_per_second": 72.8,
+  "draft_n": 64,
+  "draft_n_accepted": 39
+ }
+}

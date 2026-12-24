@@ -1,0 +1,42 @@
+{
+ "id": "chatcmpl-a9e56c3e8b1547a893b9121d",
+ "object": "chat.completion",
+ "created": 1798153161,
+ "model": "nemochonk-95b-a7b-iq3s",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "391",
+    "reasoning_content": "I need respond just number. Compute 17*23 = 391. Should respond 391. Ensure no extra."
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 210,
+  "completion_tokens": 28,
+  "total_tokens": 238,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 25
+  },
+  "service_tier": "standard"
+ },
+ "timings": {
+  "cache_n": 0,
+  "prompt_n": 210,
+  "prompt_ms": 534.5,
+  "prompt_per_token_ms": 2.545,
+  "prompt_per_second": 392.9,
+  "predicted_n": 28,
+  "predicted_ms": 383.1,
+  "predicted_per_token_ms": 13.683,
+  "predicted_per_second": 73.1,
+  "draft_n": 19,
+  "draft_n_accepted": 10
+ }
+}

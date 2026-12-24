@@ -1,0 +1,17 @@
+[nc] Tekken v15 tokenizer loaded (262144 vocab) in 0.07s
+[nc] --cuda-graph: GDP decode / verify segments run as CUDA graphs
+[nc] Loading Mistral 5 NemoChonk [native GGUF] (40 blocks: 32 GDP, 8 DSA, 28 MoE, 4 Dense, H=3072) on 1 GPU(s)...
+[nc] STRATA_NC_CPU_ZEROCOPY: decode reads the CPU experts' output over PCIe, no H2D
+[nc]   GPU 0 PCIe H2D probe: 24.6 GB/s (CPU=6 thr) -> cold-expert GPU prefill ON
+[nc]   pinned 33.16 GiB of host experts for cold PCIe prefill in 3.8s (STRATA_NC_PIN_COLD)
+[nc] Loaded in 40.26s | CPU=6 thr (mxfp4=avx2-fma, sk=avx2) | FP8=0 KQ_lin=297 KQ_exp=14336 SK=0 | P2P=0 | overlap=1 | promote=3 | MTP=0 | eprof=1 | kv=q8_0 | chunk=2048
+[nc]   GPU 0 (NVIDIA GeForce RTX 4070, sm_89 BF16-TC, blocks 0..39): dense=3.72 GiB, kv+scratch=0.94 GiB, experts=6.22 GiB (96/512 slots/MoE = 18.8%)
+[nc]   Total VRAM experts: 2688/14336 (18.8%, peer=0) | Host RAM experts: 33.16 GiB
+[bench] prompt file: 64696 tokens
+
+| Mode | GPUs | Prompt (tok) | Gen (tok) | pp (tok/s) | tg (tok/s) | VRAM Hit% | Promotes |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Base | 1 | 4096 | 256 | 394.17 | 33.85 | 76.7% | 4641 |
+| Base | 1 | 4096 | 256 | 413.63 | 33.71 | 79.8% | 4288 |
+| Base | 1 | 14336 | 256 | 406.94 | 33.60 | 77.8% | 4765 |
+| Base | 1 | 14336 | 256 | 406.84 | 31.91 | 76.3% | 4936 |

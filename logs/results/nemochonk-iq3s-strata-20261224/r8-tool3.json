@@ -1,0 +1,60 @@
+{
+ "id": "chatcmpl-d176ebf768a142e1bafea44b",
+ "object": "chat.completion",
+ "created": 1798153159,
+ "model": "nemochonk-95b-a7b-iq3s",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": null,
+    "reasoning_content": "I need respond to user request read first 20 lines /etc/hosts and /etc/fstab call tool both at once. Should use functions.read_file for both parallel. Should think whether any issue? It's local file reading, allowed. Should have max_lines 20. \"Call the tool for both at once\" use multi_tool_use.parallel with two read_file calls. Then respond likely output contents. I'll call.",
+    "tool_calls": [
+     {
+      "id": "call_f109be9de16848ec9345fa26",
+      "type": "function",
+      "function": {
+       "name": "read_file",
+       "arguments": "{\"path\": \"/etc/hosts\", \"max_lines\": 20}"
+      }
+     },
+     {
+      "id": "call_75d58887951a490090ec7068",
+      "type": "function",
+      "function": {
+       "name": "read_file",
+       "arguments": "{\"path\": \"/etc/fstab\", \"max_lines\": 20}"
+      }
+     }
+    ]
+   },
+   "finish_reason": "tool_calls"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 223,
+  "completion_tokens": 128,
+  "total_tokens": 351,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 88
+  },
+  "service_tier": "standard"
+ },
+ "timings": {
+  "cache_n": 0,
+  "prompt_n": 223,
+  "prompt_ms": 574.1,
+  "prompt_per_token_ms": 2.575,
+  "prompt_per_second": 388.4,
+  "predicted_n": 128,
+  "predicted_ms": 1714.1,
+  "predicted_per_token_ms": 13.391,
+  "predicted_per_second": 74.7,
+  "draft_n": 77,
+  "draft_n_accepted": 47
+ }
+}

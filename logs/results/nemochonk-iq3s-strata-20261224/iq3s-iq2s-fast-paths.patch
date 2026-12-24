@@ -1,0 +1,172 @@
+diff --git a/engine/src/nemochonk/nc_cpu_mxfp4.cpp b/engine/src/nemochonk/nc_cpu_mxfp4.cpp
+index 02f42266a..d32e067e4 100644
+--- a/engine/src/nemochonk/nc_cpu_mxfp4.cpp
++++ b/engine/src/nemochonk/nc_cpu_mxfp4.cpp
+@@ -1033,6 +1033,8 @@ void nc_kquant_row_multi_tok_cpu_isa(int isa, NcQuantType qt, const uint8_t* row
+             case NcQuantType::IQ2_XXS: nc_iq2xxs_row_multi_tok_avx2_impl(row, act_ptrs, cnt, K, out_m); return;
+             case NcQuantType::IQ2_XS:  nc_iq2xs_row_multi_tok_avx2_impl(row, act_ptrs, cnt, K, out_m); return;
+             case NcQuantType::IQ3_XXS: nc_iq3xxs_row_multi_tok_avx2_impl(row, act_ptrs, cnt, K, out_m); return;
++            case NcQuantType::IQ2_S:   nc_iq2s_row_multi_tok_avx2_impl(row, act_ptrs, cnt, K, out_m); return;
++            case NcQuantType::IQ3_S:   nc_iq3s_row_multi_tok_avx2_impl(row, act_ptrs, cnt, K, out_m); return;
+             case NcQuantType::MXFP4_BLK: nc_mxfp4blk_row_multi_tok_avx2_impl(row, act_ptrs, cnt, K, out_m); return;
+             default: break;
+         }
+diff --git a/engine/src/nemochonk/nc_cpu_mxfp4.hpp b/engine/src/nemochonk/nc_cpu_mxfp4.hpp
+index 0e3aba8c7..309fff8fc 100644
+--- a/engine/src/nemochonk/nc_cpu_mxfp4.hpp
++++ b/engine/src/nemochonk/nc_cpu_mxfp4.hpp
+@@ -247,6 +247,10 @@ void nc_iq2xs_row_multi_tok_avx2_impl(const uint8_t* row, const NcCpuActQ8_1* co
+                                       int cnt, int K, float* out_m) noexcept;
+ void nc_iq3xxs_row_multi_tok_avx2_impl(const uint8_t* row, const NcCpuActQ8_1* const* act_ptrs,
+                                        int cnt, int K, float* out_m) noexcept;
++void nc_iq2s_row_multi_tok_avx2_impl(const uint8_t* row, const NcCpuActQ8_1* const* act_ptrs,
++                                     int cnt, int K, float* out_m) noexcept;
++void nc_iq3s_row_multi_tok_avx2_impl(const uint8_t* row, const NcCpuActQ8_1* const* act_ptrs,
++                                     int cnt, int K, float* out_m) noexcept;
+ void nc_mxfp4blk_row_multi_tok_avx2_impl(const uint8_t* row, const NcCpuActQ8_1* const* act_ptrs,
+                                          int cnt, int K, float* out_m) noexcept;
+ void nc_f32_to_bf16_avx2_impl(const float* src, uint16_t* dst, size_t n) noexcept;
+diff --git a/engine/src/nemochonk/nc_cpu_mxfp4_avx2.cpp b/engine/src/nemochonk/nc_cpu_mxfp4_avx2.cpp
+index d48a60d70..00b3c390d 100644
+--- a/engine/src/nemochonk/nc_cpu_mxfp4_avx2.cpp
++++ b/engine/src/nemochonk/nc_cpu_mxfp4_avx2.cpp
+@@ -527,6 +527,15 @@ inline __m256i iq_signs4_avx2(const uint64_t* st, uint32_t i0, uint32_t i1, uint
+     return _mm256_setr_epi64x((long long)st[i0], (long long)st[i1], (long long)st[i2], (long long)st[i3]);
+ }
+ 
++// 32 explicit sign bits (IQ2_S / IQ3_S) -> 32 bytes of +-1.
++inline __m256i iq_signs32_avx2(uint32_t bits) noexcept {
++    const __m256i shuf = _mm256_setr_epi8(0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1,
++                                          2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3);
++    const __m256i bit = _mm256_set1_epi64x((long long)0x8040201008040201ULL);
++    const __m256i s = _mm256_and_si256(_mm256_shuffle_epi8(_mm256_set1_epi32((int)bits), shuf), bit);
++    return _mm256_or_si256(_mm256_cmpeq_epi8(s, bit), _mm256_set1_epi8(1));
++}
++
+ inline __m256i iq_dot_lanes_avx2(__m256i mag, __m256i sgn, const int8_t* aq) noexcept {
+     const __m256i a = _mm256_loadu_si256(reinterpret_cast<const __m256i*>(aq));
+     const __m256i p16 = _mm256_maddubs_epi16(mag, _mm256_sign_epi8(a, sgn));
+@@ -636,6 +645,40 @@ void nc_iq3xxs_row_multi_tok_avx2_impl(const uint8_t* row, const NcCpuActQ8_1* c
+     iq_sb_accumulate_avx2(decode, K >> 8, act_ptrs, cnt, out_m);
+ }
+ 
++void nc_iq2s_row_multi_tok_avx2_impl(const uint8_t* row, const NcCpuActQ8_1* const* act_ptrs,
++                                     int cnt, int K, float* out_m) noexcept {
++    auto decode = [row](int sb, int b, __m256i& mag, __m256i& sgn, __m256& sc) {
++        const uint8_t* p = row + (size_t)sb * 82u;
++        const uint8_t* q = p + 2 + b * 4;
++        const uint32_t h = p[66 + b];
++        mag = _mm256_setr_epi64x((long long)iq::iq2s_grid[q[0] | ((h & 3u) << 8)],
++                                 (long long)iq::iq2s_grid[q[1] | (((h >> 2) & 3u) << 8)],
++                                 (long long)iq::iq2s_grid[q[2] | (((h >> 4) & 3u) << 8)],
++                                 (long long)iq::iq2s_grid[q[3] | (((h >> 6) & 3u) << 8)]);
++        sgn = iq_signs32_avx2(rd_u32_avx2(p + 34 + b * 4));
++        const float d = fp16_u16_to_f32_avx2(rd_u16_avx2(p)) * 0.25f;
++        const uint8_t s = p[74 + b];
++        const float lo = d * (0.5f + (float)(s & 0xFu)), hi = d * (0.5f + (float)(s >> 4));
++        sc = _mm256_setr_ps(lo, lo, lo, lo, hi, hi, hi, hi);
++    };
++    iq_sb_accumulate_avx2(decode, K >> 8, act_ptrs, cnt, out_m);
++}
++
++void nc_iq3s_row_multi_tok_avx2_impl(const uint8_t* row, const NcCpuActQ8_1* const* act_ptrs,
++                                     int cnt, int K, float* out_m) noexcept {
++    auto decode = [row](int sb, int b, __m256i& mag, __m256i& sgn, __m256& sc) {
++        const uint8_t* p = row + (size_t)sb * 110u;
++        const uint8_t* q = p + 2 + b * 8;
++        const uint32_t h = p[66 + b];
++        auto g = [q, h](int i) { return (int)iq::iq3s_grid[q[i] | (((h >> i) & 1u) << 8)]; };
++        mag = _mm256_setr_epi32(g(0), g(1), g(2), g(3), g(4), g(5), g(6), g(7));
++        sgn = iq_signs32_avx2(rd_u32_avx2(p + 74 + b * 4));
++        const uint32_t s = ((uint32_t)p[106 + (b >> 1)] >> (4 * (b & 1))) & 15u;
++        sc = _mm256_set1_ps(fp16_u16_to_f32_avx2(rd_u16_avx2(p)) * (1.0f + 2.0f * (float)s));
++    };
++    iq_sb_accumulate_avx2(decode, K >> 8, act_ptrs, cnt, out_m);
++}
++
+ void nc_mxfp4blk_row_multi_tok_avx2_impl(const uint8_t* row, const NcCpuActQ8_1* const* act_ptrs,
+                                          int cnt, int K, float* out_m) noexcept {
+     const __m128i lut = _mm_setr_epi8(0, 1, 2, 3, 4, 6, 8, 12, 0, -1, -2, -3, -4, -6, -8, -12);
+diff --git a/engine/src/nemochonk/nc_kquant_kernels.cu b/engine/src/nemochonk/nc_kquant_kernels.cu
+index e79422c10..f47736b78 100644
+--- a/engine/src/nemochonk/nc_kquant_kernels.cu
++++ b/engine/src/nemochonk/nc_kquant_kernels.cu
+@@ -2591,7 +2591,7 @@ constexpr int KQTC_BM = 64, KQTC_BN = 64, KQTC_KT = 128, KQTC_LD = KQTC_KT + 16;
+ __host__ __device__ constexpr bool kq_tc_type(NcQuantType qt) {
+     return qt == NcQuantType::MXFP4_BLK || qt == NcQuantType::IQ2_XXS || qt == NcQuantType::IQ2_XS ||
+            qt == NcQuantType::IQ3_XXS || qt == NcQuantType::IQ4_NL || qt == NcQuantType::IQ4_XS ||
+-           qt == NcQuantType::Q8_0;
++           qt == NcQuantType::Q8_0 || qt == NcQuantType::IQ2_S || qt == NcQuantType::IQ3_S;
+ }
+ 
+ // 8 bits -> 8 bytes of 0xFF (bit set) / 0x00, low 4 bits in .x, high 4 in .y
+@@ -2691,6 +2691,34 @@ __device__ __forceinline__ void kqtc_decode32(const uint8_t* __restrict__ row, i
+             out[2 * l]     = kqtc_apply_sign((uint32_t)g, m.x);
+             out[2 * l + 1] = kqtc_apply_sign((uint32_t)(g >> 32), m.y);
+         }
++    } else if constexpr (QT == NcQuantType::IQ2_S) {
++        const int sb = blk >> 3, ib = blk & 7;
++        const uint8_t* p = row + (size_t)sb * 82u;
++        const float d = ld_f16_f32(p) * 0.25f;
++        const uint8_t sc = p[74 + ib];
++        const uint32_t qh = p[66 + ib];
++        s_lo = d * (0.5f + (float)(sc & 15u));
++        s_hi = d * (0.5f + (float)(sc >> 4));
++        #pragma unroll
++        for (int l = 0; l < 4; ++l) {
++            const uint64_t g = iq::c_iq2s_grid[(uint32_t)p[2 + ib * 4 + l] | (((qh >> (2 * l)) & 3u) << 8)];
++            const uint2 m = kqtc_sign_bytes(p[34 + ib * 4 + l]);
++            out[2 * l]     = kqtc_apply_sign((uint32_t)g, m.x);
++            out[2 * l + 1] = kqtc_apply_sign((uint32_t)(g >> 32), m.y);
++        }
++    } else if constexpr (QT == NcQuantType::IQ3_S) {
++        const int sb = blk >> 3, ib = blk & 7;
++        const uint8_t* p = row + (size_t)sb * 110u;
++        const uint8_t* q = p + 2 + ib * 8;
++        const uint32_t qh = p[66 + ib];
++        const uint32_t sc = ((uint32_t)p[106 + (ib >> 1)] >> (4 * (ib & 1))) & 15u;
++        s_lo = s_hi = ld_f16_f32(p) * (1.0f + 2.0f * (float)sc);
++        #pragma unroll
++        for (int l = 0; l < 4; ++l) {
++            const uint2 m = kqtc_sign_bytes(p[74 + ib * 4 + l]);
++            out[2 * l]     = kqtc_apply_sign(iq::c_iq3s_grid[(uint32_t)q[2 * l] | (((qh >> (2 * l)) & 1u) << 8)], m.x);
++            out[2 * l + 1] = kqtc_apply_sign(iq::c_iq3s_grid[(uint32_t)q[2 * l + 1] | (((qh >> (2 * l + 1)) & 1u) << 8)], m.y);
++        }
+     } else {  // IQ3_XXS
+         const int sb = blk >> 3, ib = blk & 7;
+         const uint8_t* p = row + (size_t)sb * 98u;
+@@ -2904,6 +2932,8 @@ bool nc_kquant_grouped_tc_supported(NcQuantType w1_qt, NcQuantType w2_qt, int la
+         case NcQuantType::IQ4_NL: KERNEL<NcQuantType::IQ4_NL><<<GRID, 256, 0, STREAM>>>(__VA_ARGS__); break; \
+         case NcQuantType::IQ4_XS: KERNEL<NcQuantType::IQ4_XS><<<GRID, 256, 0, STREAM>>>(__VA_ARGS__); break; \
+         case NcQuantType::Q8_0: KERNEL<NcQuantType::Q8_0><<<GRID, 256, 0, STREAM>>>(__VA_ARGS__); break; \
++        case NcQuantType::IQ2_S: KERNEL<NcQuantType::IQ2_S><<<GRID, 256, 0, STREAM>>>(__VA_ARGS__); break; \
++        case NcQuantType::IQ3_S: KERNEL<NcQuantType::IQ3_S><<<GRID, 256, 0, STREAM>>>(__VA_ARGS__); break; \
+         default: break; \
+     }
+ 
+diff --git a/engine/src/nemochonk/nc_unit_test.cpp b/engine/src/nemochonk/nc_unit_test.cpp
+index b7a4efaec..4fcc54cf6 100644
+--- a/engine/src/nemochonk/nc_unit_test.cpp
++++ b/engine/src/nemochonk/nc_unit_test.cpp
+@@ -901,7 +901,8 @@ static bool test_kquant_cpu_avx2_iq_parity() {
+     }
+     std::mt19937 rng(20261220);
+     std::uniform_real_distribution<float> dist(-1.0f, 1.0f);
+-    const NcQuantType qts[4] = {NcQuantType::IQ2_XXS, NcQuantType::IQ2_XS, NcQuantType::IQ3_XXS, NcQuantType::MXFP4_BLK};
++    const NcQuantType qts[6] = {NcQuantType::IQ2_XXS, NcQuantType::IQ2_XS, NcQuantType::IQ3_XXS, NcQuantType::MXFP4_BLK,
++                                NcQuantType::IQ2_S, NcQuantType::IQ3_S};
+     bool ok = true;
+     for (NcQuantType qt : qts) {
+         double worst = 0.0;
+@@ -1167,6 +1168,11 @@ static bool test_kquant_grouped_tc_large() {
+     const std::pair<NcQuantType, NcQuantType> pairs[] = {
+         {NcQuantType::MXFP4_BLK, NcQuantType::IQ2_XS}, {NcQuantType::IQ3_XXS, NcQuantType::IQ2_XXS},
+         {NcQuantType::IQ4_XS, NcQuantType::Q8_0}, {NcQuantType::IQ4_NL, NcQuantType::IQ3_XXS},
++        // every (up, down) pair of the GSQ-RCO IQ3_S file
++        {NcQuantType::IQ3_S, NcQuantType::IQ3_XXS}, {NcQuantType::IQ3_S, NcQuantType::IQ2_S},
++        {NcQuantType::IQ3_S, NcQuantType::IQ3_S}, {NcQuantType::IQ3_XXS, NcQuantType::IQ3_XXS},
++        {NcQuantType::IQ3_XXS, NcQuantType::IQ2_S}, {NcQuantType::IQ2_XXS, NcQuantType::IQ2_S},
++        {NcQuantType::IQ3_XXS, NcQuantType::IQ3_S},
+     };
+     bool ok = true;
+     for (const auto& pr : pairs) {

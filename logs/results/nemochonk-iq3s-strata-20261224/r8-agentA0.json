@@ -1,0 +1,42 @@
+{
+ "id": "chatcmpl-0d48837b74b442089113121b",
+ "object": "chat.completion",
+ "created": 1798153174,
+ "model": "nemochonk-95b-a7b-iq3s",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "",
+    "reasoning_content": "I need respond to user request: User provided huge changelog and \"Summarise in one line.\" I'll produce one-line summary of overall changelog. Should understand content. It's a project L3MS local model serving / llama-swap TUI, lots changes Dec 2026: NemoChonk vision OOM fixes, telemetry/TUI improvements, model config/engine upgrades, quality/speed benchmarks, maintenance tooling/security, retired profiles/docs archive. Should have concise one line capturing major thrust. I should not overfocus details. Could say: \"The changelog documents a major L3MS update improving NemoChonk stability and performance, TUI/telemetry and operations tooling, while upgrading engines/models, tightening memory/config checks, and retiring obsolete profiles.\" One line. Make sure no hallucination. Perhaps summarize as \"L3MS 2026-12-23 changelog: ...\" User wants one line likely just a single sentence. I can produce concise. Should consider whether \"Agent A.\" weird; ignore. Perhaps summary: \"A broad L3MS release improving NemoChonk reliability/speed and the TUI/telemetry, with better serving/maintenance"
+   },
+   "finish_reason": "length"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 18052,
+  "completion_tokens": 250,
+  "total_tokens": 18302,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 249
+  },
+  "service_tier": "standard"
+ },
+ "timings": {
+  "cache_n": 0,
+  "prompt_n": 18052,
+  "prompt_ms": 11632.1,
+  "prompt_per_token_ms": 0.644,
+  "prompt_per_second": 1551.9,
+  "predicted_n": 250,
+  "predicted_ms": 3731.3,
+  "predicted_per_token_ms": 14.925,
+  "predicted_per_second": 67.0,
+  "draft_n": 113,
+  "draft_n_accepted": 63
+ }
+}

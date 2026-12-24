@@ -25,6 +25,7 @@ vendor/polystrata-lean/build/strata --version
 | tier | engine binary | engine | control | config |
 | :--- | :--- | :--- | :--- | :--- |
 | `qwen4-35b-a3b` | `strata-q4-next/components/shapes/q4_lite/engine/0.1.89-linux-x86_64-cuda-cuda13/strata` | **0.1.89** | 0.1.90 | `strata-q4-next/strata-qwen4-35b-a3b-iq3xxs-df2-k8v4.json` |
+| `nemochonk-95b-a7b-iq3s` (added 2026-12-24) | `strata-ncx-topk/build-ada/ncx` (through the link `strata-nemochonk`) | **v0.2.42** `ncx`, patched | same tree, Python from 0.1.90 | `strata-ncx-patched/strata-nemochonk-iq3s.json` |
 | `qwen38-flash-next-plat` | `polystrata-lean/build/strata` | **0.1.66** | poly.12 | `polystrata-lean/strata-ud-iq2_xs-ple_q8.json` |
 | `qwen38-flash-next-plat-vision` | `polystrata-lean/build/strata` | **0.1.66** | poly.12 | `polystrata-lean/strata-vision-ple_q8.json` |
 | `inkling-2-mini` | `polystrata-lean/build/strata-poly` | **0.1.66** (poly engine) | poly.12 | `polystrata-lean/polystrata-inkling2-iq3s-256k.json` |

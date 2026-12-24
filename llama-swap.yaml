@@ -48,6 +48,9 @@ macros:
   "strata_q4_main_python":        "${env.L3MS_ROOT}/vendor/strata-q4-next/components/control/0.1.90/python/bin/python3.12"
   "strata_q4_main_server":        "${env.L3MS_ROOT}/vendor/strata-q4-next/components/control/0.1.90/serve/server.py"
   "strata_q4_next_iq3xxs_config": "${env.L3MS_ROOT}/vendor/strata-q4-next/strata-qwen4-35b-a3b-iq3xxs-df2-k8v4.json"
+  # nemochonk-95b-a7b-iq3s: Strata v0.2.42 `ncx` + 3 upstream PRs + our PCIe wake-up fix; served by the Control python of strata-q4-next
+  "strata_ncx_server":            "${env.L3MS_ROOT}/vendor/strata-ncx-patched/terminal/serve/server.py"
+  "strata_ncx_iq3s_config":       "${env.L3MS_ROOT}/vendor/strata-ncx-patched/strata-nemochonk-iq3s.json"
   # strata-glimmer: Strata v0.2.38 control + strata-glimmer 0.1.90 engine (Muse Glimmer IQ3_XXS + DFlash 2 Q2_K_S mix)
   "strata_glimmer_python":  "${env.L3MS_ROOT}/vendor/strata-glimmer/control-0.1.90/python/bin/python3.12"
   "strata_glimmer_server":  "${env.L3MS_ROOT}/vendor/strata-glimmer/control-0.1.90/serve/server.py"
@@ -173,11 +176,29 @@ models:
       --host 0.0.0.0
       --port ${inference_port}
 
+  "nemochonk-95b-a7b-iq3s":
+    name: "NemoChonk 95B-A7B IQ3_S (Strata ncx · 128K · MTP)"
+    description: "Daily NemoChonk, text only, 128K. ISTA-DASLab GSQ-RCO-IQ3_S on Strata ncx with DMTP-5 drafting; one request at a time, up to 4 parked conversations. The native MXFP4 build stays as nemochonk-95b-a7b for comparison. Results and history: docs/nemochonk-95b-a7b-internal.md"
+    aliases:
+      - "nemochonk"
+      - "nemochonk-iq3s"
+      - "local/mistral-5-0-nano"  # Vibe matches the name after the slash and uses its Mistral 5 instructions
+    ttl: 1800
+    proxy: http://127.0.0.1:${inference_port}
+    cmd: |
+      taskset -c ${cpu_range} ${strata_q4_main_python}
+      ${strata_ncx_server}
+      --engine strata
+      --config ${strata_ncx_iq3s_config}
+      --fit-max-tokens
+      --host 0.0.0.0
+      --port ${inference_port}
+
   "nemochonk-95b-a7b":
     name: "NemoChonk 95B-A7B (MegaChonk v2.1.0 · 128K · CPU/PCIe split)"
     description: "Mistral NemoChonk Nano 95B-A7B Preview in its native MXFP4_MOE format, text only, 128K. Engine: MegaChonk (carteakey/megachonk, branch megachonk-v2.1.0-ada: V3sr/chonk.cpp v2.1.0 plus our partial pinning, streaming prefill, sparse attention and chat parser). Missing experts are split between the CPU and PCIe (4 threads, set in maintenance/nemochonk-chonk-serve.sh; NEMOCHONK_CPU_SPLIT=0 turns it off). Speed depends on free RAM, so close heavy apps before loading. Results and history: docs/nemochonk-95b-a7b-internal.md"
     aliases:
-      - "nemochonk"
+      - "nemochonk-mxfp4"
       - "nemochonk-chonk"
       - "megachonk"
     ttl: 1800

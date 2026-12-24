@@ -1,0 +1,42 @@
+{
+ "id": "chatcmpl-1f64c766525e49d0956cafd0",
+ "object": "chat.completion",
+ "created": 1798148926,
+ "model": "nemochonk-95b-a7b-iq3s",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "",
+    "reasoning_content": "I need to respond to user: User provided huge changelog, asked \"Summarise in one line.\" Assistant weird responded ok. Now user \"Say it in five words.\" Should summarize changelog in exactly five words likely. Should infer overall theme: continuous performance/reliability improvements across local model inference dashboard. Should have five words. Perhaps \"Faster, safer, smarter local AI.\" Count Faster(1), safer(2), smarter(3), local(4), AI(5). But punctuation? \"Faster, safer, smarter local AI.\" = 5 words. Does it capture? Changelog mostly local inference optimizations, TUI improvements, model config fixes. Could say \"Faster, safer, more reliable AI.\" Count Faster 1 safer 2 more 3 reliable 4 AI 5. Good. Should have exactly five words, no extra. Should consider context: previous assistant said ok, user wants summary in five words. I should produce concise five-word summary. Perhaps \"Faster, safer, smarter local AI.\" That's 5. Is \"local AI\" apt? Yes. Could be \"Faster, safer, more reliable systems.\" 5? Faster1"
+   },
+   "finish_reason": "length"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 18062,
+  "completion_tokens": 250,
+  "total_tokens": 18312,
+  "prompt_tokens_details": {
+   "cached_tokens": 18052
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 249
+  },
+  "service_tier": "standard"
+ },
+ "timings": {
+  "cache_n": 18052,
+  "prompt_n": 10,
+  "prompt_ms": 240.4,
+  "prompt_per_token_ms": 24.045,
+  "prompt_per_second": 41.6,
+  "predicted_n": 250,
+  "predicted_ms": 3248.2,
+  "predicted_per_token_ms": 12.993,
+  "predicted_per_second": 77.0,
+  "draft_n": 131,
+  "draft_n_accepted": 87
+ }
+}

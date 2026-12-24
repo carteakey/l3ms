@@ -1,0 +1,42 @@
+{
+ "id": "chatcmpl-39c813c1e0d742b89a8d567a",
+ "object": "chat.completion",
+ "created": 1798148883,
+ "model": "nemochonk-95b-a7b-iq3s",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "391",
+    "reasoning_content": "I need respond just number. 17*23=391. Should have no tools. Respond 391."
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 210,
+  "completion_tokens": 26,
+  "total_tokens": 236,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 23
+  },
+  "service_tier": "standard"
+ },
+ "timings": {
+  "cache_n": 0,
+  "prompt_n": 210,
+  "prompt_ms": 554.1,
+  "prompt_per_token_ms": 2.639,
+  "prompt_per_second": 379.0,
+  "predicted_n": 26,
+  "predicted_ms": 366.1,
+  "predicted_per_token_ms": 14.083,
+  "predicted_per_second": 71.0,
+  "draft_n": 16,
+  "draft_n_accepted": 9
+ }
+}

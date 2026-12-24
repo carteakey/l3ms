@@ -1,0 +1,15 @@
+[nc] Tekken v15 tokenizer loaded (262144 vocab) in 0.07s
+[nc] --cuda-graph: GDP decode / verify segments run as CUDA graphs
+[nc] Loading Mistral 5 NemoChonk [native GGUF] (40 blocks: 32 GDP, 8 DSA, 28 MoE, 4 Dense, H=3072) on 1 GPU(s)...
+[nc]   GPU 0 PCIe H2D probe: 3.4 GB/s (CPU=10 thr) -> cold-expert GPU prefill OFF (CPU AVX2)
+[nc] Loaded in 37.46s | CPU=10 thr (mxfp4=avx2-fma, sk=avx2) | FP8=0 KQ_lin=297 KQ_exp=14336 SK=0 | P2P=0 | overlap=1 | promote=3 | MTP=0 | eprof=1 | kv=q8_0 | chunk=2048
+[nc]   GPU 0 (NVIDIA GeForce RTX 4070, sm_89 BF16-TC, blocks 0..39): dense=3.72 GiB, kv+scratch=0.94 GiB, experts=6.28 GiB (97/512 slots/MoE = 18.9%)
+[nc]   Total VRAM experts: 2716/14336 (18.9%, peer=0) | Host RAM experts: 33.16 GiB
+[bench] prompt file: 64696 tokens
+
+| Mode | GPUs | Prompt (tok) | Gen (tok) | pp (tok/s) | tg (tok/s) | VRAM Hit% | Promotes |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Base | 1 | 4096 | 256 | 230.24 | 32.94 | 72.4% | 5166 |
+| Base | 1 | 4096 | 256 | 161.67 | 33.52 | 74.9% | 4950 |
+| Base | 1 | 14336 | 256 | 166.42 | 33.18 | 75.2% | 5053 |
+| Base | 1 | 14336 | 256 | 176.82 | 32.97 | 74.1% | 5166 |

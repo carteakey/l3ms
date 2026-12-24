@@ -1,0 +1,42 @@
+{
+ "id": "chatcmpl-f999af38349c4a0e8ae07479",
+ "object": "chat.completion",
+ "created": 1798153210,
+ "model": "nemochonk-95b-a7b-iq3s",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "Here are the access codes for vaults 1 through 8:\n\n1. **Vault 1:** jade-3471\n2. **Vault 2:** onyx-1791\n3. **Vault 3:** amber-9779\n4. **Vault 4:** amber-6991\n5. **Vault 5:** amber-9313\n6. **Vault 6:** cobalt-1614\n7. **Vault 7:** amber-8104\n8. **Vault 8:** onyx-2144",
+    "reasoning_content": "The user wants me to list the access code of every vault, 1 to 8, based on the provided document.\n\nLooking at the document, I can see several \"NOTE:\" entries with access codes:\n\n1. \"NOTE: the access code for vault 1 is jade-3471.\"\n2. \"NOTE: the access code for vault 2 is onyx-1791.\"\n3. \"NOTE: the access code for vault 3 is amber-9779.\"\n4. \"NOTE: the access code for vault 4 is amber-6991.\"\n5. \"NOTE: the access code for vault 5 is amber-9313.\"\n6. \"NOTE: the access code for vault 6 is cobalt-1614.\"\n7. \"NOTE: the access code for vault 7 is amber-8104.\"\n8. \"NOTE: the access code for vault 8 is onyx-2144.\"\n\nLet me verify these are all present in the text:\n\n- Vault 1: \"NOTE: the access code for vault 1 is jade-3471.\" - Found after the first changelog section.\n- Vault 2: \"NOTE: the access code for vault 2 is onyx-1791.\" - Found in the middle of the text.\n- Vault 3: \"NOTE: the access code for vault 3 is amber-9779.\" - Found further down.\n- Vault 4: \"NOTE: the access code for vault 4 is amber-6991.\" - Found near the end of the first big block.\n- Vault 5: \"NOTE: the access code for vault 5 is amber-9313.\" - Found in the second block of text.\n- Vault 6: \"NOTE: the access code for vault 6 is cobalt-1614.\" - Found in the middle of the second block.\n- Vault 7: \"NOTE: the access code for vault 7 is amber-8104.\" - Found later in the second block.\n- Vault 8: \"NOTE: the access code for vault 8 is onyx-2144.\" - Found near the end of the second block.\n\nAll 8 vault codes are present. I should list them clearly."
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 116100,
+  "completion_tokens": 584,
+  "total_tokens": 116684,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 466
+  },
+  "service_tier": "standard"
+ },
+ "timings": {
+  "cache_n": 0,
+  "prompt_n": 116100,
+  "prompt_ms": 78000.0,
+  "prompt_per_token_ms": 0.672,
+  "prompt_per_second": 1488.5,
+  "predicted_n": 584,
+  "predicted_ms": 7387.8,
+  "predicted_per_token_ms": 12.65,
+  "predicted_per_second": 79.0,
+  "draft_n": 391,
+  "draft_n_accepted": 306
+ }
+}

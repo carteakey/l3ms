@@ -1,0 +1,47 @@
+[ncx] elastic KV ON (granule 2.0 MiB, ctx=131072, kv=q8_0 from --kv)
+[ncx] GGUF opened: 40 blocks (28 MoE x 512 experts = 33.16 GiB packed experts, routing prior: Strata 28x512)
+[ncx] Section 1 (0.00 GiB) read sequentially in 0.0s
+[ncx] ARCH NVIDIA GeForce RTX 4070: sm_89, 46 SMs, L2 36 MiB, VRAM 11.6 GiB (discrete) -> class Ada, table: RTX 4090/4070 Ti (Ada): dp4a experts + Adaptive MTP (all-512 on >=22 GiB, 32K 2b proxy, dual-stream CUDA graph, depth 1-5) | w1 rows/warp 4, w2 passes 4, graphs on (T<=8), scratch 1/8 [16..64] slots, reserve 0.250 GiB, drafting default on, tmax 1024, experts int8 dp4a, int8 activations
+[ncx] PLAN: context 0.78 + trunk 2.45 + state 0.04 (kv_max 0.78 elastic) + scratch 0.47 + experts 7.29 (pool 2897) = 11.39 GiB of budget 11.64 GiB
+[ncx] trunk uploaded: 2.68 GiB in 2.9s
+[ncx] host link 24.9 GB/s (pinned H2D): CPU experts to be timed against the copy path (off at >= 18 GB/s)
+[ncx] CPU experts: 8 threads (avxvnni), misses of decode steps are computed in place from RAM; promotion after 3 misses
+[ncx] CPU expert timing: 1 job 121 us, 3 jobs 365 us vs 3 slab copies 307 us (7.3 MiB at 24.9 GB/s): split cpu_max_pinned=0 cpu_max_pageable=4
+[ncx] experts: POOL 3122 exact-size hot slots + 64 scratch x 2.58 MiB (7.27 GiB VRAM, elastic VMM), pinned RAM 33.16 GiB, pageable RAM 0.00 GiB, seeded 3122 hot experts in 45.2s
+[ncx] READY: trunk 2.68 GiB + experts 7.27 GiB (pool) + state 0.03 GiB; GPU used 11.09 GiB of 11.64 GiB (plan 11.39 GiB, delta -308 MiB); load 48.1s
+[ncx] routing prior: Section 2 strp_prior_f32
+[ncx] DMTP-5 loaded: 64/512 experts (204.0 MiB, top_k=6, rmode=0), 2b proxy 32768+512 (30.5 MiB), INT8 KV ring W=8192 (4.1 MiB), zero-history gdp_commit (32 GDP layers, 9.0 MiB), total delta 368.0 MiB (0.359 GiB) in 0.8s
+[kv] pos 24: mapped 0.047 GiB of 0.78 GiB reserved; device used 11.50 GiB
+[kv] reset: unmapped 0.047 GiB (mapped now 0.000 GiB); device used 11.53 GiB
+[kv] elastic pool shrink: hot slots 3122 -> 3097 (freed 0.049 GiB VRAM for KV growth)
+[kv] pos 24: mapped 0.047 GiB of 0.78 GiB reserved; device used 11.53 GiB
+SPEC2 code               plain 384 tok 5.317s (72.2 t/s) | spec 384 tok 5.214s (73.6 t/s) x1.02 | identical YES (prefix 384/384) | cycles 257 tau 1.49 plain-cycles 95 | pred used 0 0/0 | look used 3 10/12 (tries 250 found 13 long-enough 13 meanL 4.5) | mtp used 159 116/242
+[kv] elastic pool restore: hot slots 3097 -> 3122 (pool mapped 7.27 GiB)
+[kv] reset: unmapped 0.047 GiB (mapped now 0.000 GiB); device used 11.53 GiB
+[kv] elastic pool shrink: hot slots 3122 -> 3096 (freed 0.049 GiB VRAM for KV growth)
+[kv] pos 35: mapped 0.047 GiB of 0.78 GiB reserved; device used 11.53 GiB
+[kv] elastic pool restore: hot slots 3096 -> 3122 (pool mapped 7.27 GiB)
+[kv] reset: unmapped 0.047 GiB (mapped now 0.000 GiB); device used 11.53 GiB
+[kv] elastic pool shrink: hot slots 3122 -> 3096 (freed 0.049 GiB VRAM for KV growth)
+[kv] pos 35: mapped 0.047 GiB of 0.78 GiB reserved; device used 11.53 GiB
+SPEC2 math               plain 384 tok 5.249s (73.2 t/s) | spec 384 tok 4.233s (90.7 t/s) x1.24 | identical YES (prefix 384/384) | cycles 192 tau 1.99 plain-cycles 33 | pred used 0 0/0 | look used 10 17/30 (tries 191 found 27 long-enough 27 meanL 8.3) | mtp used 149 174/258
+[kv] elastic pool restore: hot slots 3096 -> 3122 (pool mapped 7.27 GiB)
+[kv] reset: unmapped 0.047 GiB (mapped now 0.000 GiB); device used 11.53 GiB
+[kv] elastic pool shrink: hot slots 3122 -> 3096 (freed 0.049 GiB VRAM for KV growth)
+[kv] pos 23: mapped 0.047 GiB of 0.78 GiB reserved; device used 11.53 GiB
+[kv] elastic pool restore: hot slots 3096 -> 3122 (pool mapped 7.27 GiB)
+[kv] reset: unmapped 0.047 GiB (mapped now 0.000 GiB); device used 11.53 GiB
+[kv] elastic pool shrink: hot slots 3122 -> 3096 (freed 0.049 GiB VRAM for KV growth)
+[kv] pos 23: mapped 0.047 GiB of 0.78 GiB reserved; device used 11.53 GiB
+SPEC2 prose              plain 384 tok 5.274s (72.8 t/s) | spec 384 tok 5.005s (76.7 t/s) x1.05 | identical YES (prefix 384/384) | cycles 275 tau 1.39 plain-cycles 137 | pred used 0 0/0 | look used 11 5/17 (tries 275 found 36 long-enough 36 meanL 4.4) | mtp used 127 103/205
+[kv] elastic pool restore: hot slots 3096 -> 3122 (pool mapped 7.27 GiB)
+[kv] reset: unmapped 0.047 GiB (mapped now 0.000 GiB); device used 11.53 GiB
+[kv] elastic pool shrink: hot slots 3122 -> 3096 (freed 0.049 GiB VRAM for KV growth)
+[kv] pos 512: mapped 0.047 GiB of 0.78 GiB reserved; device used 11.53 GiB
+[kv] elastic pool restore: hot slots 3096 -> 3122 (pool mapped 7.27 GiB)
+[kv] reset: unmapped 0.047 GiB (mapped now 0.000 GiB); device used 11.53 GiB
+[kv] elastic pool shrink: hot slots 3122 -> 3096 (freed 0.049 GiB VRAM for KV growth)
+[kv] pos 512: mapped 0.047 GiB of 0.78 GiB reserved; device used 11.53 GiB
+SPEC2 long4k             plain 384 tok 5.786s (66.4 t/s) | spec 384 tok 3.936s (97.6 t/s) x1.47 | identical YES (prefix 384/384) | cycles 121 tau 3.17 plain-cycles 29 | pred used 0 0/0 | look used 50 217/224 (tries 121 found 81 long-enough 81 meanL 28.3) | mtp used 42 45/56
+SPEC2 TOTAL plain 71.0 tok/s, spec 83.5 tok/s (x1.18); outputs identical for 4 of 4 prompts; window cost ms: T1=14.49(292) T2=22.61(237) T3=30.00(245) T4=36.15(19) T5=45.79(15) T6=51.99(8) T7=61.19(8) T8=70.11(12) 
+SPEC2 CYCLES 845 (plain 294), tau 1.81, draft 0.79 ms/cycle, verify 20.94 ms/cycle

@@ -1,0 +1,42 @@
+{
+ "id": "chatcmpl-fdb61bd6d87c4d669e21ff21",
+ "object": "chat.completion",
+ "created": 1798148884,
+ "model": "nemochonk-95b-a7b-iq3s",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "",
+    "reasoning_content": "I need respond to user: \"Write a Python module with an LRU cache class, a TTL variant, and unit tests for both.\"\n\nI'll produce code module with LRU cache class, TTL variant, unit tests both. Should decide format. I should provide complete Python module perhaps lru_cache.py and tests. Should interpret requirements. I'll write robust implementation, explain usage. Should think through design details to avoid bugs. I can give one module with LRUCache and TTLCache (TTL variant) and unittest tests perhaps in same file under if __name__ == \"__main__\" or separate test file. User says \"Write a Python module with an LRU cache class, a TTL variant, and unit tests for both.\" Could provide single file containing classes and unittest.TestCase classes, runnable. Or module plus tests. Best to provide a single self-contained `cache.py` with `LRUCache`, `TTLCache`, and `unittest` tests at bottom, plus instructions `python cache.py`. Make sure generics, OrderedDict, time injection for testability, maxsize validation, keys hashable, values any. LRU semantics: get moves key to end, put existing updates and moves to end, evict least recently used when capacity exceeded. `__contains__`? Could implement perhaps not necessary. TTL variant: time-to-live per entry, lazy expiration, `get` returns default? Should define missing behavior. Use `get(key, default=None)` but cached None ambiguous; can use sentinel? Simpler `get` returns Optional and `put`. Should have tests. Could implement `get` raises KeyError? Typical cache get returns default. Should clear API.\n\nShould decide robust design. Could use `OrderedDict` for both. TTLCache inherits LRUCache? \"TTL variant\" could mean TTL variant of LRU cache, so TTLCache extends LRU and adds per-key expiry. Should combine LRU and TTL. I can implement `TTLCache(LRUCache)` with entries `(value, expires_at)` and clock injection. Or standalone with `ttl` seconds default, per put optional ttl. It should evict expired items and still LRU. Should have tests for LRU hit/miss, update recency, eviction, capacity; TTL expiration, refresh on put, lazy cleanup, LRU with TTL perhaps. Use fake clock to avoid sleeps. Should thread safety? Not required. Could mention not thread-safe. Should avoid overcomplicate. But desired response should be useful, complete.\n\nI'll design carefully.\n\nOption:\n\n```python\nfrom __future__ import annotations\n\nimport time\nfrom collections import OrderedDict\nfrom typing import Callable, Generic, Hashable, TypeVar\n\nK = TypeVar(\"K\", bound=Hashable)\nV = TypeVar(\"V\")\n\n_MISSING = object()\n\nclass LRUCache(Generic[K, V]):\n    def __init__(self, capacity: int):\n        if capacity <= 0:\n            raise ValueError(\"capacity must be positive\")\n        self.capacity = capacity\n        self._data: OrderedDict[K, V] = OrderedDict()\n\n    def get(self, key: K, default: V | None = None) -> V | None:\n        if key not in self._data:\n            return default\n        self._data.move_to_end(key)\n        return self._data[key]\n\n    def put(self, key: K, value: V) -> None:\n        self._data[key] = value\n        self._data.move_to_end(key)\n        if len(self._data) > self.capacity:\n            self._data.popitem(last=False)\n\n    def __len__(self): return len(self._data)\n    def __contains__(self, key: K) -> bool: return key in self._data\n```\n\nType default can be Any or sentinel to distinguish. Could simply `get(key)` raising KeyError? Tests easier. Common cache API `get(key, default=None)`. Type issues not important. Could use overload but unnecessary. Use `def get(self, key: K, default: V | None = None) -> V | None`. If V can be None, okay but default semantics. Better sentinel:\n\n```python\ndef get(self, key: K, default: V | None = None) -> V | None:\n ...\n```\n\nNo issue. Or `get"
+   },
+   "finish_reason": "length"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 36,
+  "completion_tokens": 900,
+  "total_tokens": 936,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 899
+  },
+  "service_tier": "standard"
+ },
+ "timings": {
+  "cache_n": 0,
+  "prompt_n": 36,
+  "prompt_ms": 288.2,
+  "prompt_per_token_ms": 8.005,
+  "prompt_per_second": 124.9,
+  "predicted_n": 900,
+  "predicted_ms": 11770.8,
+  "predicted_per_token_ms": 13.079,
+  "predicted_per_second": 76.5,
+  "draft_n": 450,
+  "draft_n_accepted": 271
+ }
+}

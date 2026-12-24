@@ -1,0 +1,42 @@
+{
+ "id": "chatcmpl-244bdb8f83a24d038dc8febd",
+ "object": "chat.completion",
+ "created": 1798148896,
+ "model": "nemochonk-95b-a7b-iq3s",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "",
+    "reasoning_content": "I need respond to user: User pasted huge changelog and ask \"Summarise in one line.\" I'll produce one-line summary. Should understand main themes. Should probably have concise sentence capturing latest changes: 2026-12-23 maintenance/optimization release improving NemoChonk vision OOM, Pi thinking, telemetry/TUI, model profiles/storage, inference tooling, etc. Should have one line. Should not overdo. Should determine appropriate summary: \"The 2026-12-23 update stabilizes NemoChonk (vision OOM, thinking/loading and long-reply fixes), adds VRAM/PCIe telemetry and TUI/operations improvements, and retires/organizes several model profiles and docs.\" Could include all main. One line only. Should be accurate, not mention future weird dates? Just summarize. Perhaps \"A 2026-12-23 maintenance release fixes NemoChonk vision/OOM and Pi thinking issues, improves telemetry/TUI and inference tooling, updates model storage/configs, and retires or archives several profiles and docs.\" That's one line. Should I mention broader changelog includes earlier dates? User likely wants summary entire changelog,"
+   },
+   "finish_reason": "length"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 18052,
+  "completion_tokens": 250,
+  "total_tokens": 18302,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 249
+  },
+  "service_tier": "standard"
+ },
+ "timings": {
+  "cache_n": 0,
+  "prompt_n": 18052,
+  "prompt_ms": 11425.3,
+  "prompt_per_token_ms": 0.633,
+  "prompt_per_second": 1580.0,
+  "predicted_n": 250,
+  "predicted_ms": 3670.5,
+  "predicted_per_token_ms": 14.682,
+  "predicted_per_second": 68.1,
+  "draft_n": 113,
+  "draft_n_accepted": 67
+ }
+}

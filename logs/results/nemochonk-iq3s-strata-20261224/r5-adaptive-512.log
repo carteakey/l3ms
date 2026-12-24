@@ -1,0 +1,35 @@
+[ncx] elastic KV ON (granule 2.0 MiB, ctx=131072, kv=q8_0 from --kv)
+[ncx] GGUF opened: 40 blocks (28 MoE x 512 experts = 33.16 GiB packed experts, routing prior: Strata 28x512)
+[ncx] Section 1 (0.00 GiB) read sequentially in 0.0s
+[ncx] ARCH NVIDIA GeForce RTX 4070: sm_89, 46 SMs, L2 36 MiB, VRAM 11.6 GiB (discrete) -> class Ada, table: RTX 4090/4070 Ti (Ada): dp4a experts + Adaptive MTP (all-512 on >=22 GiB, 32K 2b proxy, dual-stream CUDA graph, depth 1-5) | w1 rows/warp 4, w2 passes 4, graphs on (T<=8), scratch 1/8 [16..128] slots, reserve 0.375 GiB, drafting default on, tmax 1024, experts int8 dp4a, int8 activations
+[ncx] PLAN: context 0.78 + trunk 2.45 + state 0.04 (kv_max 0.78 elastic) + scratch 0.74 + experts 6.20 (pool 2460) = 11.27 GiB of budget 11.64 GiB
+[ncx] trunk uploaded: 2.68 GiB in 3.6s
+[ncx] host link 6.7 GB/s (pinned H2D): CPU experts on (off at >= 18 GB/s)
+[ncx] CPU experts: 8 threads (avxvnni), misses of decode steps are computed in place from RAM; promotion after 2 misses
+[ncx] split miss policy: cpu_max_pinned=16 cpu_max_pageable=16 async_promo=on promo_budget=3 admit_margin=1.00
+[ncx] experts: POOL 2596 exact-size hot slots + 128 scratch x 2.58 MiB (6.23 GiB VRAM, elastic VMM), pinned RAM 33.16 GiB, pageable RAM 0.00 GiB, seeded 2596 hot experts in 46.4s
+[ncx] READY: trunk 2.68 GiB + experts 6.23 GiB (pool) + state 0.03 GiB; GPU used 10.26 GiB of 11.64 GiB (plan 11.27 GiB, delta -1038 MiB); load 50.0s
+[ncx] routing prior: Section 2 strp_prior_f32
+[ncx] DMTP-5 loaded: 512/512 experts (939.0 MiB, top_k=10, rmode=0), 2b proxy 32768+512 (30.5 MiB), INT8 KV ring W=8192 (4.1 MiB), zero-history gdp_commit (32 GDP layers, 9.0 MiB), total delta 1104.0 MiB (1.078 GiB) in 0.7s
+[ncx] spec2: concurrent CPU miss compute ON (set NCX_SPEC_CPU=0 for GPU-only bit-identity)
+[kv] pos 24: mapped 0.047 GiB of 0.78 GiB reserved; device used 11.38 GiB
+[kv] reset: unmapped 0.047 GiB (mapped now 0.000 GiB); device used 11.41 GiB
+[kv] pos 24: mapped 0.047 GiB of 0.78 GiB reserved; device used 11.46 GiB
+SPEC2 code               plain 384 tok 5.975s (64.3 t/s) | spec 384 tok 5.131s (74.8 t/s) x1.16 | identical NO (prefix 92/384) | cycles 229 tau 1.67 plain-cycles 63 | pred used 0 0/0 | look used 3 10/12 (tries 222 found 13 long-enough 13 meanL 5.1) | mtp used 163 144/253
+[kv] reset: unmapped 0.047 GiB (mapped now 0.000 GiB); device used 11.41 GiB
+[kv] pos 35: mapped 0.047 GiB of 0.78 GiB reserved; device used 11.46 GiB
+[kv] reset: unmapped 0.047 GiB (mapped now 0.000 GiB); device used 11.41 GiB
+[kv] pos 35: mapped 0.047 GiB of 0.78 GiB reserved; device used 11.46 GiB
+SPEC2 math               plain 384 tok 5.618s (68.4 t/s) | spec 384 tok 4.243s (90.5 t/s) x1.32 | identical NO (prefix 368/384) | cycles 164 tau 2.34 plain-cycles 25 | pred used 0 0/0 | look used 3 11/13 (tries 164 found 18 long-enough 18 meanL 8.3) | mtp used 136 208/295
+[kv] reset: unmapped 0.047 GiB (mapped now 0.000 GiB); device used 11.41 GiB
+[kv] pos 23: mapped 0.047 GiB of 0.78 GiB reserved; device used 11.46 GiB
+[kv] reset: unmapped 0.047 GiB (mapped now 0.000 GiB); device used 11.41 GiB
+[kv] pos 23: mapped 0.047 GiB of 0.78 GiB reserved; device used 11.46 GiB
+SPEC2 prose              plain 384 tok 5.739s (66.9 t/s) | spec 384 tok 5.615s (68.4 t/s) x1.02 | identical NO (prefix 79/384) | cycles 230 tau 1.67 plain-cycles 17 | pred used 0 0/0 | look used 11 7/19 (tries 230 found 34 long-enough 34 meanL 5.2) | mtp used 202 146/253
+[kv] reset: unmapped 0.047 GiB (mapped now 0.000 GiB); device used 11.41 GiB
+[kv] pos 1024: mapped 0.047 GiB of 0.78 GiB reserved; device used 11.46 GiB
+[kv] reset: unmapped 0.047 GiB (mapped now 0.000 GiB); device used 11.41 GiB
+[kv] pos 1024: mapped 0.047 GiB of 0.78 GiB reserved; device used 11.46 GiB
+SPEC2 long4k             plain 384 tok 5.359s (71.7 t/s) | spec 384 tok 4.688s (81.9 t/s) x1.14 | identical NO (prefix 6/384) | cycles 183 tau 2.09 plain-cycles 0 | pred used 0 0/0 | look used 33 44/67 (tries 183 found 95 long-enough 95 meanL 23.0) | mtp used 150 156/213
+SPEC2 TOTAL plain 67.7 tok/s, spec 78.1 tok/s (x1.15); outputs identical for 0 of 4 prompts; window cost ms: T1=23.39(103) T2=21.57(417) T3=28.82(188) T4=38.08(60) T5=44.26(24) T6=63.00(4) T8=73.00(2) 
+SPEC2 CYCLES 806 (plain 105), tau 1.90, draft 0.90 ms/cycle, verify 23.47 ms/cycle

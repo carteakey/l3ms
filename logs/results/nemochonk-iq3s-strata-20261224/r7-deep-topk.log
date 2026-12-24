@@ -1,0 +1,22 @@
+[ncx] elastic KV ON (granule 2.0 MiB, ctx=131072, kv=q8_0 from --kv)
+[ncx] GGUF opened: 40 blocks (28 MoE x 512 experts = 33.16 GiB packed experts, routing prior: Strata 28x512)
+[ncx] Section 1 (0.00 GiB) read sequentially in 0.0s
+[ncx] ARCH NVIDIA GeForce RTX 4070: sm_89, 46 SMs, L2 36 MiB, VRAM 11.6 GiB (discrete) -> class Ada, table: RTX 4090/4070 Ti (Ada): dp4a experts + Adaptive MTP (all-512 on >=22 GiB, 32K 2b proxy, dual-stream CUDA graph, depth 1-5) | w1 rows/warp 4, w2 passes 4, graphs on (T<=8), scratch 1/8 [16..128] slots, reserve 0.375 GiB, drafting default on, tmax 1024, experts int8 dp4a, int8 activations
+[ncx] PLAN: context 0.78 + trunk 2.45 + state 0.03 (kv_max 0.78 elastic) + scratch 0.74 + experts 7.27 (pool 2889) = 11.27 GiB of budget 11.64 GiB
+[ncx] trunk uploaded: 2.68 GiB in 3.7s
+[ncx] host link 24.4 GB/s (pinned H2D): CPU experts to be timed against the copy path (off at >= 18 GB/s)
+[ncx] CPU experts: 8 threads (avxvnni), misses of decode steps are computed in place from RAM; promotion after 3 misses
+[ncx] CPU expert timing: 1 job 99 us, 3 jobs 297 us vs 3 slab copies 314 us (7.3 MiB at 24.4 GB/s): split cpu_max_pinned=4 cpu_max_pageable=4
+[ncx] experts: POOL 3071 exact-size hot slots + 128 scratch x 2.58 MiB (7.31 GiB VRAM, elastic VMM), pinned RAM 33.16 GiB, pageable RAM 0.00 GiB, seeded 3071 hot experts in 46.5s
+[ncx] READY: trunk 2.68 GiB + experts 7.31 GiB (pool) + state 0.03 GiB; GPU used 11.34 GiB of 11.64 GiB (plan 11.27 GiB, delta 68 MiB); load 50.2s
+[kv] elastic pool shrink: hot slots 3071 -> 2829 (freed 0.547 GiB VRAM for KV growth)
+[kv] pos 122880: mapped 0.734 GiB of 0.78 GiB reserved; device used 11.52 GiB
+[pp-pool] prefill chunk 4096 (super 16384, S=4, decode 1024): 1.59 GiB borrowed from 771 hot slots (771 evicted, 27%), 139 stg groups, 0 ms
+[pp-pool] + 64 staging slots (0.16 GiB), scratch region now 192 slots (96/half)
+[pp-pool] restored 771 experts (0 reused untouched, zero copy), 630 ms issue (prefill 78.51s since begin)
+[pp-pool] PCIe during the prefill: 227.92 GiB of expert slabs uploaded in 78.51s = 2.90 GiB/s (3.12 GB/s) average, 98224 expert copies
+[bench] prefill 122880 tokens: 78.60s = 1563.4 tok/s
+[kv] elastic pool shrink: hot slots 2829 -> 2787 (freed 0.094 GiB VRAM for KV growth)
+[kv] elastic pool shrink: hot slots 2787 -> 2773 (freed 0.031 GiB VRAM for KV growth)
+[bench] decode 512 tokens: 8.34s = 61.37 tok/s (expert hit rate 0.723, fetched 91.80 GiB, SSD reads 0)
+{"prefill_tok_s":{"122880":1563.4},"decode_tok_s":61.37,"decode_tokens":512,"vram_used_gib":11.53,"ram_used_gib":32.01,"ssd_reads":false,"ssd_read_count":0,"expert_hit_rate":0.7227,"expert_mode":"pool","expert_bytes_fetched_decode_gib":91.802,"max_ctx":131072,"tmax":1024}

@@ -59,6 +59,24 @@
       "policy": "Kept in its own folder so an update for Muse cannot change the Qwen4 engine. Peaks at 11,849 of 12,282 MiB, so close other GPU programs first."
     },
     {
+      "id": "strata-ncx",
+      "shortName": "Strata ncx",
+      "runs": "NemoChonk 95B IQ3_S",
+      "name": "Strata 0.2.42 ncx (strata-ncx-topk)",
+      "role": "Daily NemoChonk 95B-A7B engine",
+      "targets": [
+        "nemochonk-95b-a7b-iq3s"
+      ],
+      "arch": "Ada Lovelace sm_89 · CUDA 13 · vendor/strata-ncx-topk/build-ada/ncx, control python 0.1.90",
+      "commitStack": [
+        "Niko1221/Strata v0.2.42 (engine 0.1.94)",
+        "Upstream PRs 11440 (drafting crash fix), 11442 (GPU zero-lane skip) 11446 (AVX-VNNI CPU experts) and 11136 (faster long-context search)",
+        "Local fix: wait for the PCIe link to wake up before measuring it"
+      ],
+      "highlights": "Runs NemoChonk 95B-A7B IQ3_S at 76.5 t/s with MTP and about 1,580 t/s prefill at 18K tokens, in about 37 GiB of RAM.",
+      "policy": "Kept apart from the Qwen4 and PolyStrata trees. Only GSQ-RCO GGUFs and .strata packs run on ncx; the MXFP4 build stays on MegaChonk."
+    },
+    {
       "id": "llama.cpp-chonk",
       "shortName": "MegaChonk",
       "runs": "NemoChonk 95B",

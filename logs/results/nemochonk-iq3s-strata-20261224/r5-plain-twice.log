@@ -1,0 +1,35 @@
+[ncx] elastic KV ON (granule 2.0 MiB, ctx=131072, kv=q8_0 from --kv)
+[ncx] GGUF opened: 40 blocks (28 MoE x 512 experts = 33.16 GiB packed experts, routing prior: Strata 28x512)
+[ncx] Section 1 (0.00 GiB) read sequentially in 0.0s
+[ncx] ARCH NVIDIA GeForce RTX 4070: sm_89, 46 SMs, L2 36 MiB, VRAM 11.6 GiB (discrete) -> class Ada, table: RTX 4090/4070 Ti (Ada): dp4a experts + Adaptive MTP (all-512 on >=22 GiB, 32K 2b proxy, dual-stream CUDA graph, depth 1-5) | w1 rows/warp 4, w2 passes 4, graphs on (T<=8), scratch 1/8 [16..128] slots, reserve 0.375 GiB, drafting default on, tmax 1024, experts int8 dp4a, int8 activations
+[ncx] PLAN: context 0.78 + trunk 2.45 + state 0.04 (kv_max 0.78 elastic) + scratch 0.74 + experts 7.27 (pool 2885) = 11.27 GiB of budget 11.64 GiB
+[ncx] trunk uploaded: 2.68 GiB in 3.7s
+[ncx] host link 6.7 GB/s (pinned H2D): CPU experts on (off at >= 18 GB/s)
+[ncx] CPU experts: 8 threads (avxvnni), misses of decode steps are computed in place from RAM; promotion after 2 misses
+[ncx] split miss policy: cpu_max_pinned=16 cpu_max_pageable=16 async_promo=on promo_budget=3 admit_margin=1.00
+[ncx] experts: POOL 3067 exact-size hot slots + 128 scratch x 2.58 MiB (7.30 GiB VRAM, elastic VMM), pinned RAM 33.16 GiB, pageable RAM 0.00 GiB, seeded 3067 hot experts in 45.8s
+[ncx] READY: trunk 2.68 GiB + experts 7.30 GiB (pool) + state 0.03 GiB; GPU used 11.33 GiB of 11.64 GiB (plan 11.27 GiB, delta 58 MiB); load 49.5s
+[ncx] spec2: concurrent CPU miss compute ON (set NCX_SPEC_CPU=0 for GPU-only bit-identity)
+[kv] pos 24: mapped 0.047 GiB of 0.78 GiB reserved; device used 11.38 GiB
+[kv] reset: unmapped 0.047 GiB (mapped now 0.000 GiB); device used 11.41 GiB
+[kv] pos 24: mapped 0.047 GiB of 0.78 GiB reserved; device used 11.46 GiB
+SPEC2 code               plain 384 tok 5.306s (72.4 t/s) | spec 384 tok 5.051s (76.0 t/s) x1.05 | identical NO (prefix 49/384) | cycles 383 tau 1.00 plain-cycles 383 | pred used 0 0/0 | look used 0 0/0 (tries 0 found 0 long-enough 0 meanL 0.0) | mtp used 0 0/0
+[kv] reset: unmapped 0.047 GiB (mapped now 0.000 GiB); device used 11.57 GiB
+[kv] elastic pool shrink: hot slots 3067 -> 3027 (freed 0.084 GiB VRAM for KV growth)
+[kv] pos 35: mapped 0.047 GiB of 0.78 GiB reserved; device used 11.53 GiB
+[kv] elastic pool restore: hot slots 3027 -> 3067 (pool mapped 7.30 GiB)
+[kv] reset: unmapped 0.047 GiB (mapped now 0.000 GiB); device used 11.41 GiB
+[kv] pos 35: mapped 0.047 GiB of 0.78 GiB reserved; device used 11.46 GiB
+SPEC2 math               plain 384 tok 5.297s (72.5 t/s) | spec 384 tok 4.946s (77.6 t/s) x1.07 | identical NO (prefix 169/384) | cycles 383 tau 1.00 plain-cycles 383 | pred used 0 0/0 | look used 0 0/0 (tries 0 found 0 long-enough 0 meanL 0.0) | mtp used 0 0/0
+[kv] reset: unmapped 0.047 GiB (mapped now 0.000 GiB); device used 11.41 GiB
+[kv] pos 23: mapped 0.047 GiB of 0.78 GiB reserved; device used 11.46 GiB
+[kv] reset: unmapped 0.047 GiB (mapped now 0.000 GiB); device used 11.41 GiB
+[kv] pos 23: mapped 0.047 GiB of 0.78 GiB reserved; device used 11.46 GiB
+SPEC2 prose              plain 384 tok 5.027s (76.4 t/s) | spec 384 tok 4.937s (77.8 t/s) x1.02 | identical NO (prefix 103/384) | cycles 383 tau 1.00 plain-cycles 383 | pred used 0 0/0 | look used 0 0/0 (tries 0 found 0 long-enough 0 meanL 0.0) | mtp used 0 0/0
+[kv] reset: unmapped 0.047 GiB (mapped now 0.000 GiB); device used 11.41 GiB
+[kv] pos 1024: mapped 0.047 GiB of 0.78 GiB reserved; device used 11.46 GiB
+[kv] reset: unmapped 0.047 GiB (mapped now 0.000 GiB); device used 11.41 GiB
+[kv] pos 1024: mapped 0.047 GiB of 0.78 GiB reserved; device used 11.46 GiB
+SPEC2 long4k             plain 384 tok 5.664s (67.8 t/s) | spec 384 tok 5.208s (73.7 t/s) x1.09 | identical NO (prefix 6/384) | cycles 383 tau 1.00 plain-cycles 383 | pred used 0 0/0 | look used 0 0/0 (tries 0 found 0 long-enough 0 meanL 0.0) | mtp used 0 0/0
+SPEC2 TOTAL plain 72.1 tok/s, spec 76.3 tok/s (x1.06); outputs identical for 0 of 4 prompts; window cost ms: T1=12.90(1530) 
+SPEC2 CYCLES 1532 (plain 1532), tau 1.00, draft 0.00 ms/cycle, verify 13.15 ms/cycle

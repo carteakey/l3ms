@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Added (NemoChonk IQ3_S on Strata ncx, 2026-12-24)
+
+- New profile `nemochonk-95b-a7b-iq3s`: ISTA-DASLab `GSQ-RCO-IQ3_S` on Strata v0.2.42 `ncx` with DMTP-5 drafting, 128K, text only. The `nemochonk` alias now points to it. The MXFP4 profile keeps its id `nemochonk-95b-a7b` and gains the alias `nemochonk-mxfp4`; the vision profile is unchanged.
+- Writes about 1.5 times as fast as MXFP4 and leaves about 14 GiB of RAM free. Quality is slightly lower: same top token as MXFP4 92.8% of the time, KLD 0.042, perplexity about 3% higher. Results: `logs/results/nemochonk-iq3s-strata-20261224/README.md`.
+- Engine tree `vendor/strata-ncx-topk` (server files from `vendor/strata-ncx-patched`): four upstream PRs plus a local fix for the PCIe speed being measured before the idle link wakes up. PR 11136 raised writing after a 120K prompt from 58.3 to 61.4 t/s.
+- Router alias `local/mistral-5-0-nano` for the same profile: Mistral Vibe 3.2.9 picks its Mistral 5 summary instructions by the model name after the slash. Added to Pi and Vibe; both fixed the same small bug-fix task.
+
 ### Fixed (NemoChonk vision mtmd OOM: encoder back on host RAM, 2026-12-23)
 
 - `nemochonk-95b-a7b-vision` switched from `--mmproj-on-demand` to `--no-mmproj-offload`, and `-fitt 768` to `-fitt 512` (now matching the text profile, about 1,181 expert slots). A 72.6K-token three-image pi request OOMed the GPU encode graph (647 MiB alloc against ~594 MiB free VRAM, surfaced as `failed to process mtmd chunk`); with the encoder on host RAM the encode runs on the CPU and spends no GPU VRAM. Router smoke passed: exact known-answer image, VRAM flat (+48 MiB). Evidence: `logs/results/nemochonk-vision-ram-20261223/`; model page updated. Live re-qual and speed row done the same evening: the resumed 72.6K three-image chat completed (HTTP 200, VRAM flat), and the router bench measured 985 t/s pp4096, 1,016 t/s pp16k, 44.6 t/s decode, ~5 s CPU encode per 512px image idle; dashboard tps/pp updated to 44.6 / 985.3.

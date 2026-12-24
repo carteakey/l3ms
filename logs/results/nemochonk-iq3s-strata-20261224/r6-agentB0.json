@@ -1,0 +1,42 @@
+{
+ "id": "chatcmpl-16458a085a80454ca6f1c9e8",
+ "object": "chat.completion",
+ "created": 1798148912,
+ "model": "nemochonk-95b-a7b-iq3s",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "",
+    "reasoning_content": "I need respond to user request \"Summarise in one line.\" User provided enormous changelog. Should summarize in one line. Should decide content concise but broad. I should produce one sentence/line capturing major theme: major repository update focused on inference/model serving performance and router-native media/decision workflows, pruning custom infrastructure, plus TUI workbench simplification and docs/bench evidence. Perhaps mention breaking changes. I need one line only. Could be: \"A broad, partly breaking refresh: benchmarked/tuned Strata and model serving, routed media/decision lanes through llama-swap, simplified and slashed the L3MS workbench, and added docs, tests, and media-generation features.\" That covers. Should be accurate. User expects summarization of entire message. Could include \"consolidated toolkits into root\" maybe important. One line can be semicolon. Should not overdo. Perhaps: \"A broad, partly breaking consolidation: benchmarked and tuned Strata/model serving, moved media and decision workloads onto llama-swap, folded toolkits into the repo root and heavily simplified L3MS, while adding docs, tests, and media-generation features.\" That's one line. Ensure no"
+   },
+   "finish_reason": "length"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 16249,
+  "completion_tokens": 250,
+  "total_tokens": 16499,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 249
+  },
+  "service_tier": "standard"
+ },
+ "timings": {
+  "cache_n": 0,
+  "prompt_n": 16249,
+  "prompt_ms": 10189.7,
+  "prompt_per_token_ms": 0.627,
+  "prompt_per_second": 1594.7,
+  "predicted_n": 250,
+  "predicted_ms": 3614.5,
+  "predicted_per_token_ms": 14.458,
+  "predicted_per_second": 69.2,
+  "draft_n": 123,
+  "draft_n_accepted": 67
+ }
+}

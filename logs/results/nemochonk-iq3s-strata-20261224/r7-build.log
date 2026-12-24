@@ -1,0 +1,65 @@
+ninja: Entering directory `vendor/strata-ncx-topk/build-ada'
+[1/40] Building CXX object CMakeFiles/nemochonk_core.dir/nc_cpu_mxfp4.cpp.o
+[2/40] Building CXX object CMakeFiles/nemochonk_core.dir/nc_cpu_mxfp4_avx2.cpp.o
+[3/40] Building CXX object CMakeFiles/nemochonk_core.dir/nc_sk_dispatch.cpp.o
+[4/40] Building CXX object CMakeFiles/nemochonk_core.dir/home/kchauhan/repos/l3ms/vendor/strata-ncx-topk/engine/src/quant/sk_codecs_base.cpp.o
+[5/40] Building CXX object CMakeFiles/nemochonk_core.dir/home/kchauhan/repos/l3ms/vendor/strata-ncx-topk/engine/src/quant/x86/sk_codecs_avx2.cpp.o
+[6/40] Building CUDA object CMakeFiles/nemochonk_core.dir/nc_kernels.cu.o
+[7/40] Building C object CMakeFiles/ncx_zstd.dir/home/kchauhan/repos/l3ms/vendor/strata-ncx-topk/engine/third_party/zstd-dec/common/debug.c.o
+[8/40] Building C object CMakeFiles/ncx_zstd.dir/home/kchauhan/repos/l3ms/vendor/strata-ncx-topk/engine/third_party/zstd-dec/common/entropy_common.c.o
+[9/40] Building C object CMakeFiles/ncx_zstd.dir/home/kchauhan/repos/l3ms/vendor/strata-ncx-topk/engine/third_party/zstd-dec/common/error_private.c.o
+[10/40] Building C object CMakeFiles/ncx_zstd.dir/home/kchauhan/repos/l3ms/vendor/strata-ncx-topk/engine/third_party/zstd-dec/common/fse_decompress.c.o
+[11/40] Building C object CMakeFiles/ncx_zstd.dir/home/kchauhan/repos/l3ms/vendor/strata-ncx-topk/engine/third_party/zstd-dec/common/xxhash.c.o
+[12/40] Building C object CMakeFiles/ncx_zstd.dir/home/kchauhan/repos/l3ms/vendor/strata-ncx-topk/engine/third_party/zstd-dec/common/zstd_common.c.o
+[13/40] Building C object CMakeFiles/ncx_zstd.dir/home/kchauhan/repos/l3ms/vendor/strata-ncx-topk/engine/third_party/zstd-dec/decompress/huf_decompress.c.o
+[14/40] Building C object CMakeFiles/ncx_zstd.dir/home/kchauhan/repos/l3ms/vendor/strata-ncx-topk/engine/third_party/zstd-dec/decompress/zstd_ddict.c.o
+[15/40] Building CUDA object CMakeFiles/nemochonk_core.dir/nc_kquant_kernels.cu.o
+[16/40] Building C object CMakeFiles/ncx_zstd.dir/home/kchauhan/repos/l3ms/vendor/strata-ncx-topk/engine/third_party/zstd-dec/decompress/zstd_decompress.c.o
+[17/40] Building CXX object CMakeFiles/nemochonk_core.dir/home/kchauhan/repos/l3ms/vendor/strata-ncx-topk/engine/src/spec/suffix_drafter.cpp.o
+[18/40] Building C object CMakeFiles/ncx_zstd.dir/home/kchauhan/repos/l3ms/vendor/strata-ncx-topk/engine/third_party/zstd-dec/decompress/zstd_decompress_block.c.o
+[19/40] Building CXX object CMakeFiles/ncx_cpuexp.dir/ncx/ncx_cpu_expert_avx2q.cpp.o
+[20/40] Building CXX object CMakeFiles/ncx_cpuexp.dir/ncx/ncx_cpu_expert_avx2.cpp.o
+[21/40] Building CXX object CMakeFiles/ncx_cpuexp.dir/ncx/ncx_cpu_expert_avx512vnni.cpp.o
+[22/40] Building CXX object CMakeFiles/ncx_cpuexp.dir/ncx/ncx_cpu_expert.cpp.o
+[23/40] Building CXX object CMakeFiles/ncx_cpuexp.dir/ncx/ncx_cpu_expert_avx512.cpp.o
+[24/40] Linking C static library libncx_zstd.a
+[25/40] Building CXX object CMakeFiles/ncx_cpuexp.dir/ncx/ncx_cpu_expert_iq_avx512.cpp.o
+[26/40] Building CXX object CMakeFiles/ncx_cpuexp.dir/ncx/ncx_cpu_expert_iq_avx2.cpp.o
+[27/40] Building CUDA object CMakeFiles/ncx.dir/ncx/ncx_peer.cu.o
+[28/40] Building CUDA object CMakeFiles/nemochonk_core.dir/nc_engine.cu.o
+/home/kchauhan/repos/l3ms/vendor/strata-ncx-topk/engine/third_party/stb/stb_image.h(4276): warning #550-D: variable "old_limit" was set but never used
+     unsigned int cur, limit, old_limit;
+                              ^
+
+Remark: The warnings can be suppressed with "-diag-suppress <warning-number>"
+
+/home/kchauhan/repos/l3ms/vendor/strata-ncx-topk/engine/third_party/stb/stb_image.h(5185): warning #550-D: variable "idata_limit_old" was set but never used
+                 stbi__uint32 idata_limit_old = idata_limit;
+                              ^
+
+/home/kchauhan/repos/l3ms/vendor/strata-ncx-topk/engine/third_party/stb/stb_image.h(6972): warning #550-D: variable "out_size" was set but never used
+        int out_size = 0;
+            ^
+
+/home/kchauhan/repos/l3ms/vendor/strata-ncx-topk/engine/third_party/stb/stb_image.h(6973): warning #550-D: variable "delays_size" was set but never used
+        int delays_size = 0;
+            ^
+
+[29/40] Linking CXX static library libnemochonk_core.a
+[30/40] Building CXX object CMakeFiles/ncx.dir/ncx/ncx_pack.cpp.o
+[31/40] Building CUDA object CMakeFiles/ncx.dir/ncx/ncx_vision.cu.o
+[32/40] Building CXX object CMakeFiles/ncx.dir/ncx/ncx_vision_cpu.cpp.o
+[33/40] Linking CXX static library libncx_cpuexp.a
+[34/40] Building CUDA object CMakeFiles/ncx_topk_test.dir/ncx/ncx_topk_test.cu.o
+[35/40] Building CXX object CMakeFiles/ncx.dir/ncx/ncx_vision_img.cpp.o
+[36/40] Building CUDA object CMakeFiles/ncx.dir/ncx/ncx_main.cu.o
+/home/kchauhan/repos/l3ms/vendor/strata-ncx-topk/engine/src/nemochonk/ncx/ncx_main.cu(1745): warning #550-D: variable "used0" was set but never used
+      size_t used0 = 0;
+             ^
+
+Remark: The warnings can be suppressed with "-diag-suppress <warning-number>"
+
+[37/40] Building CUDA object CMakeFiles/ncx.dir/ncx/ncx_kernels.cu.o
+[38/40] Linking CXX executable ncx
+[39/40] Building CUDA object CMakeFiles/ncx_topk_test.dir/ncx/ncx_kernels.cu.o
+[40/40] Linking CUDA executable ncx_topk_test

@@ -1,0 +1,42 @@
+{
+ "id": "chatcmpl-554f36eb035348d7b87b0213",
+ "object": "chat.completion",
+ "created": 1798153158,
+ "model": "nemochonk-95b-a7b-iq3s",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "Right now in Paris, it\u2019s **18\u00b0C (64\u00b0F) with light rain**.",
+    "reasoning_content": "I'll respond concise. \"It\u2019s currently 18\u00b0C with light rain in Paris.\" Perhaps \"Right now in Paris: 18\u00b0C (64\u00b0F) and light rain.\" Conversion 18C = 64.4F. Could just 18\u00b0C. No need extra. Ensure not claim beyond tool. Respond."
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 274,
+  "completion_tokens": 86,
+  "total_tokens": 360,
+  "prompt_tokens_details": {
+   "cached_tokens": 266
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 66
+  },
+  "service_tier": "standard"
+ },
+ "timings": {
+  "cache_n": 266,
+  "prompt_n": 8,
+  "prompt_ms": 84.2,
+  "prompt_per_token_ms": 10.531,
+  "prompt_per_second": 95.0,
+  "predicted_n": 86,
+  "predicted_ms": 1104.9,
+  "predicted_per_token_ms": 12.848,
+  "predicted_per_second": 77.8,
+  "draft_n": 48,
+  "draft_n_accepted": 31
+ }
+}

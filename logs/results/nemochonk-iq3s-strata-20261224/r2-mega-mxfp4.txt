@@ -1,0 +1,4 @@
+  mega mxfp4 4k read 4121 tok 944.1 t/s, write 256 tok 52.3 t/s
+  mega mxfp4 4k read 4121 tok 1000.4 t/s, write 256 tok 53.4 t/s
+  mega mxfp4 14k read 15329 tok 1034.1 t/s, write 256 tok 53.8 t/s
+  mega mxfp4 14k read 15329 tok 1037.5 t/s, write 256 tok 53.4 t/s

@@ -20,6 +20,7 @@ Canonical internal reference for serving **Mistral NemoChonk Nano 95B-A7B Previe
 | 12-22 | + CPU/PCIe miss split, 4 threads, idle CPU fix `5355c51` | 128K, 25 pinned | **48.6** | 1,037 (pp14k) | Promoted; fallback now (split for text only) | [E11], §5.6 |
 | 12-23 | v2.1.0 port + checkpoint before user messages, `faf0e49` | 128K, 24 pinned | 52.3, 52.2 (live beside it: 51.3, 51.1) | 1,125 to 1,174 (pp14k) | **Live** since 2026-12-23 as `c9fca8d` (one more server fix) | [E13] |
 | 12-23 | same engine, graph cache off, all 28 layers in RAM or no start | 128K, now 28 pinned (27 in the speed test) | 41.5 over 9,000 tokens | - | **Live**: fixes the abort near 5,000 tokens. Quality gate not rerun | [E15] |
+| 12-24 | **Strata v0.2.42 `ncx`**, `GSQ-RCO-IQ3_S`, DMTP-5 | 128K | 76.5 (code, temperature 1.0), 72.2 at 116K | 1,580 (18K), 1,521 (116K) | **Live** as `nemochonk-95b-a7b-iq3s`, the daily. Slightly lower quality than MXFP4 | [E16] |
 
 Rows differ in context, prompt and pinned layers, so they show history, not a controlled comparison. §3 has the controlled ones.
 
@@ -42,10 +43,36 @@ Evidence:
 - **[E13]** [`logs/results/megachonk-v2.1.0-20261223/`](../logs/results/megachonk-v2.1.0-20261223/README.md) (v2.1.0 port: quality, recall, speed)
 - **[E14]** [`logs/results/nemochonk-less-copy-20261223/`](../logs/results/nemochonk-less-copy-20261223/README.md) (scratch size, cache borrow, drafter at 256 MiB)
 - **[E15]** [`logs/results/nemochonk-graph-cache-20261223/`](../logs/results/nemochonk-graph-cache-20261223/README.md) (out of GPU memory in long replies, RAM check at start)
+- **[E16]** [`logs/results/nemochonk-iq3s-strata-20261224/`](../logs/results/nemochonk-iq3s-strata-20261224/README.md) (IQ3_S on Strata `ncx`: speed, drafting, quality, go-live checks)
 
 ---
 
 ## 1. Live Serving Matrix
+
+### Daily: `nemochonk-95b-a7b-iq3s` (since 2026-12-24)
+
+| | |
+|---|---|
+| Aliases | `nemochonk`, `nemochonk-iq3s`, `local/mistral-5-0-nano` (for Vibe) |
+| Weights | ISTA-DASLab `GSQ-RCO-IQ3_S`, 37.2 GiB, on `/mnt/dev`; drafter `DMTP5.strata`, 1.0 GiB |
+| Engine | `vendor/strata-ncx-topk`, branch `ncx-0242-topk`: Strata v0.2.42 + PRs 11440, 11442, 11446, 11136 + PCIe wake-up fix. Server files: `vendor/strata-ncx-patched` |
+| Config | `vendor/strata-ncx-patched/strata-nemochonk-iq3s.json`, mirror in `maintenance/configs/strata/` |
+| Context, K/V | 128K, `q8_0` |
+| Conversations | One request at a time; up to 4 parked in 3 GiB of RAM, so agents taking turns do not reread their prompts |
+| Images | No; use `nemochonk-95b-a7b-vision` |
+
+- **Against MXFP4:** about 1.5 times the writing speed; same top token 92.8%, KLD 0.042, perplexity about 3% higher. The loss is the
+  quant, not the engine: llama.cpp scores the same file the same.
+- **Keep `NCX_SPEC_CPU=0`:** it stops a slow PCIe reading from moving experts to the CPU while drafting, which made greedy text vary.
+- **Mistral Vibe (3.2.9 or later):** model name `local/mistral-5-0-nano`, thinking `max`, `max_context_length = 131072`, `auto_compact_threshold = 96000`. The
+  name matters: Vibe matches the part after the slash and then uses its Mistral 5 summary instructions. Its main system prompt comes from Mistral's server
+  when signed in with telemetry on; otherwise it uses a built-in prompt. To use a saved copy, pass `--system-prompt-file FILE`: 3.2.9 ignores a
+  custom file named in `system_prompt_id`.
+- **Do not raise the expert slots further:** 3,122 slots left 69 MiB of VRAM free, for about 2% more speed [E16].
+- **Rollback of PR 11136:** set `exe` and `cwd` in the JSON back to `vendor/strata-ncx-patched/build-ada`.
+- **Rollback:** move the `nemochonk` alias back to `nemochonk-95b-a7b` in `llama-swap.yaml`.
+
+### Comparison and vision: MXFP4 on MegaChonk
 
 | | `nemochonk-95b-a7b` (text) | `nemochonk-95b-a7b-vision` |
 |---|---|---|
@@ -56,7 +83,7 @@ Evidence:
 | Free-RAM reserve | 6,144 MiB | 9,444 MiB |
 | CPU/PCIe miss split (§5.6) | 50%, 4 threads | off, untested with images |
 | Token guessing | off | off |
-| Aliases | `nemochonk`, `megachonk` | `nemochonk-vision`, `megachonk-vision` |
+| Aliases | `nemochonk-mxfp4`, `megachonk` | `nemochonk-vision`, `megachonk-vision` |
 
 - **Vision switched to host-RAM encoder (2026-12-23):** `nemochonk-95b-a7b-vision` moved from `--mmproj-on-demand`
   to `--no-mmproj-offload`, and `-fitt 768` to `-fitt 512` (matching the text profile), after a live CUDA OOM: a
@@ -277,6 +304,8 @@ cause: 24 and 26 pinned layers split at token 100 over a 0.163 against 0.160 cho
 
 ### 4.3 The Strata line (closed 2026-12-22)
 
+> This is the old `nc` engine. Upstream's newer `ncx` engine is live since 2026-12-24 (§1, [E16]).
+
 It writes at about 50 t/s, but only at 2K context, and matches the reference top word **91.6%** of the time against 98.0% for
 `chonk.cpp`. The likely cause is the scorer (an extra start token and the prefill path), but the fix was never built.
 
@@ -361,6 +390,8 @@ Useful upstream: `#35373` (half-size taps), `#33068` (shared compute buffers, ab
 block, for TensorFold). No NemoChonk DFlash 2 PR was found on 2026-12-22.
 
 ### 5.4 The bigger lever: smaller experts
+
+> Done 2026-12-24 with ISTA-DASLab's `IQ3_S`: it is now the daily, MXFP4 is kept for comparison (§1, [E16]).
 
 Smaller experts cut the bytes per miss **and** fit more slots, which also makes every guess cheaper to check.
 `Xylolabs/...-GSQ-RCO-GGUF` has an `IQ3_XXS` at 38.5 GiB (about 25% less expert data) and an `IQ3_S` at 41.2 GiB.

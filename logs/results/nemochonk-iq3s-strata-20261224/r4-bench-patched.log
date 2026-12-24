@@ -1,0 +1,33 @@
+[ncx] elastic KV ON (granule 2.0 MiB, ctx=131072, kv=q8_0 from --kv)
+[ncx] GGUF opened: 40 blocks (28 MoE x 512 experts = 33.16 GiB packed experts, routing prior: Strata 28x512)
+[ncx] Section 1 (0.00 GiB) read sequentially in 0.0s
+[ncx] ARCH NVIDIA GeForce RTX 4070: sm_89, 46 SMs, L2 36 MiB, VRAM 11.6 GiB (discrete) -> class Ada, table: RTX 4090/4070 Ti (Ada): dp4a experts + Adaptive MTP (all-512 on >=22 GiB, 32K 2b proxy, dual-stream CUDA graph, depth 1-5) | w1 rows/warp 4, w2 passes 4, graphs on (T<=8), scratch 1/8 [16..128] slots, reserve 0.375 GiB, drafting default on, tmax 1024, experts int8 dp4a, int8 activations
+[ncx] PLAN: context 0.78 + trunk 2.45 + state 0.03 (kv_max 0.78 elastic) + scratch 0.74 + experts 7.27 (pool 2889) = 11.27 GiB of budget 11.64 GiB
+[ncx] trunk uploaded: 2.68 GiB in 3.7s
+[ncx] host link 6.7 GB/s (pinned H2D): CPU experts on (off at >= 18 GB/s)
+[ncx] CPU experts: 8 threads (avxvnni), misses of decode steps are computed in place from RAM; promotion after 2 misses
+[ncx] split miss policy: cpu_max_pinned=16 cpu_max_pageable=16 async_promo=on promo_budget=3 admit_margin=1.00
+[ncx] experts: POOL 3071 exact-size hot slots + 128 scratch x 2.58 MiB (7.31 GiB VRAM, elastic VMM), pinned RAM 33.16 GiB, pageable RAM 0.00 GiB, seeded 3071 hot experts in 44.7s
+[ncx] READY: trunk 2.68 GiB + experts 7.31 GiB (pool) + state 0.03 GiB; GPU used 11.34 GiB of 11.64 GiB (plan 11.27 GiB, delta 68 MiB); load 48.4s
+[kv] pos 4096: mapped 0.047 GiB of 0.78 GiB reserved; device used 11.38 GiB
+[pp-pool] prefill chunk 4096 (super 4096, S=1, decode 1024): 0.97 GiB borrowed from 495 hot slots (495 evicted, 16%), 138 stg groups, 0 ms
+[pp-pool] + 64 staging slots (0.16 GiB), scratch region now 192 slots (96/half)
+[pp-pool] restored 495 experts (0 reused untouched, zero copy), 1138 ms issue (prefill 2.74s since begin)
+[pp-pool] PCIe during the prefill: 27.32 GiB of expert slabs uploaded in 2.74s = 9.98 GiB/s (10.72 GB/s) average, 11760 expert copies
+[bench] prefill 4096 tokens: 2.79s = 1469.4 tok/s
+[kv] reset: unmapped 0.047 GiB (mapped now 0.000 GiB); device used 11.42 GiB
+[kv] pos 14336: mapped 0.094 GiB of 0.78 GiB reserved; device used 11.51 GiB
+[pp-pool] prefill chunk 4096 (super 14336, S=4, decode 1024): 1.51 GiB borrowed from 735 hot slots (735 evicted, 24%), 138 stg groups, 1 ms
+[pp-pool] + 64 staging slots (0.16 GiB), scratch region now 192 slots (96/half)
+[pp-pool] restored 735 experts (0 reused untouched, zero copy), 900 ms issue (prefill 8.61s since begin)
+[pp-pool] PCIe during the prefill: 27.86 GiB of expert slabs uploaded in 8.61s = 3.24 GiB/s (3.48 GB/s) average, 12000 expert copies
+[bench] prefill 14336 tokens: 8.68s = 1651.6 tok/s
+[kv] reset: unmapped 0.094 GiB (mapped now 0.000 GiB); device used 11.42 GiB
+[kv] elastic pool shrink: hot slots 3071 -> 2939 (freed 0.297 GiB VRAM for KV growth)
+[kv] pos 64693: mapped 0.406 GiB of 0.78 GiB reserved; device used 11.53 GiB
+[pp-pool] prefill chunk 4096 (super 16384, S=4, decode 1024): 1.59 GiB borrowed from 771 hot slots (771 evicted, 26%), 139 stg groups, 1 ms
+[pp-pool] + 64 staging slots (0.16 GiB), scratch region now 192 slots (96/half)
+[pp-pool] restored 771 experts (0 reused untouched, zero copy), 842 ms issue (prefill 39.49s since begin)
+[pp-pool] PCIe during the prefill: 112.96 GiB of expert slabs uploaded in 39.49s = 2.86 GiB/s (3.07 GB/s) average, 48672 expert copies
+[bench] decode 256 tokens: 3.78s = 67.80 tok/s (expert hit rate 0.836, fetched 10.51 GiB, SSD reads 0)
+{"prefill_tok_s":{"4096":1469.4,"14336":1651.6},"decode_tok_s":67.80,"decode_tokens":256,"vram_used_gib":11.53,"ram_used_gib":37.35,"ssd_reads":false,"ssd_read_count":0,"expert_hit_rate":0.8362,"expert_mode":"pool","expert_bytes_fetched_decode_gib":10.505,"max_ctx":131072,"tmax":1024}

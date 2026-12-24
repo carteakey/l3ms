@@ -1,0 +1,1 @@
+[megachonk] NOT STARTED: NemoChonk did not start: not enough free RAM. It needs 51.1 GiB free and 47.4 GiB is free, so free 3.7 GiB more. Biggest users: python 3.1 GiB (18), ardia 2.0 GiB (17), agy 0.9 GiB (7). To see what can be closed: maintenance/inference-mode.py status --need 52340 (in /home/kchauhan/repos/l3ms). Then send the message again, or switch model.

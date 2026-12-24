@@ -1,0 +1,23 @@
+[ncx] elastic KV ON (granule 2.0 MiB, ctx=8192, kv=q8_0 from --kv)
+[ncx] GGUF opened: 40 blocks (28 MoE x 512 experts = 33.16 GiB packed experts, routing prior: Strata 28x512)
+[ncx] Section 1 (0.00 GiB) read sequentially in 0.0s
+[ncx] ARCH NVIDIA GeForce RTX 4070: sm_89, 46 SMs, L2 36 MiB, VRAM 11.6 GiB (discrete) -> class Ada, table: RTX 4090/4070 Ti (Ada): dp4a experts + Adaptive MTP (all-512 on >=22 GiB, 32K 2b proxy, dual-stream CUDA graph, depth 1-5) | w1 rows/warp 4, w2 passes 4, graphs on (T<=8), scratch 1/8 [16..64] slots, reserve 0.250 GiB, drafting default on, tmax 1024, experts int8 dp4a, int8 activations
+[ncx] PLAN: context 0.78 + trunk 2.45 + state 0.03 (kv_max 0.05 elastic) + scratch 0.58 + experts 7.56 (pool 3003) = 11.39 GiB of budget 11.64 GiB
+[ncx] trunk uploaded: 2.68 GiB in 3.6s
+[ncx] host link 24.4 GB/s (pinned H2D): CPU experts to be timed against the copy path (off at >= 18 GB/s)
+[ncx] CPU experts: 8 threads (avxvnni), misses of decode steps are computed in place from RAM; promotion after 3 misses
+[ncx] CPU expert timing: 1 job 131 us, 3 jobs 335 us vs 3 slab copies 314 us (7.3 MiB at 24.4 GB/s): split cpu_max_pinned=0 cpu_max_pageable=4
+[ncx] experts: POOL 3241 exact-size hot slots + 64 scratch x 2.58 MiB (7.53 GiB VRAM, elastic VMM), pinned RAM 33.16 GiB, pageable RAM 0.00 GiB, seeded 3241 hot experts in 51.0s
+[ncx] READY: trunk 2.68 GiB + experts 7.53 GiB (pool) + state 0.03 GiB; GPU used 11.46 GiB of 11.64 GiB (plan 11.39 GiB, delta 68 MiB); load 54.6s
+[kv] pos 4096: mapped 0.047 GiB of 0.08 GiB reserved; device used 11.51 GiB
+[pp-pool] prefill chunk 4096 (super 4096, S=1, decode 512): 0.97 GiB borrowed from 498 hot slots (498 evicted, 15%), 191 stg groups, 1 ms
+[pp-pool] + 64 staging slots (0.16 GiB), scratch region now 128 slots (64/half)
+[golden] c0: 4096 positions in 6.0s -> /mnt/dev/kld-tmp/nemo-iq3s/ncx-r8/c0.bin
+[pp-pool] restored 497 experts (1 reused untouched, zero copy), 6 ms issue (prefill 5.99s since begin)
+[pp-pool] PCIe during the prefill: 23.57 GiB of expert slabs uploaded in 5.99s = 3.94 GiB/s (4.23 GB/s) average, 10152 expert copies
+[kv] reset: unmapped 0.047 GiB (mapped now 0.000 GiB); device used 11.54 GiB
+[kv] elastic pool shrink: hot slots 3241 -> 3210 (freed 0.064 GiB VRAM for KV growth)
+[kv] pos 4096: mapped 0.047 GiB of 0.08 GiB reserved; device used 11.52 GiB
+[pp-pool] prefill chunk 4096 (super 4096, S=1, decode 512): 0.97 GiB borrowed from 497 hot slots (497 evicted, 15%), 191 stg groups, 1 ms
+[pp-pool] + 64 staging slots (0.16 GiB), scratch region now 128 slots (64/half)
+[golden] c1: 4096 positions in 6.0s -> /mnt/dev/kld-tmp/nemo-iq3s/ncx-r8/c1.bin

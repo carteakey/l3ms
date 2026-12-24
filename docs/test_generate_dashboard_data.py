@@ -217,7 +217,7 @@ models:
         self.assertEqual(by_id["inkling-2-mini"]["editTps"], 112.5)
         self.assertNotIn("Preload", by_id["gemma-4-26b-qat-mtp"]["tags"])
         self.assertNotIn("startup preload", by_id["gemma-4-26b-qat-mtp"]["description"].lower())
-        self.assertEqual(len(payload["engines"]["engines"]), 13)
+        self.assertEqual(len(payload["engines"]["engines"]), 14)
         self.assertGreaterEqual(len(payload["inklingProgression"]), 8)
         self.assertEqual(payload["roofline"]["hardwareBaselines"][0]["measured"], 455.8)
         self.assertEqual(payload["roofline"]["hardwareBaselines"][1]["measured"], 78.2)

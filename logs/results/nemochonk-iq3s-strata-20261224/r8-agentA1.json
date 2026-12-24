@@ -1,0 +1,42 @@
+{
+ "id": "chatcmpl-028835a4d35b4ea6970712b9",
+ "object": "chat.completion",
+ "created": 1798153203,
+ "model": "nemochonk-95b-a7b-iq3s",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "",
+    "reasoning_content": "I need respond to user latest: \"Say it in five words.\" Should understand context. User initially pasted huge changelog and said \"Summarise in one line.\" Assistant weirdly responded \"ok\". Now user says \"Say it in five words.\" I'll provide a five-word summary of the changelog. Should count exactly five words. Should capture main gist: L3MS model-serving TUI updates, performance/memory fixes, docs etc. Should have exactly five words. Could say \"L3MS gains performance, reliability, and usability improvements.\" Count L3MS(1) gains2 performance3 reliability4 and 5 usability6 improvements7. Should have five. \"L3MS improves speed, stability, and usability.\" Count L3MS1 improves2 speed3 stability4 and 5 usability6. Six. \"L3MS: faster, safer, more usable.\" L3MS:1 faster2 safer3 more4 usable5. Exactly five words. Is that good summary? Changelog mainly local model serving platform improvements: performance, reliability, usability. \"L3MS: faster, safer, more usable.\" Five words if punctuation ignored. Could be \"L3MS improves speed"
+   },
+   "finish_reason": "length"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 18062,
+  "completion_tokens": 250,
+  "total_tokens": 18312,
+  "prompt_tokens_details": {
+   "cached_tokens": 18052
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 249
+  },
+  "service_tier": "standard"
+ },
+ "timings": {
+  "cache_n": 18052,
+  "prompt_n": 10,
+  "prompt_ms": 159.6,
+  "prompt_per_token_ms": 15.955,
+  "prompt_per_second": 62.7,
+  "predicted_n": 250,
+  "predicted_ms": 3134.0,
+  "predicted_per_token_ms": 12.536,
+  "predicted_per_second": 79.8,
+  "draft_n": 139,
+  "draft_n_accepted": 95
+ }
+}

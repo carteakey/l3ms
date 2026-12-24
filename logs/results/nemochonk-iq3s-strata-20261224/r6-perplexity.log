@@ -1,0 +1,58 @@
+0.00.451.166 W llama_model_loader: tensor overrides to CPU are used with mmap enabled - consider using --load-mode none for better performance
+0.30.502.232 W init_dev: 15 layers: in-graph MoE cache/prefetch disabled (expert tensor 'blk.3.ffn_up_exps.weight' buffer type 'CPU_Mapped' != host buffer type 'CUDA_Host': 18720.00 MiB in 30 pageable buffers, 0.00 MiB in 0 pinned buffers; the weights are memory-mapped, load them to pinned memory with -lm none); falling back to host scheduler path
+0.30.502.239 W init_dev: 1 layers: in-graph MoE cache/prefetch disabled (expert tensor 'blk.4.ffn_up_exps.weight' buffer type 'CPU_Mapped' != host buffer type 'CUDA_Host': 888.00 MiB in 2 pageable buffers, 0.00 MiB in 0 pinned buffers; the weights are memory-mapped, load them to pinned memory with -lm none); falling back to host scheduler path
+0.30.502.242 W init_dev: 2 layers: in-graph MoE cache/prefetch disabled (expert tensor 'blk.5.ffn_up_exps.weight' buffer type 'CPU_Mapped' != host buffer type 'CUDA_Host': 2160.00 MiB in 4 pageable buffers, 0.00 MiB in 0 pinned buffers; the weights are memory-mapped, load them to pinned memory with -lm none); falling back to host scheduler path
+0.30.502.245 W init_dev: 3 layers: in-graph MoE cache/prefetch disabled (expert tensor 'blk.8.ffn_up_exps.weight' buffer type 'CPU_Mapped' != host buffer type 'CUDA_Host': 3528.00 MiB in 6 pageable buffers, 0.00 MiB in 0 pinned buffers; the weights are memory-mapped, load them to pinned memory with -lm none); falling back to host scheduler path
+0.30.502.247 W init_dev: 1 layers: in-graph MoE cache/prefetch disabled (expert tensor 'blk.9.ffn_up_exps.weight' buffer type 'CPU_Mapped' != host buffer type 'CUDA_Host': 1248.00 MiB in 2 pageable buffers, 0.00 MiB in 0 pinned buffers; the weights are memory-mapped, load them to pinned memory with -lm none); falling back to host scheduler path
+0.30.502.250 W init_dev: 3 layers: in-graph MoE cache/prefetch disabled (expert tensor 'blk.18.ffn_up_exps.weight' buffer type 'CPU_Mapped' != host buffer type 'CUDA_Host': 3456.00 MiB in 6 pageable buffers, 0.00 MiB in 0 pinned buffers; the weights are memory-mapped, load them to pinned memory with -lm none); falling back to host scheduler path
+0.30.502.253 W init_dev: 3 layers: in-graph MoE cache/prefetch disabled (expert tensor 'blk.20.ffn_up_exps.weight' buffer type 'CPU_Mapped' != host buffer type 'CUDA_Host': 3960.00 MiB in 6 pageable buffers, 0.00 MiB in 0 pinned buffers; the weights are memory-mapped, load them to pinned memory with -lm none); falling back to host scheduler path
+0.30.958.691 I cmn          init: llama threadpool init, n_threads = 10
+0.31.220.469 I 
+0.31.220.533 I system_info: n_threads = 10 (n_threads_batch = 16) / 16 | CUDA : ARCHS = 890 | USE_GRAPHS = 1 | FA_QUANTS = q4_0-q4_0,q8_0-q8_0,f16-f16,bf16-bf16,f8_e4m3-f8_e4m3 | NATIVE_FP8 = 1 | CPU : SSE3 = 1 | SSSE3 = 1 | AVX = 1 | AVX_VNNI = 1 | AVX2 = 1 | F16C = 1 | FMA = 1 | BMI2 = 1 | LLAMAFILE = 1 | OPENMP = 1 | REPACK = 1 | 
+0.31.544.556 I kl_divergence: computing over 2 chunks, n_ctx=4096, batch_size=4096, n_seq=1
+0.47.027.762 I kl_divergence: 15.48 seconds per pass - ETA 0.50 minutes
+
+chunk             PPL               ln(PPL(Q)/PPL(base))          KL Divergence              Δp RMS            Same top p
+   1       5.4701 ±    0.3222       0.02396 ±    0.00713       0.03666 ±    0.00136     5.030 ±  0.254 %    91.939 ±  0.602 %
+   2       4.6235 ±    0.1889       0.03121 ±    0.00643       0.04347 ±    0.00309     5.624 ±  0.212 %    92.868 ±  0.402 %
+
+====== Perplexity statistics ======
+Mean PPL(Q)                   :   4.623479 ±   0.188898
+Mean PPL(base)                :   4.481401 ±   0.180687
+Cor(ln(PPL(Q)), ln(PPL(base))):  98.75%
+Mean ln(PPL(Q)/PPL(base))     :   0.031212 ±   0.006434
+Mean PPL(Q)/PPL(base)         :   1.031704 ±   0.006638
+Mean PPL(Q)-PPL(base)         :   0.142077 ±   0.030318
+
+====== KL divergence statistics ======
+Mean    KLD:   0.043472 ±   0.003091
+Maximum KLD:  10.965609
+99.9%   KLD:   1.476727
+99.0%   KLD:   0.359000
+95.0%   KLD:   0.154083
+90.0%   KLD:   0.105781
+Median  KLD:   0.009120
+10.0%   KLD:   0.000012
+ 5.0%   KLD:   0.000003
+ 1.0%   KLD:  -0.000000
+ 0.1%   KLD:  -0.000002
+Minimum KLD:  -0.000004
+
+====== Token probability statistics ======
+Mean    Δp: -0.304 ± 0.088 %
+Maximum Δp: 55.516%
+99.9%   Δp: 36.598%
+99.0%   Δp: 17.391%
+95.0%   Δp:  6.622%
+90.0%   Δp:  3.121%
+75.0%   Δp:  0.195%
+Median  Δp: -0.000%
+25.0%   Δp: -0.581%
+10.0%   Δp: -4.206%
+ 5.0%   Δp: -8.162%
+ 1.0%   Δp: -19.122%
+ 0.1%   Δp: -41.781%
+Minimum Δp: -62.485%
+RMS Δp    :  5.624 ± 0.212 %
+Same top p: 92.868 ± 0.402 %
+

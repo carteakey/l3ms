@@ -1,0 +1,130 @@
+[PASS/CHECK] Auto CPU threads: usable=16 of 16 online -> pool=13: OK
+[PASS/CHECK] MXFP4 AVX-512 parity skipped (CPU ISA=avx2-fma)
+[SKIP] K-quant CPU AVX-512 parity: AVX-512 VNNI not available at runtime
+[PASS] IQ/MXFP4 CPU AVX2+AVX-512 vs scalar IQ2_XXS   worst rel err 4.62e-07
+[PASS] IQ/MXFP4 CPU AVX2+AVX-512 vs scalar IQ2_XS    worst rel err 5.75e-07
+[PASS] IQ/MXFP4 CPU AVX2+AVX-512 vs scalar IQ3_XXS   worst rel err 3.70e-07
+[PASS] IQ/MXFP4 CPU AVX2+AVX-512 vs scalar MXFP4_BLK worst rel err 4.59e-07
+[PASS] IQ/MXFP4 CPU AVX2+AVX-512 vs scalar IQ2_S     worst rel err 4.34e-07
+[PASS] IQ/MXFP4 CPU AVX2+AVX-512 vs scalar IQ3_S     worst rel err 3.59e-07
+[PASS/CHECK] AVX2 f32->bf16 CPU staging parity (N=1029): bad=0
+[PASS/CHECK] MXFP4 CPU(AVX2) vs GPU(CUDA): cos=1.0000000 max_abs=0.031250
+[PASS/CHECK] Grouped 5-tok GPU(0B-smem uint4) vs CPU MXFP4: cos=1.0000000 max_abs=1.899963
+[PASS/CHECK] GDP Householder=3 recurrence GPU vs CPU ref: max_abs=0.000000
+[PASS/CHECK] GDP warp128x8 MTP+ssm_hist+hh_outer (T=4, H=24): max_o=0.000000 max_s=2.05e-08 max_hist=2.24e-08
+[PASS/CHECK] GDP o_norm_gated warp64 prefill (T=64, H=24, dv=64): max_abs=0.001953
+[PASS/CHECK] GDP WY Chunked Prefill (ST, T=96): out_cos=1.0000000 max=0.00001 | ssm_cos=1.0000000 max=0.000000
+[BENCH] GDP Prefill (T=256, H=24): seq=1.052ms wy=3.249ms (0.32x)
+[PASS/CHECK] GDP WY Chunked Prefill (GGUF, T=77): out_cos=1.0000000 max=0.00006 | ssm_cos=1.0000000 max=0.000000
+[PASS/CHECK] DSA Lightning Indexer top-2048 over 2500 tokens: bad=0
+[PASS/CHECK] FP8-E4M3 block-32 CUDA GEMV(M=1) rel=1.26e-07 | GEMV(M=6,null-scratch) cos=1.0000000 | GEMM(M=8) f32=1.0000000 bf16=0.9999988
+[PASS] FP8 F32 scale validation
+[PASS/CHECK] GPU UE8M0 scale=255 -> 0.0f parity (batched+grouped): bad=0
+[PASS/CHECK] Prefill Linear BF16/F16 (M=8): BF16(bf16=0.9999986 f32=1.0000000) F16(bf16=0.9999986 f32=1.0000000)
+[PASS/CHECK] Grouped 5-tok AVX2 MXFP4 vs single-tok: rel=2.37e-08 max_abs=0.004883
+[PASS/CHECK] CUDA S4_K (fwht64+DP4A) vs CPU sk_codecs: cos=1.0000000 max_abs=0.000008
+[PASS/CHECK] CUDA S3_K (fwht64+DP4A) vs CPU sk_codecs: cos=1.0000000 max_abs=0.000004
+[PASS/CHECK] CUDA S2_K (fwht64+DP4A) vs CPU sk_codecs: cos=1.0000000 max_abs=0.000001
+[PASS/CHECK] Parallel MoE router (score bias): id_mismatch=0 max_w_diff=5.96e-08
+[PASS/CHECK] Parallel MoE router (logit bias): id_mismatch=0 max_w_diff=2.98e-08
+[PASS/CHECK] K-Quant Q4_K CUDA(M=1/4/6/16) min_cos=0.9999876 | MoE batched=1.0000000 smem_grp5=1.0000000
+[PASS/CHECK] K-Quant Q6_K CUDA(M=1/4/6/16) min_cos=0.9999892 | MoE batched=0.9999927 smem_grp5=0.9999991
+[PASS/CHECK] K-Quant Q5_K CUDA(M=1/4/6/16) min_cos=0.9999827 | MoE batched=1.0000000 smem_grp5=1.0000000
+[PASS/CHECK] K-Quant Q3_K CUDA(M=1/4/6/16) min_cos=0.9999900 | MoE batched=1.0000000 smem_grp5=1.0000000
+[PASS/CHECK] K-Quant Q8_0 CUDA(M=1/4/6/16) min_cos=0.9999911 | MoE batched=1.0000000 smem_grp5=0.9999997 tc_grp5=0.9999997
+[PASS/CHECK] K-Quant Q4_0 CUDA(M=1/4/6/16) min_cos=0.9999907 | MoE batched=0.9999982 smem_grp5=0.9999992
+[PASS/CHECK] K-Quant Q4_1 CUDA(M=1/4/6/16) min_cos=0.9999831 | MoE batched=1.0000000 smem_grp5=1.0000000
+[PASS/CHECK] K-Quant Q5_0 CUDA(M=1/4/6/16) min_cos=0.9999914 | MoE batched=0.9999998 smem_grp5=0.9999999
+[PASS/CHECK] K-Quant Q5_1 CUDA(M=1/4/6/16) min_cos=0.9999869 | MoE batched=1.0000000 smem_grp5=1.0000000
+[PASS/CHECK] K-Quant Q2_K CUDA(M=1/4/6/16) min_cos=0.9999914 | MoE batched=1.0000000 smem_grp5=0.9999999
+[PASS/CHECK] K-Quant IQ2_XXS CUDA(M=1/4/6/16) min_cos=0.9999906 | MoE batched=1.0000000 smem_grp5=0.9999996 tc_grp5=0.9999996
+[PASS/CHECK] K-Quant IQ2_XS CUDA(M=1/4/6/16) min_cos=0.9999910 | MoE batched=1.0000000 smem_grp5=1.0000000 tc_grp5=1.0000000
+[PASS/CHECK] K-Quant IQ2_S CUDA(M=1/4/6/16) min_cos=0.9999899 | MoE batched=1.0000000 smem_grp5=1.0000000 tc_grp5=1.0000000
+[PASS/CHECK] K-Quant IQ3_XXS CUDA(M=1/4/6/16) min_cos=0.9999906 | MoE batched=1.0000000 smem_grp5=1.0000000 tc_grp5=1.0000000
+[PASS/CHECK] K-Quant IQ3_S CUDA(M=1/4/6/16) min_cos=0.9999902 | MoE batched=1.0000000 smem_grp5=1.0000000 tc_grp5=1.0000000
+[PASS/CHECK] K-Quant IQ4_NL CUDA(M=1/4/6/16) min_cos=0.9999905 | MoE batched=0.9999997 smem_grp5=1.0000000 tc_grp5=1.0000000
+[PASS/CHECK] K-Quant IQ4_XS CUDA(M=1/4/6/16) min_cos=0.9999857 | MoE batched=0.9999976 smem_grp5=0.9999997 tc_grp5=0.9999997
+[PASS/CHECK] K-Quant IQ1_S CUDA(M=1/4/6/16) min_cos=0.9999921 | MoE batched=1.0000000 smem_grp5=0.9999988
+[PASS/CHECK] K-Quant IQ1_M CUDA(M=1/4/6/16) min_cos=0.9999895 | MoE batched=1.0000000 smem_grp5=0.9999999
+[PASS/CHECK] K-Quant MXFP4_BLK CUDA(M=1/4/6/16) min_cos=0.9999909 | MoE batched=1.0000000 smem_grp5=1.0000000 tc_grp5=1.0000000
+[PASS/CHECK] K-Quant MXFP4_BLK/IQ2_XS CUDA(M=1/4/6/16) min_cos=0.9999901 | MoE batched=1.0000000 smem_grp5=0.9999999 tc_grp5=0.9999999
+[PASS/CHECK] K-Quant MXFP4_BLK/IQ3_XXS CUDA(M=1/4/6/16) min_cos=0.9999908 | MoE batched=1.0000000 smem_grp5=1.0000000 tc_grp5=1.0000000
+[PASS/CHECK] K-Quant IQ3_XXS/MXFP4_BLK CUDA(M=1/4/6/16) min_cos=0.9999905 | MoE batched=1.0000000 smem_grp5=0.9999997 tc_grp5=0.9999997
+[PASS] K-quant TC grouped MXFP4_BLK/IQ2_XS T=100 one group vs dp4a groups of 8: cos=1.0000000 worst token=1.0000000
+[PASS] K-quant TC grouped IQ3_XXS/IQ2_XXS T=100 one group vs dp4a groups of 8: cos=1.0000000 worst token=0.9999999
+[PASS] K-quant TC grouped IQ4_XS/Q8_0 T=100 one group vs dp4a groups of 8: cos=1.0000000 worst token=1.0000000
+[PASS] K-quant TC grouped IQ4_NL/IQ3_XXS T=100 one group vs dp4a groups of 8: cos=1.0000000 worst token=1.0000000
+[PASS] K-quant TC grouped IQ3_S/IQ3_XXS T=100 one group vs dp4a groups of 8: cos=1.0000000 worst token=1.0000000
+[PASS] K-quant TC grouped IQ3_S/IQ2_S T=100 one group vs dp4a groups of 8: cos=1.0000000 worst token=1.0000000
+[PASS] K-quant TC grouped IQ3_S/IQ3_S T=100 one group vs dp4a groups of 8: cos=1.0000000 worst token=1.0000000
+[PASS] K-quant TC grouped IQ3_XXS/IQ3_XXS T=100 one group vs dp4a groups of 8: cos=1.0000000 worst token=0.9999999
+[PASS] K-quant TC grouped IQ3_XXS/IQ2_S T=100 one group vs dp4a groups of 8: cos=1.0000000 worst token=1.0000000
+[PASS] K-quant TC grouped IQ2_XXS/IQ2_S T=100 one group vs dp4a groups of 8: cos=1.0000000 worst token=1.0000000
+[PASS] K-quant TC grouped IQ3_XXS/IQ3_S T=100 one group vs dp4a groups of 8: cos=1.0000000 worst token=1.0000000
+[PASS/CHECK] Fused Q8_1 epilogues (7 kernels vs standalone): 0 byte diff
+[PASS/CHECK] MQA-16 Shared-KV (kv=  64): cos=0.9999986 q8_byte_diff=0
+[PASS/CHECK] MQA-16 Shared-KV (kv=1024): cos=0.9999987 q8_byte_diff=0
+[PASS/CHECK] 256K DSA 11-bit parallel radix Top-2048 over 65536 tokens: bad=0
+[PASS/CHECK] MQA Tiled MMA TC (dense-H16, T=64, kv=2112): cos=1.0000000 max=0.00012 | ref=4.176ms tc=2.055ms (2.03x)
+[PASS/CHECK] MQA Tiled MMA TC (dense-H32, T=64, kv=1088): cos=1.0000000 max=0.00012 | ref=3.490ms tc=1.080ms (3.23x)
+[PASS/CHECK] MQA Tiled MMA TC (sparse-H16, T=64, kv=4160): cos=1.0000000 max=0.00012 | ref=4.140ms tc=1.675ms (2.47x)
+[PASS/CHECK] Peer Direct Wait Timeout/Abort: timeout_flag=1 abort_flag=2
+[PASS/CHECK] Peer Direct Guarded Add: OK
+[SKIP] Peer Direct Signal MXFP4 GPU1->GPU0 test requires >= 2 CUDA devices (found 1)
+[PASS/CHECK] Q8_1 ActImg Subnormal (1e-38f -> finite 0): bad=0
+[PASS/CHECK] Q8_1_G64 FWHT64 Subnormal (1e-38f -> finite 0): bad=0
+[PASS/CHECK] MXFP4 W1 Grouped (inter_dim=100, non-mult16): err=0 cos=1.0000000 max_abs=0.000000
+[PASS/CHECK] MXFP4 W1 Grouped warp-divergence (inter_dim=97): err=0 cos=1.0000000 max_abs=0.000000
+[PASS/CHECK] Router Top-K (-inf/NaN, E=256): oob=0 dup=0 nonfin=0 finite_top3=(200,42,17)
+[PASS/CHECK] Prefix Checkpoint DSA/MTP KV Invalidation: OK
+[PASS/CHECK] Elastic CUDA VMM (dev=0, gran=2 MiB): borrow 2 chunks & return 1 OK
+[PASS/CHECK] eprof + Peer 1:1 balanced placement (5 cases, bijection + monotonic + 50/50 top split): OK
+[PASS/CHECK] GPU Sampling top bin: err=0 id=1 score=-0.46615
+[PASS/CHECK] GPU Sampling (V=262144): c100=55 c200=45 bad=0 filtered_cnt=2
+[PASS/CHECK] GPU top_k=20 histogram filter (min_p=0.0, V=262144): no_topk_cnt=1025 topk_cnt=20
+[PASS/CHECK] sampling_dist top_k heap vs full sort (5 configs, V=262144, max |dw| 0.00e+00)
+[PASS/CHECK] Gumbel sampler top-draw clamp (seed 0x70c243c2e68f4879, logits [-20, 0]): picked 1
+[PASS/CHECK] MXFP4 Grouped WMMA TC (T=32, L=768, I=768): cos=1.0000000 | 64x32-tok (L=3072,I=1024): ref=31.954ms tc=2.051ms (15.58x)
+[PASS/CHECK] MoE MXFP4 combine determinism (batched==grouped + TC prefill): seq_rep=0 grp_vs_seq=0 tc_rep=0
+[PASS/CHECK] mmproj GGUF guard OK (STRATA_TEST_MMPROJ unset, skipped live encode)
+[PASS/CHECK] GGUF reader lifetime (switch/reopen/concurrent path keying)
+[PASS/CHECK] DSA Indexer WMMA TC (T=256, kv=32768, K=2048): mismatch=0 | ref=2.656ms tc=0.961ms (2.76x)
+[PASS/CHECK] DSA top-k for verify steps, single-block vs multi-block (T=1,2,4,6): 60 cases, 143 rows tied at the K-th score, bad rows=0
+[PASS/CHECK] DSA top-k determinism (tie-stable ascending, single vs multi-block, T=1 vs T=4): 24 checks
+[PASS/CHECK] Dense BF16 Prefill Cache (Q4_K M=256 N=3072 K=3072): diff=0 | deq=0.126ms cached=0.103ms (1.22x)
+[PASS/CHECK] DSA KV quant parity (dense: Q8_0 cos=0.999990, Q4_0 cos=0.997781 | sparse: Q8_0 cos=0.999990, Q4_0 cos=0.997791)
+[PASS/CHECK] DSA KV Q5_0 (ggml format OK: 327680 codes, 0 off by 1, 0 bad, 0 bad scales | mqa16 dense cos=0.999231, sparse cos=0.999302 | split cos=0.999230)
+[PASS/CHECK] MTP speculative sampling, one step (33 cases x 400000 draws): max TV 0.00329 (plain sampling 0.00302), max |accept rate - p(draft)| 0.00132: OK
+[PASS/CHECK] MTP speculative sampling, draft chains depth 0 (1000000 x 3 tokens): TV 0.00193 over 512 outcomes, accept 0.0%: OK
+[PASS/CHECK] MTP speculative sampling, draft chains depth 1 (1000000 x 3 tokens): TV 0.00189 over 512 outcomes, accept 38.6%: OK
+[PASS/CHECK] MTP speculative sampling, draft chains depth 2 (1000000 x 3 tokens): TV 0.00162 over 512 outcomes, accept 22.9%: OK
+[PASS/CHECK] MTP speculative sampling, draft chains depth 3 (1000000 x 3 tokens): TV 0.00185 over 512 outcomes, accept 16.4%: OK
+[PASS/CHECK] GPU-filtered MTP speculative sampling parity (5 cases, V=262144): OK
+[PASS/CHECK] Tekken v15 consecutive user/assistant normalization (8->4 turns)
+[PASS/CHECK] Tekken v15 [AVAILABLE_TOOLS] placed after [/SYSTEM_PROMPT] before [MODEL_SETTINGS]
+[PASS/CHECK] HTTP json_escape UTF-8 sanitization (valid + 0x9c/0xc5)
+[PASS/CHECK] [AVAILABLE_TOOLS] and history tool-call arguments match mistral-common byte for byte: OK
+[PASS/CHECK] --peer-auto link decision (better / keep / thresholds / invalid / swap guard): OK
+[PASS/CHECK] MTP / lookup drafts clamped to one verify chunk (11 cases incl. --chunk 1): OK
+[PASS/CHECK] MTP rollback copy kernel (4 descriptors incl. misaligned/odd size, accepted 0..5): OK
+[PASS/CHECK] Prefix split boundary (reasoning=none / low, turn 1-2): OK
+[PASS/CHECK] Serve image path percent-decoding: OK
+[PASS/CHECK] .strata FWHT-128 + Q8_1_G64 GPU vs CPU: max_d_err=3.73e-09 max_q_diff=0
+[PASS/CHECK] .strata S8_K GPU DP4A(M=1..4) & dequant+FWHT128 TC vs CPU: cos_m4=0.9998772 min_r2=0.9998688 cos_tc=0.9999981
+[PASS/CHECK] .strata S2_E8P CPU AVX2 dot & gemm vs scalar: max_dot=0.00e+00 max_gemm=0.00e+00
+[PASS/CHECK] .strata Mixed-Codec WMMA TC prefill (MXFP4+S3_K+S2_E8P, T=40) vs DP4A: cos=0.9999526
+[PASS/CHECK] .strata fused wide_read_rmsnorm_q8 (fwht=1): bf_diff=0 max_q_diff=0 d_rel=0.00e+00 s_err=0.00e+00
+[PASS/CHECK] .strata fused wide_read_rmsnorm_q8 (fwht=0): bf_diff=0 max_q_diff=0 d_rel=0.00e+00 s_err=0.00e+00
+[PASS/CHECK] .strata fused clamped_relu2_q8: bf_diff=0 max_q_diff=0 d_rel=0.00e+00 s_err=0.00e+00
+[PASS/CHECK] .strata fused gdp_o_norm_gated_q8: max_bf_err=0.00e+00 max_q_diff=0 d_rel=0.00e+00 s_err=0.00e+00
+[PASS/CHECK] .strata fused wait_add_rmsnorm_q8 (L=768): bf_diff=0 max_q_diff=0 d_rel=0.00e+00 s_err=0.00e+00
+[PASS/CHECK] .strata fused wait status guard: bf_diff=0 max_q_diff=0 status=2
+[PASS/CHECK] Serve GEN hold=N:ID parse and draft cap: OK
+[nc] image disk cache: /tmp/nc_imgcache_test_76112/0000000000001111/0000000000000003.ncimg is damaged or does not match, removed
+[PASS/CHECK] Image disk cache (LRU cap, checksum, age, projector identity): OK
+[PASS/CHECK] k_copy_bytes_sm mapped H2D/D2H 128-iter reuse coherence: OK
+[PASS/CHECK] bf16_gemv r2 + ksplit exact parity (M=1..6, 5 shapes): worst_rel=1.20e-07
+[PASS/CHECK] Decode row-invariance (BF16 GEMV + MQA T<=8 vs T=1): gemv_diff=0 mqa_diff=0
+[PASS/CHECK] strata direct D2H (f32+bf16) + H2D no-fence kcopy 64-iter reuse: OK
+[PASS/CHECK] Random default seed per serve/HTTP request (64 consecutive draws): unique=64/64
+ALL UNIT TESTS: PASS

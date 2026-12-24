@@ -1,0 +1,42 @@
+{
+ "id": "chatcmpl-518a31e50b8144d8ab7e1bb9",
+ "object": "chat.completion",
+ "created": 1798153162,
+ "model": "nemochonk-95b-a7b-iq3s",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "",
+    "reasoning_content": "I need craft response to user: \"Write a Python module with an LRU cache class, a TTL variant, and unit tests for both.\"\n\nShould provide Python module with LRU cache class, TTL variant, unit tests both. Should decide format single module? Could give code for lru_cache.py and test_lru_cache.py using unittest, no dependencies. Should have robust implementations, generics, thread safety? Should explain usage. Should consider requirements ambiguous. Should deliver quality. Perhaps class LRUCache[K,V] with OrderedDict, capacity, get/set, __contains__, __len__, delete? TTL variant with expiry. Tests deterministic using injected clock to avoid sleep. Should include unit tests both. Make sure correct code. Could implement generic Python 3.9+? Use typing Generic, TypeVar, OrderedDict, Callable, Optional, Union sentinel. Should be concise but complete.\n\nI need think through ideal implementation. LRU cache:\n- fixed maxsize >0\n- get(key) returns value or None? Should distinguish missing vs stored None. Could use sentinel and get(key, default=None). set(key,value), get, __contains__, __len__, clear maybe.\n- OrderedDict maps keys to values. On get move_to_end. On set existing update and move end; new if over capacity popitem(last=False).\n- Thread safety optional RLock. TTL variant needs timestamps. Could subclass or separate. TTL variant likely LRU with expiration. Could implement TTLCache(LRUCache) overriding get/set/contains? Internal storage values with expiry. Simpler independent class? User asks TTL variant, likely subclass. Should have code coherent and tests.\n\nOption:\n```\nfrom collections import OrderedDict\nfrom threading import RLock\nfrom typing import Callable, Generic, TypeVar, Optional, Any\nimport time\n\nK = TypeVar(\"K\")\nV = TypeVar(\"V\")\n_MISSING = object()\n\nclass LRUCache(Generic[K,V]):\n    def __init__(self, maxsize:int):\n      if maxsize <=0: raise ValueError\n      self._maxsize=maxsize\n      self._data: OrderedDict[K,V] = OrderedDict()\n      self._lock=RLock()\n    def get(self,key:K, default: Any=None) -> V|Any:\n      with lock:\n        if key not in data: return default\n        self._data.move_to_end(key)\n        return self._data[key]\n    def set(...):\n      ...\n    def __contains__(self,key:object)->bool:\n      ...\n    def __len__\n    def clear\n    @property maxsize?\n```\nTyping union requires 3.10. Can avoid advanced typing for compatibility: Python 3.8? Use `Generic`, `OrderedDict` from typing? `OrderedDict[K, V]` supported 3.9? collections.OrderedDict generic in 3.9. Could simply no annotations internal. Use Python 3.9+ or 3.10. State Python 3.10+. Or use `from __future__ import annotations`, works 3.7? built-in generics? use typing. I can target Python 3.9+ and use `Optional`. But `get` default typing complex. Simpler `def get(self, key: K, default: Optional[V] = None) -> Optional[V]`. This means default only V, can be None. Fine. Stored None ambiguity but contains solves. Could use sentinel overload? Not necessary. Tests include stored None? Could note use contains. Better generic sentinel design:\n```\ndef get(self, key: K, default: Any = None) -> Any:\n...\n```\nacceptable but less type safe. Could define:\n```\n@overload\ndef get(self, key: K) -> Optional[V]: ...\n@overload\ndef get(self, key: K, default: V) -> V: ...\n```\nBut default can be non-V. Overkill.\n\nTTL variant:\n- same LRU capacity plus TTL per entry. `TTLCache(LRUCache[K,V])`, init maxsize, ttl: float, clock: Callable[[], float] = time.monotonic.\n- Should store expiry per key. Base `_data` values. Could override get and set and contains. `_expires: dict[K,float]`.\n- On get: lock. If key absent return default"
+   },
+   "finish_reason": "length"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 36,
+  "completion_tokens": 900,
+  "total_tokens": 936,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 899
+  },
+  "service_tier": "standard"
+ },
+ "timings": {
+  "cache_n": 0,
+  "prompt_n": 36,
+  "prompt_ms": 270.4,
+  "prompt_per_token_ms": 7.51,
+  "prompt_per_second": 133.2,
+  "predicted_n": 900,
+  "predicted_ms": 11375.9,
+  "predicted_per_token_ms": 12.64,
+  "predicted_per_second": 79.1,
+  "draft_n": 537,
+  "draft_n_accepted": 307
+ }
+}
