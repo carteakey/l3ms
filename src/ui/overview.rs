@@ -1468,6 +1468,20 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn graphs_render_pure_ascii_in_ascii_mode() {
+        glyphs::with_ascii_mode(true, || {
+            let (gpu, memory) = (gpu(), memory());
+            let inputs = inputs(&gpu, &memory, None);
+            let ov = render(150, 40, &inputs);
+            assert!(ov.is_ascii(), "non-ASCII in ASCII mode:\n{ov}");
+            assert!(ov.contains("VRAM 60s"), "{ov}");
+            assert!(ov.contains('#'), "graph columns missing:\n{ov}");
+            let bottom: Vec<&str> = ov.lines().rev().take(6).collect();
+            println!("ASCII bottom strip:\n{}", bottom.iter().rev().copied().collect::<Vec<_>>().join("\n"));
+        });
+    }
+
+    #[test]
     fn vram_free_level_thresholds() {
         assert_eq!(vram_free_level(2048), Level::Ok);
         assert_eq!(vram_free_level(VRAM_FREE_WARN_MIB), Level::Ok);
