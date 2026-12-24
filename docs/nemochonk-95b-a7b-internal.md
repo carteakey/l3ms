@@ -65,8 +65,10 @@ Evidence:
   occurrence since Dec 1). In host-RAM mode the encode runs on the CPU and holds no GPU VRAM, so that failure
   class cannot recur. Router smoke after the switch: known-answer image returned exactly `TEXT: ZEBRA-7241` /
   `COLOR: red` in 10.7 s with VRAM flat (+48 MiB across the whole request), decode 42.2 t/s. Evidence:
-  `logs/results/nemochonk-vision-ram-20261223/`. Open: multi-image long-context re-qual (the original 72K
-  three-image shape) and a speed re-bench in this mode.
+  `logs/results/nemochonk-vision-ram-20261223/`. Both follow-ups closed the same evening: the resumed pi chat
+  re-encoded the three original chunks plus a fourth and completed (HTTP 200 in 5m17s, VRAM flat), and a live
+  router speed row measured pp4096 985.3 t/s, pp16k 1,016.09 t/s, decode 44.64 t/s, ~5 s CPU encode per 512px
+  image idle (32-66 s under load). Dashboard tps/pp updated to 44.6 / 985.3.
 - **Engine (since 2026-12-23):** `vendor/llama.cpp-chonk-v21`, branch `megachonk-v2.1.0-ada`, local `aab16ac`: chonk.cpp v2.1.0 + our patches + checkpoint before
   the last user message. On `carteakey/megachonk` as `c9fca8d` (same files, base commit without parents; local branch `megachonk-v2.1.0-ada-public`) [E13].
 - **Rollback to the v2.0.0 build:** set `ENGINE` in the launcher to `vendor/llama.cpp-chonk` (`5355c51`) and reload the model.

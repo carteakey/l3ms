@@ -1,0 +1,2 @@
+[WARN] llama-swap.service is active. Stop with 'systemctl --user stop llama-swap.service' for full-VRAM isolation.
+[WARN] High baseline VRAM usage (11324 MiB used). GPU memory may be constrained during bench.

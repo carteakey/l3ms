@@ -1,0 +1,97 @@
+Dec 23 19:01:02 yeti-cachy sh[3003936]: 0.53.333.793 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =   4025, progress = 1.00, t =   4.42 s / 909.78 tokens per second
+Dec 23 19:01:03 yeti-cachy sh[3003936]: 0.53.918.140 I slot print_timing: id  0 | task 0 | prompt eval time =    4604.00 ms /  4029 tokens (    1.14 ms per token,   875.11 tokens per second)
+Dec 23 19:01:03 yeti-cachy sh[3003936]: 0.53.918.144 I slot print_timing: id  0 | task 0 |        eval time =     404.50 ms /    16 tokens (   26.97 ms per token,    37.08 tokens per second)
+Dec 23 19:01:03 yeti-cachy sh[3003936]: 0.53.918.145 I slot print_timing: id  0 | task 0 |       total time =    5008.50 ms /  4045 tokens
+Dec 23 19:01:03 yeti-cachy sh[3003936]: 0.53.918.151 I slot print_timing: id  0 | task 0 |    graphs reused =         14
+Dec 23 19:01:03 yeti-cachy sh[3003936]: 0.53.918.151 I slot print_timing: id  0 | task 0 |   graph reallocs =          0    /     1        (same size) / (changed size)
+Dec 23 19:01:03 yeti-cachy sh[3003936]: [INFO] Request 127.0.0.1 "POST /v1/chat/completions HTTP/1.1" 200 745 "Python-urllib/3.14" 5.039896324s
+Dec 23 19:01:07 yeti-cachy sh[3003936]: 0.57.917.094 I slot print_timing: id  0 | task 19 | prompt processing, n_tokens =   4025, progress = 1.00, t =   3.97 s / 1013.59 tokens per second
+Dec 23 19:01:07 yeti-cachy sh[3003936]: 0.58.409.005 I slot print_timing: id  0 | task 19 | prompt eval time =    4118.53 ms /  4029 tokens (    1.02 ms per token,   978.26 tokens per second)
+Dec 23 19:01:07 yeti-cachy sh[3003936]: 0.58.409.007 I slot print_timing: id  0 | task 19 |        eval time =     344.42 ms /    16 tokens (   22.96 ms per token,    43.55 tokens per second)
+Dec 23 19:01:07 yeti-cachy sh[3003936]: 0.58.409.008 I slot print_timing: id  0 | task 19 |       total time =    4462.95 ms /  4045 tokens
+Dec 23 19:01:07 yeti-cachy sh[3003936]: 0.58.409.008 I slot print_timing: id  0 | task 19 |    graphs reused =         28
+Dec 23 19:01:07 yeti-cachy sh[3003936]: 0.58.409.009 I slot print_timing: id  0 | task 19 |   graph reallocs =          0    /     2        (same size) / (changed size)
+Dec 23 19:01:07 yeti-cachy sh[3003936]: [INFO] Request 127.0.0.1 "POST /v1/chat/completions HTTP/1.1" 200 740 "Python-urllib/3.14" 4.480628566s
+Dec 23 19:01:11 yeti-cachy sh[3003936]: 1.02.353.959 I slot print_timing: id  0 | task 38 | prompt processing, n_tokens =   4025, progress = 1.00, t =   3.93 s / 1024.35 tokens per second
+Dec 23 19:01:12 yeti-cachy sh[3003936]: 1.02.836.356 I slot print_timing: id  0 | task 38 | prompt eval time =    4072.84 ms /  4029 tokens (    1.01 ms per token,   989.24 tokens per second)
+Dec 23 19:01:12 yeti-cachy sh[3003936]: 1.02.836.359 I slot print_timing: id  0 | task 38 |        eval time =     338.89 ms /    16 tokens (   22.59 ms per token,    44.26 tokens per second)
+Dec 23 19:01:12 yeti-cachy sh[3003936]: 1.02.836.359 I slot print_timing: id  0 | task 38 |       total time =    4411.73 ms /  4045 tokens
+Dec 23 19:01:12 yeti-cachy sh[3003936]: 1.02.836.360 I slot print_timing: id  0 | task 38 |    graphs reused =         42
+Dec 23 19:01:12 yeti-cachy sh[3003936]: 1.02.836.360 I slot print_timing: id  0 | task 38 |   graph reallocs =          0    /     3        (same size) / (changed size)
+Dec 23 19:01:12 yeti-cachy sh[3003936]: [INFO] Request 127.0.0.1 "POST /v1/chat/completions HTTP/1.1" 200 744 "Python-urllib/3.14" 4.424726501s
+Dec 23 19:01:16 yeti-cachy sh[3003936]: 1.06.795.316 I slot print_timing: id  0 | task 57 | prompt processing, n_tokens =   4025, progress = 1.00, t =   3.95 s / 1019.93 tokens per second
+Dec 23 19:01:16 yeti-cachy sh[3003936]: 1.07.272.676 I slot print_timing: id  0 | task 57 | prompt eval time =    4089.09 ms /  4029 tokens (    1.01 ms per token,   985.30 tokens per second)
+Dec 23 19:01:16 yeti-cachy sh[3003936]: 1.07.272.678 I slot print_timing: id  0 | task 57 |        eval time =     334.65 ms /    16 tokens (   22.31 ms per token,    44.82 tokens per second)
+Dec 23 19:01:16 yeti-cachy sh[3003936]: 1.07.272.689 I slot print_timing: id  0 | task 57 |       total time =    4423.74 ms /  4045 tokens
+Dec 23 19:01:16 yeti-cachy sh[3003936]: 1.07.272.690 I slot print_timing: id  0 | task 57 |    graphs reused =         56
+Dec 23 19:01:16 yeti-cachy sh[3003936]: 1.07.272.690 I slot print_timing: id  0 | task 57 |   graph reallocs =          0    /     4        (same size) / (changed size)
+Dec 23 19:01:16 yeti-cachy sh[3003936]: [INFO] Request 127.0.0.1 "POST /v1/chat/completions HTTP/1.1" 200 749 "Python-urllib/3.14" 4.435656505s
+Dec 23 19:01:20 yeti-cachy sh[3003936]: 1.11.290.118 I slot print_timing: id  0 | task 76 | prompt processing, n_tokens =   4096, progress = 0.25, t =   3.95 s / 1037.27 tokens per second
+Dec 23 19:01:24 yeti-cachy sh[3003936]: 1.15.274.216 I slot print_timing: id  0 | task 76 | prompt processing, n_tokens =   8192, progress = 0.51, t =   7.93 s / 1032.66 tokens per second
+Dec 23 19:01:28 yeti-cachy sh[3003936]: 1.19.267.290 I slot print_timing: id  0 | task 76 | prompt processing, n_tokens =  12288, progress = 0.76, t =  11.93 s / 1030.35 tokens per second
+Dec 23 19:01:30 yeti-cachy sh[3003936]: 1.21.200.952 I slot print_timing: id  0 | task 76 | prompt processing, n_tokens =  14117, progress = 0.87, t =  13.86 s / 1018.57 tokens per second
+Dec 23 19:01:32 yeti-cachy sh[3003936]: 1.23.186.243 I slot print_timing: id  0 | task 76 | prompt processing, n_tokens =  16165, progress = 1.00, t =  15.84 s / 1020.20 tokens per second
+Dec 23 19:01:33 yeti-cachy sh[3003936]: 1.23.665.095 I slot print_timing: id  0 | task 76 | prompt eval time =   15980.86 ms / 16169 tokens (    0.99 ms per token,  1011.77 tokens per second)
+Dec 23 19:01:33 yeti-cachy sh[3003936]: 1.23.665.097 I slot print_timing: id  0 | task 76 |        eval time =     342.99 ms /    16 tokens (   22.87 ms per token,    43.73 tokens per second)
+Dec 23 19:01:33 yeti-cachy sh[3003936]: 1.23.665.097 I slot print_timing: id  0 | task 76 |       total time =   16323.85 ms / 16185 tokens
+Dec 23 19:01:33 yeti-cachy sh[3003936]: 1.23.665.098 I slot print_timing: id  0 | task 76 |    graphs reused =         70
+Dec 23 19:01:33 yeti-cachy sh[3003936]: 1.23.665.098 I slot print_timing: id  0 | task 76 |   graph reallocs =          6    /     5        (same size) / (changed size)
+Dec 23 19:01:33 yeti-cachy sh[3003936]: [INFO] Request 127.0.0.1 "POST /v1/chat/completions HTTP/1.1" 200 753 "Python-urllib/3.14" 16.338039443s
+Dec 23 19:01:37 yeti-cachy sh[3003936]: 1.27.624.117 I slot print_timing: id  0 | task 98 | prompt processing, n_tokens =   4096, progress = 0.25, t =   3.94 s / 1039.61 tokens per second
+Dec 23 19:01:41 yeti-cachy sh[3003936]: 1.31.592.591 I slot print_timing: id  0 | task 98 | prompt processing, n_tokens =   8192, progress = 0.51, t =   7.91 s / 1035.86 tokens per second
+Dec 23 19:01:45 yeti-cachy sh[3003936]: 1.35.561.883 I slot print_timing: id  0 | task 98 | prompt processing, n_tokens =  12288, progress = 0.76, t =  11.88 s / 1034.54 tokens per second
+Dec 23 19:01:46 yeti-cachy sh[3003936]: 1.37.483.560 I slot print_timing: id  0 | task 98 | prompt processing, n_tokens =  14117, progress = 0.87, t =  13.80 s / 1023.01 tokens per second
+Dec 23 19:01:48 yeti-cachy sh[3003936]: 1.39.458.319 I slot print_timing: id  0 | task 98 | prompt processing, n_tokens =  16165, progress = 1.00, t =  15.77 s / 1024.78 tokens per second
+Dec 23 19:01:49 yeti-cachy sh[3003936]: 1.39.933.205 I slot print_timing: id  0 | task 98 | prompt eval time =   15908.08 ms / 16169 tokens (    0.98 ms per token,  1016.40 tokens per second)
+Dec 23 19:01:49 yeti-cachy sh[3003936]: 1.39.933.209 I slot print_timing: id  0 | task 98 |        eval time =     340.99 ms /    16 tokens (   22.73 ms per token,    43.99 tokens per second)
+Dec 23 19:01:49 yeti-cachy sh[3003936]: 1.39.933.209 I slot print_timing: id  0 | task 98 |       total time =   16249.07 ms / 16185 tokens
+Dec 23 19:01:49 yeti-cachy sh[3003936]: 1.39.933.225 I slot print_timing: id  0 | task 98 |    graphs reused =         84
+Dec 23 19:01:49 yeti-cachy sh[3003936]: 1.39.933.225 I slot print_timing: id  0 | task 98 |   graph reallocs =         12    /     6        (same size) / (changed size)
+Dec 23 19:01:49 yeti-cachy sh[3003936]: [INFO] Request 127.0.0.1 "POST /v1/chat/completions HTTP/1.1" 200 750 "Python-urllib/3.14" 16.261975269s
+Dec 23 19:01:53 yeti-cachy sh[3003936]: 1.43.888.907 I slot print_timing: id  0 | task 120 | prompt processing, n_tokens =   4096, progress = 0.25, t =   3.94 s / 1038.84 tokens per second
+Dec 23 19:01:57 yeti-cachy sh[3003936]: 1.47.849.699 I slot print_timing: id  0 | task 120 | prompt processing, n_tokens =   8192, progress = 0.51, t =   7.90 s / 1036.48 tokens per second
+Dec 23 19:02:01 yeti-cachy sh[3003936]: 1.51.815.599 I slot print_timing: id  0 | task 120 | prompt processing, n_tokens =  12288, progress = 0.76, t =  11.87 s / 1035.26 tokens per second
+Dec 23 19:02:03 yeti-cachy sh[3003936]: 1.53.739.686 I slot print_timing: id  0 | task 120 | prompt processing, n_tokens =  14117, progress = 0.87, t =  13.79 s / 1023.44 tokens per second
+Dec 23 19:02:05 yeti-cachy sh[3003936]: 1.55.721.460 I slot print_timing: id  0 | task 120 | prompt processing, n_tokens =  16165, progress = 1.00, t =  15.78 s / 1024.70 tokens per second
+Dec 23 19:02:05 yeti-cachy sh[3003936]: 1.56.197.185 I slot print_timing: id  0 | task 120 | prompt eval time =   15917.83 ms / 16169 tokens (    0.98 ms per token,  1015.78 tokens per second)
+Dec 23 19:02:05 yeti-cachy sh[3003936]: 1.56.197.188 I slot print_timing: id  0 | task 120 |        eval time =     333.33 ms /    16 tokens (   22.22 ms per token,    45.00 tokens per second)
+Dec 23 19:02:05 yeti-cachy sh[3003936]: 1.56.197.188 I slot print_timing: id  0 | task 120 |       total time =   16251.15 ms / 16185 tokens
+Dec 23 19:02:05 yeti-cachy sh[3003936]: 1.56.197.189 I slot print_timing: id  0 | task 120 |    graphs reused =         98
+Dec 23 19:02:05 yeti-cachy sh[3003936]: 1.56.197.189 I slot print_timing: id  0 | task 120 |   graph reallocs =         18    /     7        (same size) / (changed size)
+Dec 23 19:02:05 yeti-cachy sh[3003936]: [INFO] Request 127.0.0.1 "POST /v1/chat/completions HTTP/1.1" 200 751 "Python-urllib/3.14" 16.263377225s
+Dec 23 19:02:09 yeti-cachy sh[3003936]: 1.59.740.495 I slot print_timing: id  0 | task 142 | prompt eval time =    1488.82 ms /   502 tokens (    2.97 ms per token,   337.18 tokens per second)
+Dec 23 19:02:09 yeti-cachy sh[3003936]: 1.59.740.497 I slot print_timing: id  0 | task 142 |        eval time =    2047.16 ms /    90 tokens (   23.00 ms per token,    43.47 tokens per second)
+Dec 23 19:02:09 yeti-cachy sh[3003936]: 1.59.740.497 I slot print_timing: id  0 | task 142 |       total time =    3535.98 ms /   592 tokens
+Dec 23 19:02:09 yeti-cachy sh[3003936]: 1.59.740.498 I slot print_timing: id  0 | task 142 |    graphs reused =        185
+Dec 23 19:02:09 yeti-cachy sh[3003936]: 1.59.740.513 I slot print_timing: id  0 | task 142 |   graph reallocs =         19    /     8        (same size) / (changed size)
+Dec 23 19:02:09 yeti-cachy sh[3003936]: [INFO] Request 127.0.0.1 "POST /v1/chat/completions HTTP/1.1" 200 1031 "Python-urllib/3.14" 3.540577003s
+Dec 23 19:02:13 yeti-cachy sh[3003936]: 2.04.233.198 I slot print_timing: id  0 | task 234 | n_gen =    136, tg =  44.70 t/s, tg_3s =  45.03 t/s
+Dec 23 19:02:14 yeti-cachy sh[3003936]: 2.05.044.426 I slot print_timing: id  0 | task 234 | prompt eval time =    1467.35 ms /   502 tokens (    2.92 ms per token,   342.11 tokens per second)
+Dec 23 19:02:14 yeti-cachy sh[3003936]: 2.05.044.427 I slot print_timing: id  0 | task 234 |        eval time =    3831.15 ms /   171 tokens (   22.54 ms per token,    44.37 tokens per second)
+Dec 23 19:02:14 yeti-cachy sh[3003936]: 2.05.044.428 I slot print_timing: id  0 | task 234 |       total time =    5298.50 ms /   673 tokens
+Dec 23 19:02:14 yeti-cachy sh[3003936]: 2.05.044.428 I slot print_timing: id  0 | task 234 |    graphs reused =        353
+Dec 23 19:02:14 yeti-cachy sh[3003936]: 2.05.044.429 I slot print_timing: id  0 | task 234 |   graph reallocs =         20    /     9        (same size) / (changed size)
+Dec 23 19:02:14 yeti-cachy sh[3003936]: [INFO] Request 127.0.0.1 "POST /v1/chat/completions HTTP/1.1" 200 1457 "Python-urllib/3.14" 5.30063618s
+Dec 23 19:02:18 yeti-cachy sh[3003936]: 2.09.410.664 I slot print_timing: id  0 | task 407 | prompt eval time =    1468.56 ms /   502 tokens (    2.93 ms per token,   341.83 tokens per second)
+Dec 23 19:02:18 yeti-cachy sh[3003936]: 2.09.410.665 I slot print_timing: id  0 | task 407 |        eval time =    2894.92 ms /   131 tokens (   22.27 ms per token,    44.91 tokens per second)
+Dec 23 19:02:18 yeti-cachy sh[3003936]: 2.09.410.666 I slot print_timing: id  0 | task 407 |       total time =    4363.48 ms /   633 tokens
+Dec 23 19:02:18 yeti-cachy sh[3003936]: 2.09.410.667 I slot print_timing: id  0 | task 407 |    graphs reused =        481
+Dec 23 19:02:18 yeti-cachy sh[3003936]: 2.09.410.667 I slot print_timing: id  0 | task 407 |   graph reallocs =         21    /    10        (same size) / (changed size)
+Dec 23 19:02:18 yeti-cachy sh[3003936]: [INFO] Request 127.0.0.1 "POST /v1/chat/completions HTTP/1.1" 200 1229 "Python-urllib/3.14" 4.36538766s
+Dec 23 19:02:19 yeti-cachy sh[3003936]: 2.09.979.652 I slot encode_mtmd_: id  0 | task 540 | encoding mtmd batch from idx = 44, n_chunks = 1
+Dec 23 19:02:24 yeti-cachy sh[3003936]: 2.14.809.722 I decoding image batch 1/1, n_tokens_batch = 199
+Dec 23 19:02:26 yeti-cachy sh[3003936]: 2.17.285.421 I slot print_timing: id  0 | task 540 | prompt eval time =    6284.54 ms /   245 tokens (   25.65 ms per token,    38.98 tokens per second)
+Dec 23 19:02:26 yeti-cachy sh[3003936]: 2.17.285.423 I slot print_timing: id  0 | task 540 |        eval time =    1579.97 ms /    64 tokens (   25.08 ms per token,    39.87 tokens per second)
+Dec 23 19:02:26 yeti-cachy sh[3003936]: 2.17.285.424 I slot print_timing: id  0 | task 540 |       total time =    7864.51 ms /   309 tokens
+Dec 23 19:02:26 yeti-cachy sh[3003936]: 2.17.285.424 I slot print_timing: id  0 | task 540 |    graphs reused =        542
+Dec 23 19:02:26 yeti-cachy sh[3003936]: 2.17.285.443 I slot print_timing: id  0 | task 540 |   graph reallocs =         22    /    11        (same size) / (changed size)
+Dec 23 19:02:26 yeti-cachy sh[3003936]: [INFO] Request 127.0.0.1 "POST /v1/chat/completions HTTP/1.1" 200 901 "Python-urllib/3.14" 7.872742174s
+Dec 23 19:02:52 yeti-cachy sh[3003936]: 2.43.184.428 I slot encode_mtmd_: id  0 | task 606 | encoding mtmd batch from idx = 58, n_chunks = 1
+Dec 23 19:02:57 yeti-cachy sh[3003936]: 2.47.995.492 I decoding image batch 1/1, n_tokens_batch = 199
+Dec 23 19:03:01 yeti-cachy sh[3003936]: 2.51.886.971 I slot print_timing: id  0 | task 606 | n_gen =    128, tg =  42.32 t/s, tg_3s =  42.65 t/s
+Dec 23 19:03:01 yeti-cachy sh[3003936]: 2.52.531.610 I slot print_timing: id  0 | task 606 | prompt eval time =    6586.24 ms /   259 tokens (   25.43 ms per token,    39.32 tokens per second)
+Dec 23 19:03:01 yeti-cachy sh[3003936]: 2.52.531.613 I slot print_timing: id  0 | task 606 |        eval time =    3645.70 ms /   155 tokens (   23.67 ms per token,    42.24 tokens per second)
+Dec 23 19:03:01 yeti-cachy sh[3003936]: 2.52.531.614 I slot print_timing: id  0 | task 606 |       total time =   10231.94 ms /   414 tokens
+Dec 23 19:03:01 yeti-cachy sh[3003936]: 2.52.531.615 I slot print_timing: id  0 | task 606 |    graphs reused =        695
+Dec 23 19:03:01 yeti-cachy sh[3003936]: 2.52.531.616 I slot print_timing: id  0 | task 606 |   graph reallocs =         22    /    12        (same size) / (changed size)
+Dec 23 19:03:01 yeti-cachy sh[3003936]: [INFO] Request 127.0.0.1 "POST /v1/chat/completions HTTP/1.1" 200 1226 "Python-urllib/3.14" 10.244630885s

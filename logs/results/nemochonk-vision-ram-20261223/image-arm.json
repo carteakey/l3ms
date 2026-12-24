@@ -1,0 +1,13 @@
+{
+  "elapsed_s": 10.2,
+  "finish_reason": "stop",
+  "content": "TEXT: ZEBRA-7241\nCOLOR: red",
+  "reasoning_excerpt": "I need analyze image, user asks exact text and background color, only two lines format TEXT: <exact text> COLOR: <color>. Do inspect: image red background, white border, text ZEBRA-7241. Make sure exact: visible \"ZEBRA-7241\". Background red. I'll output two lines? User says reply with only two lines in this format: TEXT: <exact text> COLOR: <color>. Do not explain. Could mean two lines: line1 TEXT: ZEBRA-7241 line2 COLOR: red. Should do that. Check text perhaps ZEBRA-7241 yes. Background color red (bright red). Respond concise.",
+  "zebra_ok": true,
+  "color_ok": true,
+  "predicted_per_second": 42.24149848698632,
+  "prompt_per_second": 39.32442161974711,
+  "prompt_n": 259,
+  "gpu_before_mib": 11568,
+  "gpu_after_mib": 11568
+}

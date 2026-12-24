@@ -4,7 +4,7 @@
 
 ### Fixed (NemoChonk vision mtmd OOM: encoder back on host RAM, 2026-12-23)
 
-- `nemochonk-95b-a7b-vision` switched from `--mmproj-on-demand` to `--no-mmproj-offload`, and `-fitt 768` to `-fitt 512` (now matching the text profile, about 1,181 expert slots). A 72.6K-token three-image pi request OOMed the GPU encode graph (647 MiB alloc against ~594 MiB free VRAM, surfaced as `failed to process mtmd chunk`); with the encoder on host RAM the encode runs on the CPU and spends no GPU VRAM. Router smoke passed: exact known-answer image, VRAM flat (+48 MiB). Evidence: `logs/results/nemochonk-vision-ram-20261223/`; model page updated. Dashboard speed figures pending re-bench in this mode.
+- `nemochonk-95b-a7b-vision` switched from `--mmproj-on-demand` to `--no-mmproj-offload`, and `-fitt 768` to `-fitt 512` (now matching the text profile, about 1,181 expert slots). A 72.6K-token three-image pi request OOMed the GPU encode graph (647 MiB alloc against ~594 MiB free VRAM, surfaced as `failed to process mtmd chunk`); with the encoder on host RAM the encode runs on the CPU and spends no GPU VRAM. Router smoke passed: exact known-answer image, VRAM flat (+48 MiB). Evidence: `logs/results/nemochonk-vision-ram-20261223/`; model page updated. Live re-qual and speed row done the same evening: the resumed 72.6K three-image chat completed (HTTP 200, VRAM flat), and the router bench measured 985 t/s pp4096, 1,016 t/s pp16k, 44.6 t/s decode, ~5 s CPU encode per 512px image idle; dashboard tps/pp updated to 44.6 / 985.3.
 
 ### Added (Overview GPU telemetry: VRAM headroom alert, top consumers, PCIe link, 2026-12-23)
 

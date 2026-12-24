@@ -27,7 +27,21 @@ encodes), 1,466 tokens generated at 42 t/s, `truncated = 0`, no errors, VRAM fla
 Journal excerpt: `live-resume-journal.txt`. This closes the original failure shape live; it also measures CPU
 encode time on this engine at roughly 32-66 s per image (the old ~50 s/image figure predates v2.1.0).
 
-Open:
-- Speed re-bench in this mode; `docs/dashboard-meta.json` tps/pp still carry on-demand figures.
+Speed row (live router, 2026-12-23 19:00-19:03, GPU slot `nemochonk-vision-ram-bench`, governor performance,
+min_perf_pct 17 — comparable to other runs in this state per `cpu-power-state.sh`):
 
-Files: `smoke-vision-ram.py` (probe), `smoke-result.json` (observed output), `live-resume-journal.txt`.
+| Arm | Result |
+|---|---|
+| pp4096 (4,028-token prompt, warmup + 3 probes) | 985.3 t/s median (978.3 / 989.2 / 985.3) |
+| pp16k (16,168-token prompt, warmup + 2 probes) | 1,016.09 t/s median (1,016.4 / 1,015.8) |
+| decode (768-token generations, warmup + 2 probes) | 44.64 t/s median (44.37 / 44.91) |
+| image (zebra-red.png, CPU encode) | encode ~5 s (journal 19:02:19.98 to 19:02:24.81), request wall 7.9-10.2 s, exact `TEXT: ZEBRA-7241` / `COLOR: red`, VRAM delta 0 MiB |
+
+VRAM moved 11,390 to 11,568 MiB across the whole bench (+178 MiB, no encode transient). Environment capture:
+`speed-row-frontmatter.yml`, `speed-row-warn.txt`, `speed-row-cpu.txt`. Full probe output: `speed-row.json`,
+`image-arm.json`, `speed-row-journal.txt`. Dashboard `tps`/`pp` updated to 44.6 / 985.3 (were 39.6 / 671.8 from
+the on-demand v2.0 shootout). No A/B against on-demand was run; those figures remain in
+`logs/results/megachonk-v20-20261221/`.
+
+Files: `smoke-vision-ram.py` (probe), `smoke-result.json`, `live-resume-journal.txt`, `speed-row.json`,
+`image-arm.json`, `speed-row-journal.txt`, `speed-row-frontmatter.yml`, `speed-row-warn.txt`, `speed-row-cpu.txt`.

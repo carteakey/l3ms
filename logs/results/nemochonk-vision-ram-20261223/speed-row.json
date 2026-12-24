@@ -1,0 +1,90 @@
+{
+  "model": "nemochonk-95b-a7b-vision",
+  "gpu_start_mib": 11390,
+  "arms": {
+    "pp4096": {
+      "prompt_tokens": 4028,
+      "probes": [
+        {
+          "wall_s": 4.48,
+          "prompt_per_second": 978.2611862673399,
+          "predicted_per_second": 43.55198364768187,
+          "prompt_n": 4029,
+          "predicted_n": 16,
+          "content_head": ""
+        },
+        {
+          "wall_s": 4.43,
+          "prompt_per_second": 989.236012217519,
+          "predicted_per_second": 44.26201935135486,
+          "prompt_n": 4029,
+          "predicted_n": 16,
+          "content_head": ""
+        },
+        {
+          "wall_s": 4.44,
+          "prompt_per_second": 985.3040759894677,
+          "predicted_per_second": 44.8234851156147,
+          "prompt_n": 4029,
+          "predicted_n": 16,
+          "content_head": ""
+        }
+      ],
+      "pp_median": 985.3
+    },
+    "pp16k": {
+      "prompt_tokens": 16168,
+      "probes": [
+        {
+          "wall_s": 16.26,
+          "prompt_per_second": 1016.4016001426194,
+          "predicted_per_second": 43.989946830817594,
+          "prompt_n": 16169,
+          "predicted_n": 16,
+          "content_head": ""
+        },
+        {
+          "wall_s": 16.26,
+          "prompt_per_second": 1015.7793522947575,
+          "predicted_per_second": 45.000990021780474,
+          "prompt_n": 16169,
+          "predicted_n": 16,
+          "content_head": ""
+        }
+      ],
+      "pp_median": 1016.09
+    },
+    "decode": {
+      "prompt_tokens": 501,
+      "probes": [
+        {
+          "wall_s": 5.3,
+          "prompt_per_second": 342.11379986206407,
+          "predicted_per_second": 44.373087878812406,
+          "prompt_n": 502,
+          "predicted_n": 171,
+          "content_head": "ORBIT-5529"
+        },
+        {
+          "wall_s": 4.37,
+          "prompt_per_second": 341.83191947475007,
+          "predicted_per_second": 44.90626508030104,
+          "prompt_n": 502,
+          "predicted_n": 131,
+          "content_head": "ORBIT-5529"
+        }
+      ],
+      "tg_median": 44.64
+    },
+    "image": {
+      "wall_s": 7.87,
+      "prompt_per_second": 38.98458056410211,
+      "predicted_per_second": 39.87407387716507,
+      "prompt_n": 245,
+      "predicted_n": 64,
+      "content_head": "TEXT:",
+      "answer_ok": false
+    }
+  },
+  "gpu_end_mib": 11568
+}
