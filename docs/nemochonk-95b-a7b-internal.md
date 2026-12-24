@@ -1,7 +1,7 @@
 # NemoChonk 95B-A7B Internal Guide: MegaChonk Serving, Every Result & the Drafter Plan
 
 Canonical internal reference for serving **Mistral NemoChonk Nano 95B-A7B Preview** on KPC (`RTX 4070 12 GB sm_89`,
-`i5-12600K`, `64 GB DDR5-5200`, PCIe about 25 GB/s). It combines the work of 2026-12-18 to 2026-12-22 on both engine lines
+`i5-12600K`, `64 GB DDR5-5200`, PCIe about 25 GB/s). It combines the work of 2026-12-18 to 2026-12-24 on both engine lines
 (`chonk.cpp` / MegaChonk and Strata), what was kept, what failed, and what is left. Dated pages stay as evidence.
 
 ## Version History (add a row at every update)
@@ -68,6 +68,9 @@ Evidence:
   name matters: Vibe matches the part after the slash and then uses its Mistral 5 summary instructions. Its main system prompt comes from Mistral's server
   when signed in with telemetry on; otherwise it uses a built-in prompt. To use a saved copy, pass `--system-prompt-file FILE`: 3.2.9 ignores a
   custom file named in `system_prompt_id`.
+- **Vibe says the sign-in expired:** on KPC it switched between the KDE keyring and `~/.vibe/oidc_tokens.json`, depending on how it was started.
+  `VIBE_TOKEN_STORE=file` in `~/.zshenv` and `~/.config/environment.d/vibe.conf` fixes the location. Set 2026-12-24.
+- **Transcription unloads it:** each `cohere-transcribe-2.0` request evicts NemoChonk, and the next chat waits 50 to 80 s for a reload.
 - **Do not raise the expert slots further:** 3,122 slots left 69 MiB of VRAM free, for about 2% more speed [E16].
 - **Rollback of PR 11136:** set `exe` and `cwd` in the JSON back to `vendor/strata-ncx-patched/build-ada`.
 - **Rollback:** move the `nemochonk` alias back to `nemochonk-95b-a7b` in `llama-swap.yaml`.
@@ -269,6 +272,8 @@ Limits of this gate:
 
 ### 4.1 Token guessing so far
 
+> MXFP4 and the older Strata engine only. On the daily, DMTP-5 drafting is on and about 16% faster (69 to 70 without, 79 to 80 with) [E16].
+
 | Attempt | Write t/s | Without it | Why |
 |---|---:|---:|---|
 | MTP, 2 tokens, 128K | 35.8 | 40.5 | 958 slots instead of about 1,181 |
@@ -325,7 +330,9 @@ from `src-pre` and `src-v3`.
 
 ---
 
-## 5. The Drafter Plan (first priority)
+## 5. The Drafter Plan (closed; kept as evidence)
+
+**Update (2026-12-24):** the daily now drafts with DMTP-5 on Strata `ncx` (§1). The rest of this section is about MXFP4.
 
 **Outcome (2026-12-22): tlwu's drafter is ported and works, but does not make writing faster. Splitting cache misses between
 the CPU and PCIe does (§5.6).** §5.1 to §5.5 are the plan as written before the test.
@@ -398,7 +405,7 @@ Smaller experts cut the bytes per miss **and** fit more slots, which also makes 
 
 - Estimate for `IQ3_XXS`: about 1,580 slots, 70% hits, **52 t/s with no drafter**. This assumes IQ3 kernels are as fast as MXFP4.
 - All 28 layers would need about 33 GiB pinned instead of 44.6, which removes most of the free-RAM problem in §1.
-- **Decision (2026-12-22): stay on native MXFP4.** Running the model in its original format is the main reason to use it here.
+- **Decision (2026-12-22, replaced 2026-12-24 by `IQ3_S`): stay on native MXFP4.** Running the model in its original format is the main reason to use it here.
   Smaller quants may be explored on the side, not as the main path.
 - **Risks:** quality is unknown here. The gate must compare it with the current
   MXFP4 file, not only with itself. `/mnt/media` has 27 GiB free, so it does not fit without cleanup.
@@ -494,7 +501,7 @@ more than 128K.
 - Older 45 to 54 t/s figures come from 2K or 6K setups. Never compare them with 128K.
 - The chat template is read from `vendor/`, so editing it there changes serving at the next load.
 - `--no-chat-input-special` reduces forged instructions; the server does not call it a security feature.
-- Count acceptance **and** cost per checked token. High acceptance alone did not make MTP faster.
+- Count acceptance **and** cost per checked token. High acceptance alone did not make MTP faster on MXFP4.
 
 ### Post / Reddit note: "caveman" internal thinking (2026-12-23)
 

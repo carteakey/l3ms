@@ -36,7 +36,7 @@ Deep-dive documentation for `carteakey/strata-lean` (Ada `sm_89` for Qwen3.8-Fla
 Architecture, quant formats, and per-lane setup guides:
 
 - **[Qwen4-35B-A3B Internal Guide (IQ vs Scalar K-Quants & Strata 0.1.81)](qwen4-35b-a3b-internal.md)** - Canonical Qwen4 reference: GSQ-RCO IQ vs scalar K-quant trade-offs, `Q8_0` vs `BF16` PLE analysis, Strata `0.1.82`/`0.1.81` + PR `#9141` `0-ULP` Tier-1 Before/After across all 4 profiles, and rejected switches.
-- **[NemoChonk 95B-A7B Internal Guide](nemochonk-95b-a7b-internal.md)** - Canonical NemoChonk reference: live MegaChonk profiles, VRAM and speed limits on 12 GB, every kept and failed experiment, and the DFlash 2 drafter plan.
+- **[NemoChonk 95B-A7B Internal Guide](nemochonk-95b-a7b-internal.md)** - Canonical NemoChonk reference: live profiles (`IQ3_S` on Strata as the daily, MXFP4 on MegaChonk for comparison and images), VRAM and speed limits on 12 GB, every kept and failed experiment, and the drafter work.
 - **[Muse Glimmer 1.5 30B Internal Guide](muse-glimmer-1-5-30b-internal.md)** - Dense 30B on 12 GB: VRAM budget, drafter and KV choices, tested settings, and how to run it.
 - **[Qwen3.8-Flash-Next Internal Guide](qwen38-flash-next-internal.md)** - Canonical reference for Gold, MTP, Exp, and Platinum serving configurations.
 - **[PLE Table Precision & I/O](qwen3-8-flash-next-ple-precision.md)** - Unquantized `Q8_0` PLE n-gram table offloading to NVMe, direct I/O vs mmap.
