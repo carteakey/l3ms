@@ -20,5 +20,6 @@ Reading a page and finding it correct counts as done; assuming it is does not.
 | 5 | Site l3ms.carteakey.dev | `docs/dashboard-meta.json`: the profile in `models` **and** in `mainModels` if people should find it. Then `python3 docs/generate_dashboard_data.py`. It is live only after a push |
 | 6 | Clients | Pi `~/.pi/agent/models.json` and its copy in `agentk/configs/pi/`; Vibe `~/.vibe/config.toml` |
 | 7 | Posts on carteakey.dev | Search `src/posts/local-inference/` and `src/notes/` for the model. List claims that are now wrong. Corrections and new posts follow `human-writer` there: no new draft without the author's own words |
-| 8 | Checks | `python3 maintenance/check-serving-configs.py --local-paths`, `python3 -m unittest docs/test_generate_dashboard_data.py maintenance/test_serving_guardrails.py`, `node docs/test_dashboard.cjs`, and one real request through the router |
-| 9 | Commit and push | Only your own files. Pushing publishes the site: ask unless the user already said to push |
+| 8 | Engine patches | No commit or edit in `vendor/` that exists only on this PC: push it to our fork (`docs/engine-map.md`, "Where our engine patches live") |
+| 9 | Checks | `python3 maintenance/check-serving-configs.py --local-paths`, `python3 -m unittest docs/test_generate_dashboard_data.py maintenance/test_serving_guardrails.py`, `node docs/test_dashboard.cjs`, and one real request through the router |
+| 10 | Commit and push | Only your own files. Pushing publishes the site: ask unless the user already said to push |

@@ -178,3 +178,20 @@ FORCE=1 L3MS_GPU_ALLOW='hex' BUDGET_GIB=26 ARMS='bgib b:bgib bgib' \
   ENGINE_B=$PWD/vendor/strata-v0232-cand/build/strata \
   bash bench-models/bench-strata-tuning-ab.sh
 ```
+
+## Where our engine patches live (since 2026-12-24)
+
+Every local change belongs on a branch of one of our forks. A tree in `vendor/` is only a working copy.
+
+| Engine | Home | Branch |
+|---|---|---|
+| Strata `ncx` (NemoChonk IQ3_S, text and images) | `carteakey/adastrata` | **`ncx`**: upstream v0.2.42 + PRs 11440, 11442, 11446, 11136, 10932, 10758 + our PCIe wake-up fix, one commit each |
+| Strata / PolyStrata lean (Qwen3.8, Inkling) | `carteakey/adastrata` | `polystrata-lean` |
+| MegaChonk (NemoChonk MXFP4) | `carteakey/megachonk` | `megachonk-v2.1.0-ada`; mixed IQ types: `local/iq-mixed` |
+| Older experiments, not served | `carteakey/adastrata` | `local/nc-iq3s-fast-cpu`, `local/nc-mxfp4-cand`, `local/poly16-force-block-draft`, `local/v0.2.32-external-ple`, `local/v0.1.30-thp` |
+| llama.cpp trees | patch files | [`logs/results/local-engine-patches-20261224/`](../logs/results/local-engine-patches-20261224/README.md) |
+
+`carteakey/strata-lean` is archived; do not push there.
+
+**Next Strata release:** `git fetch upstream --tags`, then `git rebase --onto NEW_TAG v0.2.42 ncx` in `vendor/strata-ncx-vision`. Drop the commits upstream has merged,
+rebuild, run the quality gate, push the branch.
