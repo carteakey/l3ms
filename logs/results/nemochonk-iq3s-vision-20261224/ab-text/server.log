@@ -1,0 +1,81 @@
+[strata] 2026-12-24 18:59:22 engine started: /home/kchauhan/repos/l3ms/vendor/strata-ncx-topk/build-ada/strata-nemochonk --serve --model /mnt/dev/models/ISTA-DASLab/NemoChonk-Nano-95B-A7B-Preview-GSQ-RCO-GGUF/NemoChonk-Nano-95B-A7B-Preview-GSQ-RCO-IQ3_S.gguf --ctx 131072 --kv q8_0 --conversation-cache-mib 3072 --conversation-cache-slots 4 --dmtp5 /mnt/dev/models/strata-engine/NemoChonk-Nano-95B-A7B-Preview-Strata/NemoChonk-Nano-95B-A7B-DMTP5.strata --ram-gib 33.16 --vram-gib 11.64
+[ncx] elastic KV ON (granule 2.0 MiB, ctx=131072, kv=q8_0 from --kv)
+[ncx] GGUF opened: 40 blocks (28 MoE x 512 experts = 33.16 GiB packed experts, routing prior: Strata 28x512)
+[ncx] Section 1 (0.00 GiB) read sequentially in 0.0s
+[ncx] ARCH NVIDIA GeForce RTX 4070: sm_89, 46 SMs, L2 36 MiB, VRAM 11.6 GiB (discrete) -> class Ada, table: RTX 4090/4070 Ti (Ada): dp4a experts + Adaptive MTP (all-512 on >=22 GiB, 32K 2b proxy, dual-stream CUDA graph, depth 1-5) | w1 rows/warp 4, w2 passes 4, graphs on (T<=8), scratch 1/8 [16..128] slots, reserve 0.375 GiB, drafting default on, tmax 1024, experts int8 dp4a, int8 activations
+[ncx] PLAN: context 0.78 + trunk 2.45 + state 0.04 (kv_max 0.78 elastic) + scratch 0.74 + experts 6.90 (pool 2740) = 11.27 GiB of budget 11.64 GiB
+[ncx] trunk uploaded: 2.68 GiB in 3.8s
+[ncx] host link 25.0 GB/s (pinned H2D): CPU experts to be timed against the copy path (off at >= 18 GB/s)
+[ncx] CPU experts: 8 threads (avxvnni), misses of decode steps are computed in place from RAM; promotion after 3 misses
+[ncx] CPU expert timing: 1 job 116 us, 3 jobs 322 us vs 3 slab copies 307 us (7.3 MiB at 25.0 GB/s): split cpu_max_pinned=0 cpu_max_pageable=4
+[ncx] split miss policy: cpu_max_pinned=0 cpu_max_pageable=4 async_promo=on promo_budget=2 admit_margin=1.00
+[ncx] experts: POOL 2909 exact-size hot slots + 128 scratch x 2.58 MiB (6.94 GiB VRAM, elastic VMM), pinned RAM 33.16 GiB, pageable RAM 0.00 GiB, seeded 2909 hot experts in 44.7s
+[ncx] READY: trunk 2.68 GiB + experts 6.94 GiB (pool) + state 0.03 GiB; GPU used 10.97 GiB of 11.64 GiB (plan 11.27 GiB, delta -305 MiB); load 48.5s
+[ncx] routing prior: Section 2 strp_prior_f32
+[ncx] DMTP-5 loaded: 64/512 experts (204.0 MiB, top_k=6, rmode=0), 2b proxy 32768+512 (30.5 MiB), INT8 KV ring W=8192 (4.1 MiB), zero-history gdp_commit (32 GDP layers, 9.0 MiB), total delta 368.0 MiB (0.359 GiB) in 0.2s
+[ncx] serve: speculative decode on (experts in VRAM 20%, expected hit mass 58%)
+[ncx] serve: host-RAM conversation cache ON (3072 MiB, 4 slots, min 1024 tokens)
+[kv] pos 207: mapped 0.047 GiB of 0.78 GiB reserved; device used 11.37 GiB
+[ncx] MTP_STATS used=26 accepted=18 drafted=43 cycles=36 emitted=54
+[ncx] MTP_STATS used=28 accepted=19 drafted=34 cycles=33 emitted=52
+[ncx] spec: pred 0/0 accepted, lookup 0/7 accepted, 53 tokens in 697 ms
+[kv] reset: unmapped 0.047 GiB (mapped now 0.000 GiB); device used 11.40 GiB
+[kv] pos 223: mapped 0.047 GiB of 0.78 GiB reserved; device used 11.45 GiB
+[ncx] MTP_STATS used=36 accepted=40 drafted=59 cycles=67 emitted=117
+[ncx] spec: pred 0/0 accepted, lookup 10/15 accepted, 118 tokens in 1502 ms
+[kv] reset: unmapped 0.047 GiB (mapped now 0.000 GiB); device used 11.40 GiB
+[kv] pos 210: mapped 0.047 GiB of 0.78 GiB reserved; device used 11.45 GiB
+[ncx] MTP_STATS used=9 accepted=8 drafted=15 cycles=17 emitted=25
+[kv] reset: unmapped 0.047 GiB (mapped now 0.000 GiB); device used 11.40 GiB
+[kv] pos 36: mapped 0.047 GiB of 0.78 GiB reserved; device used 11.45 GiB
+[ncx] MTP_STATS used=397 accepted=259 drafted=483 cycles=629 emitted=899
+[ncx] spec: pred 0/0 accepted, lookup 11/20 accepted, 900 tokens in 11900 ms
+[kv] reset: unmapped 0.047 GiB (mapped now 0.000 GiB); device used 11.40 GiB
+[kv] elastic pool shrink: hot slots 2909 -> 2898 (freed 0.021 GiB VRAM for KV growth)
+[kv] pos 18052: mapped 0.141 GiB of 0.78 GiB reserved; device used 11.52 GiB
+[pp-pool] prefill chunk 4096 (super 16384, S=4, decode 1024): 1.59 GiB borrowed from 771 hot slots (771 evicted, 27%), 137 stg groups, 0 ms
+[pp-pool] + 64 staging slots (0.16 GiB), scratch region now 192 slots (96/half)
+[pp-pool] restored 771 experts (0 reused untouched, zero copy), 2 ms issue (prefill 11.45s since begin)
+[pp-pool] PCIe during the prefill: 118.83 GiB of expert slabs uploaded in 11.44s = 10.38 GiB/s (11.15 GB/s) average, 51351 expert copies
+[ncx] MTP_STATS used=110 accepted=66 drafted=114 cycles=183 emitted=249
+[ncx] spec: pred 0/0 accepted, lookup 0/7 accepted, 250 tokens in 3750 ms
+[ncx] conv-cache: parked 18301 tokens (6 ckpts, 278.7 MiB) in 116.2 ms; slots=1/4 used=278.7/3072 MiB evictions=0
+[kv] elastic pool restore: hot slots 2898 -> 2909 (pool mapped 6.94 GiB)
+[kv] reset: unmapped 0.141 GiB (mapped now 0.000 GiB); device used 11.41 GiB
+[kv] elastic pool shrink: hot slots 2909 -> 2902 (freed 0.006 GiB VRAM for KV growth)
+[kv] pos 16249: mapped 0.125 GiB of 0.78 GiB reserved; device used 11.53 GiB
+[pp-pool] prefill chunk 4096 (super 16249, S=4, decode 1024): 1.58 GiB borrowed from 769 hot slots (765 evicted, 26%), 136 stg groups, 1 ms
+[pp-pool] + 64 staging slots (0.16 GiB), scratch region now 192 slots (96/half)
+[pp-pool] restored 765 experts (0 reused untouched, zero copy), 1 ms issue (prefill 10.05s since begin)
+[pp-pool] PCIe during the prefill: 95.93 GiB of expert slabs uploaded in 10.05s = 9.54 GiB/s (10.25 GB/s) average, 41448 expert copies
+[kv] elastic pool shrink: hot slots 2902 -> 2889 (freed 0.031 GiB VRAM for KV growth)
+[ncx] MTP_STATS used=104 accepted=68 drafted=111 cycles=180 emitted=249
+[ncx] spec: pred 0/0 accepted, lookup 1/5 accepted, 250 tokens in 3464 ms
+[ncx] conv-cache: parked 16498 tokens (5 ckpts, 240.5 MiB) in 87.1 ms; slots=2/4 used=519.3/3072 MiB evictions=0
+[kv] elastic pool restore: hot slots 2889 -> 2909 (pool mapped 6.94 GiB)
+[kv] reset: unmapped 0.156 GiB (mapped now 0.000 GiB); device used 11.41 GiB
+[kv] elastic pool shrink: hot slots 2909 -> 2895 (freed 0.021 GiB VRAM for KV growth)
+[kv] pos 18052: mapped 0.141 GiB of 0.78 GiB reserved; device used 11.53 GiB
+[ncx] conv-cache: restored 18052 tokens (141.3 MiB H2D) in 24.7 ms
+[ncx] MTP_STATS used=97 accepted=87 drafted=132 cycles=161 emitted=249
+[ncx] spec: pred 0/0 accepted, lookup 1/1 accepted, 250 tokens in 3370 ms
+[ncx] conv-cache: parked 18311 tokens (7 ckpts, 306.0 MiB) in 77.5 ms; slots=2/4 used=546.5/3072 MiB evictions=0
+[kv] elastic pool restore: hot slots 2895 -> 2909 (pool mapped 6.94 GiB)
+[kv] reset: unmapped 0.141 GiB (mapped now 0.000 GiB); device used 11.41 GiB
+[kv] elastic pool shrink: hot slots 2909 -> 2902 (freed 0.006 GiB VRAM for KV growth)
+[kv] pos 16249: mapped 0.125 GiB of 0.78 GiB reserved; device used 11.53 GiB
+[ncx] conv-cache: restored 16249 tokens (130.3 MiB H2D) in 29.0 ms
+[kv] elastic pool shrink: hot slots 2902 -> 2889 (freed 0.031 GiB VRAM for KV growth)
+[ncx] MTP_STATS used=89 accepted=109 drafted=150 cycles=139 emitted=249
+[ncx] spec: pred 0/0 accepted, lookup 1/6 accepted, 250 tokens in 3038 ms
+[ncx] conv-cache: parked 16508 tokens (6 ckpts, 267.8 MiB) in 58.5 ms; slots=2/4 used=573.7/3072 MiB evictions=0
+[kv] elastic pool restore: hot slots 2889 -> 2909 (pool mapped 6.94 GiB)
+[kv] reset: unmapped 0.156 GiB (mapped now 0.000 GiB); device used 11.41 GiB
+[kv] elastic pool shrink: hot slots 2909 -> 2634 (freed 0.615 GiB VRAM for KV growth)
+[kv] pos 116100: mapped 0.734 GiB of 0.78 GiB reserved; device used 11.53 GiB
+[pp-pool] prefill chunk 4096 (super 16384, S=4, decode 1024): 1.59 GiB borrowed from 773 hot slots (773 evicted, 29%), 139 stg groups, 1 ms
+[pp-pool] + 64 staging slots (0.16 GiB), scratch region now 192 slots (96/half)
+[pp-pool] restored 773 experts (0 reused untouched, zero copy), 1 ms issue (prefill 76.49s since begin)
+[pp-pool] PCIe during the prefill: 711.58 GiB of expert slabs uploaded in 76.49s = 9.30 GiB/s (9.99 GB/s) average, 307667 expert copies
+[ncx] MTP_STATS used=329 accepted=244 drafted=420 cycles=576 emitted=827
+[ncx] spec: pred 0/0 accepted, lookup 7/22 accepted, 828 tokens in 11931 ms

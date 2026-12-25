@@ -1,0 +1,42 @@
+{
+ "id": "chatcmpl-e088998efade4ffea1a20136",
+ "object": "chat.completion",
+ "created": 1798157074,
+ "model": "nemochonk-95b-a7b-iq3s-vision",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "",
+    "reasoning_content": "I need respond to user \"Say it in five words.\" Context: user provided huge text and initially asked \"Summarise in one line.\" Assistant said \"ok\" (weird). Now user wants it in five words. Should summarize entire text in exactly five words. Should decide content. Huge changelog about inference stack tuning, TUI workbench, model serving, media generation, removals etc. Should have five words concise. Could say \"Repository serving and media overhaul.\" Count Repository(1) serving2 and 3 media4 overhaul5. But captures? Perhaps \"Inference serving, media, and UI overhaul.\" Count Inference1 serving2 media3 and 4 UI5 overhaul6. Should have exactly five. \"Serving, media, and interface overhaul.\" Serving1 media2 and 3 interface4 overhaul5. Good. But perhaps summary should mention tuning benchmarks etc. \"Benchmarking, serving, media, and UI overhaul.\" Benchmarking1 serving2 media3 and 4 UI5 overhaul6. Five words: \"Serving, media, and UI overhaul.\" Serving1 media2 and 3 UI4 overhaul5. This is suitable. Should"
+   },
+   "finish_reason": "length"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 16259,
+  "completion_tokens": 250,
+  "total_tokens": 16509,
+  "prompt_tokens_details": {
+   "cached_tokens": 16249
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 249
+  },
+  "service_tier": "standard"
+ },
+ "timings": {
+  "cache_n": 16249,
+  "prompt_n": 10,
+  "prompt_ms": 192.6,
+  "prompt_per_token_ms": 19.259,
+  "prompt_per_second": 51.9,
+  "predicted_n": 250,
+  "predicted_ms": 3280.9,
+  "predicted_per_token_ms": 13.124,
+  "predicted_per_second": 76.2,
+  "draft_n": 153,
+  "draft_n_accepted": 96
+ }
+}

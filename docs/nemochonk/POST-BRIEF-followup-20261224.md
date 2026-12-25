@@ -3,8 +3,8 @@
 Status: the author's answers are in (2026-12-24, kept word for word in the private file `.local/nemochonk-followup-author-words-20261224.md`).
 Next: the author checks this brief, then a fresh session drafts from it.
 
-**The point in one sentence:** I argued against quantizing this model further, then made a 3-bit version my daily because it is about 1.5 times as fast
-and leaves the PC usable.
+**The point in one sentence (author approved the angle, 2026-12-24):** running the original format on this PC is still the special part; the 3-bit version is
+what I use for speed, about 1.5 times as fast, and it leaves the PC usable.
 
 **The author's angle (from their answers; use their wording from the private file)**
 - They have not given up on the original format. MXFP4 running on this PC at all is still the special part; the 3-bit version is an experiment in speed.
@@ -13,7 +13,7 @@ and leaves the PC usable.
 - Role: the heaviest, longest thinker on this machine, taking over from Qwen3.8-Flash-Next.
 - To a friend: local AI was often overhyped, but it is now really useful, for example for debugging when cloud usage runs out.
 
-**Check with the author:** the current title and one-sentence point say they changed their mind. Their answers say something softer: both versions stay.
+**Title:** needs a new one. "I changed my mind" is not the angle; both versions stay.
 
 **What happened, plainly**
 - MXFP4 needed about 51 GB of free RAM and could refuse to start. The 3-bit file leaves about 13 GB free.
@@ -35,7 +35,7 @@ and leaves the PC usable.
 **Also wrong in the first post now:** it says images are read on the GPU in about 2 seconds. That MXFP4 profile moved to the CPU on 2026-12-23 (5 to 8 s for a 512px image).
 
 **Caveats that change the conclusion**
-- Perplexity is about 3% worse. No task-level quality test yet, images only in its separate vision profile.
+- Perplexity is about 3% worse. No task-level quality test yet, images work, tested on two pictures.
 - 31 to 42 is Mistral's own report, at max effort, on their own hosting. It does not measure this 3-bit file, and it is not comparable with the 3%.
 - Vibe and Pi both fixed one small bug-fix task. That shows the setup works, not which harness is better.
 

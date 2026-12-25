@@ -1,0 +1,42 @@
+{
+ "id": "chatcmpl-af406f83ec1549d58deadac8",
+ "object": "chat.completion",
+ "created": 1798157027,
+ "model": "nemochonk-95b-a7b-iq3s-vision",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "391",
+    "reasoning_content": "I need respond just number 17*23 = 391. Make sure no extra. I can compute 20*23=460 minus 3*23=69 =391. Respond 391."
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 210,
+  "completion_tokens": 45,
+  "total_tokens": 255,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 42
+  },
+  "service_tier": "standard"
+ },
+ "timings": {
+  "cache_n": 0,
+  "prompt_n": 210,
+  "prompt_ms": 557.0,
+  "prompt_per_token_ms": 2.652,
+  "prompt_per_second": 377.0,
+  "predicted_n": 45,
+  "predicted_ms": 601.4,
+  "predicted_per_token_ms": 13.364,
+  "predicted_per_second": 74.8,
+  "draft_n": 29,
+  "draft_n_accepted": 17
+ }
+}

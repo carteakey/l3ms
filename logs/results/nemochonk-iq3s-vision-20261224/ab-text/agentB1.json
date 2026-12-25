@@ -1,0 +1,42 @@
+{
+ "id": "chatcmpl-3ad38da179e544c6aa573fd9",
+ "object": "chat.completion",
+ "created": 1798156862,
+ "model": "nemochonk-95b-a7b-iq3s",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "",
+    "reasoning_content": "I need respond to user request. Should understand context. User initially pasted huge changelog and asked \"Summarise in one line.\" Assistant perhaps \"ok\" (I see assistant response ok). Now user \"Say it in five words.\" User wants summary in five words, likely summarize entire content in exactly five words. I'll produce five words only. Should decide content: extensive local agent infrastructure, serving performance tuning, media generation, TUI workbench, cleanup. Should have concise five-word summary. Could be \"Tuned serving, media, and streamlined workbench.\" Count Tuned(1) serving(2) media(3) and(4) streamlined(5) workbench(6) = six. Should have exactly five. \"Tuned serving, media, streamlined workbench.\" Tuned1 serving2 media3 streamlined4 workbench5. This captures. Or \"Optimized serving, media generation, and workbench.\" Optimized1 serving2 media3 generation4 and 5 workbench6. Should have five. \"Tuned serving, media, and workbench.\" Tuned1 serving2 media3 and 4 workbench5. Good but vague. Perhaps \"Tuned inference, media generation"
+   },
+   "finish_reason": "length"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 16259,
+  "completion_tokens": 250,
+  "total_tokens": 16509,
+  "prompt_tokens_details": {
+   "cached_tokens": 16249
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 249
+  },
+  "service_tier": "standard"
+ },
+ "timings": {
+  "cache_n": 16249,
+  "prompt_n": 10,
+  "prompt_ms": 200.5,
+  "prompt_per_token_ms": 20.052,
+  "prompt_per_second": 49.9,
+  "predicted_n": 250,
+  "predicted_ms": 3038.2,
+  "predicted_per_token_ms": 12.153,
+  "predicted_per_second": 82.3,
+  "draft_n": 150,
+  "draft_n_accepted": 109
+ }
+}

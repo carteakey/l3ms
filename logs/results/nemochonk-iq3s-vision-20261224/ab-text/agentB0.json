@@ -1,0 +1,42 @@
+{
+ "id": "chatcmpl-9f3b4695df5248988a255397",
+ "object": "chat.completion",
+ "created": 1798156845,
+ "model": "nemochonk-95b-a7b-iq3s",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "",
+    "reasoning_content": "I need respond to user: huge changelog text, \"Summarise in one line.\" I'll produce one-line summary. Should understand likely User wants concise summary of entire document. I should summarize main themes: extensive update to local LLM/inference/media workbench, Strata/llama.cpp tuning and benchmarking, llama-swap routing, TUI redesign, media generation tools, docs/skills/tests. Should have one line, perhaps semicolon. Should avoid endorsing questionable content? It's user-provided summary request, just summarize. Could say: \"A large infrastructure update tunes and benchmarks Strata/llama.cpp serving, refines llama-swap routing and safety guards, adds/fixes media-generation tooling and documentation, and replaces the TUI with a streamlined workbench while removing legacy coordinators and direct GPU lanes.\" That's one line. Make sure one line no bullets. Perhaps include measurements? One line enough. Should consider there are contradictory duplicate sections but general summary. I can phrase: \"This changelog records a broad local-inference overhaul: Strata/llama.cpp tuning and benchmarking, safer llama-swap routing, new media-generation features and tests, documentation/skill updates,"
+   },
+   "finish_reason": "length"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 16249,
+  "completion_tokens": 250,
+  "total_tokens": 16499,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 249
+  },
+  "service_tier": "standard"
+ },
+ "timings": {
+  "cache_n": 0,
+  "prompt_n": 16249,
+  "prompt_ms": 10165.0,
+  "prompt_per_token_ms": 0.626,
+  "prompt_per_second": 1598.5,
+  "predicted_n": 250,
+  "predicted_ms": 3464.0,
+  "predicted_per_token_ms": 13.856,
+  "predicted_per_second": 72.2,
+  "draft_n": 111,
+  "draft_n_accepted": 68
+ }
+}

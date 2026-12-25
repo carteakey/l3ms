@@ -1,0 +1,42 @@
+{
+ "id": "chatcmpl-88255853546843b4b2cd74ae",
+ "object": "chat.completion",
+ "created": 1798157041,
+ "model": "nemochonk-95b-a7b-iq3s-vision",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "",
+    "reasoning_content": "I need respond to user: User gave huge changelog and ask \"Summarise in one line.\" Should produce one-line summary capturing overall. Should understand content. It is changelog for project L3MS local model serving infrastructure, recent unreleased updates focused on NemoChonk vision OOM fixes, TUI telemetry improvements, Pi thinking config, maintenance tooling, model profile removals/storage/engine upgrades, benchmarks. Should have one sentence concise. Should not overdo. Could say: \"The changelog documents ongoing improvements to L3MS\u2019s local model-serving stack, chiefly fixing NemoChonk vision/OOM and chat issues while adding TUI telemetry, operational safeguards, and model/engine configuration updates.\" One line. Perhaps mention many model and infrastructure changes. I should ensure no unsupported specifics. User likely expects summary of entire document. One line: \"This changelog records L3MS\u2019s ongoing local AI-serving overhaul, with recent fixes to NemoChonk vision/OOM and Pi integration alongside TUI/telemetry enhancements, safer maintenance tooling, and numerous model and engine updates.\" That's one line. Could be even shorter: \"L3MS continues to evolve its local"
+   },
+   "finish_reason": "length"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 18052,
+  "completion_tokens": 250,
+  "total_tokens": 18302,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 249
+  },
+  "service_tier": "standard"
+ },
+ "timings": {
+  "cache_n": 0,
+  "prompt_n": 18052,
+  "prompt_ms": 11481.3,
+  "prompt_per_token_ms": 0.636,
+  "prompt_per_second": 1572.3,
+  "predicted_n": 250,
+  "predicted_ms": 3685.9,
+  "predicted_per_token_ms": 14.744,
+  "predicted_per_second": 67.8,
+  "draft_n": 121,
+  "draft_n_accepted": 72
+ }
+}

@@ -1,0 +1,42 @@
+{
+ "id": "chatcmpl-cf19af24db2d468cbabb189f",
+ "object": "chat.completion",
+ "created": 1798157070,
+ "model": "nemochonk-95b-a7b-iq3s-vision",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "",
+    "reasoning_content": "I need respond to user: User provided huge changelog and asked \"Summarise in one line.\" Assistant weird \"ok\" response? Now user \"Say it in five words.\" Should interpret: Should summarize in five words. I'll produce concise five-word summary of changelog. Should count exactly five words. Should decide content. Changelog is L3MS local model inference/TUI updates, performance, memory fixes, model configs. I'll summarize in one line five words. Possible: \"L3MS gets faster, safer, smarter.\" Count L3MS(1) gets2 faster3 safer4 smarter5. But \"smarter\" questionable. Better: \"L3MS improves performance, reliability, usability.\" L3MS1 improves2 performance3 reliability4 usability5. This captures changelog. Or \"Local inference gets faster and safer.\" Local1 inference2 gets3 faster4 and 5 safer6. Should have five. \"L3MS is faster, safer, easier.\" L3MS1 is 2 faster3 safer4 easier5. Good. Could be exactly five words. Should have no extra. The user likely wants previous one-line summary in five words. Respond exactly:"
+   },
+   "finish_reason": "length"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 18062,
+  "completion_tokens": 250,
+  "total_tokens": 18312,
+  "prompt_tokens_details": {
+   "cached_tokens": 18052
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 249
+  },
+  "service_tier": "standard"
+ },
+ "timings": {
+  "cache_n": 18052,
+  "prompt_n": 10,
+  "prompt_ms": 324.7,
+  "prompt_per_token_ms": 32.47,
+  "prompt_per_second": 30.8,
+  "predicted_n": 250,
+  "predicted_ms": 3449.4,
+  "predicted_per_token_ms": 13.798,
+  "predicted_per_second": 72.5,
+  "draft_n": 129,
+  "draft_n_accepted": 84
+ }
+}

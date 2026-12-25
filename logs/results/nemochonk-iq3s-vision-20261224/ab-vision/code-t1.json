@@ -1,0 +1,42 @@
+{
+ "id": "chatcmpl-86ccd444bb7d4b61beb9bc47",
+ "object": "chat.completion",
+ "created": 1798157029,
+ "model": "nemochonk-95b-a7b-iq3s-vision",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "",
+    "reasoning_content": "I need respond to user: \"Write a Python module with an LRU cache class, a TTL variant, and unit tests for both.\"\n\nI need provide code module with LRU cache class, TTL variant, unit tests both. Should decide format: likely single Python file includes classes and unittest tests, or module plus test file. User asks \"a Python module ... and unit tests\" Could provide `lru_cache.py` and `test_lru_cache.py`, or single module with tests under `if __name__`. Better robust implementation with generic typing, maxsize, get/put semantics, TTL using monotonic clock injectable for tests, thread safety? Should decide complexity appropriate. Should write clear, correct code. Could include LRUCache and TTLCache (TTL variant) and unit tests using unittest. Make sure semantics consistent.\n\nI should think design thoroughly to avoid bugs. LRU cache: fixed capacity, key-value, get updates recency, put adds, evicts least recently used when full. Should possibly have `__contains__`, `__len__`, `remove`? Basic methods `get`, `put`, maybe `delete`. Generic types. Use OrderedDict. RLock optional? Not necessary but nice. TTL variant: subclass LRUCache? Should handle expiration and refresh? TTL variant could store expiry timestamps and clean on operations. Should have semantics: each put sets TTL; get checks expiry, doesn't refresh by default; maybe sliding? Simpler fixed TTL from insertion. Should have TTLCache independent or subclass. Use time.monotonic injectable for tests. Should avoid subclass complexities. Could implement base with hooks? Perhaps easiest robust module:\n\n```\nfrom collections import OrderedDict\nfrom threading import RLock\nfrom time import monotonic\nfrom typing import Generic, Hashable, TypeVar, Callable, Optional\n\nK = TypeVar(\"K\", bound=Hashable)\nV = TypeVar(\"V\")\n\nclass LRUCache(Generic[K,V]):\n    def __init__(self, maxsize:int):\n       if maxsize <= 0: raise ValueError\n       self._maxsize = maxsize\n       self._items: OrderedDict[K,V] = OrderedDict()\n       self._lock = RLock()\n\n    def get(self,key:K)->Optional[V]:\n       with lock:\n          if key not in self._items: return None\n          self._items.move_to_end(key)\n          return self._items[key]\n    def put(self,key:K,value:V)->None:\n       with lock:\n          if key in self._items: self._items[key]=value; self._items.move_to_end(key)\n          else:\n             self._items[key]=value\n             if len(self._items)>self._maxsize: self._items.popitem(last=False)\n    def delete...\n    def __len__, __contains__ maybe.\n```\n\nIssue get returning Optional[V] cannot distinguish stored None vs missing. Could use sentinel? Not needed if document. Better get returns `Optional[V]`, common. `put` etc.\n\nTTL variant subclass:\n\nOption 1 independent class wrapping LRUCache? Should have expirations and recency. Could subclass and override put/get, plus expiration cleanup. I can store `_expires: Dict[K,float]`. Use `clock: Callable[[],float] = monotonic`.\n\n```\nclass TTLCache(LRUCache[K,V]):\n    def __init__(self,maxsize,ttl,clock=monotonic):\n       ...\n       if ttl <=0: raise ValueError\n       self._ttl=ttl\n       self._clock=clock\n       self._expires={}\n    def _purge_expired(self):\n       now=self._clock()\n       expired=[k for k, deadline in self._expires.items() if deadline <= now]\n       for k in expired:\n          self._items.pop(k,None)\n          del self._expires[k]\n    def get(self,key):\n       with self._lock:\n          self._purge_expired()\n          return super().get(key) # RLock reentrant, super get obtains lock again fine\n    def put(self,key,value):\n       with self._lock:\n          super().put(key,value)\n          self._expires[key]=self._clock()+self._ttl\n    def delete...\n    def __len__: purge...\n    def __contains__: purge then super...\n```\n\nPotential eviction leaves stale `_"
+   },
+   "finish_reason": "length"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 36,
+  "completion_tokens": 900,
+  "total_tokens": 936,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 899
+  },
+  "service_tier": "standard"
+ },
+ "timings": {
+  "cache_n": 0,
+  "prompt_n": 36,
+  "prompt_ms": 302.4,
+  "prompt_per_token_ms": 8.401,
+  "prompt_per_second": 119.0,
+  "predicted_n": 900,
+  "predicted_ms": 11767.9,
+  "predicted_per_token_ms": 13.075,
+  "predicted_per_second": 76.5,
+  "draft_n": 500,
+  "draft_n_accepted": 289
+ }
+}

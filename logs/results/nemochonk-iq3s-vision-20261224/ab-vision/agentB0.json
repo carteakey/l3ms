@@ -1,0 +1,42 @@
+{
+ "id": "chatcmpl-bda287a691b74a9fbeb47684",
+ "object": "chat.completion",
+ "created": 1798157056,
+ "model": "nemochonk-95b-a7b-iq3s-vision",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "",
+    "reasoning_content": "I'll respond to user asking \"Summarise in one line.\" Should summarize huge text one line. Should identify overall theme: extensive changes to agent/serving/media stack: Strata performance tuning and documentation/benchmarks, corrections, media generators ComfyUI/routing and TUI refactor. Should have one concise line capturing main. I need decide what key summary. User provided giant changelog-like notes, likely wants one-line summary. Could say: \"A large maintenance release tunes and documents Strata serving/benchmarks, corrects stale claims, and overhauls media generation and the L3MS workbench around llama-swap routing.\" One line. Perhaps include breaking changes toolkit fold. Should capture most salient: \"A broad refactor consolidates L3MS around llama-swap-native routing and a streamlined TUI while tuning/documenting Strata serving and extending ComfyUI media workflows.\" That's good one line. Ensure no extra. Could mention breaking toolkit removals? One line enough. I'll formulate concise but comprehensive: \"A broad, partly breaking refactor streams L3MS toward llama-swap-native routing and a streamlined TUI, while tuning/documenting Strata benchmarks and expanding ComfyUI media workflows.\" That"
+   },
+   "finish_reason": "length"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 16249,
+  "completion_tokens": 250,
+  "total_tokens": 16499,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 249
+  },
+  "service_tier": "standard"
+ },
+ "timings": {
+  "cache_n": 0,
+  "prompt_n": 16249,
+  "prompt_ms": 10316.1,
+  "prompt_per_token_ms": 0.635,
+  "prompt_per_second": 1575.1,
+  "predicted_n": 250,
+  "predicted_ms": 3561.1,
+  "predicted_per_token_ms": 14.244,
+  "predicted_per_second": 70.2,
+  "draft_n": 93,
+  "draft_n_accepted": 63
+ }
+}

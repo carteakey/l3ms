@@ -1,0 +1,42 @@
+{
+ "id": "chatcmpl-92075541d6904e21af0ba5b5",
+ "object": "chat.completion",
+ "created": 1798156859,
+ "model": "nemochonk-95b-a7b-iq3s",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "",
+    "reasoning_content": "I need respond to user: \"Say it in five words.\" Context: user pasted huge changelog, asked \"Summarise in one line.\" Assistant responded \"ok\" weird. Now user wants say it in five words. Should infer wants summary of changelog in exactly five words? I'll produce five-word summary. Should think. I have massive changelog about local model inference system L3MS, multiple fixes/features. Should summarize in one line and five words. Should exactly five words likely. Could be \"L3MS gains fixes and features.\" Count L3MS1 gains2 fixes3 and 4 features5. That's five words, but vague. Better: \"L3MS improves models and reliability.\" L3MS1 improves2 models3 and 4 reliability5. Exactly five. Should summarize overall: Local model inference hub L3MS got many model upgrades, performance fixes, TUI/dashboard features, maintenance tooling, docs. Five words: \"L3MS adds models, fixes, features.\" Count L3MS(1) adds2 models3 fixes4 features5. Punctuation okay. But \"adds models\" not exactly, removes some. \"L3MS"
+   },
+   "finish_reason": "length"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 18062,
+  "completion_tokens": 250,
+  "total_tokens": 18312,
+  "prompt_tokens_details": {
+   "cached_tokens": 18052
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 249
+  },
+  "service_tier": "standard"
+ },
+ "timings": {
+  "cache_n": 18052,
+  "prompt_n": 10,
+  "prompt_ms": 227.4,
+  "prompt_per_token_ms": 22.736,
+  "prompt_per_second": 44.0,
+  "predicted_n": 250,
+  "predicted_ms": 3369.6,
+  "predicted_per_token_ms": 13.478,
+  "predicted_per_second": 74.2,
+  "draft_n": 132,
+  "draft_n_accepted": 87
+ }
+}

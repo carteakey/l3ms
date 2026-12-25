@@ -1,0 +1,42 @@
+{
+ "id": "chatcmpl-057072f8a2834785aef0a2a1",
+ "object": "chat.completion",
+ "created": 1798156818,
+ "model": "nemochonk-95b-a7b-iq3s",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "",
+    "reasoning_content": "I need craft response to user: \"Write a Python module with an LRU cache class, a TTL variant, and unit tests for both.\" I'll provide Python module likely single file containing LRUCache, TTLCache variant and unittest tests both. Should decide robust implementation details. I'll write code with imports, classes, methods get/set maybe delete, clear, len, contains? Should satisfy. I should design quality implementation.\n\nI need think carefully to ensure correct LRU and TTL variant. Could implement generic LRUCache using OrderedDict, capacity positive, get moves_to_end, set updates and evicts. TTL variant extends? Should have TTL semantics: each item has expiry time based on time.monotonic, get returns default if expired, set with ttl optional. Should have LRU behavior among unexpired entries. Could subclass LRUCache but storage values and expiry separately tricky. Better standalone or subclass with hooks. Should unit tests for both, use mock time or short TTL? Best injectable clock for deterministic tests. TTLCache(capacity, default_ttl=None, clock=time.monotonic) maybe set(key,value,ttl=None). Should avoid ambiguity default_ttl None means no expiration vs default? Use default_ttl: Optional[float] = None, TTL per item optional. If ttl is None use default_ttl. If both None no expiry. Validate ttl > 0? Could allow 0 to immediately expire, but simpler require ttl > 0 if not None. Should handle stale entries and LRU eviction correctly.\n\nPotential implementation:\n\nfrom collections import OrderedDict\nfrom time import monotonic\nfrom typing import Generic, Hashable, TypeVar, Optional, Callable\n\nK = TypeVar(\"K\", bound=Hashable)\nV = TypeVar(\"V\")\n\nclass LRUCache(Generic[K,V]):\n    def __init__(self, capacity:int):\n       if capacity <=0: raise ValueError\n       self.capacity=capacity\n       self._data=OrderedDict()\n    def get(self,key, default=None):\n       try: value=self._data[key]\n       except KeyError: return default\n       self._data.move_to_end(key)\n       return value\n    def put(self,key,value):\n       if key in self._data: self._data[key]=value\n       else: self._data[key]=value\n       self._data.move_to_end(key)\n       while len(self._data)>self.capacity: self._data.popitem(last=False)\n    set = put? Better method set and put alias? Use set only. Tests. Could support __getitem__/__setitem__? Not necessary but nice. Simplicity.\n\n    def remove(self,key): self._data.pop(key,None)\n    def clear\n    def __len__\n    def __contains__: key in _data (no recency)\n    maybe keys? Not needed.\n\nTTLCache could subclass LRUCache with _expires OrderedDict? Should keep expirations in sync. Better implement independent but reuse base via internal methods? Could make TTLCache(LRUCache) and store _expires dict, override get/set/remove/clear, __len__, __contains__. But base __init__ creates data. Should purge expired before capacity eviction and get. If expired entries count toward capacity unless purge. I can purge all expired on each public operation. O(n) each time, acceptable but can be inefficient. Could lazily purge only key plus before set evict expired. Better robust simple: _purge_expired iterates list(self._expires.items()) and removes if expiry <= now. Then get etc. This ensures len and contains accurate. Capacity eviction base set pops LRU data but must remove expiry corresponding to evicted key. If using base set, can't know evicted key unless override. Could implement set independently:\n   self._purge_expired()\n   if key in self._data:\n      self._data[key]=value\n   else ...\n   move_to_end\n   self._expires[key] = now + ttl if ttl is not None else inf? Use only entries with expiry. If updating existing key that had expiration and new no expiration, pop expiry.\n   while len>capacity:\n      old_key,_=popitem(last=False)\n      self._expires.pop(old_key,None)\nget:\n   self._purge_expired()\n   return super().get(key"
+   },
+   "finish_reason": "length"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 36,
+  "completion_tokens": 900,
+  "total_tokens": 936,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 899
+  },
+  "service_tier": "standard"
+ },
+ "timings": {
+  "cache_n": 0,
+  "prompt_n": 36,
+  "prompt_ms": 288.9,
+  "prompt_per_token_ms": 8.026,
+  "prompt_per_second": 124.6,
+  "predicted_n": 900,
+  "predicted_ms": 11899.7,
+  "predicted_per_token_ms": 13.222,
+  "predicted_per_second": 75.6,
+  "draft_n": 483,
+  "draft_n_accepted": 259
+ }
+}

@@ -1,0 +1,42 @@
+{
+ "id": "chatcmpl-09915ef0348f4daba7765a41",
+ "object": "chat.completion",
+ "created": 1798156830,
+ "model": "nemochonk-95b-a7b-iq3s",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "",
+    "reasoning_content": "I need respond to user: User provided huge changelog and asks \"Summarise in one line.\" Should produce concise one-line summary of entire changelog. Should understand main thrust: L3MS project changelog recent updates: TUI/overview telemetry improvements, NemoChonk performance/reliability upgrades and memory fixes, model/profile retirement/storage/docs/tooling updates, Qwen/Strata engine upgrades, maintenance safeguards. Should have one line, likely: \"Recent L3MS work upgraded NemoChonk and Qwen/Strata serving for speed and reliability, hardened GPU/RAM maintenance and telemetry/TUI tooling, and retired or reorganized models and documentation.\" Make sure one line. Could be more specific: \"L3MS\u2019s latest release focuses on faster, more reliable NemoChonk/Qwen serving, improved TUI telemetry and maintenance safeguards, and cleanup of retired models, configs, and docs.\" That's one line. Perhaps mention dates 2026-12. No need extensive. User wants summary in one line, so respond only one sentence. Should avoid overclaiming release? \"The changelog describes...\" Good.\n\nShould think if there is any hidden trick:"
+   },
+   "finish_reason": "length"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 18052,
+  "completion_tokens": 250,
+  "total_tokens": 18302,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 249
+  },
+  "service_tier": "standard"
+ },
+ "timings": {
+  "cache_n": 0,
+  "prompt_n": 18052,
+  "prompt_ms": 11425.7,
+  "prompt_per_token_ms": 0.633,
+  "prompt_per_second": 1579.9,
+  "predicted_n": 250,
+  "predicted_ms": 3750.5,
+  "predicted_per_token_ms": 15.002,
+  "predicted_per_second": 66.7,
+  "draft_n": 114,
+  "draft_n_accepted": 66
+ }
+}

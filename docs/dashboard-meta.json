@@ -222,7 +222,7 @@
     "nemochonk-95b-a7b-iq3s": {
       "profileSignature": "sha256:105618e5f7626b08f740faa161b8ee57d9c1590cfe1baf64d06a92a1a5899cde",
       "displayName": "NemoChonk 95B-A7B IQ3_S (Strata ncx · 128K · MTP)",
-      "summary": "Daily NemoChonk on an RTX 4070 12 GB: ISTA-DASLab GSQ-RCO IQ3_S on Strata's ncx engine with DMTP-5 drafting, 128K context. 76.5 t/s on a coding prompt at temperature 1.0 and about 1,580 t/s prefill at 18K tokens. Found 8 of 8 codes at 116K. Against the MXFP4 reference: KLD 0.042, same top token 92.8%, perplexity about 3% higher.",
+      "summary": "Text-only fallback for the vision profile, on an RTX 4070 12 GB: ISTA-DASLab GSQ-RCO IQ3_S on Strata's ncx engine with DMTP-5 drafting, 128K context. 76.5 t/s on a coding prompt at temperature 1.0 and about 1,580 t/s prefill at 18K tokens. Found 8 of 8 codes at 116K. Against the MXFP4 reference: KLD 0.042, same top token 92.8%, perplexity about 3% higher.",
       "role": "Large MoE (GSQ-RCO IQ3_S · 128K · MTP)",
       "tier": "burst",
       "engine": "strata-ncx",
@@ -250,7 +250,7 @@
     "nemochonk-95b-a7b-iq3s-vision": {
       "profileSignature": "sha256:127f34d1e9ac81785d296f341de216f6878f7aa3276689ef2147c5a8eefed5e2",
       "displayName": "NemoChonk 95B-A7B IQ3_S Vision (Strata ncx · 128K · MTP)",
-      "summary": "The daily 3-bit NemoChonk plus images. A 1288x728 screenshot is read in 2.0 s by borrowing VRAM for a moment, against 58.6 s on the CPU, and drafting stays on. Reads pictures that tools return. Text quality is identical to the text-only profile.",
+      "summary": "The daily 3-bit NemoChonk, for text and images. A 1288x728 screenshot is read in 2.0 s by borrowing VRAM for a moment, against 58.6 s on the CPU, and drafting stays on. Reads pictures that tools return. Text quality is identical to the text-only profile.",
       "role": "Large multimodal MoE (GSQ-RCO IQ3_S · 128K · MTP)",
       "tier": "burst",
       "engine": "strata-ncx",
@@ -499,10 +499,10 @@
       ]
     },
     {
-      "modelId": "nemochonk-95b-a7b-iq3s",
+      "modelId": "nemochonk-95b-a7b-iq3s-vision",
       "name": "NemoChonk 95B, fast 3-bit",
       "bestFor": "everyday long documents and coding",
-      "use": "About 1.5 times as fast as the original-format version below, for slightly lower quality. Reads images in its vision profile.",
+      "use": "About 1.5 times as fast as the original-format version below, for slightly lower quality. Reads images too.",
       "quant": "GSQ-RCO IQ3_S",
       "guideUrl": "https://github.com/carteakey/l3ms/blob/main/docs/nemochonk-95b-a7b-internal.md",
       "downloads": [
@@ -519,7 +519,7 @@
           "gb": 1.1
         },
         {
-          "what": "Image reader, only for the vision profile",
+          "what": "Image reader",
           "repo": "strata-engine/NemoChonk-Nano-95B-A7B-Preview-Strata",
           "file": "NemoChonk-Nano-95B-A7B-Vision.strata",
           "gb": 1.7

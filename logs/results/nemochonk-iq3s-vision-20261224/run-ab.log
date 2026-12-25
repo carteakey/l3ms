@@ -1,0 +1,38 @@
+require_heavy_slot: slot taken
+== text
+  tool1: 1.7s finish=tool_calls prompt=207 cached=0 out=55 read=246 write=68.5 t/s
+  tool2: 0.8s finish=stop prompt=269 cached=261 out=53 read=97 write=76.1 t/s
+[tool call and result] PASS [{"name": "get_weather", "arguments": "{\"city\": \"Paris\"}"}] -> It’s currently **18°C with light rain** in Paris.
+  tool3: 2.1s finish=tool_calls prompt=223 cached=0 out=118 read=375 write=78.6 t/s
+[two calls at once] PASS [{"path": "/etc/hosts", "max_lines": 20}, {"path": "/etc/fstab", "max_lines": 20}]
+  notool: 0.9s finish=stop prompt=210 cached=0 out=26 read=382 write=69.3 t/s
+[no tool needed] PASS 391
+  code-t1: 12.2s finish=length prompt=36 cached=0 out=900 read=125 write=75.6 t/s
+[writing at temperature 1] 0 chars
+  agentA0: 15.3s finish=length prompt=18052 cached=0 out=250 read=1580 write=66.7 t/s
+  agentB0: 13.7s finish=length prompt=16249 cached=0 out=250 read=1598 write=72.2 t/s
+  agentA1: 3.6s finish=length prompt=18062 cached=18052 out=250 read=44 write=74.2 t/s
+  agentB1: 3.3s finish=length prompt=16259 cached=16249 out=250 read=50 write=82.3 t/s
+[two agents taking turns] A0 15.3s B0 13.7s A1 3.6s B1 3.3s
+  recall: 88.8s finish=stop prompt=116100 cached=0 out=828 read=1517 write=69.4 t/s
+[recall] FAIL 0/8
+lowest free VRAM: 119 MiB; free RAM: 11071 MiB
+== vision
+  tool1: 1.4s finish=tool_calls prompt=207 cached=0 out=35 read=259 write=67.4 t/s
+  tool2: 0.9s finish=stop prompt=249 cached=241 out=51 read=91 write=63.0 t/s
+[tool call and result] PASS [{"name": "get_weather", "arguments": "{\"city\": \"Paris\"}"}] -> It’s currently **18°C (64°F) in Paris with light rain**.
+  tool3: 2.4s finish=tool_calls prompt=223 cached=0 out=137 read=367 write=76.9 t/s
+[two calls at once] PASS [{"path": "/etc/hosts", "max_lines": 20}, {"path": "/etc/fstab", "max_lines": 20}]
+  notool: 1.2s finish=stop prompt=210 cached=0 out=45 read=377 write=74.8 t/s
+[no tool needed] PASS 391
+  code-t1: 12.1s finish=length prompt=36 cached=0 out=900 read=119 write=76.5 t/s
+[writing at temperature 1] 0 chars
+  agentA0: 15.3s finish=length prompt=18052 cached=0 out=250 read=1572 write=67.8 t/s
+  agentB0: 13.9s finish=length prompt=16249 cached=0 out=250 read=1575 write=70.2 t/s
+  agentA1: 3.9s finish=length prompt=18062 cached=18052 out=250 read=31 write=72.5 t/s
+  agentB1: 3.5s finish=length prompt=16259 cached=16249 out=250 read=52 write=76.2 t/s
+[two agents taking turns] A0 15.3s B0 13.9s A1 3.9s B1 3.5s
+  recall: 92.6s finish=stop prompt=116100 cached=0 out=1193 read=1521 write=74.7 t/s
+[recall] PASS 8/8
+lowest free VRAM: 119 MiB; free RAM: 9382 MiB
+bench_router_restore: llama-swap.service restarted (it was active before the heavy job)

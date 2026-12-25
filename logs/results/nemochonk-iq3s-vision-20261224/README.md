@@ -21,6 +21,18 @@ Engine: `vendor/strata-ncx-vision`, branch `ncx-0242-vision` = the daily's engin
 
 One run each. In the first run "text only" ran out of its 900 tokens while thinking; it passed with 6,000 (`run-tools.log`).
 
+## Same text requests on both profiles (`run-ab.sh`)
+
+| | Text-only | Vision |
+|---|---:|---:|
+| Write 900 tokens, temperature 1 | 75.6 t/s | 76.5 t/s |
+| Read 16K to 18K | 1,580 to 1,598 t/s | 1,572 to 1,575 t/s |
+| Two agents taking turns, second replies | 3.6 s, 3.3 s | 3.9 s, 3.5 s |
+| 116K prompt: read / write | 1,517 / 69.4 t/s | 1,521 / 74.7 t/s |
+| Recall at 116K | 0 of 8: it **refused** to repeat "vault access codes" | 8 of 8 |
+
+The refusal comes from the wording of the test at temperature 1, not from memory: the same engine and prompt gave 8 of 8 in round 8.
+
 **Template:** the server reads the template from the tokenizer folder, so this profile has its own:
 `/mnt/dev/models/strata-engine/NemoChonk-Nano-95B-A7B-Preview-Strata-vision/tokenizer` (links, plus the PR 10932 template).
 

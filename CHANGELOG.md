@@ -4,12 +4,12 @@
 
 ### Added (NemoChonk IQ3_S on Strata ncx, 2026-12-24)
 
-- New profile `nemochonk-95b-a7b-iq3s`: ISTA-DASLab `GSQ-RCO-IQ3_S` on Strata v0.2.42 `ncx` with DMTP-5 drafting, 128K, text only. The `nemochonk` alias now points to it. The MXFP4 profile keeps its id `nemochonk-95b-a7b` and gains the alias `nemochonk-mxfp4`; the vision profile is unchanged.
+- New profile `nemochonk-95b-a7b-iq3s`: ISTA-DASLab `GSQ-RCO-IQ3_S` on Strata v0.2.42 `ncx` with DMTP-5 drafting, 128K, text only. The `nemochonk` alias points to its vision version (below); this one is the text-only fallback. The MXFP4 profile keeps its id `nemochonk-95b-a7b` and gains the alias `nemochonk-mxfp4`; the vision profile is unchanged.
 - Writes about 1.5 times as fast as MXFP4 and leaves about 14 GiB of RAM free. Quality is slightly lower: same top token as MXFP4 92.8% of the time, KLD 0.042, perplexity about 3% higher. Results: `logs/results/nemochonk-iq3s-strata-20261224/README.md`.
 - Engine tree `vendor/strata-ncx-topk` (server files from `vendor/strata-ncx-patched`): four upstream PRs plus a local fix for the PCIe speed being measured before the idle link wakes up. PR 11136 raised writing after a 120K prompt from 58.3 to 61.4 t/s.
-- Router alias `local/mistral-5-0-nano` for the same profile: Mistral Vibe 3.2.9 picks its Mistral 5 summary instructions by the model name after the slash. Added to Pi and Vibe; both fixed the same small bug-fix task.
+- Router alias `local/mistral-5-0-nano` for the daily: Mistral Vibe 3.2.9 picks its Mistral 5 summary instructions by the model name after the slash. Added to Pi and Vibe; both fixed the same small bug-fix task.
 - Dashboard: `IQ3_S` joins the main models list next to MXFP4.
-- New profile `nemochonk-95b-a7b-iq3s-vision`: the same model with images, on `vendor/strata-ncx-vision` (upstream PRs 10758 and 10932). A 1288x728 screenshot takes 2.0 s instead of 58.6 s on the CPU; pictures returned by tools work. Results: `logs/results/nemochonk-iq3s-vision-20261224/README.md`.
+- New profile `nemochonk-95b-a7b-iq3s-vision`, now the daily behind `nemochonk`: the same model with images at the same text speed, on `vendor/strata-ncx-vision` (upstream PRs 10758 and 10932). A 1288x728 screenshot takes 2.0 s instead of 58.6 s on the CPU; pictures returned by tools work. Results: `logs/results/nemochonk-iq3s-vision-20261224/README.md`.
 - New skill `finish-change`: the closing checklist for docs, site, clients and posts. All skills are now linked in `.claude/skills/`, and the commit hook reminds when a serving change has no docs.
 
 ### Fixed (NemoChonk vision mtmd OOM: encoder back on host RAM, 2026-12-23)

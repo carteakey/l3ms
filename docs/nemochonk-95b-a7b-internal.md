@@ -51,17 +51,20 @@ Evidence:
 
 ## 1. Live Serving Matrix
 
-### Daily: `nemochonk-95b-a7b-iq3s` (since 2026-12-24)
+### Daily: `nemochonk-95b-a7b-iq3s-vision`; text-only fallback: `nemochonk-95b-a7b-iq3s`
+
+Since the evening of 2026-12-24 the vision profile answers to `nemochonk`: same text speed, recall 8 of 8 at 116K, same quality [E17].
+This table is the shared setup, written for the text-only profile. The differences are under "Images on the 3-bit build".
 
 | | |
 |---|---|
-| Aliases | `nemochonk`, `nemochonk-iq3s`, `local/mistral-5-0-nano` (for Vibe) |
+| Aliases | `nemochonk-iq3s`, `local-text/mistral-5-0-nano` (for Vibe) |
 | Weights | ISTA-DASLab `GSQ-RCO-IQ3_S`, 37.2 GiB, on `/mnt/dev`; drafter `DMTP5.strata`, 1.0 GiB |
 | Engine | `vendor/strata-ncx-topk`, branch `ncx-0242-topk`: Strata v0.2.42 + PRs 11440, 11442, 11446, 11136 + PCIe wake-up fix. Server files: `vendor/strata-ncx-patched` |
 | Config | `vendor/strata-ncx-patched/strata-nemochonk-iq3s.json`, mirror in `maintenance/configs/strata/` |
 | Context, K/V | 128K, `q8_0` |
 | Conversations | One request at a time; up to 4 parked in 3 GiB of RAM, so agents taking turns do not reread their prompts |
-| Images | No; use `nemochonk-95b-a7b-iq3s-vision` (below) |
+| Images | Only in the vision profile (below) |
 
 - **Against MXFP4:** about 1.5 times the writing speed; same top token 92.8%, KLD 0.042, perplexity about 3% higher. The loss is the
   quant, not the engine: llama.cpp scores the same file the same.
@@ -84,14 +87,14 @@ Everything as in the daily, with these differences [E17]:
 
 | | |
 |---|---|
-| Aliases | `nemochonk-iq3s-vision`, `local-vision/mistral-5-0-nano` (for Vibe) |
-| Engine and server | `vendor/strata-ncx-vision`, branch `ncx-0242-vision`: the daily's engine + PR 10758 (borrowed VRAM for pictures) + PR 10932 (pictures returned by tools) |
+| Aliases | `nemochonk`, `nemochonk-iq3s-vision`, `local/mistral-5-0-nano` (for Vibe) |
+| Engine and server | `vendor/strata-ncx-vision`, `carteakey/adastrata` branch `ncx`: the text-only engine + PR 10758 (borrowed VRAM for pictures) + PR 10932 (pictures returned by tools) |
 | Config | `vendor/strata-ncx-vision/strata-nemochonk-iq3s-vision.json`, mirror in `maintenance/configs/strata/` |
 | Vision encoder | `NemoChonk-Nano-95B-A7B-Vision.strata`, 1.62 GiB, kept in RAM |
 | Tokenizer | Its own folder, `...-Strata-vision/tokenizer`: the server reads the chat template there, and PR 10932 needs the new one |
 
 - **Speed:** 2.0 s for a 1288x728 screenshot, 0 s when the same picture comes again. `NCX_VISION_BORROW=0` goes back to the CPU encoder (58.6 s).
-- **Text quality is identical to the daily.** Switching between the two profiles still reloads the model.
+- **Text quality is identical to the daily.** Text speed too: 76.5 against 75.6 t/s over 900 tokens. If it misbehaves, move the `nemochonk` and `local/mistral-5-0-nano` aliases back to the text-only profile.
 - **Neither PR is merged upstream.** Check them again at the next Strata release.
 
 ### Comparison and vision: MXFP4 on MegaChonk

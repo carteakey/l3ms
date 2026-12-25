@@ -60,7 +60,7 @@ Flags live in `llama-swap.yaml` and the JSON it points to; numbers, history and 
 | `qwen38-flash-next-plat` | Hardest one-shot reasoning; peer `-vision` | `vendor/polystrata-lean` (`strata`) | `docs/qwen38-flash-next-internal.md` |
 | `gemma-4-26b-qat-mtp` | Reading images, fast general chat; non-MTP peer `gemma-4-26b-qat` | `llama-server` | `docs/gemma-4-26b-internal.md` |
 | `inkling-2-mini` | Prose, second opinions | `vendor/polystrata-lean` (`strata-poly`) | `docs/inkling-2-mini-optimization.md` |
-| `nemochonk-95b-a7b-iq3s` | Daily 95B second opinion, text only, 128K; peer `-vision` (`vendor/strata-ncx-vision`) | `vendor/strata-ncx-topk` | `docs/nemochonk-95b-a7b-internal.md` |
+| `nemochonk-95b-a7b-iq3s-vision` | Daily 95B second opinion, text and images, 128K; text-only fallback `nemochonk-95b-a7b-iq3s` | `vendor/strata-ncx-vision` | `docs/nemochonk-95b-a7b-internal.md` |
 | `nemochonk-95b-a7b` | Native MXFP4 for comparison, 128K; peer `-vision` | `vendor/llama.cpp-chonk-v21` | `docs/nemochonk-95b-a7b-internal.md` |
 | `muse-glimmer-1.5-30b` | Optional dense second opinion, text only, 64K; needs nearly all VRAM, so close other GPU programs | `vendor/strata-glimmer` | `docs/muse-glimmer-1-5-30b-internal.md` |
 

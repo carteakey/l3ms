@@ -1,0 +1,110 @@
+[strata] sampling defaults from the config: temperature=1.0, top_p=1.0, min_p=0.005
+loading the model (the first start takes a minute or two) ...
+[strata] starting the engine: reading the model's weights ...
+[strata] still starting (20 s) - please wait ...
+[strata] still starting (40 s) - please wait ...
+[strata] NemoChonk-Nano-95B-A7B: reasoning effort is high for requests that name none; sampling temperature 1.0, top_p 1.0, min_p 0.005 unless the request says
+[strata] also answers to the host names yeti-cachy.llama-alnair.ts.net, yeti-cachy, 100.110.126.24 (allowed_hosts)
+ready: http://127.0.0.1:18089/v1  (OpenAI: /v1/chat/completions, Anthropic: /v1/messages, context 131072 tokens)
+       open http://127.0.0.1:18089/ in a browser to chat; close this window to stop the model
+[strata] thinking limited to 1488 of max_tokens 2000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 9 of budget 1488 (max 2000) tokens, 36.0 tok/s, 1 s
+[strata] done: 55 tokens in 2 s (68.5 tok/s) (stop, cancel=False), expert cache 62.8% hit [request d2c4911f55a5, 2026-12-24 19:00:14]
+[strata] thinking limited to 1488 of max_tokens 2000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] done: 53 tokens in 1 s (76.1 tok/s) (stop, cancel=False), expert cache 76.3% hit [request 04f93c387904, 2026-12-24 19:00:14]
+[strata] thinking limited to 1488 of max_tokens 2000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 33 of budget 1488 (max 2000) tokens, 80.1 tok/s, 1 s
+[strata] writing a tool call: read_file: 109 of max 2000 tokens, 76.9 tok/s, 2 s
+[strata] done: 118 tokens in 2 s (78.6 tok/s) (stop, cancel=False), expert cache 65.6% hit [request 02a98f421da1, 2026-12-24 19:00:17]
+[strata] thinking limited to 1488 of max_tokens 2000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] done: 26 tokens in 1 s (69.3 tok/s) (stop, cancel=False), expert cache 52.3% hit [request 9a444824ad2e, 2026-12-24 19:00:18]
+[strata] thinking: 51 of max 900 tokens, 73.1 tok/s, 1 s
+[strata] thinking: 123 of max 900 tokens, 71.8 tok/s, 2 s
+[strata] thinking: 191 of max 900 tokens, 70.0 tok/s, 3 s
+[strata] thinking: 268 of max 900 tokens, 71.6 tok/s, 4 s
+[strata] thinking: 341 of max 900 tokens, 71.7 tok/s, 5 s
+[strata] thinking: 421 of max 900 tokens, 73.0 tok/s, 6 s
+[strata] thinking: 512 of max 900 tokens, 75.4 tok/s, 7 s
+[strata] thinking: 584 of max 900 tokens, 74.8 tok/s, 8 s
+[strata] thinking: 658 of max 900 tokens, 74.6 tok/s, 9 s
+[strata] thinking: 734 of max 900 tokens, 74.7 tok/s, 10 s
+[strata] thinking: 812 of max 900 tokens, 74.9 tok/s, 11 s
+[strata] thinking: 895 of max 900 tokens, 75.6 tok/s, 12 s
+[strata] done: 900 tokens in 12 s (75.6 tok/s) (length, cancel=False), expert cache 78.7% hit [request 298e0dc56a97, 2026-12-24 19:00:30]
+[strata] the reply reached max tokens while still thinking, so it has no answer: a thinking budget (reasoning_budget_tokens, in the request or in strata-<model>.json for every request) leaves room to answer
+[strata] reading the prompt: 4,096 of 18,052 tokens, 2 s so far
+[strata] reading the prompt: 8,192 of 18,052 tokens, 5 s so far
+[strata] reading the prompt: 12,288 of 18,052 tokens, 8 s so far
+[strata] reading the prompt: 16,384 of 18,052 tokens, 10 s so far
+[strata] reading the prompt: 18,052 of 18,052 tokens, 11 s so far
+[strata] thinking: 62 of max 250 tokens, 62.5 tok/s, 12 s
+[strata] thinking: 137 of max 250 tokens, 67.7 tok/s, 13 s
+[strata] thinking: 206 of max 250 tokens, 68.1 tok/s, 14 s
+[strata] done: 250 tokens in 15 s (66.7 tok/s) (length, cancel=False), expert cache 48.3% hit [request 86a0b9dde6ea, 2026-12-24 19:00:45]
+[strata] the reply reached max tokens while still thinking, so it has no answer: a thinking budget (reasoning_budget_tokens, in the request or in strata-<model>.json for every request) leaves room to answer
+[strata] reading the prompt: 4,096 of 16,249 tokens, 3 s so far
+[strata] reading the prompt: 8,192 of 16,249 tokens, 5 s so far
+[strata] reading the prompt: 12,288 of 16,249 tokens, 8 s so far
+[strata] reading the prompt: 16,249 of 16,249 tokens, 10 s so far
+[strata] thinking: 65 of max 250 tokens, 65.2 tok/s, 11 s
+[strata] thinking: 138 of max 250 tokens, 69.0 tok/s, 12 s
+[strata] thinking: 214 of max 250 tokens, 71.0 tok/s, 13 s
+[strata] done: 250 tokens in 14 s (72.2 tok/s) (length, cancel=False), expert cache 53.5% hit [request edcd92d9cb80, 2026-12-24 19:00:59]
+[strata] the reply reached max tokens while still thinking, so it has no answer: a thinking budget (reasoning_budget_tokens, in the request or in strata-<model>.json for every request) leaves room to answer
+[strata] reasoning not restored: the previous answer (2 chars) matches none of the last 4; nearest (38 chars) differs at char 0: sent 'ok', written '\n\x00[["get_weather", {"city": "Paris"}]]'
+[strata] thinking: 56 of max 250 tokens, 74.0 tok/s, 1 s
+[strata] thinking: 132 of max 250 tokens, 74.4 tok/s, 2 s
+[strata] thinking: 204 of max 250 tokens, 73.5 tok/s, 3 s
+[strata] done: 250 tokens in 4 s (74.2 tok/s) (length, cancel=False), expert cache 74.9% hit [request 4962919c8cdf, 2026-12-24 19:01:02]
+[strata] the reply reached max tokens while still thinking, so it has no answer: a thinking budget (reasoning_budget_tokens, in the request or in strata-<model>.json for every request) leaves room to answer
+[strata] reasoning not restored: the previous answer (2 chars) matches none of the last 4; nearest (38 chars) differs at char 0: sent 'ok', written '\n\x00[["get_weather", {"city": "Paris"}]]'
+[strata] thinking: 63 of max 250 tokens, 80.3 tok/s, 1 s
+[strata] thinking: 147 of max 250 tokens, 80.7 tok/s, 2 s
+[strata] thinking: 233 of max 250 tokens, 81.9 tok/s, 3 s
+[strata] done: 250 tokens in 3 s (82.3 tok/s) (length, cancel=False), expert cache 76.7% hit [request f03df5f50d39, 2026-12-24 19:01:06]
+[strata] the reply reached max tokens while still thinking, so it has no answer: a thinking budget (reasoning_budget_tokens, in the request or in strata-<model>.json for every request) leaves room to answer
+[strata] thinking limited to 2250 of max_tokens 3000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] reading the prompt: 4,096 of 116,100 tokens, 3 s so far
+[strata] reading the prompt: 8,192 of 116,100 tokens, 5 s so far
+[strata] reading the prompt: 12,288 of 116,100 tokens, 8 s so far
+[strata] reading the prompt: 16,384 of 116,100 tokens, 10 s so far
+[strata] reading the prompt: 20,480 of 116,100 tokens, 13 s so far
+[strata] reading the prompt: 24,576 of 116,100 tokens, 15 s so far
+[strata] reading the prompt: 28,672 of 116,100 tokens, 18 s so far
+[strata] reading the prompt: 32,768 of 116,100 tokens, 20 s so far
+[strata] reading the prompt: 36,864 of 116,100 tokens, 23 s so far
+[strata] reading the prompt: 40,960 of 116,100 tokens, 26 s so far
+[strata] reading the prompt: 45,056 of 116,100 tokens, 28 s so far
+[strata] reading the prompt: 49,152 of 116,100 tokens, 31 s so far
+[strata] reading the prompt: 53,248 of 116,100 tokens, 34 s so far
+[strata] reading the prompt: 57,344 of 116,100 tokens, 36 s so far
+[strata] reading the prompt: 61,440 of 116,100 tokens, 39 s so far
+[strata] reading the prompt: 65,536 of 116,100 tokens, 41 s so far
+[strata] reading the prompt: 69,632 of 116,100 tokens, 44 s so far
+[strata] reading the prompt: 73,728 of 116,100 tokens, 47 s so far
+[strata] reading the prompt: 77,824 of 116,100 tokens, 50 s so far
+[strata] reading the prompt: 81,920 of 116,100 tokens, 52 s so far
+[strata] reading the prompt: 86,016 of 116,100 tokens, 55 s so far
+[strata] reading the prompt: 90,112 of 116,100 tokens, 58 s so far
+[strata] reading the prompt: 94,208 of 116,100 tokens, 61 s so far
+[strata] reading the prompt: 98,304 of 116,100 tokens, 64 s so far
+[strata] reading the prompt: 102,400 of 116,100 tokens, 67 s so far
+[strata] reading the prompt: 106,496 of 116,100 tokens, 69 s so far
+[strata] reading the prompt: 110,592 of 116,100 tokens, 72 s so far
+[strata] reading the prompt: 114,688 of 116,100 tokens, 75 s so far
+[strata] reading the prompt: 116,100 of 116,100 tokens, 77 s so far
+[strata] thinking: 53 of budget 2250 (max 3000) tokens, 52.5 tok/s, 78 s
+[strata] thinking: 124 of budget 2250 (max 3000) tokens, 61.3 tok/s, 79 s
+[strata] thinking: 191 of budget 2250 (max 3000) tokens, 62.9 tok/s, 80 s
+[strata] thinking: 263 of budget 2250 (max 3000) tokens, 65.1 tok/s, 81 s
+[strata] thinking: 331 of budget 2250 (max 3000) tokens, 65.6 tok/s, 82 s
+[strata] thinking: 404 of budget 2250 (max 3000) tokens, 66.6 tok/s, 83 s
+[strata] thinking: 474 of budget 2250 (max 3000) tokens, 66.7 tok/s, 84 s
+[strata] thinking: 543 of budget 2250 (max 3000) tokens, 66.9 tok/s, 85 s
+[strata] thinking: 622 of budget 2250 (max 3000) tokens, 68.1 tok/s, 86 s
+[strata] thinking: 694 of budget 2250 (max 3000) tokens, 68.5 tok/s, 87 s
+[strata] thinking: 767 of budget 2250 (max 3000) tokens, 68.9 tok/s, 88 s
+[strata] done: 828 tokens in 89 s (69.4 tok/s) (stop, cancel=False), expert cache 39.4% hit [request 9315811399d3, 2026-12-24 19:02:34]
+
+[strata] stopping (Ctrl+C again to end the engine at once) ...
+[strata] stopped
