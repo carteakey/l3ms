@@ -39,10 +39,11 @@ Keep `vendor/strata-lean` (`v0.1.45`) untouched as archived fallback. Leave Qwen
 # 2. Build all three sm_89 targets (or set TARGET=strata|strata-poly|strata-nemochonk)
 .agents/skills/adastrata-cherry-pick/scripts/build_ada.sh
 
-# 3. Validate a profile and run a GPU-slotted benchmark arm
+# 3. Validate a profile and run a GPU-slotted benchmark arm (optional CANDIDATE_EXPERIMENT for opt-in trials)
 PROFILE=qwen38 .agents/skills/adastrata-cherry-pick/scripts/bench_ada.sh
 PROFILE=inkling .agents/skills/adastrata-cherry-pick/scripts/bench_ada.sh
-PROFILE=nemochonk .agents/skills/adastrata-cherry-pick/scripts/bench_ada.sh
+DRY_RUN=1 PROFILE=nemochonk ADA_DIR=/path/to/cand CANDIDATE_EXPERIMENT=<exp> \
+  .agents/skills/adastrata-cherry-pick/scripts/bench_ada.sh
 ```
 
 ## Workflow
@@ -68,7 +69,7 @@ Run `.agents/skills/adastrata-cherry-pick/scripts/audit_upstream.sh` (or follow 
 4. **Deliberate clean cut:** branch off the target upstream tag, apply substantive patches first, apply the Metal/SYCL prune last so prune hunks never conflict, and run `tools/check-patches.sh`.
 5. **Reject with evidence:** if a port fails speed, fit, or quality, revert it and record the measured result in `docs/ADA_FIXES.md` or the model's internal doc so nobody retries it.
 
-**Done when:** The change is isolated on a candidate branch/worktree (`git -C vendor/adastrata-integration worktree add ...`), `vendor/polystrata-lean` is untouched, and any new behavior is opt-in until qualified.
+**Done when:** The change is isolated on a candidate branch/worktree (`git -C vendor/adastrata-integration worktree add ...`), `vendor/polystrata-lean` is untouched, and any new behavior is **opt-in by default** (controlled by a CLI/env switch plus a named entry under `experiments` in `profiles/rtx4070-12gb/<model>.json`).
 
 ### Step 3: Build Lean `sm_89` Binaries and Verify Interfaces
 
@@ -91,17 +92,19 @@ Verify immediately after compile:
 
 ### Step 4: Benchmark and Qualify
 
-Never promote on microbench or single-run speed alone. Hand off full verification to `adastrata-qualify`, or run a quick paired screen via `bench_ada.sh`:
+Never promote on microbench or single-run speed alone. Hand off full verification to `adastrata-qualify`, or run a paired private-router screen via `bench_ada.sh`:
 
-- Gate CPU governor (`maintenance/cpu-power-state.sh check`) and host RAM (`free -m` available >= 12 GiB).
-- Serialize GPU access with `maintenance/gpu-slot.sh run --router-down --who NAME --why REASON -- ...` and a private router on `127.0.0.1:18080` (engine on `127.0.0.1:18089`).
-- Isolate writable `--expert-profile` per arm using `tools/ada_profile.py <profile> <cfg> --arm <dir> [--candidate]`.
-- Bracket every candidate (`live -> candidate -> live`), verify `PCIe probe >= 20 GB/s`, check `/proc/<pid>/io` for SSD spill, and require teacher-forced full-vocabulary top-1/KLD + noise floor + individual ablations before promotion.
+- Gate CPU governor (`maintenance/cpu-power-state.sh check`), idle host CPU (no concurrent compiles), and host RAM (`free -m` available >= 12 GiB, or >= 43 GiB for NemoChonk after stopping `llama-swap`).
+- Validate first with `DRY_RUN=1 PROFILE=<p> ADA_DIR=<cand_wt> [CANDIDATE_EXPERIMENT=<exp>] OUT_DIR=<tmp> .agents/skills/adastrata-cherry-pick/scripts/bench_ada.sh` and confirm the printed `before` / `candidate` / `after` executables and env overrides.
+- Serialize GPU access with `maintenance/gpu-slot.sh run --router-down --who NAME --why REASON -- ...` (`bench_ada.sh` wraps this automatically) and a private router on `127.0.0.1:18080` (engine on `127.0.0.1:18089`).
+- Bracket every candidate (`live -> candidate -> live`), verify `PCIe probe >= 20 GB/s`, check `/proc/<pid>/io` for SSD spill, inspect response hash parity, and require teacher-forced full-vocabulary top-1/KLD + noise floor + individual ablations before promotion.
 
-**Done when:** Either the candidate passes paired speed + full-vocab quality gates for `adastrata-qualify` promotion, or it is reverted with measured numbers recorded.
+**Done when:** Either the candidate passes paired speed + full-vocab quality gates for `adastrata-qualify` promotion, or it is rejected with measured numbers recorded.
 
-### Step 5: Record and Preserve Rollback
+### Step 5: Closeout (Keep or Reject) and Preserve Rollback
 
-1. Update `docs/ADA_FIXES.md` (commit hash, activation switch, verification check, measured limits) and `docs/ADA_MAINTENANCE.md` if workflow/baselines changed.
-2. Keep `polystrata-lean` and the `archive/2026-12-29/*` rollback tags intact; merge only reviewed changes onto `develop`.
+1. **Preserve without branch sprawl:** keep GitHub at the two active branches (`polystrata-lean`, `develop`).
+   - **If accepted into `develop`:** merge/cherry-pick the opt-in commit onto `develop`, update `docs/ADA_FIXES.md` (commit hash, activation switch, verification check, measured limits), and remove the temporary worktree/branch.
+   - **If rejected or deferred:** push a read-only tag (`cand/YYYY-MM-DD/<name>` or `archive/YYYY-MM-DD/<name>`) on `carteakey/adastrata`, save the measured evidence under `l3ms/logs/results/<name>-<date>/`, add a `Rejected` or `Not carried` row to the archive table in `docs/ADA_FIXES.md` (with exact numbers and reason so nobody re-tests it), and delete the temporary worktree and local branch.
+2. Keep `polystrata-lean` and `archive/2026-12-29/*` rollback tags intact; update `docs/ADA_MAINTENANCE.md` if workflow/baselines changed.
 3. Never switch live `llama-swap.yaml` or `vendor/polystrata-lean` directly from this skill; promote one qualified model at a time via `adastrata-qualify` and `.agents/skills/finish-change/SKILL.md`.

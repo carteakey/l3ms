@@ -1,6 +1,6 @@
 ---
 name: adastrata-upstream-audit
-description: Sync PolyStrata and Strata upstream tracking refs in carteakey/adastrata, compare against pinned component baselines, flag overlapping fork patches, and prioritize Ada sm_89 candidate ports. Use when asked what changed upstream in Strata or PolyStrata, whether a fork patch can be retired, or which upstream commits and runtime switches are worth testing on the RTX 4070.
+description: Sync PolyStrata and Strata upstream tracking refs in carteakey/adastrata, compare against pinned component baselines, flag overlapping fork patches, prioritize Ada sm_89 candidate ports, and triage local fixes for upstream PRs/issues. Use when asked what changed upstream in Strata or PolyStrata, whether a fork patch can be retired, which upstream commits or switches are worth testing on the RTX 4070, or what local patches are ready to post upstream.
 ---
 
 # adastrata Upstream Audit
@@ -58,10 +58,23 @@ Triage the ranked table using the RTX 4070 `sm_89` criteria:
 
 **Done when:** Every high-scoring commit and new switch is bucketed into one of four verdicts: `switch-trial` (`strata-tuning`), `port-candidate` (`adastrata-cherry-pick`), `boot-verify-overlap`, or `skip` (with one-line reason).
 
+### Step 4: Outbound Upstream Triage (What to Post Upstream)
+
+Classify local fork patches in `docs/ADA_FIXES.md` (plus any external-package patches in `l3ms/logs/results/`) into three outbound tiers before proposing any upstream PR or issue:
+
+- **Tier 1 (ready to post):** `tools/check-patches.sh` reports `still-needed` upstream **and** the fix has hardware-measured evidence (boot log, GPU probe, or bit-exact test on RTX 4070 Linux).
+- **Tier 2 (hold for GPU measurement):** offline-verified or modeled only — upstream `CONTRIBUTING.md` prohibits unmeasured performance claims, so measure on hardware first.
+- **Tier 3 (do not post):** `possible-replacement` / `verify-overlap` / superseded upstream — verify upstream's own implementation before filing anything.
+
+Always get explicit user approval before opening any public PR, issue, or comment on `Niko1221/Strata`, `simplexai-labs/PolyStrata`, or `V3sr/chonk.cpp`.
+
+**Done when:** Every local patch is assigned an outbound tier (1, 2, or 3) with the target upstream repo and any missing evidence noted.
+
 ## Output Format
 
 Report:
 1. **Tracking snapshot:** `adastrata` HEAD, `upstream/main` baseline -> tip (+N commits, latest tag), `strata-upstream/main` baseline -> tip (+N commits, latest tag).
 2. **Patch overlap table:** any patch flagged `possible-replacement`, `verify-overlap`, or `MISSING`.
-3. **Ranked shortlist (top 3–7 items):** commit/switch, target engine (`strata`, `strata-poly`, `strata-nemochonk`, or external package `qwen4`/`glimmer`), expected mechanism on RTX 4070 `sm_89`, and recommended next skill (`strata-tuning`, `adastrata-cherry-pick`, or `strata-engine-refresh`).
-4. **Filtered / skipped summary:** brief count of excluded noise and any notable items explicitly rejected.
+3. **Ranked inbound shortlist (top 3–7 items):** commit/switch, target engine (`strata`, `strata-poly`, `strata-nemochonk`, or external package `qwen4`/`glimmer`), expected mechanism on RTX 4070 `sm_89`, and recommended next skill (`strata-tuning`, `adastrata-cherry-pick`, or `strata-engine-refresh`).
+4. **Outbound upstream candidates (when requested or when Tier 1 changes):** Tier 1 ready-to-post items vs Tier 2 held for GPU numbers vs Tier 3 overlapped.
+5. **Filtered / skipped summary:** brief count of excluded noise and any notable items explicitly rejected.

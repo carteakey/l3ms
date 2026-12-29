@@ -69,7 +69,7 @@ grep '^{' "$out/run.log" > "$out/arms.jsonl"
 python3 "$D/summarize.py" "$out/arms.jsonl"
 ```
 
-Use `ADA_DIR` for an alternate build checkout and `CONTROL_JSON` for an alternate baseline. Run with `DRY_RUN=1` and a fresh output directory to validate all three private configs and check the printed executable paths before any GPU run.
+Use `ADA_DIR` for an alternate build checkout, `CONTROL_JSON` for an alternate baseline, and `CANDIDATE_EXPERIMENT=<name>` (matching an entry under `experiments` in `profiles/rtx4070-12gb/<model>.json`) only when qualifying an opt-in experiment independently of clean source comparisons. Always run with `DRY_RUN=1` and a fresh output directory first to validate all three private configs and verify the printed executable paths and env blocks before claiming the GPU.
 
 Verify every required signal:
 - `PCIe probe >= 20 GB/s` (warm the link for 1.5 s via `link.py`; flag cold-link failures explicitly).
@@ -112,6 +112,8 @@ To promote a qualified target:
    maintenance/l3ms-ctl.sh smoke <profile>
    maintenance/l3ms-ctl.sh ui-check
    ```
-5. Complete `.agents/skills/finish-change/SKILL.md` (model page, `docs/engine-map.md`, `docs/adastrata-consolidation.md`, `docs/ADA_FIXES.md`, `CHANGELOG.md`, dashboard, clients).
+5. Complete `.agents/skills/finish-change/SKILL.md` (model page, `docs/engine-map.md`, `docs/adastrata-consolidation.md`, `docs/ADA_FIXES.md` including its `Rollback and archives` `Status` column, `CHANGELOG.md`, dashboard, clients).
+
+If a candidate or experiment is rejected instead of promoted, tag its tip (`cand/YYYY-MM-DD/<name>` or `archive/YYYY-MM-DD/<name>`) rather than keeping extra GitHub branches, record the measured result in `logs/results/<name>-<date>/` and in `docs/ADA_FIXES.md` (`Rejected` / `Not carried`), and clean up the temporary worktree.
 
 **Rollback on any live failure:** restore the previous binary, paired Python control, config JSON, and `llama-swap.yaml` together (leaving the original expert profile intact), restart `llama-swap.service`, and verify `health` + `smoke`. For archived builds, recover via `git fetch origin tag archive/2026-12-29/<name>` in a separate worktree.
