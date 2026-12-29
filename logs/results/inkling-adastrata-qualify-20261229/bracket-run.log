@@ -1,0 +1,74 @@
+=== 1. Hardware Profile Validation (inkling) ===
+inkling compatible
+=== 2. Preflight (CPU Governor & GPU Slot) ===
+   note: governor=performance but intel_pstate min_perf_pct is 17; check the row's tg probes for a ramp before trusting it.
+   governor performance, EPP performance, no_turbo 0, min_perf_pct 17: a t/s row taken now is comparable to other runs in this state.
+slot: free
+llama-swap: running
+GPU processes:
+  9681, /usr/bin/kwin_wayland, 15 MiB
+  1215804, /home/kchauhan/repos/l3ms/vendor/strata-q4-next/components/shapes/q4_lite/engine/0.1.97-linux-x86_64-cuda-cuda13/strata, 11066 MiB
+log: /home/kchauhan/.local/state/l3ms/gpu-slot.log
+  2026-12-29 17:12:57 TAKE    pid=1197745 who=ada-inkling-kld why=Inkling develop full-vocab KLD gate vs polystrata-lean
+  2026-12-29 17:13:04 ROUTER  pid=1197745 who=ada-inkling-kld why=Inkling develop full-vocab KLD gate vs polystrata-lean (llama-swap stopped, starts again after this job)
+  2026-12-29 17:15:11 RELEASE pid=1197745 who=ada-inkling-kld why=Inkling develop full-vocab KLD gate vs polystrata-lean (exit 0)
+  2026-12-29 17:18:36 TAKE    pid=1208575 who=ada-mtpgate why=NemoChonk NCX_SPEC_MTPGATE=0 sampled A/B
+  2026-12-29 17:18:43 ROUTER  pid=1208575 who=ada-mtpgate why=NemoChonk NCX_SPEC_MTPGATE=0 sampled A/B (llama-swap stopped, starts again after this job)
+  2026-12-29 17:25:05 RELEASE pid=1208575 who=ada-mtpgate why=NemoChonk NCX_SPEC_MTPGATE=0 sampled A/B (exit 0)
+Comparison output: /tmp/ada-inkling-qualify-prcGjY/arms
+require_heavy_slot: slot taken
+inkling-before executable /home/kchauhan/repos/l3ms/vendor/polystrata-lean/build/strata-poly env {'STRATA_INK_PRESTAGE': '0', 'STRATA_PREFILL_NVFP4': 'w4a8', 'STRATA_PREFILL_IQ1S': 'int8', 'STRATA_INK_FAST_CTRL': '1', 'STRATA_FORCE_BLOCK_DRAFT': '1', 'STRATA_POLY_ASYNC_RETURN': '0'}
+config is valid: 1 model(s), 0 peer(s)
+inkling-before 51791 MiB
+inkling-before pinned H2D 24.99
+{"tag": "inkling-before", "label": "warm0", "finish": "length", "start": 78180.959, "ttft": 13.944, "wall": 15.139, "pt": 33, "ct": 128, "cached": 0, "tps": 106.66, "ok": true, "digest": "37073306e839a78e9b7054ac9ed92d294aa9b4ce0666ac2ec790a5f25f29dce9"}
+{"tag": "inkling-before", "label": "warm1", "finish": "length", "start": 78196.098, "ttft": 0.456, "wall": 1.536, "pt": 33, "ct": 128, "cached": 0, "tps": 117.82, "ok": true, "digest": "493f136db4f077c857a5b2a4badbefa18c048e3624e3db16523a4bc10c3ad4ed"}
+{"tag": "inkling-before", "label": "warm2", "finish": "length", "start": 78197.635, "ttft": 0.284, "wall": 1.268, "pt": 33, "ct": 128, "cached": 0, "tps": 129.38, "ok": true, "digest": "a9e9663dac5e97cce0344e268a46c3ef3ed66b9c9348c3c424cf7e537bf61a7a"}
+{"tag": "inkling-before", "label": "warm3", "finish": "length", "start": 78198.903, "ttft": 0.311, "wall": 1.343, "pt": 33, "ct": 128, "cached": 0, "tps": 123.32, "ok": true, "digest": "dfc28ddc669ec26567f031e371b57c84d64fd808e9cf0e27f83e6a99b8c64e40"}
+{"tag": "inkling-before", "label": "warm4", "finish": "length", "start": 78200.246, "ttft": 0.282, "wall": 1.468, "pt": 33, "ct": 128, "cached": 0, "tps": 107.16, "ok": true, "digest": "b005c5c9462eb4fe4f85ce598a4475eb2e64e39cc670fdafbce3b054acfcb40b"}
+{"tag": "inkling-before", "label": "warm5", "finish": "length", "start": 78201.714, "ttft": 0.595, "wall": 1.779, "pt": 33, "ct": 128, "cached": 0, "tps": 107.44, "ok": true, "digest": "b9e1c91c4af9ad7887608b00e5fe8854e1267804e0daece08bb5963631e6594a"}
+{"tag": "inkling-before", "label": "probe0", "finish": "length", "start": 78203.493, "ttft": 0.208, "wall": 3.123, "pt": 29, "ct": 384, "cached": 0, "tps": 131.47, "ok": true, "digest": "6aaad9eb978490b98f637e505e040d0c2904c2eee8fe5a5fc5427ea2e7e60ea1"}
+{"tag": "inkling-before", "label": "probe1", "finish": "length", "start": 78206.616, "ttft": 0.216, "wall": 4.059, "pt": 31, "ct": 384, "cached": 0, "tps": 99.74, "ok": true, "digest": "76f4b027f94768f449c99e8d63d91837446774d4cdc3a89033d79061d46fdf70"}
+{"tag": "inkling-before", "label": "probe2", "finish": "length", "start": 78210.676, "ttft": 1.566, "wall": 4.951, "pt": 36, "ct": 384, "cached": 0, "tps": 113.21, "ok": true, "digest": "e62986b938321a6e25b7f092fa3d596d07c4c6248539b5b21a7cf48ec65bb67a"}
+{"tag": "inkling-before", "label": "probe3", "finish": "length", "start": 78215.627, "ttft": 1.457, "wall": 5.195, "pt": 35, "ct": 384, "cached": 0, "tps": 102.49, "ok": true, "digest": "af6a60785fda7595d75cbc123631e753658fc6571d50432c666d675ddd1d5a8f"}
+{"tag": "inkling-before", "label": "notes", "finish": "stop", "start": 78220.822, "ttft": 16.099, "wall": 16.353, "pt": 20697, "ct": 4, "cached": 0, "tps": null, "ok": true, "digest": "4dcf03a7861d3d240432088e1ab20a9e6e4728de967fabef8d76d76c3513e474"}
+inkling-before link 3.3
+inkling-before minimum free VRAM 286
+inkling-before RuntimeError('slow link')
+inkling-candidate executable /home/kchauhan/repos/l3ms/vendor/adastrata-integration/build/strata-poly env {'STRATA_INK_PRESTAGE': '0', 'STRATA_PREFILL_NVFP4': 'w4a8', 'STRATA_PREFILL_IQ1S': 'int8', 'STRATA_INK_FAST_CTRL': '1', 'STRATA_FORCE_BLOCK_DRAFT': '1', 'STRATA_POLY_ASYNC_RETURN': '0'}
+config is valid: 1 model(s), 0 peer(s)
+inkling-candidate 51797 MiB
+inkling-candidate pinned H2D 24.93
+{"tag": "inkling-candidate", "label": "warm0", "finish": "length", "start": 78247.649, "ttft": 9.809, "wall": 10.878, "pt": 33, "ct": 128, "cached": 0, "tps": 119.24, "ok": true, "digest": "8baa9f7abfbd88ccefc3933c9b73b6d156119c42889ccc6dc82a3a35e245a322"}
+{"tag": "inkling-candidate", "label": "warm1", "finish": "length", "start": 78258.527, "ttft": 0.321, "wall": 1.27, "pt": 33, "ct": 128, "cached": 0, "tps": 134.07, "ok": true, "digest": "d7e8086b3306f1b6d6c2e16752421e0c9e3e66440f9aec6fb2987ede832b95c6"}
+{"tag": "inkling-candidate", "label": "warm2", "finish": "length", "start": 78259.798, "ttft": 0.281, "wall": 1.248, "pt": 33, "ct": 128, "cached": 0, "tps": 131.64, "ok": true, "digest": "e184f21a431af1a20088f14459803c76dfb92ede4933b0dc1ac26ee9d28bf1c6"}
+{"tag": "inkling-candidate", "label": "warm3", "finish": "length", "start": 78261.046, "ttft": 0.29, "wall": 1.404, "pt": 33, "ct": 128, "cached": 0, "tps": 114.22, "ok": true, "digest": "b30a953f5e616dbda7b12117515d39c9b43a10527242c213ac43fa8f3b062b7e"}
+{"tag": "inkling-candidate", "label": "warm4", "finish": "length", "start": 78262.449, "ttft": 0.278, "wall": 1.277, "pt": 33, "ct": 128, "cached": 0, "tps": 127.21, "ok": true, "digest": "1197a542b75568033b13eb532e20d1284c902f691f267298b0a180cdbe359958"}
+{"tag": "inkling-candidate", "label": "warm5", "finish": "length", "start": 78263.726, "ttft": 0.283, "wall": 1.306, "pt": 33, "ct": 128, "cached": 0, "tps": 124.33, "ok": true, "digest": "a99acaa6d0e2d0657f0b6e317d131d04e6d7ddf56b527441564d1d9ba4e67b26"}
+{"tag": "inkling-candidate", "label": "probe0", "finish": "length", "start": 78265.032, "ttft": 0.194, "wall": 3.043, "pt": 29, "ct": 384, "cached": 0, "tps": 134.54, "ok": true, "digest": "f67a8194ba4b7cef28abed1e0258e34b8c7a23c0f99538b555e78429a94c21e6"}
+{"tag": "inkling-candidate", "label": "probe1", "finish": "length", "start": 78268.075, "ttft": 0.217, "wall": 4.005, "pt": 31, "ct": 384, "cached": 0, "tps": 101.17, "ok": true, "digest": "46eda2c13b4cfa87a91f35ab73060c0a4795b5191b2f47580e16e0f8188d2b5a"}
+{"tag": "inkling-candidate", "label": "probe2", "finish": "length", "start": 78272.08, "ttft": 0.565, "wall": 3.512, "pt": 36, "ct": 384, "cached": 0, "tps": 130.02, "ok": true, "digest": "903cc546b0871d26360549eeb6faccb3dd4075cb17beb6f5359a92beaabaeba2"}
+{"tag": "inkling-candidate", "label": "probe3", "finish": "length", "start": 78275.592, "ttft": 0.365, "wall": 3.439, "pt": 35, "ct": 384, "cached": 0, "tps": 124.67, "ok": true, "digest": "41a9efff764decc8ca239776f1544bbb16f50ccf093ea69d3882c61f0a2eccf8"}
+{"tag": "inkling-candidate", "label": "notes", "finish": "stop", "start": 78279.031, "ttft": 13.487, "wall": 13.742, "pt": 20697, "ct": 4, "cached": 0, "tps": null, "ok": true, "digest": "4dcf03a7861d3d240432088e1ab20a9e6e4728de967fabef8d76d76c3513e474"}
+inkling-candidate link 24.6
+inkling-candidate minimum free VRAM 276
+inkling-after executable /home/kchauhan/repos/l3ms/vendor/polystrata-lean/build/strata-poly env {'STRATA_INK_PRESTAGE': '0', 'STRATA_PREFILL_NVFP4': 'w4a8', 'STRATA_PREFILL_IQ1S': 'int8', 'STRATA_INK_FAST_CTRL': '1', 'STRATA_FORCE_BLOCK_DRAFT': '1', 'STRATA_POLY_ASYNC_RETURN': '0'}
+config is valid: 1 model(s), 0 peer(s)
+inkling-after 51903 MiB
+inkling-after pinned H2D 24.94
+{"tag": "inkling-after", "label": "warm0", "finish": "length", "start": 78303.351, "ttft": 8.905, "wall": 10.012, "pt": 33, "ct": 128, "cached": 0, "tps": 114.98, "ok": true, "digest": "c11f0f8a7cd2deeb2bd5864ed661a67818f00d88d41e51b5e706bf7f9fff84b1"}
+{"tag": "inkling-after", "label": "warm1", "finish": "length", "start": 78313.363, "ttft": 0.311, "wall": 1.363, "pt": 33, "ct": 128, "cached": 0, "tps": 121.03, "ok": true, "digest": "7496c077642c0d280fc97fa912670df78231096463843a58023c71f449fb31b2"}
+{"tag": "inkling-after", "label": "warm2", "finish": "length", "start": 78314.726, "ttft": 0.298, "wall": 1.352, "pt": 33, "ct": 128, "cached": 0, "tps": 120.69, "ok": true, "digest": "2b380e7b7c1dd3337ab054aee1b91d71109ce56abd2b49d1954dd111d9497a1c"}
+{"tag": "inkling-after", "label": "warm3", "finish": "length", "start": 78316.079, "ttft": 0.279, "wall": 1.297, "pt": 33, "ct": 128, "cached": 0, "tps": 125.06, "ok": true, "digest": "1fa2baa87addd18955a17ab12ac83be887299178bf30849c2076726579e3ee19"}
+{"tag": "inkling-after", "label": "warm4", "finish": "length", "start": 78317.376, "ttft": 0.276, "wall": 1.258, "pt": 33, "ct": 128, "cached": 0, "tps": 129.49, "ok": true, "digest": "1ac493b6f585ad5944cf8989ba792100b5a7549a744665fa191a35b0bae433f7"}
+{"tag": "inkling-after", "label": "warm5", "finish": "length", "start": 78318.634, "ttft": 0.282, "wall": 1.278, "pt": 33, "ct": 128, "cached": 0, "tps": 127.59, "ok": true, "digest": "f1f2f4134b56de1dd1686fa14476cc5a29e9e61663872ad7ffeca0beccd062a6"}
+{"tag": "inkling-after", "label": "probe0", "finish": "length", "start": 78319.912, "ttft": 0.199, "wall": 3.086, "pt": 29, "ct": 384, "cached": 0, "tps": 132.71, "ok": true, "digest": "f67a8194ba4b7cef28abed1e0258e34b8c7a23c0f99538b555e78429a94c21e6"}
+{"tag": "inkling-after", "label": "probe1", "finish": "length", "start": 78322.999, "ttft": 0.225, "wall": 4.23, "pt": 31, "ct": 384, "cached": 0, "tps": 95.67, "ok": true, "digest": "a76134c825a1ca3a347e0122c09e7cd82ff71653ee0345cc7dcf006ca50b122e"}
+{"tag": "inkling-after", "label": "probe2", "finish": "length", "start": 78327.229, "ttft": 0.595, "wall": 3.687, "pt": 36, "ct": 384, "cached": 0, "tps": 123.95, "ok": true, "digest": "50c6b1005fb3e2b38b9c5f83c325c1e0f4a86bed5b7c776a186503f0fe0c165c"}
+{"tag": "inkling-after", "label": "probe3", "finish": "length", "start": 78330.916, "ttft": 0.587, "wall": 3.833, "pt": 35, "ct": 384, "cached": 0, "tps": 118.07, "ok": true, "digest": "c1e2eea02574ba4a937748316305739a09ef070567ae940f2dc5f0626e740466"}
+{"tag": "inkling-after", "label": "notes", "finish": "stop", "start": 78334.749, "ttft": 11.456, "wall": 11.738, "pt": 20697, "ct": 4, "cached": 0, "tps": null, "ok": true, "digest": "4dcf03a7861d3d240432088e1ab20a9e6e4728de967fabef8d76d76c3513e474"}
+inkling-after link 6.7
+inkling-after minimum free VRAM 286
+inkling-after RuntimeError('slow link')
+Check failed: ['inkling-before', 'inkling-after']
+bench_router_restore: llama-swap.service restarted (it was active before the heavy job)

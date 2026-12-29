@@ -10,7 +10,7 @@ See the [adastrata maintenance plan](https://github.com/carteakey/adastrata/blob
 
 [develop at 1333c7de6](https://github.com/carteakey/adastrata/tree/1333c7de65bf6b1adbb1a8ac1f6523847844c900) contains the three build targets and the [five profile rules](https://github.com/carteakey/adastrata/tree/1333c7de6/profiles/rtx4070-12gb). Run `NCX_BUILD_TESTS=ON tools/build-ada.sh` in the fork. Use `tools/ada_profile.py` to check local JSON and prepare separate control and candidate files. The fork README describes the commands.
 
-The [PolyStrata cold-link retry](https://github.com/carteakey/adastrata/commit/bff707d4d) followed as a separate commit. See [integration evidence and outstanding gates](../logs/results/adastrata-integration-20261229/README.md). The default branch remains `polystrata-lean`. Serving and benchmark defaults are unchanged. Archive tags preserve the previous branch tips.
+The [PolyStrata cold-link retry](https://github.com/carteakey/adastrata/commit/bff707d4d) followed as a separate commit. See [integration evidence and outstanding gates](../logs/results/adastrata-integration-20261229/README.md) and [Inkling qualification](../logs/results/inkling-adastrata-qualify-20261229/README.md). On 2026-12-29 `inkling-2-mini` passed all gates (sm_89 build, 79-flag parity, full-vocab KLD inside live noise floor, and cold-link recovery fixing 5/6 crippled live starts) and was promoted to `vendor/adastrata-integration/build/strata-poly` (leaving `vendor/polystrata-lean/build/strata-poly` on disk for instant rollback). The default branch remains `polystrata-lean`; Qwen3.8 and NemoChonk serving stay unchanged until their own gates close. Archive tags preserve the previous branch tips.
 
 ## Branches and sources
 

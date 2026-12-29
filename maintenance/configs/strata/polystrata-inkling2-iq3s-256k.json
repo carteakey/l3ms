@@ -1,5 +1,5 @@
 {
- "exe": "/home/kchauhan/repos/l3ms/vendor/polystrata-lean/build/strata-poly",
+ "exe": "/home/kchauhan/repos/l3ms/vendor/adastrata-integration/build/strata-poly",
  "args": [
   "--model",
   "/mnt/dev/models/ISTA-DASLab/Inkling-2-Mini-GSQ-RCO-GGUF/Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf",

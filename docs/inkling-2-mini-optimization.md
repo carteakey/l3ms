@@ -6,7 +6,7 @@ Empirical architecture notes, tensor placement math, GPU MoE LRU caching, DSpark
 
 ---
 
-[2026-12-29 adastrata integration](../logs/results/adastrata-integration-20261229/README.md). The first live start twice underestimated PCIe bandwidth. The fork has a bounded probe retry on develop. [2026-12-29 full-vocabulary quality gate](../logs/results/inkling-adastrata-qualify-20261229/README.md) passed (`develop` `4385774e8` KLD `0.00271` / `0.00370` vs live `polystrata-lean` noise floor `0.00420`, next-token `70.70%` / `70.51%` vs `70.41%` / `70.51%`, `1,024` full-vocab positions, `--loop-bf16`). Serving unchanged.
+[2026-12-29 adastrata qualification & promotion](../logs/results/inkling-adastrata-qualify-20261229/README.md) (building on [integration evidence](../logs/results/adastrata-integration-20261229/README.md)): `inkling-2-mini` now serves `vendor/adastrata-integration/build/strata-poly` (`develop`, `bff707d4d` bounded 1.5 s cold PCIe probe retry). Across 6 fresh starts, live `polystrata-lean` (`d0dfb7d29`) fell below 20 GB/s 5 times (`3.3–6.7 GB/s -> 9–17 swaps`, dropping decode to `111.7–117.6 tok/s`), while `develop` recovered `24.6–24.8 GB/s -> 63–64 swaps` on every start (`122.6–124.2 tok/s`, 20.7K `Copperfin` recall pass, DFlash 2 active). Full-vocabulary quality gate (`1,024` positions, 200,058 vocab, `--loop-bf16`) passed inside the live noise floor (`KLD 0.00271 / 0.00370` vs `0.00420`, next-token `70.70% / 70.51%` vs `70.41% / 70.51%`). Rollback: set `"exe"` back to `vendor/polystrata-lean/build/strata-poly` (kept untouched on disk) and restart `llama-swap.service`.
 
 ## 1. Architecture & GGUF Tensor Breakdown
 
