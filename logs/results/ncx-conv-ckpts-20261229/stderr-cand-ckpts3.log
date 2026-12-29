@@ -1,0 +1,92 @@
+[ncx] elastic KV ON (granule 2.0 MiB, ctx=131072, kv=q8_0 from --kv)
+[ncx] GGUF opened: 40 blocks (28 MoE x 512 experts = 33.16 GiB packed experts, routing prior: Strata 28x512)
+[ncx] Section 1 (0.00 GiB) read sequentially in 0.0s
+[ncx] ARCH NVIDIA GeForce RTX 4070: sm_89, 46 SMs, L2 36 MiB, VRAM 11.6 GiB (discrete) -> class Ada, table: RTX 4090/4070 Ti (Ada): dp4a experts + Adaptive MTP (all-512 on >=22 GiB, 32K 2b proxy, dual-stream CUDA graph, depth 1-5) | w1 rows/warp 4, w2 passes 4, graphs on (T<=8), scratch 1/8 [16..128] slots, reserve 0.375 GiB, drafting default on, tmax 1024, experts int8 dp4a, int8 activations
+[ncx] PLAN: context 0.78 + trunk 2.45 + state 0.04 (kv_max 0.78 elastic) + scratch 0.78 + experts 6.85 (pool 2722) = 11.27 GiB of budget 11.64 GiB
+[ncx] trunk uploaded: 2.68 GiB in 1.9s
+[ncx] host link 24.9 GB/s (pinned H2D): CPU experts off (off at >= 18 GB/s)
+[ncx] experts: POOL 2849 exact-size hot slots + 128 scratch x 2.58 MiB (6.80 GiB VRAM, elastic VMM), pinned RAM 33.16 GiB, pageable RAM 0.00 GiB, seeded 2849 hot experts in 50.0s
+[ncx] READY: trunk 2.68 GiB + experts 6.80 GiB (pool) + state 0.03 GiB; GPU used 10.97 GiB of 11.64 GiB (plan 11.27 GiB, delta -304 MiB); load 51.9s
+[ncx] routing prior: Section 2 strp_prior_f32
+[ncx] DMTP-5 loaded: 64/512 experts (204.0 MiB, top_k=6, rmode=0), 2b proxy 32768+512 (30.5 MiB), INT8 KV ring W=8192 (4.1 MiB), zero-history gdp_commit (32 GDP layers, 9.0 MiB), total delta 368.1 MiB (0.359 GiB) in 0.2s
+[ncx] serve: speculative decode on (experts in VRAM 20%, expected hit mass 57%)
+[ncx] serve: host-RAM conversation cache ON (6144 MiB, 8 slots, min 1024 tokens, max 3 ckpts/conv)
+[kv] pos 2001: mapped 0.047 GiB of 0.78 GiB reserved; device used 11.37 GiB
+[pp-pool] prefill chunk 2001 (super 2001, S=1, decode 1024): 0.48 GiB borrowed from 281 hot slots (281 evicted, 10%), 138 stg groups, 1 ms
+[pp-pool] + 64 staging slots (0.16 GiB), scratch region now 192 slots (96/half)
+[pp-pool] restored 266 experts (15 reused untouched, zero copy), 1 ms issue (prefill 1.01s since begin)
+[pp-pool] PCIe during the prefill: 4.87 GiB of expert slabs uploaded in 1.01s = 4.83 GiB/s (5.19 GB/s) average, 2108 expert copies
+[ncx] MTP_STATS used=2 accepted=6 drafted=6 cycles=9 emitted=15
+[pp-pool] prefill chunk 1801 (super 1801, S=1, decode 1024): 0.43 GiB borrowed from 260 hot slots (260 evicted, 9%), 134 stg groups, 1 ms
+[pp-pool] + 64 staging slots (0.16 GiB), scratch region now 192 slots (96/half)
+[pp-pool] restored 260 experts (0 reused untouched, zero copy), 0 ms issue (prefill 1.06s since begin)
+[pp-pool] PCIe during the prefill: 13.90 GiB of expert slabs uploaded in 1.06s = 13.14 GiB/s (14.11 GB/s) average, 6040 expert copies
+[ncx] spec: pred 0/0 accepted, lookup 12/13 accepted, 16 tokens in 170 ms
+[pp-pool] prefill chunk 1801 (super 1801, S=1, decode 1024): 0.43 GiB borrowed from 260 hot slots (260 evicted, 9%), 135 stg groups, 1 ms
+[pp-pool] + 64 staging slots (0.16 GiB), scratch region now 192 slots (96/half)
+[pp-pool] restored 260 experts (0 reused untouched, zero copy), 0 ms issue (prefill 1.38s since begin)
+[pp-pool] PCIe during the prefill: 19.96 GiB of expert slabs uploaded in 1.38s = 14.47 GiB/s (15.54 GB/s) average, 8717 expert copies
+[ncx] MTP_STATS used=3 accepted=1 drafted=3 cycles=6 emitted=15
+[ncx] spec: pred 0/0 accepted, lookup 8/8 accepted, 16 tokens in 178 ms
+[pp-pool] prefill chunk 1801 (super 1801, S=1, decode 1024): 0.43 GiB borrowed from 260 hot slots (260 evicted, 9%), 135 stg groups, 1 ms
+[pp-pool] + 64 staging slots (0.16 GiB), scratch region now 192 slots (96/half)
+[pp-pool] restored 260 experts (0 reused untouched, zero copy), 0 ms issue (prefill 1.02s since begin)
+[pp-pool] PCIe during the prefill: 11.99 GiB of expert slabs uploaded in 1.02s = 11.71 GiB/s (12.57 GB/s) average, 5219 expert copies
+[ncx] spec: pred 0/0 accepted, lookup 13/13 accepted, 16 tokens in 125 ms
+[pp-pool] prefill chunk 1801 (super 1801, S=1, decode 1024): 0.43 GiB borrowed from 260 hot slots (260 evicted, 9%), 136 stg groups, 0 ms
+[pp-pool] + 64 staging slots (0.16 GiB), scratch region now 192 slots (96/half)
+[pp-pool] restored 260 experts (0 reused untouched, zero copy), 0 ms issue (prefill 1.34s since begin)
+[pp-pool] PCIe during the prefill: 20.65 GiB of expert slabs uploaded in 1.34s = 15.45 GiB/s (16.59 GB/s) average, 9014 expert copies
+[ncx] MTP_STATS used=2 accepted=1 drafted=2 cycles=5 emitted=15
+[ncx] spec: pred 0/0 accepted, lookup 9/9 accepted, 16 tokens in 163 ms
+[pp-pool] prefill chunk 1801 (super 1801, S=1, decode 1024): 0.43 GiB borrowed from 260 hot slots (260 evicted, 9%), 135 stg groups, 0 ms
+[pp-pool] + 64 staging slots (0.16 GiB), scratch region now 192 slots (96/half)
+[pp-pool] restored 260 experts (0 reused untouched, zero copy), 0 ms issue (prefill 1.04s since begin)
+[pp-pool] PCIe during the prefill: 11.08 GiB of expert slabs uploaded in 1.04s = 10.63 GiB/s (11.41 GB/s) average, 4831 expert copies
+[ncx] spec: pred 0/0 accepted, lookup 11/11 accepted, 16 tokens in 152 ms
+[ncx] conv-cache: parked 11096 tokens (3 ckpts, 153.2 MiB) in 58.2 ms; slots=1/8 used=153.2/6144 MiB evictions=0
+[kv] reset: unmapped 0.141 GiB (mapped now 0.000 GiB); device used 11.34 GiB
+[kv] pos 2001: mapped 0.047 GiB of 0.78 GiB reserved; device used 11.39 GiB
+[pp-pool] prefill chunk 2001 (super 2001, S=1, decode 1024): 0.48 GiB borrowed from 281 hot slots (281 evicted, 10%), 135 stg groups, 0 ms
+[pp-pool] + 64 staging slots (0.16 GiB), scratch region now 192 slots (96/half)
+[pp-pool] restored 281 experts (0 reused untouched, zero copy), 0 ms issue (prefill 1.09s since begin)
+[pp-pool] PCIe during the prefill: 14.63 GiB of expert slabs uploaded in 1.09s = 13.46 GiB/s (14.45 GB/s) average, 6353 expert copies
+[ncx] spec: pred 0/0 accepted, lookup 10/10 accepted, 16 tokens in 178 ms
+[pp-pool] prefill chunk 1801 (super 1801, S=1, decode 1024): 0.43 GiB borrowed from 260 hot slots (260 evicted, 9%), 135 stg groups, 1 ms
+[pp-pool] + 64 staging slots (0.16 GiB), scratch region now 192 slots (96/half)
+[pp-pool] restored 260 experts (0 reused untouched, zero copy), 0 ms issue (prefill 1.07s since begin)
+[pp-pool] PCIe during the prefill: 13.43 GiB of expert slabs uploaded in 1.07s = 12.58 GiB/s (13.50 GB/s) average, 5840 expert copies
+[ncx] spec: pred 0/0 accepted, lookup 8/8 accepted, 16 tokens in 185 ms
+[pp-pool] prefill chunk 1801 (super 1801, S=1, decode 1024): 0.43 GiB borrowed from 260 hot slots (260 evicted, 9%), 135 stg groups, 1 ms
+[pp-pool] + 64 staging slots (0.16 GiB), scratch region now 192 slots (96/half)
+[pp-pool] restored 260 experts (0 reused untouched, zero copy), 0 ms issue (prefill 1.36s since begin)
+[pp-pool] PCIe during the prefill: 19.34 GiB of expert slabs uploaded in 1.36s = 14.19 GiB/s (15.24 GB/s) average, 8458 expert copies
+[ncx] spec: pred 0/0 accepted, lookup 7/7 accepted, 16 tokens in 179 ms
+[pp-pool] prefill chunk 1801 (super 1801, S=1, decode 1024): 0.43 GiB borrowed from 260 hot slots (260 evicted, 9%), 135 stg groups, 1 ms
+[pp-pool] + 64 staging slots (0.16 GiB), scratch region now 192 slots (96/half)
+[pp-pool] restored 260 experts (0 reused untouched, zero copy), 0 ms issue (prefill 1.05s since begin)
+[pp-pool] PCIe during the prefill: 12.29 GiB of expert slabs uploaded in 1.05s = 11.75 GiB/s (12.62 GB/s) average, 5348 expert copies
+[ncx] MTP_STATS used=1 accepted=1 drafted=1 cycles=10 emitted=15
+[ncx] spec: pred 0/0 accepted, lookup 4/5 accepted, 16 tokens in 192 ms
+[pp-pool] prefill chunk 1801 (super 1801, S=1, decode 1024): 0.43 GiB borrowed from 260 hot slots (260 evicted, 9%), 137 stg groups, 1 ms
+[pp-pool] + 64 staging slots (0.16 GiB), scratch region now 192 slots (96/half)
+[pp-pool] restored 260 experts (0 reused untouched, zero copy), 0 ms issue (prefill 1.36s since begin)
+[pp-pool] PCIe during the prefill: 21.10 GiB of expert slabs uploaded in 1.35s = 15.57 GiB/s (16.72 GB/s) average, 9212 expert copies
+[ncx] spec: pred 0/0 accepted, lookup 7/7 accepted, 16 tokens in 171 ms
+[pp-pool] prefill chunk 1801 (super 1801, S=1, decode 1024): 0.43 GiB borrowed from 260 hot slots (260 evicted, 9%), 136 stg groups, 1 ms
+[pp-pool] + 64 staging slots (0.16 GiB), scratch region now 192 slots (96/half)
+[pp-pool] restored 260 experts (0 reused untouched, zero copy), 0 ms issue (prefill 1.05s since begin)
+[pp-pool] PCIe during the prefill: 12.36 GiB of expert slabs uploaded in 1.05s = 11.73 GiB/s (12.60 GB/s) average, 5376 expert copies
+[ncx] MTP_STATS used=5 accepted=5 drafted=7 cycles=7 emitted=12
+[ncx] conv-cache: parked 11095 tokens (3 ckpts, 153.2 MiB) in 59.9 ms; slots=2/8 used=306.5/6144 MiB evictions=0
+[kv] reset: unmapped 0.141 GiB (mapped now 0.000 GiB); device used 11.34 GiB
+[kv] pos 11096: mapped 0.094 GiB of 0.78 GiB reserved; device used 11.43 GiB
+[ncx] conv-cache: restored 11096 tokens (98.9 MiB H2D) in 17.2 ms
+[ncx] MTP_STATS used=1 accepted=0 drafted=1 cycles=8 emitted=15
+[ncx] spec: pred 0/0 accepted, lookup 7/7 accepted, 16 tokens in 144 ms
+[ncx] conv-cache: parked 11120 tokens (3 ckpts, 153.4 MiB) in 12.1 ms; slots=2/8 used=306.7/6144 MiB evictions=0
+[kv] reset: unmapped 0.094 GiB (mapped now 0.000 GiB); device used 11.34 GiB
+[kv] pos 11081: mapped 0.094 GiB of 0.78 GiB reserved; device used 11.43 GiB
+[ncx] conv-cache: restored 11081 tokens (98.8 MiB H2D) in 11.6 ms
+[ncx] MTP_STATS used=1 accepted=1 drafted=1 cycles=8 emitted=15
+[ncx] spec: pred 0/0 accepted, lookup 6/6 accepted, 16 tokens in 142 ms

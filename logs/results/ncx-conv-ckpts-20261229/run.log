@@ -1,0 +1,168 @@
+=== bench-env frontmatter ===
+---
+# System Environment Frontmatter (l3ms bench standard)
+# bench_sys_json: {"kernel":"7.4.0-3-cachyos","session":"graphical","llama_swap_active":true,"cpu_model":"12th Gen Intel(R) Core(TM) i5-12600K","cpu_governor":"performance","cpu_epp":"performance","hwp_status":"active","hwp_min_perf_pct":17,"hwp_max_perf_pct":100,"hwp_no_turbo":0,"hwp_dynamic_boost":0,"cpu_governors":"performance","power_profile":"performance","cpu_temp_c":42.0,"ram_speed_mts":5200,"ram_topology":"4x16 GiB DDR5","mem_total_gib":61.63,"mem_free_gib":0.46,"mem_available_gib":34.07,"mem_active_anon_gib":1.95,"zram_used_mib":14504.25,"thp":"[always] madvise never","gpu_model":"NVIDIA GeForce RTX 4070","gpu_driver":"620.85.02","vram_total_mib":12282,"vram_free_baseline_mib":654,"vram_used_baseline_mib":11271,"gpu_temp_c":40.35,"pcie_link":"Gen1 (max Gen4)"}
+sys_env:
+  kernel: "7.4.0-3-cachyos"
+  session: "graphical"
+  llama_swap_active: true
+cpu:
+  model: "12th Gen Intel(R) Core(TM) i5-12600K"
+  governor: "performance"
+  governors_all: "performance"
+  epp: "performance"
+  hwp_status: "active"
+  hwp_min_perf_pct: 17
+  hwp_max_perf_pct: 100
+  hwp_no_turbo: 0
+  hwp_dynamic_boost: 0
+  power_profile: "performance"
+  temp_c: 42.0
+memory:
+  ram_speed_mts: 5200
+  ram_topology: "4x16 GiB DDR5"
+  mem_total_gib: 61.63
+  mem_free_gib: 0.46
+  mem_available_gib: 34.07
+  mem_active_anon_gib: 1.95
+  zram_used_mib: 14504.25
+  thp: "[always] madvise never"
+gpu:
+  model: "NVIDIA GeForce RTX 4070"
+  driver: "620.85.02"
+  vram_total_mib: 12282
+  vram_free_baseline_mib: 654
+  vram_used_baseline_mib: 11271
+  temp_c: 40.35
+  pcie_link: "Gen1 (max Gen4)"
+  # pcie_link is sampled once, at harness start. An idle card reports Gen1 through ASPM
+  # downclocking (measured 2026-10-28: Gen1 sampled after the handoff, Gen4 16x with the model
+  # loaded), so re-check with `nvidia-smi -q | grep -A6 "GPU Link Info"` while a model is on the
+  # card before reading a low link gen as the reason an expert-streaming arm lost.
+---
+=== git revisions ===
+l3ms: e9457fd
+adastrata-integration: v0.2.20-poly.12-94-gdf826d838
+require_heavy_slot: slot taken
+[stock-ckpts0] convA_t0: pt=2001 reused=0 pp_ms=1067.73 toks[:4]=[208738, 1035, 1117, 1035]
+[stock-ckpts0] convA_t1: pt=3817 reused=2016 pp_ms=1057.35 toks[:4]=[1800, 1801, 1802, 1803]
+[stock-ckpts0] convA_t2: pt=5633 reused=3832 pp_ms=1395.6 toks[:4]=[1520, 1901, 1902, 1903]
+[stock-ckpts0] convA_t3: pt=7449 reused=5648 pp_ms=1026.39 toks[:4]=[2000, 2001, 2002, 2003]
+[stock-ckpts0] convA_t4: pt=9265 reused=7464 pp_ms=1329.12 toks[:4]=[2100, 2101, 2102, 2103]
+[stock-ckpts0] convA_t5: pt=11081 reused=9280 pp_ms=1034.69 toks[:4]=[2200, 2201, 2202, 2203]
+[stock-ckpts0] convB_t0: pt=2001 reused=0 pp_ms=1285.2 toks[:4]=[3000, 3001, 3002, 3003]
+[stock-ckpts0] convB_t1: pt=3817 reused=2016 pp_ms=1069.81 toks[:4]=[4800, 4801, 4802, 4803]
+[stock-ckpts0] convB_t2: pt=5633 reused=3832 pp_ms=1382.12 toks[:4]=[4900, 4901, 4902, 4903]
+[stock-ckpts0] convB_t3: pt=7449 reused=5648 pp_ms=1040.74 toks[:4]=[5000, 5001, 5002, 5003]
+[stock-ckpts0] convB_t4: pt=9265 reused=7464 pp_ms=1350.96 toks[:4]=[5100, 5101, 5102, 5103]
+[stock-ckpts0] convB_t5: pt=11083 reused=9280 pp_ms=1111.94 toks[:4]=[1073, 20386, 35565, 1044]
+[stock-ckpts0] convA_restore_end: pt=11105 reused=11096 pp_ms=274.53 toks[:4]=[1300, 1108, 1300, 1108]
+[stock-ckpts0] convB_restore_pre_think: pt=11089 reused=11081 pp_ms=146.9 toks[:4]=[1377, 1032, 1049, 1046]
+[cand-ckpts3] convA_t0: pt=2001 reused=0 pp_ms=1004.7 toks[:4]=[208738, 1035, 1117, 1035]
+[cand-ckpts3] convA_t1: pt=3817 reused=2016 pp_ms=1054.28 toks[:4]=[1800, 1801, 1802, 1803]
+[cand-ckpts3] convA_t2: pt=5633 reused=3832 pp_ms=1374.9 toks[:4]=[1520, 1901, 1902, 1903]
+[cand-ckpts3] convA_t3: pt=7449 reused=5648 pp_ms=1020.13 toks[:4]=[2000, 2001, 2002, 2003]
+[cand-ckpts3] convA_t4: pt=9265 reused=7464 pp_ms=1332.79 toks[:4]=[2100, 2101, 2102, 2103]
+[cand-ckpts3] convA_t5: pt=11081 reused=9280 pp_ms=1036.57 toks[:4]=[2200, 2201, 2202, 2203]
+[cand-ckpts3] convB_t0: pt=2001 reused=0 pp_ms=1146.16 toks[:4]=[3000, 3001, 3002, 3003]
+[cand-ckpts3] convB_t1: pt=3817 reused=2016 pp_ms=1064.2 toks[:4]=[4800, 4801, 4802, 4803]
+[cand-ckpts3] convB_t2: pt=5633 reused=3832 pp_ms=1359.39 toks[:4]=[4900, 4901, 4902, 4903]
+[cand-ckpts3] convB_t3: pt=7449 reused=5648 pp_ms=1041.84 toks[:4]=[5000, 5001, 5002, 5003]
+[cand-ckpts3] convB_t4: pt=9265 reused=7464 pp_ms=1344.68 toks[:4]=[5100, 5101, 5102, 5103]
+[cand-ckpts3] convB_t5: pt=11083 reused=9280 pp_ms=1108.64 toks[:4]=[1073, 20386, 35565, 1044]
+[cand-ckpts3] convA_restore_end: pt=11105 reused=11096 pp_ms=167.45 toks[:4]=[1300, 1108, 1300, 1108]
+[cand-ckpts3] convB_restore_pre_think: pt=11089 reused=11081 pp_ms=96.41 toks[:4]=[1377, 1032, 1049, 1046]
+{
+  "turns_total": 14,
+  "tokens_exact": 14,
+  "reused_exact": 14,
+  "stock_parked": [
+    {
+      "tokens": 11096,
+      "ckpts": 12,
+      "mib": 397.4,
+      "ms": 183.6,
+      "slots": "1/8",
+      "used_mib": 397.4,
+      "cap_mib": 6144,
+      "evictions": 0
+    },
+    {
+      "tokens": 11095,
+      "ckpts": 12,
+      "mib": 397.4,
+      "ms": 149.0,
+      "slots": "2/8",
+      "used_mib": 794.7,
+      "cap_mib": 6144,
+      "evictions": 0
+    },
+    {
+      "tokens": 11120,
+      "ckpts": 12,
+      "mib": 397.6,
+      "ms": 46.0,
+      "slots": "2/8",
+      "used_mib": 794.9,
+      "cap_mib": 6144,
+      "evictions": 0
+    }
+  ],
+  "ckpts3_parked": [
+    {
+      "tokens": 11096,
+      "ckpts": 3,
+      "mib": 153.2,
+      "ms": 58.2,
+      "slots": "1/8",
+      "used_mib": 153.2,
+      "cap_mib": 6144,
+      "evictions": 0
+    },
+    {
+      "tokens": 11095,
+      "ckpts": 3,
+      "mib": 153.2,
+      "ms": 59.9,
+      "slots": "2/8",
+      "used_mib": 306.5,
+      "cap_mib": 6144,
+      "evictions": 0
+    },
+    {
+      "tokens": 11120,
+      "ckpts": 3,
+      "mib": 153.4,
+      "ms": 12.1,
+      "slots": "2/8",
+      "used_mib": 306.7,
+      "cap_mib": 6144,
+      "evictions": 0
+    }
+  ],
+  "stock_restores": [
+    {
+      "tokens": 11096,
+      "h2d_mib": 98.9,
+      "ms": 34.4
+    },
+    {
+      "tokens": 11081,
+      "h2d_mib": 98.8,
+      "ms": 26.1
+    }
+  ],
+  "ckpts3_restores": [
+    {
+      "tokens": 11096,
+      "h2d_mib": 98.9,
+      "ms": 17.2
+    },
+    {
+      "tokens": 11081,
+      "h2d_mib": 98.8,
+      "ms": 11.6
+    }
+  ]
+}
+bench_router_restore: llama-swap.service restarted (it was active before the heavy job)
