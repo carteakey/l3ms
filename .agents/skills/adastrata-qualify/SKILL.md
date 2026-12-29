@@ -114,6 +114,6 @@ To promote a qualified target:
    ```
 5. Complete `.agents/skills/finish-change/SKILL.md` (model page, `docs/engine-map.md`, `docs/adastrata-consolidation.md`, `docs/ADA_FIXES.md` including its `Rollback and archives` `Status` column, `CHANGELOG.md`, dashboard, clients).
 
-If a candidate or experiment is rejected instead of promoted, tag its tip (`cand/YYYY-MM-DD/<name>` or `archive/YYYY-MM-DD/<name>`) rather than keeping extra GitHub branches, record the measured result in `logs/results/<name>-<date>/` and in `docs/ADA_FIXES.md` (`Rejected` / `Not carried`), and clean up the temporary worktree.
+If a candidate or experiment is rejected instead of promoted, tag its tip (`cand/YYYY-MM-DD/<name>` or `archive/YYYY-MM-DD/<name>`) rather than keeping extra GitHub branches, scaffold and verify the 5-part report with `python3 maintenance/experiment-report.py init ...` and `check ... --model <model> --adastrata` (updating `docs/<model>-internal.md` and `docs/ADA_FIXES.md` `Rejected` / `Not carried`), and clean up the temporary worktree.
 
 **Rollback on any live failure:** restore the previous binary, paired Python control, config JSON, and `llama-swap.yaml` together (leaving the original expert profile intact), restart `llama-swap.service`, and verify `health` + `smoke`. For archived builds, recover via `git fetch origin tag archive/2026-12-29/<name>` in a separate worktree.

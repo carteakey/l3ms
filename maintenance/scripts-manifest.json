@@ -1407,6 +1407,20 @@
       "status": "supported",
       "kind": "ops",
       "summary": "Read-only upstream git fetch and version audit across active vendor/ engine checkouts."
+    },
+    {
+      "path": "maintenance/experiment-report.py",
+      "area": "maintenance",
+      "status": "supported",
+      "kind": "ops",
+      "summary": "Scaffold and validate standardized 5-part experiment READMEs and 3-place cross-links under logs/results/."
+    },
+    {
+      "path": "maintenance/test_experiment_report.py",
+      "area": "maintenance",
+      "status": "supported",
+      "kind": "test",
+      "summary": "Offline unit tests for maintenance/experiment-report.py report generation and validation."
     }
   ]
 }

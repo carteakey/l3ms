@@ -14,7 +14,7 @@ Reading a page and finding it correct counts as done; assuming it is does not.
 | # | Where | What |
 |---|---|---|
 | 1 | Live settings | `llama-swap.yaml` in the repo matches `~/services/l3ms/llama-swap.yaml` (`~/services/l3ms/deploy-from-repo.sh` copies it and restarts the router). Mirror engine JSON to `maintenance/configs/` |
-| 2 | Model page `docs/<model>-internal.md` | Live table, Version History row, evidence link, what was rejected and why, rollback. **Search the page for statements the change made false** |
+| 2 | Model page `docs/<model>-internal.md` & dated report | Live table, Version History row, evidence link, what was rejected and why, rollback. For any benchmark/experiment under `logs/results/<exp>-<date>/`, pass `python3 maintenance/experiment-report.py check logs/results/<exp>-<date> --model <model> [--adastrata]`. **Search the page for statements the change made false** |
 | 3 | `CHANGELOG.md` | One entry under Unreleased |
 | 4 | Other docs | `AGENTS.md` tier row, `docs/engine-map.md`, `docs/engines-meta.json`, `docs/model-storage.md`, `docs/README.md` |
 | 5 | Site l3ms.carteakey.dev | `docs/dashboard-meta.json`: the profile in `models` **and** in `mainModels` if people should find it. Then `python3 docs/generate_dashboard_data.py`. It is live only after a push |

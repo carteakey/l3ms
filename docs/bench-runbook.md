@@ -35,6 +35,17 @@ commit, and the exact benchmark command. Do not fill a missing field from a
 different run just because the model and quant match. Historical dashboard
 profiles show `not recorded` where the old scripts did not preserve this data.
 
+### Standardized experiment report & 3-place closeout (`maintenance/experiment-report.py`)
+
+For **any** benchmark or `run.log` experiment saved under `logs/results/<exp>-<YYYYMMDD>/` (promoted, opt-in, or rejected), scaffold the 5-part `README.md` (`Pin & Setup`, `Measured Results`, `Mechanism (Why)`, `Verdict & Revisit Condition`, `Serving Impact & Links`) and validate all cross-links before closing:
+
+```bash
+python3 maintenance/experiment-report.py init logs/results/<exp>-<YYYYMMDD> \
+  --title "<title>" --model <model> --source-dir <scratch-run-dir> [--tag <tag>] [--adastrata]
+# Fill in Mechanism, Verdict & Revisit Condition, Serving Impact, then link from docs/<model>-internal.md (and ADA_FIXES.md if --adastrata):
+python3 maintenance/experiment-report.py check logs/results/<exp>-<YYYYMMDD> --model <model> [--adastrata]
+```
+
 External hardware results use `docs/community-runs.schema.json`. They stay in
 the dashboard's separate community view and never enter the local RTX 4070
 ranking.
