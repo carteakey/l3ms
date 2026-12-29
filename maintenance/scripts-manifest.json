@@ -1421,6 +1421,20 @@
       "status": "supported",
       "kind": "test",
       "summary": "Offline unit tests for maintenance/experiment-report.py report generation and validation."
+    },
+    {
+      "path": "maintenance/worktree-sweep.py",
+      "area": "maintenance",
+      "status": "supported",
+      "kind": "ops",
+      "summary": "Safety-gated worktree and merged-branch sweeper for L3MS and adastrata (protects active CWDs, recent writes, dirty trees, and unmerged branches)."
+    },
+    {
+      "path": "maintenance/test_worktree_sweep.py",
+      "area": "maintenance",
+      "status": "supported",
+      "kind": "test",
+      "summary": "Offline unit tests for maintenance/worktree-sweep.py safety guardrails."
     }
   ]
 }

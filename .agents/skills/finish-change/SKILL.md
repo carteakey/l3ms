@@ -23,3 +23,4 @@ Reading a page and finding it correct counts as done; assuming it is does not.
 | 8 | Engine patches | No commit or edit in `vendor/` that exists only on this PC: push it to our fork (`docs/engine-map.md`, "Where our engine patches live") |
 | 9 | Checks | `python3 maintenance/check-serving-configs.py --local-paths`, `python3 -m unittest docs/test_generate_dashboard_data.py maintenance/test_serving_guardrails.py`, `node docs/test_dashboard.cjs`, and one real request through the router |
 | 10 | Commit and push | Only your own files. Pushing publishes the site: ask unless the user already said to push |
+| 11 | Worktrees & scratch | Remove any `~/repos/l3ms-wt/<name>` worktree and local branch created for this change once merged/archived (never touch another active agent's worktree); keep raw scratch dirs in `/tmp/` or `.local/`, never inside `logs/results/` |
