@@ -1,0 +1,42 @@
+{
+ "id": "chatcmpl-25c60a7ada6a4d929138cb08",
+ "object": "chat.completion",
+ "created": 1798258442,
+ "model": "nemochonk-95b-a7b-iq3s-vision",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "",
+    "reasoning_content": "I need respond to user request. Should understand context: User provided huge changelog and first asked \"Summarise in one line.\" Assistant weirdly output \"ok\". Now user: \"Say it in five words.\" Should produce a five-word summary of changelog. Should count exactly five words. Should capture essence: major local LLM serving/TUI infrastructure updates, model performance fixes, configuration. I need concise five words. Perhaps \"Faster models, safer serving, better dashboard.\" Count Faster(1) models(2) safer(3) serving(4) better(5) dashboard(6). Should have five. \"Faster models, safer serving, improved dashboard.\" Faster1 models2 safer3 serving4 improved5 dashboard6. Should have five words exactly. Could be \"Improved model serving, performance, and reliability.\" Improved1 model2 serving3 performance4 and 5 reliability6. Six. \"Better performance, reliability, and dashboards.\" Better1 performance2 reliability3 and 4 dashboards5. That's five words. Good summary. Or \"Faster, more reliable model serving.\" Faster1 more2 reliable3 model4 serving5. Nice five words, captures. Should"
+   },
+   "finish_reason": "length"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 18062,
+  "completion_tokens": 250,
+  "total_tokens": 18312,
+  "prompt_tokens_details": {
+   "cached_tokens": 18052
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 249
+  },
+  "service_tier": "standard"
+ },
+ "timings": {
+  "cache_n": 18052,
+  "prompt_n": 10,
+  "prompt_ms": 211.4,
+  "prompt_per_token_ms": 21.136,
+  "prompt_per_second": 47.3,
+  "predicted_n": 250,
+  "predicted_ms": 3323.2,
+  "predicted_per_token_ms": 13.293,
+  "predicted_per_second": 75.2,
+  "draft_n": 152,
+  "draft_n_accepted": 95
+ }
+}

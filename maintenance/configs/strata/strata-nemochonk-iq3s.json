@@ -32,9 +32,9 @@
     "--dmtp5",
     "/mnt/dev/models/strata-engine/NemoChonk-Nano-95B-A7B-Preview-Strata/NemoChonk-Nano-95B-A7B-DMTP5.strata",
     "--conversation-cache-mib",
-    "3072",
+    "6144",
     "--conversation-cache-slots",
-    "4"
+    "8"
   ],
   "allowed_hosts": [
     "yeti-cachy.llama-alnair.ts.net",

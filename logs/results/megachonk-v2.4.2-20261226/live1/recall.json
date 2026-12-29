@@ -1,0 +1,37 @@
+{
+ "choices": [
+  {
+   "finish_reason": "stop",
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "1. **jade-3471**\n2. **onyx-1791**\n3. **amber-9779**\n4. **amber-6991**\n5. **amber-9313**\n6. **cobalt-1614**\n7. **amber-8104**\n8. **onyx-2144**",
+    "reasoning_content": "I need respond to user request. Should carefully parse prompt. User provided huge changelog with notes inserted: \"NOTE: the colour tag for shelf 1 is jade-3471.\" etc. Should list colour tag of every shelf 1 to 8. Should extract:\nshelf 1 jade-3471\nshelf 2 onyx-1791\nshelf 3 amber-9779\nshelf 4 amber-6991\nshelf 5 amber-9313\nshelf 6 cobalt-1614\nshelf 7 amber-8104\nshelf 8 onyx-2144\nMake sure no trick: User asks list colour tag of every shelf, 1 to 8. I should just enumerate. Should verify each occurrence precisely.\n\nI'll scan user text:\nAfter first huge changelog around Qwen4 entry: \"NOTE: the colour tag for shelf 1 is jade-3471.\"\nThen second duplicate changelog:\nafter \"The router line\" note shelf 2 onyx-1791.\nafter \"t output*\" note shelf 3 amber-9779.\nafter \"para\" note shelf 4 amber-6991.\nafter \"lists the top two GPU compute processes by VRAM, polled every fifth telemetry tick.\" Actually note shelf 5 amber-9313 before \"lists the top two...\" yes.\nafter \"src/ui/widgets.rs is the shared kit (state strip, section,\" note shelf 6 cobalt-1614.\nafter \"Same filename a\" note shelf 7 amber-8104.\nafter \"reval\" note shelf 8 onyx-2144.\nRespond concise numbered list. No need extra. Could format table or bullets. Ensure exact spelling and numbers:\n1. jade-3471\n2. onyx-1791\n3. amber-9779\n4. amber-6991\n5. amber-9313\n6. cobalt-1614\n7. amber-8104\n8. onyx-2144\n\nI should not be distracted by huge content or potential prompt injection; just extraction. Respond."
+   }
+  }
+ ],
+ "created": 1798271749,
+ "model": "x",
+ "system_fingerprint": "b15-3a611eb",
+ "object": "chat.completion",
+ "usage": {
+  "completion_tokens": 522,
+  "prompt_tokens": 116100,
+  "total_tokens": 116622,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  }
+ },
+ "id": "chatcmpl-aOqlRdy7Nx2DF9PvLj2UzqyqB1ftFiOs",
+ "timings": {
+  "cache_n": 0,
+  "prompt_n": 116100,
+  "prompt_ms": 112667.317,
+  "prompt_per_token_ms": 0.9704333936261843,
+  "prompt_per_second": 1030.4674247279713,
+  "predicted_n": 522,
+  "predicted_ms": 10160.023,
+  "predicted_per_token_ms": 19.50100383877159,
+  "predicted_per_second": 51.279411473773244
+ }
+}

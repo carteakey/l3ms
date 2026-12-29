@@ -1,0 +1,37 @@
+{
+ "choices": [
+  {
+   "finish_reason": "stop",
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "It\u2019s currently **18\u00b0C (64\u00b0F) with light rain** in Paris.",
+    "reasoning_content": "I need to respond to user weather in Paris right now. Tool returned 18C light rain. Should have concise natural. \"It's currently 18\u00b0C with light rain in Paris.\" No need extra. Ensure no unsupported. Could say \"Right now in Paris: 18\u00b0C (64\u00b0F) and light rain.\" Conversion 18C =64.4F, okay but unnecessary. Respond."
+   }
+  }
+ ],
+ "created": 1798271810,
+ "model": "x",
+ "system_fingerprint": "b11-ab5cbf0",
+ "object": "chat.completion",
+ "usage": {
+  "completion_tokens": 101,
+  "prompt_tokens": 226,
+  "total_tokens": 327,
+  "prompt_tokens_details": {
+   "cached_tokens": 203
+  }
+ },
+ "id": "chatcmpl-hQ8ehVBhytpm5Ive6VnHyRwJe9lTmOPX",
+ "timings": {
+  "cache_n": 203,
+  "prompt_n": 23,
+  "prompt_ms": 394.071,
+  "prompt_per_token_ms": 17.133521739130437,
+  "prompt_per_second": 58.36511694593106,
+  "predicted_n": 101,
+  "predicted_ms": 1964.697,
+  "predicted_per_token_ms": 19.64697,
+  "predicted_per_second": 50.89843370249968
+ }
+}

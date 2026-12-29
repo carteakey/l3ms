@@ -1,0 +1,37 @@
+{
+ "choices": [
+  {
+   "finish_reason": "length",
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "",
+    "reasoning_content": "I need respond to user: huge changelog dump, asks \"Summarise in one line.\" Should produce one-line summary. Should understand content: many changes across serving Strata tuning, media generators, TUI workbench, toolkit fold, removals, benchmarks. Should summarize succinctly one line. I need not analyze tools. Should craft one sentence capturing overarching: major refactor/optimization of local agent/inference stack: Strata serving tuning and corrections, media pipeline enhancements, TUI workbench redesign, toolkit consolidation/removal of legacy coordinator/direct lanes. One line perhaps: \"A broad refactor and optimization pass: tuned and corrected Strata serving, upgraded media-generation pipelines, and consolidated the TUI/toolkit while removing legacy coordinator and direct-execution lanes.\" Make sure one line. Could mention measured benchmarks/docs. User likely wants summary of entire changelog. I should output only one line, no bullets. Perhaps: \"A broad optimization and consolidation pass: Strata serving was tuned and documented, media generation was extended, and the TUI/toolkit were streamlined by folding legacy toolkits and removing coordinator/direct-execution lanes.\" That's good. Should be accurate: toolkit fold and TUI redesign."
+   }
+  }
+ ],
+ "created": 1798272156,
+ "model": "x",
+ "system_fingerprint": "b15-3a611eb",
+ "object": "chat.completion",
+ "usage": {
+  "completion_tokens": 250,
+  "prompt_tokens": 16249,
+  "total_tokens": 16499,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  }
+ },
+ "id": "chatcmpl-C1VI0SeYpXFYArH38vOhCuMDFWD5K6tH",
+ "timings": {
+  "cache_n": 0,
+  "prompt_n": 16249,
+  "prompt_ms": 15392.81,
+  "prompt_per_token_ms": 0.9473081420395101,
+  "prompt_per_second": 1055.6227225568302,
+  "predicted_n": 250,
+  "predicted_ms": 4470.204,
+  "predicted_per_token_ms": 17.952626506024096,
+  "predicted_per_second": 55.70215587476545
+ }
+}

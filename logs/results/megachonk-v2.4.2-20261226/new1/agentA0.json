@@ -1,0 +1,37 @@
+{
+ "choices": [
+  {
+   "finish_reason": "length",
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "",
+    "reasoning_content": "I need respond to user with one-line summary of huge changelog. Should understand request: \"Summarise in one line.\" Should produce concise one-line summary capturing overall. Should not overdo. Changelog dated future 2026, many entries. Main theme: ongoing optimization and reliability of local inference stack L3MS, especially NemoChonk vision OOM fixes, TUI/telemetry, model profiles, performance/quality, docs/maintenance. Should have one line. Could say: \"The changelog records ongoing L3MS improvements\u2014especially fixing NemoChonk vision OOMs and long-reply crashes, boosting performance/quality, and expanding TUI telemetry, maintenance tooling, and documentation.\" One line. Make sure not claim all? Good.\n\nI should just output one sentence, no bullets perhaps. Perhaps mention removed models/config cleanup. One line summarizing broad: \"L3MS continues to be hardened and optimized: NemoChonk vision/long-context reliability and performance are fixed, while TUI telemetry, maintenance tooling, model profiles, and documentation are updated and retired configurations archived.\" That's one line. Should be concise. Could include quality gates. The user likely expects summary of"
+   }
+  }
+ ],
+ "created": 1798271855,
+ "model": "x",
+ "system_fingerprint": "b11-ab5cbf0",
+ "object": "chat.completion",
+ "usage": {
+  "completion_tokens": 250,
+  "prompt_tokens": 18052,
+  "total_tokens": 18302,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  }
+ },
+ "id": "chatcmpl-tZjBCkCGNQoGoDhjDfxo1P8eyKMRfAFj",
+ "timings": {
+  "cache_n": 0,
+  "prompt_n": 18052,
+  "prompt_ms": 17387.626,
+  "prompt_per_token_ms": 0.9631966541103479,
+  "prompt_per_second": 1038.2095865185966,
+  "predicted_n": 250,
+  "predicted_ms": 4606.226,
+  "predicted_per_token_ms": 18.498899598393574,
+  "predicted_per_second": 54.05726944357485
+ }
+}

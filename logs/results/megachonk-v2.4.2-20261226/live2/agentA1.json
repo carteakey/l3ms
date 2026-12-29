@@ -1,0 +1,37 @@
+{
+ "choices": [
+  {
+   "finish_reason": "length",
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "",
+    "reasoning_content": "I need respond to user \"Say it in five words.\" Should infer referent: previous user asked \"Summarise in one line.\" Assistant responded \"ok\" (bad). Now user wants it in five words. I'll produce five-word summary of huge changelog. Should count exactly five words. Should summarize overall: extensive local AI serving infrastructure improvements, performance, reliability, TUI, models. Should have five words. Could say \"Local AI serving gets major upgrades.\" Count Local1 AI2 serving3 gets4 major5 upgrades6. Six. Should have five: \"Local AI serving receives major upgrades.\" Local1 AI2 serving3 receives4 major5 upgrades6. \"AI serving infrastructure sees major upgrades.\" AI1 serving2 infrastructure3 sees4 major5 upgrades6. Should have five words: \"Major AI serving infrastructure upgrades.\" Major1 AI2 serving3 infrastructure4 upgrades5. That's five words, summary. Or \"Extensive AI serving and TUI upgrades.\" Extensive1 AI2 serving3 and 4 TUI5 upgrades6. \"AI serving, TUI, reliability upgraded.\" AI1 serving2 TUI3 reliability4 upgraded5. Good but awkward. \"Major AI serving and TUI upgrades"
+   }
+  }
+ ],
+ "created": 1798272178,
+ "model": "x",
+ "system_fingerprint": "b15-3a611eb",
+ "object": "chat.completion",
+ "usage": {
+  "completion_tokens": 250,
+  "prompt_tokens": 18062,
+  "total_tokens": 18312,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  }
+ },
+ "id": "chatcmpl-2uYEbJUDShOQ6xEx8JRV7LhZ60wE4WBv",
+ "timings": {
+  "cache_n": 0,
+  "prompt_n": 18062,
+  "prompt_ms": 17295.16,
+  "prompt_per_token_ms": 0.9575440150592404,
+  "prompt_per_second": 1044.338416065535,
+  "predicted_n": 250,
+  "predicted_ms": 4438.356,
+  "predicted_per_token_ms": 17.824722891566264,
+  "predicted_per_second": 56.101853929698294
+ }
+}

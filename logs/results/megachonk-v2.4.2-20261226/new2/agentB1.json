@@ -1,0 +1,37 @@
+{
+ "choices": [
+  {
+   "finish_reason": "length",
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "",
+    "reasoning_content": "I need respond to user: \"Say it in five words.\" Context previous user huge changelog and \"Summarise in one line.\" Assistant said \"ok\" (weird). Now user asks say it in five words. Should infer wants summary in exactly five words. I'll produce five-word summary of massive content. Should be concise. Should count five words. Something like \"Serving, media, and workbench improvements documented.\" Count Serving1 media2 and 3 workbench4 improvements5 documented6. Should have exactly five. \"Major serving, media, and workbench improvements.\" Major1 serving2 media3 and 4 workbench5 improvements6. Should have five: \"Serving, media, and workbench upgrades documented.\" Serving1 media2 and 3 workbench4 upgrades5 documented6. Remove documented: \"Serving, media, and workbench upgrades.\" Serving1 media2 and 3 workbench4 upgrades5. Good. Does it capture? Yes. Could say \"Broad serving, media, and workbench upgrades.\" Broad1 serving2 media3 and 4 workbench5 upgrades6. No. \"Serving, media, and workbench upgrades.\" exactly five words if punctuation ignored"
+   }
+  }
+ ],
+ "created": 1798272356,
+ "model": "x",
+ "system_fingerprint": "b11-ab5cbf0",
+ "object": "chat.completion",
+ "usage": {
+  "completion_tokens": 250,
+  "prompt_tokens": 16259,
+  "total_tokens": 16509,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  }
+ },
+ "id": "chatcmpl-Abk9zqCPffDqEx945xWsj6DIxk6sWGG4",
+ "timings": {
+  "cache_n": 0,
+  "prompt_n": 16259,
+  "prompt_ms": 15370.72,
+  "prompt_per_token_ms": 0.9453668737314718,
+  "prompt_per_second": 1057.7903962859255,
+  "predicted_n": 250,
+  "predicted_ms": 4532.105,
+  "predicted_per_token_ms": 18.20122489959839,
+  "predicted_per_second": 54.94135727217265
+ }
+}

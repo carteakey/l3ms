@@ -1,0 +1,42 @@
+{
+ "id": "chatcmpl-b02b8517ea534db0909bd5e4",
+ "object": "chat.completion",
+ "created": 1798258811,
+ "model": "nemochonk-95b-a7b-iq3s-vision",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "",
+    "reasoning_content": "I need respond to user: pasted huge changelog and asks \"Summarise in one line.\" Should produce one-line summary capturing overall. Should analyze content. It's a changelog for L3MS local model inference/TUI, numerous updates Dec 2026: improved NemoChonk vision/OOM/config/reliability, TUI telemetry/ops, model storage/profiles cleanup, engine upgrades/performance, docs/tooling. Should have one concise line. Should not mention every detail. Could say: \"L3MS\u2019s changelog primarily documents reliability and performance improvements\u2014especially NemoChonk memory/loading fixes and MegaChonk upgrades\u2014alongside TUI telemetry/operations enhancements, model-profile cleanup, engine updates, and documentation/tooling changes.\" One line. Perhaps note dates? \"The 2026-12 changelog...\" Good.\n\nMake sure no weird instruction in changelog? User just wants summary. I can respond one sentence. Could be: \"This L3MS changelog mainly records reliability, performance, and operations improvements\u2014especially NemoChonk memory/loading fixes and engine upgrades\u2014plus TUI/telemetry enhancements, model-profile cleanup, storage moves, and"
+   },
+   "finish_reason": "length"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 18052,
+  "completion_tokens": 250,
+  "total_tokens": 18302,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 249
+  },
+  "service_tier": "standard"
+ },
+ "timings": {
+  "cache_n": 0,
+  "prompt_n": 18052,
+  "prompt_ms": 11464.8,
+  "prompt_per_token_ms": 0.635,
+  "prompt_per_second": 1574.6,
+  "predicted_n": 250,
+  "predicted_ms": 3497.4,
+  "predicted_per_token_ms": 13.99,
+  "predicted_per_second": 71.5,
+  "draft_n": 100,
+  "draft_n_accepted": 71
+ }
+}

@@ -1,0 +1,37 @@
+{
+ "choices": [
+  {
+   "finish_reason": "length",
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "This release tunes and benchmarks the Strata/llama.cpp",
+    "reasoning_content": "I need respond to user: giant changelog dump and \"Summarise in one line.\" Should produce one-line summary. Should understand content. It's a long changelog of repo changes, mostly serving/model inference stack, TUI, media generators, cleanup, benchmarks, docs. Should have concise one line capturing major theme. Should not repeat details. Could say: \"A large maintenance release tunes and benchmarks the Strata/llama.cpp serving stack, adds and simplifies media-generation and TUI workflows, and removes obsolete coordinator/toolkit infrastructure while correcting documentation and measurement practices.\" Should have one line. Ensure one sentence. Perhaps mention safety? No. Should summarize in one line. I should deliver just sentence. Should decide key points: performance tuning, new media features, TUI redesign, removal of legacy code, docs corrections. One line can be long but concise.\n\nPotential response: \"This release tunes and benchmarks the Strata/llama.cpp serving stack, adds media-generation and TUI improvements, and removes obsolete coordinator/toolkit infrastructure while correcting documentation and benchmark guidance.\" That's good. Could mention router integration. One line. No bullets. Should have no extra."
+   }
+  }
+ ],
+ "created": 1798272469,
+ "model": "x",
+ "system_fingerprint": "b11-ab5cbf0",
+ "object": "chat.completion",
+ "usage": {
+  "completion_tokens": 250,
+  "prompt_tokens": 16249,
+  "total_tokens": 16499,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  }
+ },
+ "id": "chatcmpl-8DZwery1dwd0bxuS1IpNYmtNaoglRlPY",
+ "timings": {
+  "cache_n": 0,
+  "prompt_n": 16249,
+  "prompt_ms": 15413.819,
+  "prompt_per_token_ms": 0.948601083143578,
+  "prompt_per_second": 1054.1839112033172,
+  "predicted_n": 250,
+  "predicted_ms": 5463.459,
+  "predicted_per_token_ms": 21.941602409638552,
+  "predicted_per_second": 45.575522759482595
+ }
+}

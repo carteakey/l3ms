@@ -1,0 +1,37 @@
+{
+ "choices": [
+  {
+   "finish_reason": "length",
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "",
+    "reasoning_content": "I need respond to user asking \"Say it in five words.\" Should summarize previous one-line in exactly five words. Should consider content: \"A broad local-LLM infrastructure update centred on NemoChonk speed, stability and long-context\" perhaps five words: \"NemoChonk stability, speed, and long-context improvements.\" Count NemoChonk(1) stability(2) speed(3) and(4) long-context(5) improvements(6) = 6. Should have exactly five words. Could say \"NemoChonk speed, stability, and long-context improvements\" Count NemoChonk1 speed2 stability3 and 4 long-context5 improvements6. Should have five. \"NemoChonk speed, stability, long-context improvements\" = NemoChonk1 speed2 stability3 long-context4 improvements5. Good. But broad infra update? \"NemoChonk speed, stability, and long-context gains\" = NemoChonk1 speed2 stability3 and 4 long-context5 gains6. \"NemoChonk speed, stability, long-context gains\" = 5? NemoChonk1 speed2 stability3 long-context4 gains5. This is good"
+   }
+  }
+ ],
+ "created": 1798272492,
+ "model": "x",
+ "system_fingerprint": "b11-ab5cbf0",
+ "object": "chat.completion",
+ "usage": {
+  "completion_tokens": 250,
+  "prompt_tokens": 18081,
+  "total_tokens": 18331,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  }
+ },
+ "id": "chatcmpl-xtZg74Sqsg3G5xbQLAExBGOjk8VcjqAt",
+ "timings": {
+  "cache_n": 0,
+  "prompt_n": 18081,
+  "prompt_ms": 17342.534,
+  "prompt_per_token_ms": 0.9591579005585974,
+  "prompt_per_second": 1042.5812052610074,
+  "predicted_n": 250,
+  "predicted_ms": 5559.804,
+  "predicted_per_token_ms": 22.32853012048193,
+  "predicted_per_second": 44.785751440158684
+ }
+}

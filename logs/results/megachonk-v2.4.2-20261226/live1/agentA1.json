@@ -1,0 +1,37 @@
+{
+ "choices": [
+  {
+   "finish_reason": "stop",
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "Local inference gets major upgrades.",
+    "reasoning_content": "I need respond to user request. Should understand context: User provided huge changelog and asked \"Summarise in one line.\" Assistant responded \"ok\" (weird). Now user: \"Say it in five words.\" Should produce five-word summary of changelog. Should count exactly five words. Should capture main theme: extensive local inference serving/TUI/model performance/memory fixes. Should have five words. Example: \"Local model serving gets major upgrades.\" Count Local1 model2 serving3 gets4 major5 upgrades6. Should have five. \"Local inference serving sees major upgrades.\" Local1 inference2 serving3 sees4 major5 upgrades6. \"Local inference gets major upgrades.\" Local1 inference2 gets3 major4 upgrades5. Good. But perhaps summary should mention fixes and performance. \"Local inference gets major upgrades.\" Exactly five words. Is that sufficient? Yes. Could be \"Local models get major upgrades.\" Local1 models2 get3 major4 upgrades5. Should have no punctuation issues. Respond only five words. Ensure not overexplain."
+   }
+  }
+ ],
+ "created": 1798271606,
+ "model": "x",
+ "system_fingerprint": "b15-3a611eb",
+ "object": "chat.completion",
+ "usage": {
+  "completion_tokens": 226,
+  "prompt_tokens": 18062,
+  "total_tokens": 18288,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  }
+ },
+ "id": "chatcmpl-rFQSLeO3W9h2CEl6OSwrwx6j6vxHruQo",
+ "timings": {
+  "cache_n": 0,
+  "prompt_n": 18062,
+  "prompt_ms": 17279.359,
+  "prompt_per_token_ms": 0.9566691949950172,
+  "prompt_per_second": 1045.2934046916903,
+  "predicted_n": 226,
+  "predicted_ms": 4125.251,
+  "predicted_per_token_ms": 18.33444888888889,
+  "predicted_per_second": 54.542135739134416
+ }
+}

@@ -1,0 +1,37 @@
+{
+ "choices": [
+  {
+   "finish_reason": "length",
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "",
+    "reasoning_content": "I need respond to user's request \"Say it in five words.\" Should summarize previous one line in exactly five words. Should infer context: User asked \"Summarise in one line.\" Assistant responded \"A major L3MS update improves NemoChonk and serving reliability/performance\". Now user wants it in five words. I'll produce exactly five words. Could be \"L3MS improves NemoChonk speed and reliability.\" Count L3MS(1) improves2 NemoChonk3 speed4 and 5 reliability6. Should have five. \"L3MS boosts NemoChonk speed and reliability.\" L3MS1 boosts2 NemoChonk3 speed4 and 5 reliability6. Should have exactly five words. \"L3MS improves NemoChonk speed, reliability.\" L3MS1 improves2 NemoChonk3 speed4 reliability5. Grammatically perhaps \"L3MS improves NemoChonk speed and reliability\" six. Could say \"L3MS boosts NemoChonk performance and reliability\" six. Should have five words perhaps \"L3MS improves NemoChonk serving reliability\" = L3MS1 improves2 NemoChonk3"
+   }
+  }
+ ],
+ "created": 1798272336,
+ "model": "x",
+ "system_fingerprint": "b11-ab5cbf0",
+ "object": "chat.completion",
+ "usage": {
+  "completion_tokens": 250,
+  "prompt_tokens": 18077,
+  "total_tokens": 18327,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  }
+ },
+ "id": "chatcmpl-hOjTUR1Zc1JU9sjqgIk3Tl46SjQeDz89",
+ "timings": {
+  "cache_n": 0,
+  "prompt_n": 18077,
+  "prompt_ms": 17290.354,
+  "prompt_per_token_ms": 0.9564835979421363,
+  "prompt_per_second": 1045.4962344900516,
+  "predicted_n": 250,
+  "predicted_ms": 4644.084,
+  "predicted_per_token_ms": 18.650939759036145,
+  "predicted_per_second": 53.61660125010659
+ }
+}

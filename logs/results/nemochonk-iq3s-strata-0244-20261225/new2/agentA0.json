@@ -1,0 +1,42 @@
+{
+ "id": "chatcmpl-46078825decf49e69f8f1f7c",
+ "object": "chat.completion",
+ "created": 1798259014,
+ "model": "nemochonk-95b-a7b-iq3s-vision",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "",
+    "reasoning_content": "I need respond to user asking summarise in one line. Should understand content huge changelog. Should produce concise one-line summary capturing overall. Should decide likely summary: Changelog documents extensive Dec 2026 improvements to L3MS local inference stack, especially NemoChonk performance/reliability, TUI/dashboard, model/storage/ops tooling, with quality/performance benchmarks and config/docs updates. Should have one line. I should not get bogged down. Should infer user wants summarization of entire changelog. Could say: \"The changelog records a major December 2026 overhaul of the L3MS local-inference platform\u2014faster, more reliable NemoChonk/Qwen serving, a richer TUI/dashboard, better monitoring and maintenance tooling, and extensive model, config, documentation, and benchmark updates.\" One line. Ensure not too much. Perhaps mention nine profiles removed? Not necessary. Could be: \"This changelog summarizes December 2026 improvements to L3MS: NemoChonk and other model-serving fixes and upgrades, a much richer TUI/dashboard, new monitoring and maintenance tools, model/storage changes, and supporting benchmarks and documentation.\" That's one"
+   },
+   "finish_reason": "length"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 18052,
+  "completion_tokens": 250,
+  "total_tokens": 18302,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 249
+  },
+  "service_tier": "standard"
+ },
+ "timings": {
+  "cache_n": 0,
+  "prompt_n": 18052,
+  "prompt_ms": 9057.7,
+  "prompt_per_token_ms": 0.502,
+  "prompt_per_second": 1993.0,
+  "predicted_n": 250,
+  "predicted_ms": 3634.9,
+  "predicted_per_token_ms": 14.54,
+  "predicted_per_second": 68.8,
+  "draft_n": 16,
+  "draft_n_accepted": 8
+ }
+}

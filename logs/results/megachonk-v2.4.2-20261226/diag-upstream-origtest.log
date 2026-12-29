@@ -1,0 +1,47 @@
+ggml_cuda_init: found 1 CUDA devices (Total VRAM: 11924 MiB):
+  Device 0: NVIDIA GeForce RTX 4070, compute capability 8.9, VMM: yes, VRAM: 11924 MiB
+CUDA0 (NVIDIA GeForce RTX 4070)
+  fill: type=f32, ne=[10,3,12], dim=2, n_src=20, n_fill=8: OK
+  fill: type=f32, ne=[7,10,1], dim=1, n_src=5, n_fill=4: OK
+  fill: type=f32, ne=[3,5,9], dim=2, n_src=16, n_fill=9: OK
+  fill: type=q4_0, ne=[64,6,9], dim=2, n_src=16, n_fill=6: OK
+  fill: type=q8_0, ne=[32,3,9], dim=2, n_src=16, n_fill=6: OK
+  cache: n_expert=16, n_layer=2, n_slots=12, n_used=4, n_tokens=1, n_banks=1, n_caches=1: FAIL
+    run 0, cache 0: lru: element 68 of 76 differs
+  cache: n_expert=16, n_layer=2, n_slots=12, n_used=4, n_tokens=3, n_banks=1, n_caches=1: FAIL
+    run 1, cache 0: lru: element 68 of 92 differs
+  cache: n_expert=64, n_layer=3, n_slots=24, n_used=8, n_tokens=1, n_banks=3, n_caches=1: FAIL
+    run 0, cache 0: lru: element 116 of 132 differs
+  cache: n_expert=64, n_layer=1, n_slots=40, n_used=8, n_tokens=4, n_banks=2, n_caches=1: FAIL
+    run 0, cache 0: lru: element 180 of 244 differs
+  cache: n_expert=300, n_layer=1, n_slots=16, n_used=8, n_tokens=2, n_banks=1, n_caches=1: FAIL
+    run 0, cache 0: lru: element 84 of 116 differs
+  cache: n_expert=300, n_layer=1, n_slots=70, n_used=8, n_tokens=8, n_banks=3, n_caches=1: FAIL
+    run 0, cache 0: lru: element 300 of 428 differs
+  cache: n_expert=8, n_layer=2, n_slots=8, n_used=4, n_tokens=4, n_banks=1, n_caches=1: FAIL
+    run 0, cache 0: lru: element 52 of 68 differs
+  cache: n_expert=16, n_layer=2, n_slots=12, n_used=4, n_tokens=2, n_banks=1, n_caches=2: FAIL
+    run 0, cache 0: lru: element 68 of 84 differs
+  cache: n_expert=64, n_layer=2, n_slots=24, n_used=8, n_tokens=1, n_banks=3, n_caches=2: FAIL
+    run 0, cache 0: lru: element 116 of 132 differs
+  cache: n_expert=16, n_layer=2, n_slots=12, n_used=4, n_tokens=1, n_banks=1, n_caches=1, share=32768/65536, n_zero=4: FAIL
+    run 0, cache 0: lru: element 68 of 76 differs
+  cache: n_expert=64, n_layer=3, n_slots=24, n_used=8, n_tokens=1, n_banks=3, n_caches=1, share=16384/65536, n_zero=8: FAIL
+    run 1, cache 0: lru: element 116 of 132 differs
+  cache: n_expert=64, n_layer=1, n_slots=40, n_used=8, n_tokens=4, n_banks=2, n_caches=1, share=32768/65536, n_zero=8: FAIL
+    run 0, cache 0: lru: element 180 of 244 differs
+  cache: n_expert=300, n_layer=1, n_slots=16, n_used=8, n_tokens=2, n_banks=1, n_caches=1, share=58982/65536, n_zero=2: FAIL
+    run 0, cache 0: lru: element 84 of 116 differs
+  cache: n_expert=300, n_layer=1, n_slots=70, n_used=8, n_tokens=8, n_banks=3, n_caches=1, share=65536/65536, n_zero=8: FAIL
+    run 0, cache 0: lru: element 300 of 428 differs
+  cache: n_expert=16, n_layer=2, n_slots=12, n_used=4, n_tokens=2, n_banks=1, n_caches=2, share=49152/65536, n_zero=4: FAIL
+    run 0, cache 0: lru: element 68 of 84 differs
+  host call: n_per_row=64, n_rows=8, rows=1: OK
+  host call: n_per_row=301, n_rows=5, rows=1: OK
+  host call: n_per_row=2048, n_rows=16, rows=1: OK
+  host call: n_per_row=96, n_rows=3, rows=0: OK
+  borrow: FAIL
+    at position 70: borrowed 3 layers, expected 1 fills, got 2
+CPU (12th Gen Intel(R) Core(TM) i5-12600K)
+  24 of 24 not supported
+9 passed, 16 failed

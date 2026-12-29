@@ -1,0 +1,37 @@
+{
+ "choices": [
+  {
+   "finish_reason": "length",
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "",
+    "reasoning_content": "I need respond to user: \"Write a Python module with an LRU cache class, a TTL variant, and unit tests for both.\"\n\nShould decide format. User wants Python module with LRU cache class, TTL variant, unit tests both. Could provide single file code containing classes and unittest tests, perhaps module and test class in same file. Should be robust. Should think through design and edge cases.\n\nI need deliver code likely one self-contained module `lru_cache.py` with `LRUCache` and `TTLCache` (TTL variant) and `unittest` tests. Could also separate tests, but user says module and unit tests. Best provide a single file with classes and tests, runnable via `python -m unittest ...` or `python file`. Should include generics? Simplicity and correctness.\n\nShould design LRUCache:\n- capacity positive int\n- OrderedDict\n- get(key): returns value or raises KeyError? Could return default? Should define. Typical cache get with default None. Better support arbitrary values incl None. Use `get(key, default=None)`? But then distinguishing missing not important. Could implement `__getitem__`, `get`, `put`, `__len__`, `__contains__`. Keep concise but complete.\n- put(key,value): if key exists update and move_to_end; if new and over capacity popitem(last=False).\n- get(key): if missing raise KeyError? Common. Could return default. I'll define `get(key, default=None)` and `__getitem__` maybe. Tests.\n- LRU: on get move to end, on put existing move to end. capacity.\n- Use OrderedDict generic? Python 3.9+.\n- Thread safety? Not required. Could mention not thread-safe. Avoid overengineering.\n- TTL variant: Could subclass LRUCache or use it. TTLCache with per-entry expiration and LRU eviction. Should define semantics: each `put` sets TTL from default or per-entry ttl. `get` checks expiration, removes expired, moves to end if valid. Expired entries should not count against capacity? On put, purge expired entries perhaps all or as needed. Should be correct. Could implement independent with OrderedDict mapping key -> (value, expires_at), time function injectable for tests. Use `time.monotonic`. TTL variant perhaps subclass LRUCache? Simpler independent but similar. Should support default_ttl, per put ttl optional. `TTLCache(capacity, ttl, clock=time.monotonic)`; `put(key,value,ttl=None)`; `get` returns default or raises? Should be consistent. `__len__` should purge expired. `__contains__` maybe. Tests with fake clock.\n\nPotential API:\n```\nclass LRUCache:\n    def __init__(self, capacity: int):\n        if capacity <= 0: raise ValueError\n        self.capacity = capacity\n        self._data = OrderedDict()\n\n    def get(self, key, default=None):\n        try:\n            value = self._data.pop(key) # or self._data[key], move_to_end\n        except KeyError:\n            return default\n        self._data[key] = value\n        self._data.move_to_end(key)\n        return value\n\n    def put(self,key,value):\n        self._data[key]=value\n        self._data.move_to_end(key)\n        if len(self._data)>self.capacity:\n            self._data.popitem(last=False)\n\n    def __len__(self): return len(self._data)\n    def __contains__(self,key): return key in self._data\n```\nUsing `get` default None means stored None indistinguishable but fine. Could add `__getitem__` to raise. Not necessary. Tests can test get default.\n\nTTLCache:\n```\nclass TTLCache:\n    def __init__(self, capacity, ttl, clock=time.monotonic):\n       ...\n       self._default_ttl = ttl\n       self._clock = clock\n       self._data = OrderedDict() # key: (value, expires_at)\n    def _purge_expired(self):\n       now=self._clock()\n       expired=[k for k, (_,expires) in self._data.items() if expires <= now]\n       for k in expired: del ...\n    def get(self,key,default=None):\n"
+   }
+  }
+ ],
+ "created": 1798272272,
+ "model": "x",
+ "system_fingerprint": "b11-ab5cbf0",
+ "object": "chat.completion",
+ "usage": {
+  "completion_tokens": 900,
+  "prompt_tokens": 36,
+  "total_tokens": 936,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  }
+ },
+ "id": "chatcmpl-LA3zRY5r2SdhCtzB0LIzqfQuVxEUqUjX",
+ "timings": {
+  "cache_n": 0,
+  "prompt_n": 36,
+  "prompt_ms": 583.571,
+  "prompt_per_token_ms": 16.210305555555557,
+  "prompt_per_second": 61.68915179129874,
+  "predicted_n": 900,
+  "predicted_ms": 16051.462,
+  "predicted_per_token_ms": 17.854796440489434,
+  "predicted_per_second": 56.007359329636145
+ }
+}

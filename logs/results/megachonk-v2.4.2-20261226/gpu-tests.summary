@@ -1,0 +1,7 @@
+fa exit=0 secs=135
+norm exit=0 secs=0
+rmsnorm exit=0 secs=1
+mm exit=0 secs=54
+mm-smallk exit=0 secs=54
+ctest exit=8 secs=35
+106 MiB

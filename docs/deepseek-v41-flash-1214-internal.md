@@ -62,6 +62,29 @@ The notes do not give that machine's RAM or prompts. Expect less from `IQ1_S` he
 - Estimated experts left on SSD with 61 GiB of RAM, using the formula in Strata's `dsv41_fit.py`: 1.25-bit about 22 GiB, `IQ1_S` about 38 GiB, `IQ1_M` about 54 GiB.
 - Strata suggests 64 to 96 GB of RAM for the 1.25-bit build, 96 to 128 GB for 1.5-bit (`IQ1_S`) and 128 GB for 1.75-bit (`IQ1_M`).
 
+## Outside report: 149 tok/s on an RTX 5070 12 GB (2026-12-28)
+
+Source: [r/LocalLLM post](https://reddit.com/r/LocalLLM/comments/1yvvu2y/). All figures are the author's own. There is no public code, and nothing here was reproduced on KPC.
+
+- **Machine:** RTX 5070 12 GB, i7-12700K, 64 GB DDR5-5200, NVMe SSD. Private C++/CUDA engine for this model only.
+- **Weights:** the 3,000 most sensitive experts at `IQ1_M`, the other 12,360 at `IQ1_S`, shared parts from an uncensored `IQ2_XXS`, Engram `IQ4_NL`.
+- **Placement:** about 850 experts (5.8 GB) in VRAM, 5,914 (about 41 GB) in RAM, all of them on SSD.
+- **Speed:** 149 tok/s on a short coding prompt, 55 to 115 tok/s at 80 to 95K context. Speculative decoding checks up to 4 tokens per pass and keeps about 3.3 on average (exact vs relaxed draft acceptance was asked in the thread and not answered). One agent run wrote about 67K tokens in 22 minutes, about 51 tok/s including tool time.
+- **Not faithful to the model:** about 40% of expert picks (31% of the weight) are swapped for a loaded expert or dropped. The author noted the ~90% VRAM hit rate only looks that high because of swapping, keeping SSD reads near 0 GB/s during decode.
+- **Quality evidence is thin:** 57 of 60 private tasks, against 57 and 56 for the author's near-original 2-bit build, with about 25% more tokens per task. No KLD, no full-model comparison, and no scores for Qwen4, NemoChonk, or Glimmer on the same 60 tasks.
+- **Blind prompt test (`NightWatch Observatory`, Three.js + RA/DEC geometry + safety state machine):**
+  - Author's swapped 1.55-bit DS v4.1 (text only, 22 min, 67K tokens): got the RA/DEC tilt concept, but double-added the pivot height (telescope floats 1.1 m above the mount and pokes through the closed roof), DEC readout off by 42 degrees, roof closes in rain before the scope finishes parking, and scene too dark (no vision).
+  - Thread comparisons on the same prompt: `Qwen4-35B-A3B` did better on first try for the prompter (Strata `Q4_K_XL` with vision, ~80 tok/s) and in a second reply (`NVFP4` on 7900 XTX, 14 min, ~170 tok/s, only one obvious unpark bug). Full DS v4.1 Flash (22 min, ~455K tokens) and Opus 5.6 Extra (22 min) produced cleaner mounts and geometry. Another commenter ran `Hy4.1-flash` 2.7 bpw via Maya at 161 tok/s on 2x7900 XTX + MI50 + Threadripper.
+
+**Verdict:** stays parked. Do not copy the swapping. Our milder tail skip on Qwen3.8 Plat gave +32% decode for -1.98 pp top-1 and was rejected ([result](../logs/results/qwen38-tailskip-20261216/README.md)). That is a different model, so it is a warning, not a prediction.
+
+Ideas to test if this model is resumed:
+
+1. Mix `IQ1_M` and `IQ1_S` by expert sensitivity, as an alternative to waiting for the 1.25-bit file. Needs a sensitivity ranking and both source files, so more temporary space than `IQ1_S` alone.
+2. Prefetch experts from the draft model's guesses with strict routing. Check first whether the engine already does this.
+
+If the author publishes the engine, test it with swapping and skipping off first.
+
 ## Clearing plan for IQ1_S
 
 Every deletion needs approval on the day.
@@ -77,7 +100,7 @@ The model goes on the Samsung because its experts are streamed heavily. The Engr
 1. `/mnt/media`: 28 raw PS5 clips in the K2 workspace (~120 GiB). All 28 have Drive copies with matching sizes and are in that repo's archive manifest. Confirm no episode is still being cut from them.
 2. `/mnt/dev/models/SC117` (45 GiB): breaks `qwen38-flash-next-plat-abliterated`, `-abliterated-vision` and `qwen38-flash-next-plat-vision`, whose config also loads this file. Plain `-plat` does not use it.
 3. `/mnt/dev/models/unsloth/Qwen4-35B-A3B-GGUF/UD-Q4_K_XL/*-00001-of-00002.gguf` (23 GiB): breaks `qwen4-35b-a3b-llama`.
-4. `/mnt/dev/models/ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF/*-00001-of-00002.gguf` (14.5 GiB): no config found using it. The daily driver loads a prepared copy from `/mnt/media`. Keep the `00002` symlink, which is in use.
+4. `/mnt/dev/models/ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF/*-00001-of-00002.gguf` (14.5 GiB): no config found using it. The daily driver loads a prepared copy from `/mnt/dev/models/strata-data/packs` (checked 2026-12-28). Keep the `00002` symlink, which is in use.
 5. `/mnt/dev/kld-tmp` (14 GiB): move to `/mnt/media`, do not delete.
 6. `~/models/ISTA-DASLab/Muse-Glimmer-1.5-30B-GSQ-RCO-GGUF/*-IQ2_S.gguf` (11 GiB): no config found using it.
 
@@ -100,3 +123,5 @@ Do not touch:
 
 - **2026-12-23:** reviewed Strata 0.2.39 support and the ISTA-DASLab builds. Parked for lack of storage.
 - **2026-12-23:** added published scores. NemoChonk set as the baseline to beat.
+- **2026-12-28:** recorded an outside 149 tok/s report on a 12 GB card. Still parked: it swaps or skips about 40% of expert picks.
+- **2026-12-29:** added the thread's blind `NightWatch Observatory` prompt results (pivot height, DEC offset, and rain-safety failures against cleaner `Qwen4-35B-A3B` and full-model runs) and speculative-decode details. Verdict unchanged.

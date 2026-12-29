@@ -1,0 +1,42 @@
+{
+ "id": "chatcmpl-b98885a45a7a4935bc466057",
+ "object": "chat.completion",
+ "created": 1798259001,
+ "model": "nemochonk-95b-a7b-iq3s-vision",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "391",
+    "reasoning_content": "I need respond arithmetic 17*23 =391. User just number. Make sure no tools. Respond \"391\"."
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 210,
+  "completion_tokens": 28,
+  "total_tokens": 238,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 25
+  },
+  "service_tier": "standard"
+ },
+ "timings": {
+  "cache_n": 0,
+  "prompt_n": 210,
+  "prompt_ms": 553.7,
+  "prompt_per_token_ms": 2.637,
+  "prompt_per_second": 379.3,
+  "predicted_n": 28,
+  "predicted_ms": 433.9,
+  "predicted_per_token_ms": 15.498,
+  "predicted_per_second": 64.5,
+  "draft_n": 6,
+  "draft_n_accepted": 1
+ }
+}

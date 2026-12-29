@@ -1,0 +1,42 @@
+{
+ "id": "chatcmpl-b5239e89bfd442f0b2ae0fbb",
+ "object": "chat.completion",
+ "created": 1798259038,
+ "model": "nemochonk-95b-a7b-iq3s-vision",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "",
+    "reasoning_content": "I need respond to user request: \"Say it in five words.\" Should understand context. User initially pasted huge changelog and asked \"Summarise in one line.\" Assistant weirdly said \"ok\" (in transcript). Now user asks say it in five words. I'll produce a five-word summary of changelog in one line. Should count exactly five words. Should summarize overall: Local AI server improvements: performance, reliability, UI, documentation. Should have five words. E.g. \"Improved performance, reliability, and user experience.\" Count Improved(1) performance(2) reliability(3) and(4) user(5) experience(6) if punctuation ignored. Should have five words exactly. \"Boosted performance, reliability, and usability.\" Boosted1 performance2 reliability3 and 4 usability5. Good. Does it capture? Yes. Could be \"Improved performance, reliability, and usability.\" Improved1 performance2 reliability3 and 4 usability5. That's five words. I'll output only that. Ensure no extra. This is likely ideal. Should consider if \"it\" refers to summarize in one line and now five words. So five-word summary. \"Improved performance"
+   },
+   "finish_reason": "length"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 18062,
+  "completion_tokens": 250,
+  "total_tokens": 18312,
+  "prompt_tokens_details": {
+   "cached_tokens": 18052
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 249
+  },
+  "service_tier": "standard"
+ },
+ "timings": {
+  "cache_n": 18052,
+  "prompt_n": 10,
+  "prompt_ms": 366.8,
+  "prompt_per_token_ms": 36.683,
+  "prompt_per_second": 27.3,
+  "predicted_n": 250,
+  "predicted_ms": 3355.1,
+  "predicted_per_token_ms": 13.421,
+  "predicted_per_second": 74.5,
+  "draft_n": 71,
+  "draft_n_accepted": 43
+ }
+}

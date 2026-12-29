@@ -23,7 +23,7 @@
       "id": "polystrata-4070",
       "shortName": "adastrata",
       "runs": "Inkling 2 Mini and Qwen3.8-Flash-Next",
-      "name": "adastrata (carteakey/adastrata, branch polystrata-lean)",
+      "name": "adastrata (carteakey/adastrata: polystrata-lean for Qwen3.8, develop for Inkling 2 Mini)",
       "role": "Qwen3.8-Flash-Next + Inkling 2 Mini Lean Engine (Ada sm_89)",
       "targets": [
         "qwen38-flash-next-plat",
@@ -35,6 +35,7 @@
         "PolyStrata v0.2.20-poly.12, core Strata 0.2.20, Metal/SYCL pruned (627 files, -270,182 lines)",
         "141a54a2 external Q8_0 PLE shard + 4x PCIe ASPM warmup (both still required: upstream 0.2.21+ is not consulted in validate_split)",
         "67048a33 STRATA_FORCE_BLOCK_DRAFT=1 for DFlash 2 on partial-expert cards",
+        "bff707d4d bounded 1.5 s cold PCIe H2D probe retry on strata-poly (promoted for inkling-2-mini 2026-12-29; KLD 0.00271/0.00370 inside live floor 0.00420)",
         "Fork README in-tree; upstream documentation in UPSTREAM_README.md"
       ],
       "highlights": "Inkling 2 Mini (GSQ-RCO IQ3_S + DFlash 2, 2,567/3,072 GPU experts) at 113.0 t/s steady decode, 2,379/2,477 t/s pp2k/pp8k, and 0.0048 KLD at 256k elastic FP8 KV; Qwen3.8-Flash-Next (UD-IQ2_XS + Q8_0 PLE, strict routing) at 76.7 t/s decode and 1,784/1,849 t/s pp8k/pp32k.",
@@ -62,19 +63,20 @@
       "id": "strata-ncx",
       "shortName": "Strata ncx",
       "runs": "NemoChonk 95B IQ3_S",
-      "name": "Strata 0.2.42 ncx (strata-ncx-topk)",
+      "name": "Strata 0.2.44 ncx (strata-ncx-0244)",
       "role": "Daily NemoChonk 95B-A7B engine",
       "targets": [
         "nemochonk-95b-a7b-iq3s",
         "nemochonk-95b-a7b-iq3s-vision"
       ],
-      "arch": "Ada Lovelace sm_89 · CUDA 13 · vendor/strata-ncx-topk/build-ada/ncx, control python 0.1.90",
+      "arch": "Ada Lovelace sm_89 · CUDA 13 · vendor/strata-ncx-0244/build-ada/ncx (daily), vendor/strata-ncx-topk/build-ada/ncx (text-only fallback)",
       "commitStack": [
-        "Niko1221/Strata v0.2.42 (engine 0.1.94)",
+        "Daily: Niko1221/Strata v0.2.44 (engine 0.1.96) with PRs 11638 (reading), 10932 and 10758 (pictures)",
+        "Text-only fallback: v0.2.42 (engine 0.1.94)",
         "Upstream PRs 11440 (drafting crash fix), 11442 (GPU zero-lane skip) 11446 (AVX-VNNI CPU experts) and 11136 (faster long-context search)",
         "Local fix: wait for the PCIe link to wake up before measuring it"
       ],
-      "highlights": "Runs NemoChonk 95B-A7B IQ3_S at 76.5 t/s with MTP and about 1,580 t/s prefill at 18K tokens, in about 37 GiB of RAM.",
+      "highlights": "Runs NemoChonk 95B-A7B IQ3_S at about 78 t/s with MTP and about 2,000 t/s prefill at 18K tokens. It reads 24 to 27% faster than on 0.2.42.",
       "policy": "Kept apart from the Qwen4 and PolyStrata trees. Only GSQ-RCO GGUFs and .strata packs run on ncx; the MXFP4 build stays on MegaChonk."
     },
     {

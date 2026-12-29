@@ -1,0 +1,37 @@
+{
+ "choices": [
+  {
+   "finish_reason": "length",
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "A major L3MS update improves NemoChonk and serving reliability/performance",
+    "reasoning_content": "I need respond to user request: User pasted huge changelog and says \"Summarise in one line.\" I'll produce one-line summary. Should understand content. It's changelog for L3MS local model serving system, date 2026-12-23 etc. Should summarize overarching changes: major reliability/performance upgrades for local model routing, especially NemoChonk, TUI/telemetry, model profiles/storage, maintenance tooling. One line concise. Should avoid overlong. Could say: \"A large L3MS update improves NemoChonk and model-serving stability/performance, adds GPU telemetry and TUI/operations tooling, and retires or reorganizes several models and scripts.\" That's one line. Perhaps mention maintenance mode, docs. User wants one line, no extra. Ensure no hallucination. Could be: \"This changelog covers a major L3MS update focused on NemoChonk reliability/performance, better TUI telemetry and operations tooling, and cleanup/reorganization of models, configs, and documentation.\" Good. Perhaps one sentence. I'll respond only."
+   }
+  }
+ ],
+ "created": 1798272294,
+ "model": "x",
+ "system_fingerprint": "b11-ab5cbf0",
+ "object": "chat.completion",
+ "usage": {
+  "completion_tokens": 250,
+  "prompt_tokens": 18052,
+  "total_tokens": 18302,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  }
+ },
+ "id": "chatcmpl-k5EOpKveHJyPwxM2dBVcUbhxCa6tUGvJ",
+ "timings": {
+  "cache_n": 0,
+  "prompt_n": 18052,
+  "prompt_ms": 17488.341,
+  "prompt_per_token_ms": 0.9687758143142035,
+  "prompt_per_second": 1032.2305586333202,
+  "predicted_n": 250,
+  "predicted_ms": 4594.903,
+  "predicted_per_token_ms": 18.453425702811245,
+  "predicted_per_second": 54.1904801907679
+ }
+}

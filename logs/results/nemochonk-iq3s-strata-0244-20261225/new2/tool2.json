@@ -1,0 +1,42 @@
+{
+ "id": "chatcmpl-0c0dc8a6aece4b3697fab586",
+ "object": "chat.completion",
+ "created": 1798258998,
+ "model": "nemochonk-95b-a7b-iq3s-vision",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "It\u2019s currently **18\u00b0C with light rain** in Paris.",
+    "reasoning_content": "I'll respond: It's currently 18\u00b0C with light rain in Paris. Ensure no ambiguity."
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 255,
+  "completion_tokens": 36,
+  "total_tokens": 291,
+  "prompt_tokens_details": {
+   "cached_tokens": 247
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 21
+  },
+  "service_tier": "standard"
+ },
+ "timings": {
+  "cache_n": 247,
+  "prompt_n": 8,
+  "prompt_ms": 83.4,
+  "prompt_per_token_ms": 10.426,
+  "prompt_per_second": 95.9,
+  "predicted_n": 36,
+  "predicted_ms": 472.9,
+  "predicted_per_token_ms": 13.137,
+  "predicted_per_second": 76.1,
+  "draft_n": 0,
+  "draft_n_accepted": 0
+ }
+}

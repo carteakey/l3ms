@@ -41,6 +41,8 @@ Architecture, quant formats, and per-lane setup guides:
 - **[NemoChonk 95B-A7B Internal Guide](nemochonk-95b-a7b-internal.md)** - Canonical NemoChonk reference: live profiles (`IQ3_S` on Strata as the daily, MXFP4 on MegaChonk for comparison and images), VRAM and speed limits on 12 GB, every kept and failed experiment, and the drafter work.
 - **[Muse Glimmer 1.5 30B Internal Guide](muse-glimmer-1-5-30b-internal.md)** - Dense 30B on 12 GB: VRAM budget, drafter and KV choices, tested settings, and how to run it.
 - **[Qwen3.8-Flash-Next Internal Guide](qwen38-flash-next-internal.md)** - Canonical reference for Gold, MTP, Exp, and Platinum serving configurations.
+- **[DeepSeek-V4.1-Flash-1214 Internal Page](deepseek-v41-flash-1214-internal.md)** - Parked 2026-12-23 evaluation, storage clearing plan, and resume criteria.
+- **[Hy4.1-flash Internal Page](hy4-1-flash-internal.md)** - Skipped/parked 2026-12-29 evaluation of `ISTA-DASLab/Hy4.1-flash-GSQ-RCO-GGUF` vs live L3MS tiers, KPC hardware/storage fit, and resume criteria.
 - **[PLE Table Precision & I/O](qwen3-8-flash-next-ple-precision.md)** - Unquantized `Q8_0` PLE n-gram table offloading to NVMe, direct I/O vs mmap.
 - **[Variant Ranking & Quant Matrix](qwen38-flash-next-variant-ranking.md)** - Comparative analysis of Unsloth `UD-IQ2_XS` vs ISTA-DASLab `IQ3_XXS` vs `IQ3_S`.
 - **[Nemotron 3.5 Transcribe](nemotron-transcribe.md)** - Local speech transcription (`speech.cpp`) notes.

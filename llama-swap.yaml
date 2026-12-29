@@ -53,8 +53,8 @@ macros:
   # nemochonk-95b-a7b-iq3s*: Strata `ncx`, carteakey/adastrata branch ncx (docs/engine-map.md); served by the Control python of strata-q4-next
   "strata_ncx_server":            "${env.L3MS_ROOT}/vendor/strata-ncx-patched/terminal/serve/server.py"
   "strata_ncx_iq3s_config":       "${env.L3MS_ROOT}/vendor/strata-ncx-patched/strata-nemochonk-iq3s.json"
-  "strata_ncx_vision_server":     "${env.L3MS_ROOT}/vendor/strata-ncx-vision/terminal/serve/server.py"
-  "strata_ncx_vision_config":     "${env.L3MS_ROOT}/vendor/strata-ncx-vision/strata-nemochonk-iq3s-vision.json"
+  "strata_ncx_vision_server":     "${env.L3MS_ROOT}/vendor/strata-ncx-0244/terminal/serve/server.py"
+  "strata_ncx_vision_config":     "${env.L3MS_ROOT}/vendor/strata-ncx-0244/strata-nemochonk-iq3s-vision.json"
   # strata-glimmer: Strata v0.2.38 control + strata-glimmer 0.1.90 engine (Muse Glimmer IQ3_XXS + DFlash 2 Q2_K_S mix)
   "strata_glimmer_python":  "${env.L3MS_ROOT}/vendor/strata-glimmer/control-0.1.90/python/bin/python3.12"
   "strata_glimmer_server":  "${env.L3MS_ROOT}/vendor/strata-glimmer/control-0.1.90/serve/server.py"
@@ -182,7 +182,7 @@ models:
 
   "nemochonk-95b-a7b-iq3s":
     name: "NemoChonk 95B-A7B IQ3_S (Strata ncx · 128K · MTP)"
-    description: "Text-only fallback for nemochonk-95b-a7b-iq3s-vision, 128K. ISTA-DASLab GSQ-RCO-IQ3_S on Strata ncx with DMTP-5 drafting; one request at a time, up to 4 parked conversations. The native MXFP4 build stays as nemochonk-95b-a7b for comparison. Results and history: docs/nemochonk-95b-a7b-internal.md"
+    description: "Text-only fallback for nemochonk-95b-a7b-iq3s-vision, 128K. ISTA-DASLab GSQ-RCO-IQ3_S on Strata ncx with DMTP-5 drafting; one request at a time, up to 8 parked conversations. The native MXFP4 build stays as nemochonk-95b-a7b for comparison. Results and history: docs/nemochonk-95b-a7b-internal.md"
     aliases:
       - "nemochonk-iq3s"
       - "local-text/mistral-5-0-nano"  # Vibe matches the name after the slash and uses its Mistral 5 instructions

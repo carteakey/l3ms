@@ -1,0 +1,37 @@
+{
+ "choices": [
+  {
+   "finish_reason": "length",
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "",
+    "reasoning_content": "I need respond to user latest: \"Say it in five words.\" Should understand context. User provided huge changelog and asked \"Summarise in one line.\" Assistant? Actually conversation: user huge text + Summarise in one line. Then user \"Say it in five words.\" I need produce five-word summary of entire content. Should have exactly five words likely. Should infer main theme: extensive changes to serving, media, TUI, etc. Should summarize in five words. Could be \"Optimized serving, media, and workbench workflows.\" Count Optimized1 serving2 media3 and 4 workbench5 workflows6. Should have five. \"Optimized serving, media, and workbench tools.\" Optimized1 serving2 media3 and 4 workbench5 tools6. Should have five words. \"Improved serving, media, and workbench performance.\" Improved1 serving2 media3 and 4 workbench5 performance6. Five words: \"Enhanced serving, media, and workbench tooling.\" Enhanced1 serving2 media3 and 4 workbench5 tooling6. Should have exactly five words, perhaps \"Optimized serving, media, and workbench workflows\" six. I can"
+   }
+  }
+ ],
+ "created": 1798272198,
+ "model": "x",
+ "system_fingerprint": "b15-3a611eb",
+ "object": "chat.completion",
+ "usage": {
+  "completion_tokens": 250,
+  "prompt_tokens": 16259,
+  "total_tokens": 16509,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  }
+ },
+ "id": "chatcmpl-uavjefjVSN25RxTJDyMTxmEAHgN8j3Tt",
+ "timings": {
+  "cache_n": 0,
+  "prompt_n": 16259,
+  "prompt_ms": 15376.703,
+  "prompt_per_token_ms": 0.9457348545420997,
+  "prompt_per_second": 1057.3788152115574,
+  "predicted_n": 250,
+  "predicted_ms": 4570.318,
+  "predicted_per_token_ms": 18.35469076305221,
+  "predicted_per_second": 54.481985717405216
+ }
+}

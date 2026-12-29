@@ -1,0 +1,52 @@
+{
+ "id": "chatcmpl-d13a7d03a9b6473e86ccf531",
+ "object": "chat.completion",
+ "created": 1798258996,
+ "model": "nemochonk-95b-a7b-iq3s-vision",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": null,
+    "reasoning_content": "I need respond weather Paris via tool. Should call get_weather. Then respond concise. Should have no extra. I'll call.",
+    "tool_calls": [
+     {
+      "id": "call_97ef91efaf1443c4a35de3b5",
+      "type": "function",
+      "function": {
+       "name": "get_weather",
+       "arguments": "{\"city\": \"Paris\"}"
+      }
+     }
+    ]
+   },
+   "finish_reason": "tool_calls"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 207,
+  "completion_tokens": 41,
+  "total_tokens": 248,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 28
+  },
+  "service_tier": "standard"
+ },
+ "timings": {
+  "cache_n": 0,
+  "prompt_n": 207,
+  "prompt_ms": 685.3,
+  "prompt_per_token_ms": 3.31,
+  "prompt_per_second": 302.1,
+  "predicted_n": 41,
+  "predicted_ms": 555.9,
+  "predicted_per_token_ms": 13.559,
+  "predicted_per_second": 73.8,
+  "draft_n": 7,
+  "draft_n_accepted": 5
+ }
+}

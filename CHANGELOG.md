@@ -2,8 +2,9 @@
 
 ## [Unreleased]
 
-### Changed (adastrata first maintenance pass, 2026-12-29)
+### Changed (adastrata first maintenance pass & Inkling promotion, 2026-12-29)
 
+- Promoted `inkling-2-mini` to `vendor/adastrata-integration/build/strata-poly` (`carteakey/adastrata` `develop`, `bff707d4d` bounded 1.5 s cold PCIe probe retry) after passing full-vocabulary teacher-forced KLD inside the live noise floor (`0.00271 / 0.00370` vs `0.00420`, `1,024` positions, `--loop-bf16`) and recovering `24.6 GB/s` / `63` swaps (`122.6 tok/s`) where live `polystrata-lean` fell to cold links (`3.3` & `6.7 GB/s`, `111.7–117.6 tok/s`). `vendor/polystrata-lean/build/strata-poly` stays on disk for rollback (`logs/results/inkling-adastrata-qualify-20261229/`).
 - Integrated [`docs/adastrata-consolidation.md`](docs/adastrata-consolidation.md) and the reviewed RTX 4070 integration and tuning evidence (`logs/results/adastrata-integration-20261229/`, `logs/results/nemo-4070-20261229/`, and linked campaign logs) without changing live serving defaults.
 - Reconciled `AGENTS.md`, `docs/engine-map.md`, `docs/strata-lean.md`, `docs/strata-tuning-matrix.md`, `docs/README.md`, and model pages (`qwen38`, `inkling`, `nemochonk`) around `carteakey/adastrata` (`polystrata-lean` baseline, `develop` three-target integration, external Qwen4/Glimmer packages, and `archive/2026-12-29/*` tags).
 - Renamed `.agents/skills/strata-cherry-pick` to `adastrata-cherry-pick` (with matching `.claude/skills/` link) and rebuilt its scripts (`audit_upstream.sh`, `build_ada.sh`, `bench_ada.sh`) around `vendor/adastrata-integration` and `maintenance/gpu-slot.sh`.
@@ -13,7 +14,11 @@
 
 - `qwen4-35b-a3b` runs Strata engine and Control `0.1.97` (v0.2.45): long prompts read 10 to 16% faster, writing speed and quality unchanged. It includes the upstream fix for a long-prompt crash that hit `0.1.89` on 2026-12-28 (Strata #10724). Results: `logs/results/qwen4-strata0197-20261229/README.md`.
 - Unsloth `UD-IQ3_XXS` (Dynamic v3.5) tested and not adopted: about 10% slower writing, next-word accuracy tied.
-- The daily `qwen4-35b-a3b` accepts images since 2026-12-25, with the vision encoder on the CPU. Text speed is unchanged. Pi's model list is updated. Results: `logs/results/qwen4-vision-default-20261225/README.md`.
+
+### Changed (NemoChonk on Strata 0.2.44, Qwen4 reads pictures, 2026-12-25)
+
+- `nemochonk-95b-a7b-iq3s-vision` runs Strata v0.2.44 plus PRs 11638, 10932 and 10758 (`vendor/strata-ncx-0244`): reads 24 to 27% faster, writes about 5% faster, same quality. The text-only fallback stays on v0.2.42. Results: `logs/results/nemochonk-iq3s-strata-0244-20261225/README.md`.
+- The daily `qwen4-35b-a3b` now accepts images, with the vision encoder on the CPU. Text speed is unchanged. Pi's model list is updated. Results: `logs/results/qwen4-vision-default-20261225/README.md`.
 
 ### Added (NemoChonk IQ3_S on Strata ncx, 2026-12-24)
 

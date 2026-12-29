@@ -1,0 +1,42 @@
+{
+ "id": "chatcmpl-d730c29b1f3b4f278a8e26ca",
+ "object": "chat.completion",
+ "created": 1798258634,
+ "model": "nemochonk-95b-a7b-iq3s-vision",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "",
+    "reasoning_content": "I need respond to user with one-line summary. Should infer context: User pasted huge changelog and \"Summarise in one line.\" Should produce concise single line summarizing overarching changes. Should be accurate, not overly detailed. Should consider safety? Content includes media NSFW references but just summarization allowed. Should not reproduce explicit sexual content? I can summarize technical changes neutrally. Should identify main theme: extensive infrastructure/software updates across inference/serving, benchmarking, model routing, media generation, and TUI/CLI simplification, with performance measurements and documentation. One line. Could say: \"A broad refactor modernized the inference/media stack\u2014improving Strata serving and benchmarks, centralizing llama-swap/ComfyUI routing, adding video/image controls, and simplifying the L3MS workbench while removing legacy toolkits, coordinators, and direct GPU lanes.\" That's one line. Perhaps mention measured throughput and docs. User likely expects summary of entire text. Should have one sentence. I should not ask clarifying. Respond only one line. Ensure not too long? Fine.\n\nI'll examine possibility user wants summary of latest changes specifically, perhaps one line like \"The session overhauled ...\" Good.\n\nShould have"
+   },
+   "finish_reason": "length"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 16249,
+  "completion_tokens": 250,
+  "total_tokens": 16499,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 249
+  },
+  "service_tier": "standard"
+ },
+ "timings": {
+  "cache_n": 0,
+  "prompt_n": 16249,
+  "prompt_ms": 8120.8,
+  "prompt_per_token_ms": 0.5,
+  "prompt_per_second": 2000.9,
+  "predicted_n": 250,
+  "predicted_ms": 3508.1,
+  "predicted_per_token_ms": 14.032,
+  "predicted_per_second": 71.3,
+  "draft_n": 7,
+  "draft_n_accepted": 4
+ }
+}

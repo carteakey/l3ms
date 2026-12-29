@@ -1,0 +1,37 @@
+{
+ "choices": [
+  {
+   "finish_reason": "stop",
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "391",
+    "reasoning_content": "I need respond 17*23 = 391. Should just number. Ensure no tools needed. 17*20=340 +51=391. Respond \"391\"."
+   }
+  }
+ ],
+ "created": 1798272097,
+ "model": "x",
+ "system_fingerprint": "b15-3a611eb",
+ "object": "chat.completion",
+ "usage": {
+  "completion_tokens": 39,
+  "prompt_tokens": 210,
+  "total_tokens": 249,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  }
+ },
+ "id": "chatcmpl-0nDHlRVhrh7pHxfQFstJzi5kmYrTTTDT",
+ "timings": {
+  "cache_n": 0,
+  "prompt_n": 210,
+  "prompt_ms": 1089.16,
+  "prompt_per_token_ms": 5.186476190476191,
+  "prompt_per_second": 192.8091373168313,
+  "predicted_n": 39,
+  "predicted_ms": 711.729,
+  "predicted_per_token_ms": 18.72971052631579,
+  "predicted_per_second": 53.39110813244928
+ }
+}

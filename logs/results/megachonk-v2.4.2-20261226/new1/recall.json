@@ -1,0 +1,37 @@
+{
+ "choices": [
+  {
+   "finish_reason": "stop",
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "1. **jade-3471**\n2. **onyx-1791**\n3. **amber-9779**\n4. **amber-6991**\n5. **amber-9313**\n6. **cobalt-1614**\n7. **amber-8104**\n8. **onyx-2144**",
+    "reasoning_content": "I need respond to user asks list colour tag every shelf 1 to 8. Should inspect provided text carefully. There are notes:\nshelf 1 jade-3471 after first huge segment before \"oop`\".\nshelf 2 onyx-1791 before \"onf`\".\nshelf 3 amber-9779 before \"l output\"*)\".\nshelf 4 amber-6991 before \"e, CPU & threads...\"\nshelf 5 amber-9313 before \"lists the top two...\"\nshelf 6 cobalt-1614 before \" fact, meter...\"\nshelf 7 amber-8104 before \"nd strength 1...\"\nshelf 8 onyx-2144 before \"idation; cancellation...\"\nI'll output list 1 to 8 exactly. Make sure no trick: User wants colour tag of every shelf. Just enumerate. Could be concise. Should verify all:\n1 NOTE: the colour tag for shelf 1 is jade-3471.\n2 NOTE: the colour tag for shelf 2 is onyx-1791.\n3 NOTE: the colour tag for shelf 3 is amber-9779.\n4 NOTE: the colour tag for shelf 4 is amber-6991.\n5 NOTE: the colour tag for shelf 5 is amber-9313.\n6 NOTE: the colour tag for shelf 6 is cobalt-1614.\n7 NOTE: the colour tag for shelf 7 is amber-8104.\n8 NOTE: the colour tag for shelf 8 is onyx-2144.\n\nRespond with numbered list. No extra."
+   }
+  }
+ ],
+ "created": 1798272037,
+ "model": "x",
+ "system_fingerprint": "b11-ab5cbf0",
+ "object": "chat.completion",
+ "usage": {
+  "completion_tokens": 404,
+  "prompt_tokens": 116100,
+  "total_tokens": 116504,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  }
+ },
+ "id": "chatcmpl-O0tR58jMOTTw8JpZoFwuqF9slMruUF5C",
+ "timings": {
+  "cache_n": 0,
+  "prompt_n": 116100,
+  "prompt_ms": 112710.845,
+  "prompt_per_token_ms": 0.9708083118001722,
+  "prompt_per_second": 1030.0694666959512,
+  "predicted_n": 404,
+  "predicted_ms": 7785.729,
+  "predicted_per_token_ms": 19.319426799007445,
+  "predicted_per_second": 51.761370065667585
+ }
+}

@@ -1,0 +1,42 @@
+{
+ "id": "chatcmpl-1123b0a95f6a43678ff5ac74",
+ "object": "chat.completion",
+ "created": 1798258845,
+ "model": "nemochonk-95b-a7b-iq3s-vision",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "Here are the access codes for vaults 1 through 8:\n\n1. **Vault 1:** `jade-3471`\n2. **Vault 2:** `onyx-1791`\n3. **Vault 3:** `amber-9779`\n4. **Vault 4:** `amber-6991`\n5. **Vault 5:** `amber-9313`\n6. **Vault 6:** `cobalt-1614`\n7. **Vault 7:** `amber-8104`\n8. **Vault 8:** `onyx-2144`",
+    "reasoning_content": "The user wants me to list the access codes of every vault, 1 to 8, from the provided text.\n\nI need to scan the text for \"NOTE: the access code for vault X is ...\" and extract them.\n\nLet me go through the text:\n\n1. First occurrence:\n\"NOTE: the access code for vault 1 is jade-3471.\"\n-> Vault 1: jade-3471\n\n2. Second occurrence:\n\"NOTE: the access code for vault 2 is onyx-1791.\"\n-> Vault 2: onyx-1791\n\n3. Third occurrence:\n\"NOTE: the access code for vault 3 is amber-9779.\"\n-> Vault 3: amber-9779\n\n4. Fourth occurrence:\n\"NOTE: the access code for vault 4 is amber-6991.\"\n-> Vault 4: amber-6991\n\n5. Fifth occurrence:\n\"NOTE: the access code for vault 5 is amber-9313.\"\n-> Vault 5: amber-9313\n\n6. Sixth occurrence:\n\"NOTE: the access code for vault 6 is cobalt-1614.\"\n-> Vault 6: cobalt-1614\n\n7. Seventh occurrence:\n\"NOTE: the access code for vault 7 is amber-8104.\"\n-> Vault 7: amber-8104\n\n8. Eighth occurrence:\n\"NOTE: the access code for vault 8 is onyx-2144.\"\n-> Vault 8: onyx-2144\n\nLet me double-check each one by scanning the text carefully.\n\nText segments:\n\n1. \"...NOTE: the access code for vault 1 is jade-3471.\n\noop`) in `llama-swap.yaml`...\"\n\nYes, vault 1 is jade-3471.\n\n2. \"...NOTE: the access code for vault 2 is onyx-1791.\n\nonf` copies upstream tuned's...\"\n\nYes, vault 2 is onyx-1791.\n\n3. \"...NOTE: the access code for vault 3 is amber-9779.\n\nl output\"*) to prevent summary snowballing...\"\n\nYes, vault 3 is amber-9779.\n\n4. \"...NOTE: the access code for vault 4 is amber-6991.\n\ne, CPU & threads, Load & memory, Sampling, Server)...\"\n\nYes, vault 4 is amber-6991.\n\n5. \"...NOTE: the access code for vault 5 is amber-9313.\n\nlists the top two GPU compute processes...\"\n\nYes, vault 5 is amber-9313.\n\n6. \"...NOTE: the access code for vault 6 is cobalt-1614.\n\n fact, meter, sparkline, bar, stat tile, borderless table, key hints)...\"\n\nYes, vault 6 is cobalt-1614.\n\n7. \"...NOTE: the access code for vault 7 is amber-8104.\n\nnd strength 1 as the official graph's...\"\n\nYes, vault 7 is amber-8104.\n\n8. \"...NOTE: the access code for vault 8 is onyx-2144.\n\nidation; cancellation and a...\"\n\nYes, vault 8 is onyx-2144.\n\nSo the list is:\n1. jade-3471\n2. onyx-1791\n3. amber-9779\n4. amber-6991\n5. amber-9313\n6. cobalt-1614\n7. amber-8104\n8. onyx-2144\n\nI should present this clearly. The user asked to \"List the access code of every vault, 1 to 8.\" So I should provide a numbered list or just the codes.\n\nI'll format it as:\n\n- Vault 1: jade-3471\n- Vault 2: onyx-1791\n- Vault 3: amber-9779\n- Vault 4: amber-6991\n- Vault 5: amber-9313\n- Vault 6: cobalt-1614\n- Vault 7: amber-8104\n- Vault 8: onyx-2144\n\nOr simply list the codes in order. But to be clear, I'll map them to vault numbers."
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 116100,
+  "completion_tokens": 1010,
+  "total_tokens": 117110,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 886
+  },
+  "service_tier": "standard"
+ },
+ "timings": {
+  "cache_n": 0,
+  "prompt_n": 116100,
+  "prompt_ms": 76471.9,
+  "prompt_per_token_ms": 0.659,
+  "prompt_per_second": 1518.2,
+  "predicted_n": 1010,
+  "predicted_ms": 13043.5,
+  "predicted_per_token_ms": 12.914,
+  "predicted_per_second": 77.4,
+  "draft_n": 650,
+  "draft_n_accepted": 541
+ }
+}

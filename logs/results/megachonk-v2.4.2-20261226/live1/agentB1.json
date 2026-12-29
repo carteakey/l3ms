@@ -1,0 +1,37 @@
+{
+ "choices": [
+  {
+   "finish_reason": "length",
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "",
+    "reasoning_content": "I need respond to latest user: \"Say it in five words.\" Should infer referent? Previous user message huge changelog ending \"Summarise in one line.\" Assistant said \"ok\" (weird). Now user says say it in five words. I'll produce five-word summary of the huge changelog? Should understand. User initially requested \"Summarise in one line.\" Assistant \"ok\". Now \"Say it in five words.\" Likely wants summary in five words. I'll summarize entire provided text in five words. Should choose concise accurate phrase. Content: major repo changes: Strata tuning/serving, media generators, TUI overhaul, toolkit fold, removals. Could say \"Overhauled serving, media, and workbench.\" Count Overhauled(1) serving(2) media(3) and(4) workbench(5). That's five words, captures broad changes. Or \"Major serving, media, and TUI overhaul.\" Major1 serving2 media3 and 4 TUI5 overhaul6 = six. \"Serving, media, and TUI overhaul.\" Serving1 media2 and 3 TUI4 overhaul5. Good five words."
+   }
+  }
+ ],
+ "created": 1798271626,
+ "model": "x",
+ "system_fingerprint": "b15-3a611eb",
+ "object": "chat.completion",
+ "usage": {
+  "completion_tokens": 250,
+  "prompt_tokens": 16259,
+  "total_tokens": 16509,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  }
+ },
+ "id": "chatcmpl-DRBd3DfnIioksJ6HUbJ414jAgeddOssL",
+ "timings": {
+  "cache_n": 0,
+  "prompt_n": 16259,
+  "prompt_ms": 15350.261,
+  "prompt_per_token_ms": 0.9441085552617012,
+  "prompt_per_second": 1059.2002311882516,
+  "predicted_n": 250,
+  "predicted_ms": 4518.932,
+  "predicted_per_token_ms": 18.14832128514056,
+  "predicted_per_second": 55.1015151367624
+ }
+}

@@ -1,0 +1,47 @@
+{
+ "choices": [
+  {
+   "finish_reason": "tool_calls",
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "",
+    "reasoning_content": "I need respond to weather Paris right now. Should use get_weather. Should call the tool. Then respond concise with result. I'll call.",
+    "tool_calls": [
+     {
+      "type": "function",
+      "function": {
+       "name": "get_weather",
+       "arguments": "{\"city\": \"Paris\"}"
+      },
+      "id": "Yl49o9rnwuOnkiuLi48h5NODZjyPPzqi"
+     }
+    ]
+   }
+  }
+ ],
+ "created": 1798272397,
+ "model": "x",
+ "system_fingerprint": "b11-ab5cbf0",
+ "object": "chat.completion",
+ "usage": {
+  "completion_tokens": 44,
+  "prompt_tokens": 207,
+  "total_tokens": 251,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  }
+ },
+ "id": "chatcmpl-dU4blZKoXuIqHZ5QTWWlmTRD5soq7FAz",
+ "timings": {
+  "cache_n": 0,
+  "prompt_n": 207,
+  "prompt_ms": 1190.584,
+  "prompt_per_token_ms": 5.751613526570049,
+  "prompt_per_second": 173.8642548530805,
+  "predicted_n": 44,
+  "predicted_ms": 976.003,
+  "predicted_per_token_ms": 22.697744186046513,
+  "predicted_per_second": 44.05724162733107
+ }
+}

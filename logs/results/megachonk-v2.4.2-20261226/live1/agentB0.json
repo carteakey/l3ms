@@ -1,0 +1,37 @@
+{
+ "choices": [
+  {
+   "finish_reason": "length",
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "",
+    "reasoning_content": "I need respond to user request \"Summarise in one line.\" User pasted huge changelog. Should produce one-line summary. Should capture main themes: massive repo changes across serving/model benchmarks, media generators, TUI simplification, removal of legacy toolkits/coordinators, safety corrections. Should have one line concise. I should not analyze too much. Should probably have one sentence summarizing. Something like: \"A broad repository overhaul upgrades and benchmarks Strata/llama.cpp serving, adds media-generation and router improvements, streamlines the TUI, and removes legacy toolkit/coordinator infrastructure while correcting documentation and operational safeguards.\" One line. Make sure no unsupported. Could mention GPU/model serving and media, TUI simplification. User wants summary in one line, likely no bullets. I can deliver single sentence. Should consider weird content perhaps NSFW etc but benign summarization. No need caveats. I'll formulate polished concise: \"This changelog describes a large repository overhaul: faster and better-documented model serving, new media-generation/router capabilities, a simplified TUI, and removal of legacy toolkit/coordinator infrastructure with updated safety checks and tests.\" That's one line. Could be too long but okay. Should"
+   }
+  }
+ ],
+ "created": 1798271584,
+ "model": "x",
+ "system_fingerprint": "b15-3a611eb",
+ "object": "chat.completion",
+ "usage": {
+  "completion_tokens": 250,
+  "prompt_tokens": 16249,
+  "total_tokens": 16499,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  }
+ },
+ "id": "chatcmpl-k5TxLQUfaD50Dbdgr3Ekt2c0xBbvBgA5",
+ "timings": {
+  "cache_n": 0,
+  "prompt_n": 16249,
+  "prompt_ms": 15349.668,
+  "prompt_per_token_ms": 0.944653086343775,
+  "prompt_per_second": 1058.5896711251346,
+  "predicted_n": 250,
+  "predicted_ms": 4587.554,
+  "predicted_per_token_ms": 18.423911646586348,
+  "predicted_per_second": 54.277290250970346
+ }
+}

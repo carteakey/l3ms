@@ -1,0 +1,110 @@
+require_heavy_slot: slot taken
+usage: ncx_vision_test --pack Vision.strata --image X.png [--size HxW] [--cpu|--gpu|--auto] [--threads N] [--reps N] [--fp32|--tf32|--bf16] [--dump out.bin] [--dump-input in.f32]
+== old1 23:13:14
+  tool1: 1.5s finish=tool_calls prompt=207 cached=0 out=49 read=272 write=73.4 t/s
+  tool2: 1.1s finish=stop prompt=263 cached=255 out=76 read=109 write=75.4 t/s
+[tool call and result] PASS [{"name": "get_weather", "arguments": "{\"city\": \"Paris\"}"}] -> Right now in Paris, it’s **18°C (64°F)** with **light rain**.
+  tool3: 2.9s finish=tool_calls prompt=223 cached=0 out=178 read=365 write=78.6 t/s
+[two calls at once] PASS [{"path": "/etc/hosts", "max_lines": 20}, {"path": "/etc/fstab", "max_lines": 20}]
+  notool: 1.1s finish=stop prompt=210 cached=0 out=35 read=372 write=71.9 t/s
+[no tool needed] PASS 391
+  code-t1: 12.5s finish=length prompt=36 cached=0 out=900 read=120 write=74.2 t/s
+[writing at temperature 1] 0 chars
+  agentA0: 15.3s finish=length prompt=18052 cached=0 out=250 read=1568 write=68.0 t/s
+  agentB0: 14.0s finish=length prompt=16249 cached=0 out=250 read=1576 write=68.9 t/s
+  agentA1: 3.6s finish=length prompt=18062 cached=18052 out=250 read=47 write=75.2 t/s
+  agentB1: 3.5s finish=length prompt=16259 cached=16249 out=250 read=61 write=75.6 t/s
+[two agents taking turns] A0 15.3s B0 14.0s A1 3.6s B1 3.5s
+  recall: 89.2s finish=stop prompt=116100 cached=0 out=865 read=1511 write=70.7 t/s
+[recall] FAIL 0/8
+lowest free VRAM: 120 MiB; free RAM: 17187 MiB
+== new1 23:16:43
+  tool1: 1.5s finish=tool_calls prompt=207 cached=0 out=50 read=267 write=73.5 t/s
+  tool2: 1.6s finish=stop prompt=264 cached=256 out=108 read=96 write=73.4 t/s
+[tool call and result] PASS [{"name": "get_weather", "arguments": "{\"city\": \"Paris\"}"}] -> It’s **18°C (64°F)** in Paris right now, with **light rain**. ☔
+  tool3: 2.5s finish=tool_calls prompt=223 cached=0 out=137 read=365 write=71.7 t/s
+[two calls at once] PASS [{"path": "/etc/hosts", "max_lines": 20}, {"path": "/etc/fstab", "max_lines": 20}]
+  notool: 1.3s finish=stop prompt=210 cached=0 out=49 read=375 write=70.3 t/s
+[no tool needed] PASS 391
+  code-t1: 11.9s finish=length prompt=36 cached=0 out=900 read=119 write=78.1 t/s
+[writing at temperature 1] 0 chars
+  agentA0: 12.9s finish=length prompt=18052 cached=0 out=250 read=1992 write=67.0 t/s
+  agentB0: 11.7s finish=length prompt=16249 cached=0 out=250 read=2001 write=71.3 t/s
+  agentA1: 3.1s finish=stop prompt=18062 cached=18052 out=214 read=55 write=75.3 t/s
+  agentB1: 3.1s finish=length prompt=16259 cached=16249 out=250 read=76 write=85.6 t/s
+[two agents taking turns] A0 12.9s B0 11.7s A1 3.1s B1 3.1s
+  recall: 77.4s finish=stop prompt=116100 cached=0 out=1134 read=1884 write=73.0 t/s
+[recall] PASS 8/8
+lowest free VRAM: 128 MiB; free RAM: 16571 MiB
+== old2 23:19:52
+  tool1: 1.3s finish=tool_calls prompt=207 cached=0 out=40 read=275 write=74.3 t/s
+  tool2: 1.1s finish=stop prompt=254 cached=246 out=75 read=94 write=74.8 t/s
+[tool call and result] PASS [{"name": "get_weather", "arguments": "{\"city\": \"Paris\"}"}] -> Right now in Paris, it’s **18°C (64°F)** with **light rain**.
+  tool3: 2.1s finish=tool_calls prompt=223 cached=0 out=106 read=367 write=73.9 t/s
+[two calls at once] PASS [{"path": "/etc/hosts", "max_lines": 20}, {"path": "/etc/fstab", "max_lines": 20}]
+  notool: 1.1s finish=stop prompt=210 cached=0 out=40 read=374 write=78.5 t/s
+[no tool needed] PASS 391
+  code-t1: 12.5s finish=length prompt=36 cached=0 out=900 read=122 write=73.7 t/s
+[writing at temperature 1] 0 chars
+  agentA0: 15.0s finish=length prompt=18052 cached=0 out=250 read=1575 write=71.5 t/s
+  agentB0: 13.9s finish=length prompt=16249 cached=0 out=250 read=1575 write=70.2 t/s
+  agentA1: 3.4s finish=length prompt=18062 cached=18052 out=250 read=51 write=78.6 t/s
+  agentB1: 1.7s finish=stop prompt=16508 cached=16498 out=110 read=49 write=73.9 t/s
+[two agents taking turns] A0 15.0s B0 13.9s A1 3.4s B1 1.7s
+  recall: 89.7s finish=stop prompt=116100 cached=0 out=1010 read=1518 write=77.4 t/s
+[recall] PASS 8/8
+lowest free VRAM: 120 MiB; free RAM: 16699 MiB
+== new2 23:23:16
+  tool1: 1.3s finish=tool_calls prompt=207 cached=0 out=41 read=302 write=73.8 t/s
+  tool2: 0.6s finish=stop prompt=255 cached=247 out=36 read=96 write=76.1 t/s
+[tool call and result] PASS [{"name": "get_weather", "arguments": "{\"city\": \"Paris\"}"}] -> It’s currently **18°C with light rain** in Paris.
+  tool3: 2.6s finish=tool_calls prompt=223 cached=0 out=142 read=371 write=72.1 t/s
+[two calls at once] PASS [{"path": "/etc/hosts", "max_lines": 20}, {"path": "/etc/fstab", "max_lines": 20}]
+  notool: 1.0s finish=stop prompt=210 cached=0 out=28 read=379 write=64.5 t/s
+[no tool needed] PASS 391
+  code-t1: 11.9s finish=length prompt=36 cached=0 out=900 read=124 write=77.8 t/s
+[writing at temperature 1] 0 chars
+  agentA0: 12.8s finish=length prompt=18052 cached=0 out=250 read=1993 write=68.8 t/s
+  agentB0: 11.8s finish=length prompt=16249 cached=0 out=250 read=1999 write=69.2 t/s
+  agentA1: 3.8s finish=length prompt=18062 cached=18052 out=250 read=27 write=74.5 t/s
+  agentB1: 3.4s finish=length prompt=16259 cached=16249 out=250 read=64 write=78.9 t/s
+[two agents taking turns] A0 12.8s B0 11.8s A1 3.8s B1 3.4s
+  recall: 69.9s finish=stop prompt=116100 cached=0 out=540 read=1876 write=70.4 t/s
+[recall] PASS 8/8
+lowest free VRAM: 128 MiB; free RAM: 18166 MiB
+== pictures 23:26:18
+[zebra] PASS 3.1s prompt=229 out=137 write=84.6 t/s | 'The text reads **“ZEBRA-7241”**. The background colour is **red**, with a thin white border.' finish=stop
+[screenshot 1288x728] PASS 5.7s prompt=1255 out=193 write=74.6 t/s | 'The **unit-tests** job failed after **94 seconds**.\n\nError line: `Error: expected 418 but got 503 in test_teapot_status`' finish=stop
+[picture from a tool] PASS 2.3s prompt=1315 out=104 write=79.7 t/s | '- **Failed job:** `unit-tests`\n- **Duration:** 94 seconds\n- **Error line:** `Error: expected 418 but got 503 in test_teapot_status`' finish=stop
+[real tool call] PASS 1.0s prompt=63 out=52 write=85.6 t/s | "[{'name': 'screenshot', 'arguments': '{}'}]" finish=tool_calls
+[text only, after pictures] PASS 34.4s prompt=26 out=2935 write=86.0 t/s | 'Here’s a dependency-free implementation using `OrderedDict`, with average **O(1)** `get` and `put` operations.\n\n### `lru_cache.py`\n\n```python\nfrom col' finish=stop
+[follow-up, same picture] PASS 1.3s prompt=1294 out=81 write=79.7 t/s | 'The jobs that passed were **lint** (12 s) and **docs** (31 s).' finish=stop
+[same picture, new chat] PASS 1.9s prompt=1246 out=77 write=83.6 t/s | 'The job number is **5831**.' finish=stop
+[two pictures] PASS 2.7s prompt=1452 out=145 write=87.5 t/s | '- **First picture text:** ZEBRA-7241  \n- **Second picture job number:** 5831' finish=stop
+[picture after 50K tokens] PASS 31.6s prompt=53076 out=166 write=70.2 t/s | 'The **unit-tests** job failed after **94 seconds**.\n\nError line: **“Error: expected 418 but got 503 in test_teapot_status”**' finish=stop
+lowest free VRAM: 112 MiB; free RAM: 16853 MiB
+== tools 23:28:46
+[zebra] PASS 2.7s prompt=229 out=137 write=84.4 t/s | 'The text reads **“ZEBRA-7241”**. The background colour is **red**, with a thin white border.' finish=stop
+[screenshot 1288x728] PASS 5.7s prompt=1255 out=193 write=74.5 t/s | 'The **unit-tests** job failed after **94 seconds**.\n\nError line: `Error: expected 418 but got 503 in test_teapot_status`' finish=stop
+[picture from a tool] PASS 2.3s prompt=1315 out=104 write=79.7 t/s | '- **Failed job:** `unit-tests`\n- **Duration:** 94 seconds\n- **Error line:** `Error: expected 418 but got 503 in test_teapot_status`' finish=stop
+[real tool call] PASS 1.0s prompt=63 out=52 write=85.6 t/s | "[{'name': 'screenshot', 'arguments': '{}'}]" finish=tool_calls
+[text only, after pictures] PASS 34.6s prompt=26 out=2935 write=85.5 t/s | 'Here’s a dependency-free implementation using `OrderedDict`, with average **O(1)** `get` and `put` operations.\n\n### `lru_cache.py`\n\n```python\nfrom col' finish=stop
+lowest free VRAM: 268 MiB; free RAM: 17715 MiB
+      5 [ncx] vision cache hit: 1196 tokens (0.0 ms)
+      1 [ncx] vision cache hit: 190 tokens (0.0 ms)
+      1 [ncx] vision encode (GPU-borrowed): 1288x728 -> 1196 tokens in 2033.6 ms (patch 2.1, 30L 2019.8, proj 11.8)
+      1 [ncx] vision encode (GPU-borrowed): 1288x728 -> 1196 tokens in 2037.4 ms (patch 2.0, 30L 2023.6, proj 11.8)
+      1 [ncx] vision encode (GPU-borrowed): 532x280 -> 190 tokens in 374.9 ms (patch 49.8, 30L 316.8, proj 8.3)
+      1 [ncx] vision encode (GPU-borrowed): 532x280 -> 190 tokens in 801.2 ms (patch 50.7, 30L 731.7, proj 18.9)
+      1 [ncx] vision encoder on CPU: VRAM 0.00 GiB, RAM 1.75 GiB (0.2s)
+      2 [ncx] vision encoder on CPU: VRAM 0.00 GiB, RAM 1.75 GiB (0.5s)
+      1 [ncx] vision encoder on CPU: VRAM 0.00 GiB, RAM 1.75 GiB (1.3s)
+      1 [strata] 2026-12-25 23:15:49 engine started: /home/kchauhan/repos/l3ms/vendor/strata-ncx-0244/build-ada/strata-nemochonk --serve --model /mnt/dev/models/ISTA-DASLab/NemoChonk-Nano-95
+      1 [strata] 2026-12-25 23:22:24 engine started: /home/kchauhan/repos/l3ms/vendor/strata-ncx-0244/build-ada/strata-nemochonk --serve --model /mnt/dev/models/ISTA-DASLab/NemoChonk-Nano-95
+      1 [strata] 2026-12-25 23:25:25 engine started: /home/kchauhan/repos/l3ms/vendor/strata-ncx-0244/build-ada/strata-nemochonk --serve --model /mnt/dev/models/ISTA-DASLab/NemoChonk-Nano-95
+      1 [strata] 2026-12-25 23:27:52 engine started: /home/kchauhan/repos/l3ms/vendor/strata-ncx-0244/build-ada/strata-nemochonk --serve --model /mnt/dev/models/ISTA-DASLab/NemoChonk-Nano-95
+golden old rc=0
+ncx-0244-old: n=4094 KLD(top64) 0.042131 +- 0.003118 median 0.008358 | same top-1 92.79% | PPL ref 2.9619 candidate 3.0408 (next token in top-64: 95.0%)
+golden new rc=0
+ncx-0244-new: n=4094 KLD(top64) 0.042001 +- 0.003360 median 0.008494 | same top-1 92.97% | PPL ref 2.9577 candidate 3.0362 (next token in top-64: 94.9%)
+bench_router_restore: llama-swap.service restarted (it was active before the heavy job)

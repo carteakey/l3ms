@@ -1,0 +1,42 @@
+{
+ "id": "chatcmpl-ff1b93bc860347d291560d76",
+ "object": "chat.completion",
+ "created": 1798258843,
+ "model": "nemochonk-95b-a7b-iq3s-vision",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "Serving, media, and workbench improvements.",
+    "reasoning_content": "I need to respond five words exactly summarizing. Previous assistant line incomplete but now user wants five words. Should craft five-word one-line summary. E.g. \"Serving, media, and workbench improvements.\" Count Serving1 media2 and 3 workbench4 improvements5. Punctuation okay. This captures. Could say \"Serving, media, and workbench improvements.\" Exactly five words. Should have no extra. Ensure \"and\" counts. Yes. Respond."
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 16508,
+  "completion_tokens": 110,
+  "total_tokens": 16618,
+  "prompt_tokens_details": {
+   "cached_tokens": 16498
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 98
+  },
+  "service_tier": "standard"
+ },
+ "timings": {
+  "cache_n": 16498,
+  "prompt_n": 10,
+  "prompt_ms": 204.2,
+  "prompt_per_token_ms": 20.425,
+  "prompt_per_second": 49.0,
+  "predicted_n": 110,
+  "predicted_ms": 1489.0,
+  "predicted_per_token_ms": 13.537,
+  "predicted_per_second": 73.9,
+  "draft_n": 73,
+  "draft_n_accepted": 43
+ }
+}

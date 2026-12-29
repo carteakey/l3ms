@@ -1,0 +1,42 @@
+{
+ "id": "chatcmpl-7ae95102fc914804819f186e",
+ "object": "chat.completion",
+ "created": 1798258401,
+ "model": "nemochonk-95b-a7b-iq3s-vision",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "",
+    "reasoning_content": "I need to craft the response to user: \"Write a Python module with an LRU cache class, a TTL variant, and unit tests for both.\"\n\nShould decide deliver code. Should have robust implementation, module with LRUCache and TTL variant, unit tests both. Should probably use OrderedDict, time, threading maybe generics. Should write self-contained module plus tests. Should think through semantics, avoid pitfalls. I should provide clear code and instructions. Should determine expected scope. Could implement generic LRUCache maxsize, get, put, delete, contains, len, clear, maybe TTL variant expiry. Unit tests using unittest, fake clock injection to avoid sleeps. Should include capacity validation, key hashability naturally, get updates recency, put existing updates recency and value, eviction. TTL variant: get expired items and evict, put with ttl maybe per-entry? Design choices. Should make coherent, testable. Could use monotonic clock injectable. LRU + TTL variant likely TTLCache subclass or separate class. Should produce concise yet complete.\n\nI need ensure code correctness. I'll design.\n\nOption module `lru_cache.py`:\n\nfrom __future__ import annotations\nfrom collections import OrderedDict\nfrom collections.abc import Callable, Hashable\nfrom threading import RLock\nfrom typing import Generic, TypeVar\nimport time\n\nK = TypeVar(\"K\", bound=Hashable)\nV = TypeVar(\"V\")\n\nclass LRUCache(Generic[K,V]):\n    def __init__(self, capacity: int):\n        if capacity <= 0: raise ValueError\n        self._capacity = capacity\n        self._data: OrderedDict[K,V] = OrderedDict()\n        self._lock = RLock()\n\n    def get(self, key: K) -> V | None? Ambiguity cached None. Better sentinel or raise KeyError? get returning Optional[V] conventional. If V can None, can't distinguish. Could implement `__getitem__` raises KeyError and get default. Simpler API: get(key) -> V, raises KeyError if absent? Usually get returns None. Should have tests. Use `get(self,key, default=None)` and supports stored None. Type hints complicated but manageable. Or `get` returns `V | None`, document. Could implement `__contains__`, `__getitem__`, `put`, `remove`, `__len__`. For TTL, get must handle default. A clean design:\n\n_MISSING = object()\n\nclass LRUCache:\n    def get(self, key: K, default: V | None = None) -> V | None:\n       with lock:\n          if key not in _data: return default\n          self._data.move_to_end(key)\n          return self._data[key]\n\n    def put(self,key,value):\n      with lock:\n        if key in: self._data[key]=value\n        else: self._data[key]=value\n        self._data.move_to_end(key)\n        if len>capacity: popitem(last=False)\n\n    def __getitem__(self,key):\n      with lock:\n        if key not in: raise KeyError(key)\n        move; return\n\n    def __contains__, __len__, clear maybe.\n    capacity property.\n\nTTL variant: Could subclass LRUCache, store expiry times in separate dict. Should ensure expiry cleanup and LRU behavior. Better independent class using OrderedDict[K, tuple[V,float]] and clock. `TTLCache` same API. Default TTL in constructor plus optional per put TTL. On get/put/contains purge expired. Should have LRU eviction among unexpired entries. Semantics: capacity, default_ttl >0? TTL could None? Simpler `TTLCache(capacity, ttl, clock=time.monotonic)`. Every entry expires after ttl seconds. `put(key,value, ttl: float | None = None)` optional override. `get` checks expiry, removes and returns default. `put` purges expired then insert/update and evict oldest. `__contains__` get? Should not move recency? Could use get sentinel. `__getitem__` etc.\n\nCould avoid duplicating by generic base? Not needed. But user asks module and unit tests, code length perhaps ~250 lines. I can produce a compact robust implementation ~150 lines plus tests ~100. Should not overengineer threading if not requested"
+   },
+   "finish_reason": "length"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 36,
+  "completion_tokens": 900,
+  "total_tokens": 936,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 899
+  },
+  "service_tier": "standard"
+ },
+ "timings": {
+  "cache_n": 0,
+  "prompt_n": 36,
+  "prompt_ms": 298.7,
+  "prompt_per_token_ms": 8.296,
+  "prompt_per_second": 120.5,
+  "predicted_n": 900,
+  "predicted_ms": 12125.3,
+  "predicted_per_token_ms": 13.473,
+  "predicted_per_second": 74.2,
+  "draft_n": 506,
+  "draft_n_accepted": 250
+ }
+}

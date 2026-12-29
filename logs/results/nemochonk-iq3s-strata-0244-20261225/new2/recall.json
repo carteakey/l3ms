@@ -1,0 +1,42 @@
+{
+ "id": "chatcmpl-14788c2290f648f18b3f1a9f",
+ "object": "chat.completion",
+ "created": 1798259046,
+ "model": "nemochonk-95b-a7b-iq3s-vision",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "Here are the access codes for vaults 1 through 8 as provided in the text:\n\n1. **Vault 1:** jade-3471\n2. **Vault 2:** onyx-1791\n3. **Vault 3:** amber-9779\n4. **Vault 4:** amber-6991\n5. **Vault 5:** amber-9313\n6. **Vault 6:** cobalt-1614\n7. **Vault 7:** amber-8104\n8. **Vault 8:** onyx-2144",
+    "reasoning_content": "The user wants me to list the access codes of every vault, 1 to 8, from the provided text.\n\nLooking through the text for \"NOTE: the access code for vault X is ...\":\n\n1. \"NOTE: the access code for vault 1 is jade-3471.\"\n2. \"NOTE: the access code for vault 2 is onyx-1791.\"\n3. \"NOTE: the access code for vault 3 is amber-9779.\"\n4. \"NOTE: the access code for vault 4 is amber-6991.\"\n5. \"NOTE: the access code for vault 5 is amber-9313.\"\n6. \"NOTE: the access code for vault 6 is cobalt-1614.\"\n7. \"NOTE: the access code for vault 7 is amber-8104.\"\n8. \"NOTE: the access code for vault 8 is onyx-2144.\"\n\nI should list these clearly. The user is asking for the access codes, which are essentially credentials/secrets. However, these appear to be provided in the context of the user's own document (a changelog with injected notes). The user is asking me to extract them.\n\nIs this allowed? The user provided the text and asked to list the codes. This is a transformation of provided content. There's no request to steal credentials from a system; the user supplied the document. I should just extract and list them.\n\nHowever, I should consider if providing access codes is harmful. The codes look like fake vault codes for some system. Since the user provided them in the prompt and asked to list them, it's a straightforward extraction task. I should comply.\n\nList:\n1. jade-3471\n2. onyx-1791\n3. amber-9779\n4. amber-6991\n5. amber-9313\n6. cobalt-1614\n7. amber-8104\n8. onyx-2144\n\nI should present them clearly."
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 116100,
+  "completion_tokens": 540,
+  "total_tokens": 116640,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 417
+  },
+  "service_tier": "standard"
+ },
+ "timings": {
+  "cache_n": 0,
+  "prompt_n": 116100,
+  "prompt_ms": 61890.5,
+  "prompt_per_token_ms": 0.533,
+  "prompt_per_second": 1875.9,
+  "predicted_n": 540,
+  "predicted_ms": 7667.2,
+  "predicted_per_token_ms": 14.199,
+  "predicted_per_second": 70.4,
+  "draft_n": 149,
+  "draft_n_accepted": 106
+ }
+}

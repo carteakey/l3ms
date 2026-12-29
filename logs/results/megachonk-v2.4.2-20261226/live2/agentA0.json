@@ -1,0 +1,37 @@
+{
+ "choices": [
+  {
+   "finish_reason": "length",
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "",
+    "reasoning_content": "I need respond to user: huge changelog, asks \"Summarise in one line.\" I'll produce one-line summary capturing overall. Should understand content: changelog of L3MS local model serving project, many changes Dec 2026: TUI dashboard/chat, model profiles, NemoChonk MegaChonk upgrades, performance/quality, reliability, telemetry, storage, maintenance tooling. Should have one concise line. I should not overthink. Perhaps \"The changelog documents steady improvements to L3MS\u2019s local AI serving stack\u2014faster and more reliable NemoChonk/Qwen models, a richer TUI and telemetry, safer maintenance tooling, and cleaned-up profiles, storage, and documentation.\" One line. Make sure summary in one line, no bullets. Could mention 2026-12-10 to 23. Perhaps \"L3MS\u2019s late-2026 changelog records major reliability, performance, and usability upgrades across its local model-serving stack, especially NemoChonk/Qwen4 tuning, a revamped TUI and telemetry, and safer maintenance and model management.\" That's good. Should have no extra. Ensure one line visually perhaps one paragraph. I"
+   }
+  }
+ ],
+ "created": 1798272136,
+ "model": "x",
+ "system_fingerprint": "b15-3a611eb",
+ "object": "chat.completion",
+ "usage": {
+  "completion_tokens": 250,
+  "prompt_tokens": 18052,
+  "total_tokens": 18302,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  }
+ },
+ "id": "chatcmpl-QBYIpCGQc8ZBtH1NqnsDXCAKveMn9scU",
+ "timings": {
+  "cache_n": 0,
+  "prompt_n": 18052,
+  "prompt_ms": 17526.629,
+  "prompt_per_token_ms": 0.9708967981387104,
+  "prompt_per_second": 1029.9755874332707,
+  "predicted_n": 250,
+  "predicted_ms": 4520.391,
+  "predicted_per_token_ms": 18.154180722891564,
+  "predicted_per_second": 55.083730588791994
+ }
+}

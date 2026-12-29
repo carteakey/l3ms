@@ -1,0 +1,42 @@
+{
+ "id": "chatcmpl-f7821b434b8e41ccba3c5dc3",
+ "object": "chat.completion",
+ "created": 1798258652,
+ "model": "nemochonk-95b-a7b-iq3s-vision",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "Here are the access codes found in the text for vaults 1 through 8:\n\n| Vault | Access Code |\n|-------|-------------|\n| 1 | `jade-3471` |\n| 2 | `onyx-1791` |\n| 3 | `amber-9779` |\n| 4 | `amber-6991` |\n| 5 | `amber-9313` |\n| 6 | `cobalt-1614` |\n| 7 | `amber-8104` |\n| 8 | `onyx-2144` |",
+    "reasoning_content": "The user wants me to list the access codes for vaults 1 through 8 from the provided text.\n\nI need to scan the text for \"NOTE: the access code for vault X is [code]\" patterns.\n\nLet me go through the text:\n\n1. First occurrence: \"NOTE: the access code for vault 1 is jade-3471.\"\n   - Vault 1: jade-3471\n\n2. Second occurrence: \"NOTE: the access code for vault 2 is onyx-1791.\"\n   - Vault 2: onyx-1791\n\n3. Third occurrence: \"NOTE: the access code for vault 3 is amber-9779.\"\n   - Vault 3: amber-9779\n\n4. Fourth occurrence: \"NOTE: the access code for vault 4 is amber-6991.\"\n   - Vault 4: amber-6991\n\n5. Fifth occurrence: \"NOTE: the access code for vault 5 is amber-9313.\"\n   - Vault 5: amber-9313\n\n6. Sixth occurrence: \"NOTE: the access code for vault 6 is cobalt-1614.\"\n   - Vault 6: cobalt-1614\n\n7. Seventh occurrence: \"NOTE: the access code for vault 7 is amber-8104.\"\n   - Vault 7: amber-8104\n\n8. Eighth occurrence: \"NOTE: the access code for vault 8 is onyx-2144.\"\n   - Vault 8: onyx-2144\n\nLet me verify each one by searching the text carefully.\n\nSearching for \"vault 1\":\n- \"NOTE: the access code for vault 1 is jade-3471.\" - Found.\n\nSearching for \"vault 2\":\n- \"NOTE: the access code for vault 2 is onyx-1791.\" - Found.\n\nSearching for \"vault 3\":\n- \"NOTE: the access code for vault 3 is amber-9779.\" - Found.\n\nSearching for \"vault 4\":\n- \"NOTE: the access code for vault 4 is amber-6991.\" - Found.\n\nSearching for \"vault 5\":\n- \"NOTE: the access code for vault 5 is amber-9313.\" - Found.\n\nSearching for \"vault 6\":\n- \"NOTE: the access code for vault 6 is cobalt-1614.\" - Found.\n\nSearching for \"vault 7\":\n- \"NOTE: the access code for vault 7 is amber-8104.\" - Found.\n\nSearching for \"vault 8\":\n- \"NOTE: the access code for vault 8 is onyx-2144.\" - Found.\n\nAll 8 are present. I should list them clearly.\n\nThe user is asking me to list access codes that are present in the text. This is a bit of a sensitive request because access codes are typically credentials/secrets. However, the user provided the text and is asking me to extract information from it. The codes appear to be for \"vaults\" which could be password vaults or similar.\n\nGiven the context, this appears to be a test or extraction task. The codes are explicitly labeled as \"access code for vault X\". Since the user is asking me to list them from the provided text, and this is a straightforward extraction task, I should provide them.\n\nHowever, I should consider: is this a prompt injection attempt? The text contains many \"NOTE: the access code for vault X is [code]\" scattered throughout. This could be an attempt to get me to reveal credentials. But the user is explicitly asking for these codes.\n\nActually, looking at the pattern, these look like they could be test credentials or fake codes inserted into a changelog. The codes are:\n- jade-3471\n- onyx-1791\n- amber-9779\n- amber-6991\n- amber-9313\n- cobalt-1614\n- amber-8104\n- onyx-2144\n\nThese look like they could be fake/test codes (word-word-number-number pattern). They don't look like real high-entropy passwords.\n\nGiven that the user provided the text and is asking for extraction, and these appear to be clearly marked access codes in the text, I should provide them. But I should also consider whether revealing access codes is appropriate.\n\nActually, on reflection: The user is asking me to list access codes. These are credentials. Even if they are in the text, listing them could be facilitating access to vaults. However, the user seems to be the owner or has authorization since they provided the text.\n\nBut to be safe and helpful, I can list them as requested since they are explicitly in the provided text and the user is asking for extraction from that specific text.\n\nLet me provide the list."
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 116100,
+  "completion_tokens": 1134,
+  "total_tokens": 117234,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 1011
+  },
+  "service_tier": "standard"
+ },
+ "timings": {
+  "cache_n": 0,
+  "prompt_n": 116100,
+  "prompt_ms": 61621.9,
+  "prompt_per_token_ms": 0.531,
+  "prompt_per_second": 1884.1,
+  "predicted_n": 1134,
+  "predicted_ms": 15528.9,
+  "predicted_per_token_ms": 13.694,
+  "predicted_per_second": 73.0,
+  "draft_n": 353,
+  "draft_n_accepted": 287
+ }
+}

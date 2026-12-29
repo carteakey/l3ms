@@ -1,0 +1,42 @@
+{
+ "id": "chatcmpl-7ed5d77b01b848678a6e859a",
+ "object": "chat.completion",
+ "created": 1798258622,
+ "model": "nemochonk-95b-a7b-iq3s-vision",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "",
+    "reasoning_content": "I need respond to user: User provides huge changelog and says \"Summarise in one line.\" Should produce one-line summary capturing overall project and recent changes perhaps. Should understand context. User wants concise single line. I should summarize changelog: L3MS local model serving repo with TUI/dashboard, extensive model/engine upgrades especially NemoChonk, Qwen4, storage/config maintenance, performance reliability. Should have one line. Could say: \"This changelog documents major L3MS improvements\u2014faster, more reliable local model serving (especially NemoChonk), new telemetry/TUI and operations tooling, config/storage cleanup, and supporting documentation.\" One line. Make sure not overdo. Perhaps focus latest entries? The entire changelog broad. A single sentence: \"L3MS underwent a major reliability and performance overhaul, adding NemoChonk engine/vision fixes, richer TUI telemetry and operations tools, safer model/config management, and extensive documentation and benchmark updates.\" That's one line. Should have no extra. Check if user expects summary in one line perhaps of changelog. I can deliver exactly one sentence. No need mention weird future dates. Could summarize as: \""
+   },
+   "finish_reason": "length"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 18052,
+  "completion_tokens": 250,
+  "total_tokens": 18302,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 249
+  },
+  "service_tier": "standard"
+ },
+ "timings": {
+  "cache_n": 0,
+  "prompt_n": 18052,
+  "prompt_ms": 9060.2,
+  "prompt_per_token_ms": 0.502,
+  "prompt_per_second": 1992.4,
+  "predicted_n": 250,
+  "predicted_ms": 3730.7,
+  "predicted_per_token_ms": 14.923,
+  "predicted_per_second": 67.0,
+  "draft_n": 10,
+  "draft_n_accepted": 3
+ }
+}

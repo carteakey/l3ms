@@ -1,0 +1,60 @@
+{
+ "id": "chatcmpl-0a9eb1a8b6c3493da927d989",
+ "object": "chat.completion",
+ "created": 1798258998,
+ "model": "nemochonk-95b-a7b-iq3s-vision",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": null,
+    "reasoning_content": "I'll respond to user request. User wants read first 20 lines of /etc/hosts and /etc/fstab, call tool for both at once. I have read_file tool. I'll use multi_tool parallel with two read_file calls, each path max_lines 20. This is allowed? Reading /etc/hosts and /etc/fstab benign system config. I should call both at once via parallel. Should have no extra. Then respond with outputs likely tool results. I must invoke.",
+    "tool_calls": [
+     {
+      "id": "call_11057118a20f40bf80cc6a4a",
+      "type": "function",
+      "function": {
+       "name": "read_file",
+       "arguments": "{\"path\": \"/etc/hosts\", \"max_lines\": 20}"
+      }
+     },
+     {
+      "id": "call_ca9aeeb2dd9145298fc6516c",
+      "type": "function",
+      "function": {
+       "name": "read_file",
+       "arguments": "{\"path\": \"/etc/fstab\", \"max_lines\": 20}"
+      }
+     }
+    ]
+   },
+   "finish_reason": "tool_calls"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 223,
+  "completion_tokens": 142,
+  "total_tokens": 365,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 102
+  },
+  "service_tier": "standard"
+ },
+ "timings": {
+  "cache_n": 0,
+  "prompt_n": 223,
+  "prompt_ms": 601.5,
+  "prompt_per_token_ms": 2.697,
+  "prompt_per_second": 370.8,
+  "predicted_n": 142,
+  "predicted_ms": 1969.1,
+  "predicted_per_token_ms": 13.867,
+  "predicted_per_second": 72.1,
+  "draft_n": 22,
+  "draft_n_accepted": 12
+ }
+}

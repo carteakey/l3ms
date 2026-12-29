@@ -1,0 +1,55 @@
+{
+ "choices": [
+  {
+   "finish_reason": "tool_calls",
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "",
+    "reasoning_content": "I need respond to user: \"Read the first 20 lines of /etc/hosts and /etc/fstab. Call the tool for both at once.\" I have read_file tool path max_lines. I'll call both at once via parallel wrapper. I should do multi_tool_use.parallel with two functions.read_file calls, each path and max_lines 20. Then after tool results, provide contents perhaps concise. Should consider exact instruction call tool both at once. Use parallel. No need other tools. I'll call.",
+    "tool_calls": [
+     {
+      "type": "function",
+      "function": {
+       "name": "read_file",
+       "arguments": "{\"path\": \"/etc/hosts\", \"max_lines\": 20}"
+      },
+      "id": "rdMDV4FiX0mTWNjSExSlPzYHm3hHPWyF"
+     },
+     {
+      "type": "function",
+      "function": {
+       "name": "read_file",
+       "arguments": "{\"path\": \"/etc/fstab\", \"max_lines\": 20}"
+      },
+      "id": "snw5wHWGrgreBJuhEyQ3ldJPh1ic7FKu"
+     }
+    ]
+   }
+  }
+ ],
+ "created": 1798272403,
+ "model": "x",
+ "system_fingerprint": "b11-ab5cbf0",
+ "object": "chat.completion",
+ "usage": {
+  "completion_tokens": 147,
+  "prompt_tokens": 223,
+  "total_tokens": 370,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  }
+ },
+ "id": "chatcmpl-o7ZVH23SdX2QhdSjDX6yKfWTUaJY89Nb",
+ "timings": {
+  "cache_n": 0,
+  "prompt_n": 223,
+  "prompt_ms": 1143.381,
+  "prompt_per_token_ms": 5.127269058295965,
+  "prompt_per_second": 195.03560055659486,
+  "predicted_n": 147,
+  "predicted_ms": 3344.714,
+  "predicted_per_token_ms": 22.909,
+  "predicted_per_second": 43.65096686891615
+ }
+}

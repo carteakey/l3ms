@@ -1,0 +1,42 @@
+{
+ "id": "chatcmpl-543c73c56a3b45109934bd59",
+ "object": "chat.completion",
+ "created": 1798258840,
+ "model": "nemochonk-95b-a7b-iq3s-vision",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "",
+    "reasoning_content": "I need respond to user request. Should understand context. User provided huge changelog and asked \"Summarise in one line.\" Assistant responded \"ok\". Then user \"Say it in five words.\" I'll produce a five-word summary of the changelog, likely in exactly five words. Should infer main content: extensive local model inference/TUI/ops improvements and fixes, performance, reliability, model configs, docs. Should have exactly five words. Could say \"Local model serving gets faster, more reliable.\" Count Local1 model2 serving3 gets4 faster5 more6 reliable7. Should have five words. \"Faster, safer, better local AI serving.\" Faster1 safer2 better3 local4 AI5 serving6. Should have 5. \"Local AI serving gets faster, safer.\" Local1 AI2 serving3 gets4 faster5 safer6. Should have exactly five: \"Local AI serving: faster and safer.\" Local1 AI2 serving3 faster4 and 5 safer6. \"Local AI gets faster, safer.\" Local1 AI2 gets3 faster4 safer5. This summarizes. Or \"Local models run faster, more reliably.\" Local1 models2 run3 faster4 more5 reliably6"
+   },
+   "finish_reason": "length"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 18062,
+  "completion_tokens": 250,
+  "total_tokens": 18312,
+  "prompt_tokens_details": {
+   "cached_tokens": 18052
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 249
+  },
+  "service_tier": "standard"
+ },
+ "timings": {
+  "cache_n": 18052,
+  "prompt_n": 10,
+  "prompt_ms": 197.1,
+  "prompt_per_token_ms": 19.71,
+  "prompt_per_second": 50.7,
+  "predicted_n": 250,
+  "predicted_ms": 3182.3,
+  "predicted_per_token_ms": 12.729,
+  "predicted_per_second": 78.6,
+  "draft_n": 131,
+  "draft_n_accepted": 94
+ }
+}

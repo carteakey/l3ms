@@ -1,0 +1,37 @@
+{
+ "choices": [
+  {
+   "finish_reason": "length",
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "",
+    "reasoning_content": "I need respond to user latest: \"Say it in five words.\" Context: user pasted huge changelog and asked \"Summarise in one line.\" Assistant? Actually last assistant response \"ok\" weird. Now user says say it in five words. Should summarize entire content in exactly five words. Should decide best five-word summary. Content huge changelog about local inference stack, model serving, media generation, TUI, toolkit consolidation, performance tuning. Should have five words. Could be \"Optimized local inference and media workflows.\" Count Optimized1 local2 inference3 and 4 media5 workflows6. Should have five. \"Improved local inference and media tooling.\" Improved1 local2 inference3 and 4 media5 tooling6. Five words: \"Optimized inference, media, and tooling.\" Optimized1 inference2 media3 and 4 tooling5. Good. Or \"Streamlined local inference and media pipelines.\" Streamlined1 local2 inference3 and 4 media5 pipelines6. \"Upgraded inference, media, and workbench tooling.\" Upgraded1 inference2 media3 and 4 workbench5 tooling6. Should have exactly five. \"Optimized inference"
+   }
+  }
+ ],
+ "created": 1798271917,
+ "model": "x",
+ "system_fingerprint": "b11-ab5cbf0",
+ "object": "chat.completion",
+ "usage": {
+  "completion_tokens": 250,
+  "prompt_tokens": 16259,
+  "total_tokens": 16509,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  }
+ },
+ "id": "chatcmpl-5RzkOvoNNP2mImd28QtLcCd2rWjCfQWH",
+ "timings": {
+  "cache_n": 0,
+  "prompt_n": 16259,
+  "prompt_ms": 15379.463,
+  "prompt_per_token_ms": 0.9459046066793776,
+  "prompt_per_second": 1057.1890579014366,
+  "predicted_n": 250,
+  "predicted_ms": 4536.329,
+  "predicted_per_token_ms": 18.21818875502008,
+  "predicted_per_second": 54.890198660635065
+ }
+}

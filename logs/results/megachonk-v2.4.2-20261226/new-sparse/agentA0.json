@@ -1,0 +1,37 @@
+{
+ "choices": [
+  {
+   "finish_reason": "length",
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "A broad local-LLM infrastructure update centred on NemoChonk speed, stability and long-context",
+    "reasoning_content": "I need respond to user: User pasted huge changelog with instruction \"Agent A. # Changelog ... Summarise in one line.\" I'll produce one-line summary of entire changelog. Should infer main theme: extensive local LLM serving stack improvements: NemoChonk upgrades/fixes, TUI telemetry/ops, model configs/storage, benchmarking/quality, docs cleanup. Should have concise one line. Should be careful no extra. Could say \"A large maintenance release improving local-model serving\u2014especially NemoChonk stability, speed and long-context vision support\u2014alongside TUI/telemetry upgrades, operational safeguards, model/config cleanup, benchmarking and documentation.\" One line. Perhaps mention dates Dec 2026. User wants summary one line, likely of changelog. Should not analyze deeply. Ensure one sentence. Could be \"This changelog documents a broad local-LLM infrastructure overhaul, centred on NemoChonk performance and reliability fixes, with major TUI/telemetry, operations, model-profile, benchmarking and documentation updates.\" That's good. Should have one line only."
+   }
+  }
+ ],
+ "created": 1798272449,
+ "model": "x",
+ "system_fingerprint": "b11-ab5cbf0",
+ "object": "chat.completion",
+ "usage": {
+  "completion_tokens": 250,
+  "prompt_tokens": 18052,
+  "total_tokens": 18302,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  }
+ },
+ "id": "chatcmpl-qyI4dsOZqmNpue03dDXdYAQ3drPQpqy4",
+ "timings": {
+  "cache_n": 0,
+  "prompt_n": 18052,
+  "prompt_ms": 17437.68,
+  "prompt_per_token_ms": 0.965969421670729,
+  "prompt_per_second": 1035.2294571296181,
+  "predicted_n": 250,
+  "predicted_ms": 5665.543,
+  "predicted_per_token_ms": 22.753184738955824,
+  "predicted_per_second": 43.94989147553906
+ }
+}

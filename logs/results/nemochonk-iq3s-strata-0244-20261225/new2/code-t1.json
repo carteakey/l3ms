@@ -1,0 +1,42 @@
+{
+ "id": "chatcmpl-4fe236cd531242ad8ed34c8b",
+ "object": "chat.completion",
+ "created": 1798259002,
+ "model": "nemochonk-95b-a7b-iq3s-vision",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "",
+    "reasoning_content": "I need respond to user request: \"Write a Python module with an LRU cache class, a TTL variant, and unit tests for both.\"\n\nI'll produce Python module with LRU cache class, TTL variant, unit tests for both. Should decide format and robust implementation. Should likely provide complete code, perhaps single module and unittest tests. Should consider requirements unspecified. Should design good API, thread safety? Could implement generic LRU cache with capacity, get/set, TTL variant expiration. Unit tests for both using unittest, fake clock for TTL to avoid sleeps. Should include code block perhaps file lru_cache.py and tests? User says \"a Python module with an LRU cache class, a TTL variant, and unit tests for both.\" Could provide one module containing classes and unittest.TestCase, runnable. Or separate module and test file. Should be clear.\n\nShould think through ideal implementation. Could use OrderedDict, generic typing, threading RLock perhaps. TTL variant subclass? Should avoid complexity. I can write:\n\nfrom __future__ import annotations\nfrom collections import OrderedDict\nfrom collections.abc import Callable\nfrom threading import RLock\nfrom typing import Generic, TypeVar\nimport time\nimport unittest\n\nK = TypeVar(\"K\")\nV = TypeVar(\"V\")\n\nclass LRUCache(Generic[K,V]):\n    def __init__(self, capacity:int):\n       if capacity <= 0: raise ValueError\n       self._capacity=capacity\n       self._items: OrderedDict[K,V] = OrderedDict()\n       self._lock=RLock()\n    def get(self,key:K)->V|None:\n       with lock:\n         if key not in self._items: return None\n         self._items.move_to_end(key)\n         return self._items[key]\n    def put(self,key,value)->None:\n       with lock:\n         if key in: self._items[key]=value; move_to_end\n         else: self._items[key]=value\n         if len>capacity: popitem(last=False)\n    perhaps set alias? __getitem__, __setitem__, __contains__, __len__, clear. Simpler but tests.\n\nTTL variant: Could subclass LRUCache and store expiration timestamps. Should have semantics: TTL per entry, get checks expiration and removes; put with ttl optional; LRU eviction should consider expired entries? I can implement independent class using OrderedDict[K, tuple[V,float]] and monotonic clock injection. TTL cache should also be LRU. \"TTL variant\" likely subclass LRU with time-to-live. Should support put(key,value,ttl=None) or constructor default_ttl. Design clean:\n\nclass TTLCache(LRUCache[K,V]):\n    def __init__(self, capacity:int, ttl:float, clock: Callable[[],float]=time.monotonic):\n       super...\n       if ttl <=0 ...\n       self._ttl=ttl\n       self._clock=clock\n       self._expires: dict[K,float] = {}\n    def put(self,key,value,ttl:float|None=None) -> None:\n       effective_ttl = self._ttl if ttl is None else ttl\n       if effective_ttl <= 0: raise ValueError\n       super().put(key,value)\n       with self._lock:\n          self._expires[key] = self._clock()+effective_ttl\n          self._purge_expired()\n          # possible issue purge_expired removes newly? no future expiry\n          # super.put may evict LRU key but _expires stale for evicted key. Should override eviction or cleanup.\n    def get(self,key):\n       with lock:\n         expires = self._expires.get(key)\n         if expires is None or self._clock() >= expires:\n            self._remove(key)\n            return None\n         return super().get(key) # acquires RLock okay\n    def _remove... super? Should have deletion.\n    def _purge_expired... iterate expires, remove key from _items and expires. OrderedDict deletion.\n    Eviction: super.put evicts from _items but doesn't update _expires. get checks expires perhaps stale. If key reinsert? put resets. Stale expires for evicted key no effect except memory leak. Could clean by overriding put completely or add hook.\n\nBetter implement TTLCache independent or composition. Could make"
+   },
+   "finish_reason": "length"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 36,
+  "completion_tokens": 900,
+  "total_tokens": 936,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 899
+  },
+  "service_tier": "standard"
+ },
+ "timings": {
+  "cache_n": 0,
+  "prompt_n": 36,
+  "prompt_ms": 290.5,
+  "prompt_per_token_ms": 8.07,
+  "prompt_per_second": 123.9,
+  "predicted_n": 900,
+  "predicted_ms": 11565.6,
+  "predicted_per_token_ms": 12.851,
+  "predicted_per_second": 77.8,
+  "draft_n": 214,
+  "draft_n_accepted": 112
+ }
+}

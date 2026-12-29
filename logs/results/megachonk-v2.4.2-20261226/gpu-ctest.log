@@ -1,0 +1,199 @@
+Test project /home/kchauhan/repos/l3ms/vendor/llama.cpp-chonk-v242/build-tests
+      Start  54: test-moe-cache-ops
+ 1/42 Test  #54: test-moe-cache-ops ...................***Failed    1.00 sec
+ggml_cuda_init: found 1 CUDA devices (Total VRAM: 11924 MiB):
+  Device 0: NVIDIA GeForce RTX 4070, compute capability 8.9, VMM: yes, VRAM: 11924 MiB
+CUDA0 (NVIDIA GeForce RTX 4070)
+  fill: type=f32, ne=[10,3,12], dim=2, n_src=20, n_fill=8: OK
+  fill: type=f32, ne=[7,10,1], dim=1, n_src=5, n_fill=4: OK
+  fill: type=f32, ne=[3,5,9], dim=2, n_src=16, n_fill=9: OK
+  fill: type=q4_0, ne=[64,6,9], dim=2, n_src=16, n_fill=6: OK
+  fill: type=q8_0, ne=[32,3,9], dim=2, n_src=16, n_fill=6: OK
+  cache: n_expert=16, n_layer=2, n_slots=12, n_used=4, n_tokens=1, n_banks=1, n_caches=1: FAIL
+    run 0, cache 0: lru: element 68 of 76 differs
+  cache: n_expert=16, n_layer=2, n_slots=12, n_used=4, n_tokens=3, n_banks=1, n_caches=1: FAIL
+    run 1, cache 0: lru: element 68 of 92 differs
+  cache: n_expert=64, n_layer=3, n_slots=24, n_used=8, n_tokens=1, n_banks=3, n_caches=1: FAIL
+    run 0, cache 0: lru: element 116 of 132 differs
+  cache: n_expert=64, n_layer=1, n_slots=40, n_used=8, n_tokens=4, n_banks=2, n_caches=1: FAIL
+    run 0, cache 0: lru: element 180 of 244 differs
+  cache: n_expert=300, n_layer=1, n_slots=16, n_used=8, n_tokens=2, n_banks=1, n_caches=1: FAIL
+    run 0, cache 0: lru: element 84 of 116 differs
+  cache: n_expert=300, n_layer=1, n_slots=70, n_used=8, n_tokens=8, n_banks=3, n_caches=1: FAIL
+    run 0, cache 0: lru: element 300 of 428 differs
+  cache: n_expert=8, n_layer=2, n_slots=8, n_used=4, n_tokens=4, n_banks=1, n_caches=1: FAIL
+    run 0, cache 0: lru: element 52 of 68 differs
+  cache: n_expert=16, n_layer=2, n_slots=12, n_used=4, n_tokens=2, n_banks=1, n_caches=2: FAIL
+    run 0, cache 0: lru: element 68 of 84 differs
+  cache: n_expert=64, n_layer=2, n_slots=24, n_used=8, n_tokens=1, n_banks=3, n_caches=2: FAIL
+    run 0, cache 0: lru: element 116 of 132 differs
+  cache: n_expert=16, n_layer=2, n_slots=12, n_used=4, n_tokens=1, n_banks=1, n_caches=1, share=32768/65536, n_zero=4: FAIL
+    run 0, cache 0: lru: element 68 of 76 differs
+  cache: n_expert=64, n_layer=3, n_slots=24, n_used=8, n_tokens=1, n_banks=3, n_caches=1, share=16384/65536, n_zero=8: FAIL
+    run 1, cache 0: lru: element 116 of 132 differs
+  cache: n_expert=64, n_layer=1, n_slots=40, n_used=8, n_tokens=4, n_banks=2, n_caches=1, share=32768/65536, n_zero=8: FAIL
+    run 0, cache 0: lru: element 180 of 244 differs
+  cache: n_expert=300, n_layer=1, n_slots=16, n_used=8, n_tokens=2, n_banks=1, n_caches=1, share=58982/65536, n_zero=2: FAIL
+    run 0, cache 0: lru: element 84 of 116 differs
+  cache: n_expert=300, n_layer=1, n_slots=70, n_used=8, n_tokens=8, n_banks=3, n_caches=1, share=65536/65536, n_zero=8: FAIL
+    run 0, cache 0: lru: element 300 of 428 differs
+  cache: n_expert=16, n_layer=2, n_slots=12, n_used=4, n_tokens=2, n_banks=1, n_caches=2, share=49152/65536, n_zero=4: FAIL
+    run 0, cache 0: lru: element 68 of 84 differs
+  host call: n_per_row=64, n_rows=8, rows=1: OK
+  host call: n_per_row=301, n_rows=5, rows=1: OK
+  host call: n_per_row=2048, n_rows=16, rows=1: OK
+  host call: n_per_row=96, n_rows=3, rows=0: OK
+  borrow: FAIL
+    at position 70: borrowed 3 layers, expected 1 fills, got 2
+CPU (12th Gen Intel(R) Core(TM) i5-12600K)
+  24 of 24 not supported
+9 passed, 16 failed
+
+      Start  77: test-chonk-seams-2c
+ 2/42 Test  #77: test-chonk-seams-2c ..................   Passed    0.37 sec
+      Start  78: test-chonk-moe-cache-ops
+ 3/42 Test  #78: test-chonk-moe-cache-ops .............***Failed    0.94 sec
+ggml_cuda_init: found 1 CUDA devices (Total VRAM: 11924 MiB):
+  Device 0: NVIDIA GeForce RTX 4070, compute capability 8.9, VMM: yes, VRAM: 11924 MiB
+no_victim: OK
+fill_range: OK
+CUDA0 (NVIDIA GeForce RTX 4070)
+  fill: type=f32, ne=[10,3,12], dim=2, n_src=20, n_fill=8: OK
+  fill: type=f32, ne=[7,10,1], dim=1, n_src=5, n_fill=4: OK
+  fill: type=f32, ne=[3,5,9], dim=2, n_src=16, n_fill=9: OK
+  fill: type=q4_0, ne=[64,6,9], dim=2, n_src=16, n_fill=6: OK
+  fill: type=q8_0, ne=[32,3,9], dim=2, n_src=16, n_fill=6: OK
+  cache: n_expert=16, n_layer=2, n_slots=12, n_used=4, n_tokens=1, n_banks=1, n_caches=1: FAIL
+    run 0, cache 0: lru: element 68 of 76 differs
+  cache: n_expert=16, n_layer=2, n_slots=12, n_used=4, n_tokens=3, n_banks=1, n_caches=1: FAIL
+    run 1, cache 0: lru: element 68 of 92 differs
+  cache: n_expert=64, n_layer=3, n_slots=24, n_used=8, n_tokens=1, n_banks=3, n_caches=1: FAIL
+    run 0, cache 0: lru: element 116 of 132 differs
+  cache: n_expert=64, n_layer=1, n_slots=40, n_used=8, n_tokens=4, n_banks=2, n_caches=1: FAIL
+    run 0, cache 0: lru: element 180 of 244 differs
+  cache: n_expert=300, n_layer=1, n_slots=16, n_used=8, n_tokens=2, n_banks=1, n_caches=1: FAIL
+    run 0, cache 0: lru: element 84 of 116 differs
+  cache: n_expert=300, n_layer=1, n_slots=70, n_used=8, n_tokens=8, n_banks=3, n_caches=1: FAIL
+    run 0, cache 0: lru: element 300 of 428 differs
+  cache: n_expert=8, n_layer=2, n_slots=8, n_used=4, n_tokens=4, n_banks=1, n_caches=1: FAIL
+    run 0, cache 0: lru: element 52 of 68 differs
+  cache: n_expert=16, n_layer=2, n_slots=12, n_used=4, n_tokens=2, n_banks=1, n_caches=2: FAIL
+    run 0, cache 0: lru: element 68 of 84 differs
+  cache: n_expert=64, n_layer=2, n_slots=24, n_used=8, n_tokens=1, n_banks=3, n_caches=2: FAIL
+    run 0, cache 0: lru: element 116 of 132 differs
+  cache: n_expert=16, n_layer=2, n_slots=12, n_used=4, n_tokens=1, n_banks=1, n_caches=1, share=32768/65536, n_zero=4: FAIL
+    run 0, cache 0: lru: element 68 of 76 differs
+  cache: n_expert=64, n_layer=3, n_slots=24, n_used=8, n_tokens=1, n_banks=3, n_caches=1, share=16384/65536, n_zero=8: FAIL
+    run 1, cache 0: lru: element 116 of 132 differs
+  cache: n_expert=64, n_layer=1, n_slots=40, n_used=8, n_tokens=4, n_banks=2, n_caches=1, share=32768/65536, n_zero=8: FAIL
+    run 0, cache 0: lru: element 180 of 244 differs
+  cache: n_expert=300, n_layer=1, n_slots=16, n_used=8, n_tokens=2, n_banks=1, n_caches=1, share=58982/65536, n_zero=2: FAIL
+    run 0, cache 0: lru: element 84 of 116 differs
+  cache: n_expert=300, n_layer=1, n_slots=70, n_used=8, n_tokens=8, n_banks=3, n_caches=1, share=65536/65536, n_zero=8: FAIL
+    run 0, cache 0: lru: element 300 of 428 differs
+  cache: n_expert=16, n_layer=2, n_slots=12, n_used=4, n_tokens=2, n_banks=1, n_caches=2, share=49152/65536, n_zero=4: FAIL
+    run 0, cache 0: lru: element 68 of 84 differs
+  host call: n_per_row=64, n_rows=8, rows=1: OK
+  host call: n_per_row=301, n_rows=5, rows=1: OK
+  host call: n_per_row=2048, n_rows=16, rows=1: OK
+  host call: n_per_row=96, n_rows=3, rows=0: OK
+  borrow: FAIL
+    at position 70: borrowed 3 layers, expected 1 fills, got 2
+CPU (12th Gen Intel(R) Core(TM) i5-12600K)
+  24 of 24 not supported
+11 passed, 16 failed
+
+      Start  81: test-chonk-chat-parity
+ 4/42 Test  #81: test-chonk-chat-parity ...............   Passed    2.68 sec
+      Start  82: test-chonk-seams
+ 5/42 Test  #82: test-chonk-seams .....................   Passed    0.04 sec
+      Start  83: test-chonk-partial-pin
+ 6/42 Test  #83: test-chonk-partial-pin ...............   Passed    0.04 sec
+      Start  84: test-chonk-psr
+ 7/42 Test  #84: test-chonk-psr .......................   Passed    0.04 sec
+      Start  85: test-chonk-ostinato
+ 8/42 Test  #85: test-chonk-ostinato ..................   Passed    0.04 sec
+      Start  86: test-chonk-aeons-budget
+ 9/42 Test  #86: test-chonk-aeons-budget ..............   Passed    0.03 sec
+      Start  87: test-chonk-draft-policy-fp
+10/42 Test  #87: test-chonk-draft-policy-fp ...........   Passed    0.04 sec
+      Start  88: test-chonk-loop-carry
+11/42 Test  #88: test-chonk-loop-carry ................   Passed    0.03 sec
+      Start  89: test-chonk-host-tier
+12/42 Test  #89: test-chonk-host-tier .................   Passed    0.04 sec
+      Start  90: test-chonk-lane2
+13/42 Test  #90: test-chonk-lane2 .....................   Passed    0.04 sec
+      Start  91: test-chonk-wave-c2
+14/42 Test  #91: test-chonk-wave-c2 ...................   Passed    0.03 sec
+      Start  92: test-chonk-coprune
+15/42 Test  #92: test-chonk-coprune ...................   Passed    0.04 sec
+      Start  93: test-chonk-mxcode2b
+16/42 Test  #93: test-chonk-mxcode2b ..................   Passed    0.83 sec
+      Start  94: test-chonk-hy41
+17/42 Test  #94: test-chonk-hy41 ......................   Passed    0.26 sec
+      Start  95: test-chonk-ese-compact
+18/42 Test  #95: test-chonk-ese-compact ...............   Passed    0.05 sec
+      Start  96: test-chonk-args
+19/42 Test  #96: test-chonk-args ......................   Passed    0.04 sec
+      Start  99: test-chonk-core
+20/42 Test  #99: test-chonk-core ......................   Passed    0.73 sec
+      Start 100: test-chonk-prefill
+21/42 Test #100: test-chonk-prefill ...................   Passed   13.49 sec
+      Start 101: test-chonk-lmhead
+22/42 Test #101: test-chonk-lmhead ....................   Passed    0.04 sec
+      Start 102: test-chonk-moespresso
+23/42 Test #102: test-chonk-moespresso ................   Passed    0.26 sec
+      Start 106: test-chonk-relu2-fiddler
+24/42 Test #106: test-chonk-relu2-fiddler .............   Passed    1.03 sec
+      Start 107: test-chonk-relu2-fiddler-avx512
+25/42 Test #107: test-chonk-relu2-fiddler-avx512 ......   Passed    0.03 sec
+      Start 108: test-chonk-decode-turbo
+26/42 Test #108: test-chonk-decode-turbo ..............   Passed    0.04 sec
+      Start 109: test-chonk-prefill-q8-int8
+27/42 Test #109: test-chonk-prefill-q8-int8 ...........   Passed    0.21 sec
+      Start 110: test-chonk-prefill-q8-mx
+28/42 Test #110: test-chonk-prefill-q8-mx .............   Passed    0.22 sec
+      Start 111: test-chonk-prefill-pp32k-threshold
+29/42 Test #111: test-chonk-prefill-pp32k-threshold ...   Passed    0.03 sec
+      Start 112: test-chonk-prefill-pp32k-global
+30/42 Test #112: test-chonk-prefill-pp32k-global ......   Passed    0.03 sec
+      Start 113: test-chonk-gpu-sparse-down
+31/42 Test #113: test-chonk-gpu-sparse-down ...........   Passed    2.20 sec
+      Start 114: test-chonk-cuda-indexer
+32/42 Test #114: test-chonk-cuda-indexer ..............   Passed    3.29 sec
+      Start 115: test-chonk-cuda-mxfp8
+33/42 Test #115: test-chonk-cuda-mxfp8 ................***Skipped   0.03 sec
+      Start 116: test-chonk-cuda-gdp3-exact
+34/42 Test #116: test-chonk-cuda-gdp3-exact ...........   Passed    2.09 sec
+      Start 117: test-chonk-cuda-gdp3-tf32
+35/42 Test #117: test-chonk-cuda-gdp3-tf32 ............   Passed    1.96 sec
+      Start 118: test-chonk-cuda-gdp3-bf16
+36/42 Test #118: test-chonk-cuda-gdp3-bf16 ............   Passed    2.27 sec
+      Start 120: test-chonk-dfly21
+37/42 Test #120: test-chonk-dfly21 ....................   Passed    0.05 sec
+      Start 121: test-chonk-suffix-anchor
+38/42 Test #121: test-chonk-suffix-anchor .............   Passed    0.04 sec
+      Start 122: test-chonk-hy4-ops
+39/42 Test #122: test-chonk-hy4-ops ...................   Passed    0.23 sec
+      Start 123: test-chonk-startup-seed
+40/42 Test #123: test-chonk-startup-seed ..............   Passed    0.03 sec
+      Start 124: test-chonk-dflash2-nemo
+41/42 Test #124: test-chonk-dflash2-nemo ..............   Passed    0.04 sec
+      Start 125: test-chonk-issue7-fixes
+42/42 Test #125: test-chonk-issue7-fixes ..............   Passed    0.04 sec
+
+95% tests passed, 2 tests failed out of 42
+
+Label Time Summary:
+behavior    =   2.68 sec*proc (1 test)
+main        =  32.28 sec*proc (41 tests)
+
+Total Test time (real) =  34.97 sec
+
+The following tests did not run:
+	115 - test-chonk-cuda-mxfp8 (Skipped)
+
+The following tests FAILED:
+	 54 - test-moe-cache-ops (Failed)                       main
+	 78 - test-chonk-moe-cache-ops (Failed)                 main
+Errors while running CTest

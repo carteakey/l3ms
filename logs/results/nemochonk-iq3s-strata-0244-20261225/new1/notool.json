@@ -1,0 +1,42 @@
+{
+ "id": "chatcmpl-2c22c739243e490d9c7310bb",
+ "object": "chat.completion",
+ "created": 1798258608,
+ "model": "nemochonk-95b-a7b-iq3s-vision",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "391",
+    "reasoning_content": "I need respond with the number 17*23=391. User just number. Should have no tools. Ensure arithmetic: 20*23=460 minus 3*23=69 =391. Respond \"391\"."
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 210,
+  "completion_tokens": 49,
+  "total_tokens": 259,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 46
+  },
+  "service_tier": "standard"
+ },
+ "timings": {
+  "cache_n": 0,
+  "prompt_n": 210,
+  "prompt_ms": 559.4,
+  "prompt_per_token_ms": 2.664,
+  "prompt_per_second": 375.4,
+  "predicted_n": 49,
+  "predicted_ms": 696.9,
+  "predicted_per_token_ms": 14.222,
+  "predicted_per_second": 70.3,
+  "draft_n": 0,
+  "draft_n_accepted": 0
+ }
+}

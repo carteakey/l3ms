@@ -1,0 +1,37 @@
+{
+ "choices": [
+  {
+   "finish_reason": "length",
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "",
+    "reasoning_content": "I need respond to user: huge changelog text, asks \"Summarise in one line.\" I'll produce one-line summary. Should understand main gist: extensive changes across serving/model tuning, media generation, TUI/CLI simplification, toolkit restructuring, performance measurements/docs. I'll condense into one line. Should be accurate and concise. Could say: \"A large maintenance release retunes and documents Strata/model serving, adds and measures media-generation features, and simplifies/consolidates the L3MS workbench and toolkits around llama-swap-native routing.\" One line. Perhaps include breaking changes and removals. User wants one line, no extra. I should ensure not overstate. The text is a changelog with many entries, some contradictory older/newer. Main themes: Strata tuning and docs, media models (Qwen Image, MiniMax H3, ComfyUI routing), TUI overhaul, toolkit fold/removals, serving TTL etc. One sentence summarizing.\n\nPotential response: \"This release retunes and documents the Strata/model-serving stack, expands and benchmarks ComfyUI/media generators, and substantially simplifies the L3MS workbench and toolkits through consolidation"
+   }
+  }
+ ],
+ "created": 1798272314,
+ "model": "x",
+ "system_fingerprint": "b11-ab5cbf0",
+ "object": "chat.completion",
+ "usage": {
+  "completion_tokens": 250,
+  "prompt_tokens": 16249,
+  "total_tokens": 16499,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  }
+ },
+ "id": "chatcmpl-up3OQWbydom3J3soY4HofZnT0ftf6iWP",
+ "timings": {
+  "cache_n": 0,
+  "prompt_n": 16249,
+  "prompt_ms": 15333.934,
+  "prompt_per_token_ms": 0.9436847806018831,
+  "prompt_per_second": 1059.675879653584,
+  "predicted_n": 250,
+  "predicted_ms": 4690.61,
+  "predicted_per_token_ms": 18.837791164658633,
+  "predicted_per_second": 53.08478001795076
+ }
+}

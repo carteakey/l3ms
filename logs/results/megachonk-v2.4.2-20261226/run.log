@@ -1,0 +1,144 @@
+require_heavy_slot: slot taken
+== live1 02:51:56 load 2.60 cpu-split=0.5 
+  tool1: 2.4s finish=tool_calls prompt=207 cached=0 out=55 read=161 write=48.4 t/s
+  tool2: 1.8s finish=stop prompt=226 cached=203 out=77 read=62 write=52.3 t/s
+[tool call and result] PASS [{"name": "get_weather", "arguments": "{\"city\": \"Paris\"}"}] -> It’s currently **18°C (64°F)** in Paris, with **light rain**.
+  tool3: 3.4s finish=tool_calls prompt=223 cached=0 out=128 read=201 write=54.5 t/s
+[two calls at once] PASS [{"path": "/etc/hosts", "max_lines": 20}, {"path": "/etc/fstab", "max_lines": 20}]
+  notool: 1.8s finish=stop prompt=210 cached=0 out=39 read=194 write=53.2 t/s
+[no tool needed] PASS 391
+  code-t1: 16.9s finish=length prompt=36 cached=0 out=900 read=62 write=55.2 t/s
+[writing at temperature 1] 0 chars
+  agentA0: 22.1s finish=length prompt=18052 cached=0 out=250 read=1040 write=54.0 t/s
+  agentB0: 20.0s finish=length prompt=16249 cached=0 out=250 read=1059 write=54.3 t/s
+  agentA1: 21.4s finish=stop prompt=18062 cached=0 out=226 read=1045 write=54.5 t/s
+  agentB1: 19.9s finish=length prompt=16259 cached=0 out=250 read=1059 write=55.1 t/s
+[two agents taking turns] A0 22.1s B0 20.0s A1 21.4s B1 19.9s
+  recall: 123.0s finish=stop prompt=116100 cached=0 out=522 read=1030 write=51.3 t/s
+[recall] PASS 8/8
+lowest free VRAM 408 MiB, free RAM 9141 MiB, errors 0
+== new1 02:56:45 load 3.92 cpu-split=0.5 selected 28/28 
+  tool1: 2.3s finish=tool_calls prompt=207 cached=0 out=47 read=160 write=46.9 t/s
+  tool2: 2.4s finish=stop prompt=226 cached=203 out=101 read=58 write=50.9 t/s
+[tool call and result] PASS [{"name": "get_weather", "arguments": "{\"city\": \"Paris\"}"}] -> It’s currently **18°C (64°F) with light rain** in Paris.
+  tool3: 3.5s finish=tool_calls prompt=223 cached=0 out=131 read=199 write=53.8 t/s
+[two calls at once] PASS [{"path": "/etc/hosts", "max_lines": 20}, {"path": "/etc/fstab", "max_lines": 20}]
+  notool: 1.8s finish=stop prompt=210 cached=0 out=39 read=193 write=53.3 t/s
+[no tool needed] PASS 391
+  code-t1: 17.4s finish=length prompt=36 cached=0 out=900 read=62 write=53.5 t/s
+[writing at temperature 1] 0 chars
+  agentA0: 22.1s finish=length prompt=18052 cached=0 out=250 read=1038 write=54.1 t/s
+  agentB0: 19.9s finish=length prompt=16249 cached=0 out=250 read=1059 write=55.0 t/s
+  agentA1: 21.8s finish=length prompt=18062 cached=0 out=250 read=1045 write=55.7 t/s
+  agentB1: 19.9s finish=length prompt=16259 cached=0 out=250 read=1057 write=54.9 t/s
+[two agents taking turns] A0 22.1s B0 19.9s A1 21.8s B1 19.9s
+  recall: 120.6s finish=stop prompt=116100 cached=0 out=404 read=1030 write=51.8 t/s
+[recall] PASS 8/8
+lowest free VRAM 408 MiB, free RAM 8979 MiB, errors 0
+== live2 03:01:27 load 2.72 cpu-split=0.5 
+  tool1: 2.5s finish=tool_calls prompt=207 cached=0 out=61 read=167 write=50.3 t/s
+  tool2: 1.7s finish=stop prompt=226 cached=203 out=73 read=62 write=52.9 t/s
+[tool call and result] PASS [{"name": "get_weather", "arguments": "{\"city\": \"Paris\"}"}] -> Right now in Paris, it’s **18°C with light rain**. 🌧️
+  tool3: 3.8s finish=tool_calls prompt=223 cached=0 out=151 read=200 write=55.2 t/s
+[two calls at once] PASS [{"path": "/etc/hosts", "max_lines": 20}, {"path": "/etc/fstab", "max_lines": 20}]
+  notool: 1.8s finish=stop prompt=210 cached=0 out=39 read=193 write=53.4 t/s
+[no tool needed] PASS 391
+  code-t1: 16.6s finish=length prompt=36 cached=0 out=900 read=62 write=56.0 t/s
+[writing at temperature 1] 0 chars
+  agentA0: 22.1s finish=length prompt=18052 cached=0 out=250 read=1030 write=55.1 t/s
+  agentB0: 19.9s finish=length prompt=16249 cached=0 out=250 read=1056 write=55.7 t/s
+  agentA1: 21.7s finish=length prompt=18062 cached=0 out=250 read=1044 write=56.1 t/s
+  agentB1: 20.0s finish=length prompt=16259 cached=0 out=250 read=1057 write=54.5 t/s
+[two agents taking turns] A0 22.1s B0 19.9s A1 21.7s B1 20.0s
+lowest free VRAM 408 MiB, free RAM 9298 MiB, errors 0
+== new2 03:04:06 load 1.99 cpu-split=0.5 selected 28/28 
+  tool1: 2.2s finish=tool_calls prompt=207 cached=0 out=46 read=164 write=50.6 t/s
+  tool2: 1.7s finish=stop prompt=226 cached=203 out=72 read=60 write=53.0 t/s
+[tool call and result] PASS [{"name": "get_weather", "arguments": "{\"city\": \"Paris\"}"}] -> It’s currently **18°C with light rain** in Paris.
+  tool3: 3.2s finish=tool_calls prompt=223 cached=0 out=116 read=199 write=54.1 t/s
+[two calls at once] PASS [{"path": "/etc/hosts", "max_lines": 20}, {"path": "/etc/fstab", "max_lines": 20}]
+  notool: 1.8s finish=stop prompt=210 cached=0 out=41 read=193 write=54.9 t/s
+[no tool needed] PASS 391
+  code-t1: 16.6s finish=length prompt=36 cached=0 out=900 read=62 write=56.0 t/s
+[writing at temperature 1] 0 chars
+  agentA0: 22.2s finish=length prompt=18052 cached=0 out=250 read=1032 write=54.2 t/s
+  agentB0: 20.1s finish=length prompt=16249 cached=0 out=250 read=1060 write=53.1 t/s
+  agentA1: 22.0s finish=length prompt=18077 cached=0 out=250 read=1045 write=53.6 t/s
+  agentB1: 20.0s finish=length prompt=16259 cached=0 out=250 read=1058 write=54.9 t/s
+[two agents taking turns] A0 22.2s B0 20.1s A1 22.0s B1 20.0s
+lowest free VRAM 408 MiB, free RAM 9532 MiB, errors 0
+== new-sparse 03:06:34 load 1.86 cpu-split=0.5 selected 28/28 
+  tool1: 2.2s finish=tool_calls prompt=207 cached=0 out=44 read=174 write=44.1 t/s
+  tool2: 1.7s finish=stop prompt=226 cached=203 out=58 read=55 write=43.0 t/s
+[tool call and result] PASS [{"name": "get_weather", "arguments": "{\"city\": \"Paris\"}"}] -> It’s currently **18°C (64°F) with light rain** in Paris. ☔
+  tool3: 4.5s finish=tool_calls prompt=223 cached=0 out=147 read=195 write=43.7 t/s
+[two calls at once] PASS [{"path": "/etc/hosts", "max_lines": 20}, {"path": "/etc/fstab", "max_lines": 20}]
+  notool: 2.0s finish=stop prompt=210 cached=0 out=38 read=187 write=44.0 t/s
+[no tool needed] PASS 391
+  code-t1: 20.5s finish=length prompt=36 cached=0 out=900 read=59 write=45.2 t/s
+[writing at temperature 1] 0 chars
+  agentA0: 23.1s finish=length prompt=18052 cached=0 out=250 read=1035 write=43.9 t/s
+  agentB0: 20.9s finish=length prompt=16249 cached=0 out=250 read=1054 write=45.6 t/s
+  agentA1: 22.9s finish=length prompt=18081 cached=0 out=250 read=1043 write=44.8 t/s
+  agentB1: 21.0s finish=length prompt=16270 cached=0 out=250 read=1056 write=44.5 t/s
+[two agents taking turns] A0 23.1s B0 20.9s A1 22.9s B1 21.0s
+lowest free VRAM 408 MiB, free RAM 9178 MiB, errors 0
+== new-pictures 03:09:14 load 2.14 cpu-split=0 selected 28/28 
+[zebra] PASS 9.9s prompt=229 out=138 write=40.5 t/s | 'The text reads **“ZEBRA-7241”**. The background colour is **red**, with a white border.' finish=stop
+[screenshot 1288x728] PASS 46.2s prompt=1255 out=164 write=40.2 t/s | '- **Failed job:** `unit-tests`\n- **Duration:** 94 seconds\n- **Error line:** `Error: expected 418 but got 503 in test_teapot_status`' finish=stop
+[picture from a tool] PASS 47.0s prompt=1315 out=128 write=40.8 t/s | '- **Failed job:** `unit-tests`\n- **Duration:** 94 seconds\n- **Error line:** `Error: expected 418 but got 503 in test_teapot_status`' finish=stop
+[real tool call] PASS 1.8s prompt=63 out=48 write=43.7 t/s | "[{'name': 'screenshot', 'arguments': '{}'}]" finish=tool_calls
+[text only, after pictures] PASS 73.8s prompt=26 out=3004 write=41.0 t/s | 'Below is a standard-library-only implementation using `OrderedDict`, plus `unittest` tests.\n\n### `lru_cache.py`\n\n```python\nfrom collections import Ord' finish=stop
+lowest free VRAM 446 MiB, free RAM 5617 MiB, errors 0
+== new-pictures-gpu 03:12:51 load 2.08 cpu-split=0 selected 28/28 
+[zebra] PASS 5.3s prompt=229 out=145 write=40.1 t/s | 'The text reads **“ZEBRA-7241”**. The background is **red**, with a white border.' finish=stop
+[screenshot 1288x728] PASS 7.9s prompt=1255 out=203 write=39.8 t/s | '- **Failed job:** `unit-tests`\n- **Duration:** 94 seconds\n- **Error line:** `Error: expected 418 but got 503 in test_teapot_status`' finish=stop
+[picture from a tool] PASS 5.6s prompt=1315 out=104 write=40.7 t/s | '- **Failed job:** `unit-tests`\n- **Duration:** 94 seconds\n- **Error line:** `Error: expected 418 but got 503 in test_teapot_status`' finish=stop
+[real tool call] PASS 1.8s prompt=63 out=48 write=43.5 t/s | "[{'name': 'screenshot', 'arguments': '{}'}]" finish=tool_calls
+[text only, after pictures] PASS 75.2s prompt=26 out=3013 write=40.3 t/s | 'Below is a standard-library-only implementation using `OrderedDict`, plus `unittest` tests.\n\n### `lru_cache.py`\n\n```python\nfrom collections import Ord' finish=stop
+[follow-up, same picture] PASS 6.2s prompt=1301 out=104 write=38.0 t/s | 'The **lint** (12 s) and **docs** (31 s) jobs passed.' finish=stop
+[same picture, new chat] PASS 4.6s prompt=1246 out=77 write=40.6 t/s | 'The job number is **5831**.' finish=stop
+[two pictures] PASS 7.2s prompt=1452 out=141 write=40.0 t/s | '- **First picture text:** ZEBRA-7241  \n- **Second picture job number:** 5831' finish=stop
+[picture after 50K tokens] PASS 56.7s prompt=53076 out=174 write=39.6 t/s | 'The **unit-tests** job failed after **94 seconds**.\n\nError line: `Error: expected 418 but got 503 in test_teapot_status`' finish=stop
+lowest free VRAM 104 MiB, free RAM 5393 MiB, errors 0
+Traceback (most recent call last):
+  File "/home/kchauhan/repos/l3ms/logs/results/megachonk-v2.4.2-20261226/check.py", line 24, in <module>
+    b.kld(f'new:{tag}:' + ','.join(f'{k}={v}' for k, v in ARMS[a][2].items()), a)
+    ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kchauhan/repos/l3ms/logs/results/megachonk-v21-20261221/harness/bench.py", line 186, in kld
+    guard()
+    ~~~~~^^
+  File "/home/kchauhan/repos/l3ms/logs/results/nemochonk-dflash2-20261222/harness/dflash_bench.py", line 64, in guard
+    def guard(): b.guard()  # RAM and VRAM needed: see bench.py
+                 ~~~~~~~^^
+  File "/home/kchauhan/repos/l3ms/logs/results/nemochonk-dflash2-20261222/harness/dflash_bench.py", line 64, in guard
+    def guard(): b.guard()  # RAM and VRAM needed: see bench.py
+                 ~~~~~~~^^
+  File "/home/kchauhan/repos/l3ms/logs/results/nemochonk-dflash2-20261222/harness/dflash_bench.py", line 64, in guard
+    def guard(): b.guard()  # RAM and VRAM needed: see bench.py
+                 ~~~~~~~^^
+  [Previous line repeated 995 more times]
+RecursionError: maximum recursion depth exceeded
+kld 1k:1 rc=1
+tail: cannot open 'logs/results/megachonk-v2.4.2-20261226/kld-v242-1k-1.log' for reading: No such file or directory
+Traceback (most recent call last):
+  File "/home/kchauhan/repos/l3ms/logs/results/megachonk-v2.4.2-20261226/check.py", line 24, in <module>
+    b.kld(f'new:{tag}:' + ','.join(f'{k}={v}' for k, v in ARMS[a][2].items()), a)
+    ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kchauhan/repos/l3ms/logs/results/megachonk-v21-20261221/harness/bench.py", line 186, in kld
+    guard()
+    ~~~~~^^
+  File "/home/kchauhan/repos/l3ms/logs/results/nemochonk-dflash2-20261222/harness/dflash_bench.py", line 64, in guard
+    def guard(): b.guard()  # RAM and VRAM needed: see bench.py
+                 ~~~~~~~^^
+  File "/home/kchauhan/repos/l3ms/logs/results/nemochonk-dflash2-20261222/harness/dflash_bench.py", line 64, in guard
+    def guard(): b.guard()  # RAM and VRAM needed: see bench.py
+                 ~~~~~~~^^
+  File "/home/kchauhan/repos/l3ms/logs/results/nemochonk-dflash2-20261222/harness/dflash_bench.py", line 64, in guard
+    def guard(): b.guard()  # RAM and VRAM needed: see bench.py
+                 ~~~~~~~^^
+  [Previous line repeated 995 more times]
+RecursionError: maximum recursion depth exceeded
+kld 4k:2048 rc=1
+tail: cannot open 'logs/results/megachonk-v2.4.2-20261226/kld-v242-4k-2048.log' for reading: No such file or directory
+bench_router_restore: llama-swap.service restarted (it was active before the heavy job)

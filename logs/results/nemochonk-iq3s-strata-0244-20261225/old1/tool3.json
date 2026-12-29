@@ -1,0 +1,60 @@
+{
+ "id": "chatcmpl-014b645b55384ccdb9afa583",
+ "object": "chat.completion",
+ "created": 1798258397,
+ "model": "nemochonk-95b-a7b-iq3s-vision",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": null,
+    "reasoning_content": "I need respond to user request: \"Read the first 20 lines of /etc/hosts and /etc/fstab. Call the tool for both at once.\" Should use tools read_file for both at once, likely parallel calls in same message. Should call functions.read_file twice with path and max_lines 20. Then respond with outputs. Should be mindful tool output. I can call multi_tool? Only tools defined; can issue two tool calls simultaneously perhaps via multi_tool_use.parallel. User explicitly \"Call the tool for both at once.\" Best use multi_tool_use.parallel with two read_file calls. Make sure parameters max_lines integer 20. I'll do.",
+    "tool_calls": [
+     {
+      "id": "call_75d1546d18374a5e95de7f30",
+      "type": "function",
+      "function": {
+       "name": "read_file",
+       "arguments": "{\"path\": \"/etc/hosts\", \"max_lines\": 20}"
+      }
+     },
+     {
+      "id": "call_654d33a0376a4f2c935fba3b",
+      "type": "function",
+      "function": {
+       "name": "read_file",
+       "arguments": "{\"path\": \"/etc/fstab\", \"max_lines\": 20}"
+      }
+     }
+    ]
+   },
+   "finish_reason": "tool_calls"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 223,
+  "completion_tokens": 178,
+  "total_tokens": 401,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 138
+  },
+  "service_tier": "standard"
+ },
+ "timings": {
+  "cache_n": 0,
+  "prompt_n": 223,
+  "prompt_ms": 611.5,
+  "prompt_per_token_ms": 2.742,
+  "prompt_per_second": 364.7,
+  "predicted_n": 178,
+  "predicted_ms": 2264.9,
+  "predicted_per_token_ms": 12.724,
+  "predicted_per_second": 78.6,
+  "draft_n": 124,
+  "draft_n_accepted": 74
+ }
+}

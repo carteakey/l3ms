@@ -1,0 +1,42 @@
+{
+ "id": "chatcmpl-3000bc02064746bdb1dcea21",
+ "object": "chat.completion",
+ "created": 1798258610,
+ "model": "nemochonk-95b-a7b-iq3s-vision",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "",
+    "reasoning_content": "I need respond to user: \"Write a Python module with an LRU cache class, a TTL variant, and unit tests for both.\" I'll provide code module with LRU cache class, TTL variant, unit tests both. Should think requirements unspecified. I'll produce robust self-contained Python code, likely one file with classes and unittest tests. Could present lru_cache.py with imports, generic typing, OrderedDict, time.monotonic. Should decide semantics and edge cases. Make sure tests reliable, no sleeps maybe fake clock injection. I'll include capacity validation, get, set, delete? Should have LRU behavior: get moves to end, set existing updates and moves, evicts oldest when > capacity. TTL variant: expiration per entry, lazy cleanup, get returns None for missing/expired, set TTL, capacity eviction. Should distinguish cached None? Could use sentinel or get returning Optional. Simplicity. I can design generic class with get returns value or None, contains values None ambiguity acceptable document. Better support sentinel? I can make get default None. TTL variant perhaps subclass LRU? Should have \"TTL variant\" likely TTLCache. Could implement independent or subclass. Should unit tests for both using unittest, fake clock. Should include module and tests in same file or separate? User says \"Write a Python module ... and unit tests for both.\" Could give single file `cache.py` containing classes and tests, run `python -m unittest cache`. Or module plus test file. Better clear: `lru_cache.py` classes and `test_lru_cache.py` tests. But user singular module and unit tests, could provide one file easy. I can include complete code in one block, with unittest tests at bottom. Perhaps no external deps. Type hints compatible Python 3.9? Use Generic, TypeVar, OrderedDict, Callable, Optional. Avoid `|` if broad. Could use Python 3.9+. Should think design details.\n\nPotential implementation:\n\nfrom collections import OrderedDict\nfrom time import monotonic\nfrom typing import Callable, Generic, Optional, TypeVar\n\nK = TypeVar(\"K\")\nV = TypeVar(\"V\")\n\n_MISSING = object()\n\nclass LRUCache(Generic[K,V]):\n    def __init__(self, capacity: int):\n       if capacity <=0: raise ValueError\n       self.capacity = capacity\n       self._data: OrderedDict[K,V] = OrderedDict()\n\n    def get(self,key:K, default: Optional[V]=None) -> Optional[V]:\n       if key not in self._data: return default\n       self._data.move_to_end(key)\n       return self._data[key]\n    def set(self,key:K,value:V)->None:\n       if key in self._data:\n          self._data[key]=value\n       else:\n          self._data[key]=value\n          if len(self._data)>self.capacity:\n             self._data.popitem(last=False)\n       self._data.move_to_end(key)\n    def __contains__(self,key:K)->bool: return key in self._data\n    def __len__(...): ...\n    def clear...\n    perhaps peek? delete? Not necessary.\n\nBug set existing: if key in data assignment then move end; else add then evict then move end. If capacity 1 and new key, add, pop oldest, move end new key. Works. Simpler:\nself._data[key] = value\nself._data.move_to_end(key)\nif len>cap: popitem(False)\nWorks existing and new. Good.\n\nget default typing: `def get(self, key: K, default: Optional[V] = None) -> Optional[V]` but if V not optional, okay. Could generic default TypeVar? Overkill. Use `def get(self, key: K, default: V | None = None) -> V | None` Python 3.10. Or `def get(self, key: K) -> Optional[V]`. Tests simple. Could support default to be useful. Use `def get(self, key: K, default: Optional[V] = None) -> Optional[V]`. Values can be None, but contains to distinguish. Fine.\n\nTTL variant:\nclass TTLCache(LRUCache[K,V]):\n   def __init__(self, capacity:int, default_ttl:float, clock: Callable[[],float"
+   },
+   "finish_reason": "length"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 36,
+  "completion_tokens": 900,
+  "total_tokens": 936,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 899
+  },
+  "service_tier": "standard"
+ },
+ "timings": {
+  "cache_n": 0,
+  "prompt_n": 36,
+  "prompt_ms": 302.9,
+  "prompt_per_token_ms": 8.415,
+  "prompt_per_second": 118.8,
+  "predicted_n": 900,
+  "predicted_ms": 11522.6,
+  "predicted_per_token_ms": 12.803,
+  "predicted_per_second": 78.1,
+  "draft_n": 354,
+  "draft_n_accepted": 182
+ }
+}

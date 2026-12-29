@@ -1,0 +1,75 @@
+ggml_cuda_init: found 1 CUDA devices (Total VRAM: 11924 MiB):
+  Device 0: NVIDIA GeForce RTX 4070, compute capability 8.9, VMM: yes, VRAM: 11924 MiB
+Testing 2 devices
+
+Backend 1/2: CUDA0
+  Device description: NVIDIA GeForce RTX 4070
+  Device memory: 11924 MB (11659 MB free)
+
+  NORM(type=f32,ne=[64,5,4,3],v=0,eps=0.000000,noncontig_rows=0): [1;32mOK[0m
+  NORM(type=f32,ne=[64,5,4,3],v=1,eps=0.000000,noncontig_rows=0): [1;32mOK[0m
+  NORM(type=f32,ne=[64,5,4,3],v=0,eps=0.000000,noncontig_rows=1): not supported [CUDA0] 
+  NORM(type=f32,ne=[1025,5,4,3],v=0,eps=0.000000,noncontig_rows=0): [1;32mOK[0m
+  NORM(type=f32,ne=[1025,5,4,3],v=1,eps=0.000000,noncontig_rows=0): [1;32mOK[0m
+  NORM(type=f32,ne=[1025,5,4,3],v=0,eps=0.000000,noncontig_rows=1): not supported [CUDA0] 
+  NORM(type=f32,ne=[33,5,4,3],v=0,eps=0.000000,noncontig_rows=0): [1;32mOK[0m
+  NORM(type=f32,ne=[33,5,4,3],v=1,eps=0.000000,noncontig_rows=0): [1;32mOK[0m
+  NORM(type=f32,ne=[132,5,4,3],v=0,eps=0.000000,noncontig_rows=0): [1;32mOK[0m
+  NORM(type=f32,ne=[132,5,4,3],v=1,eps=0.000000,noncontig_rows=0): [1;32mOK[0m
+  NORM(type=f32,ne=[260,5,4,3],v=0,eps=0.000000,noncontig_rows=0): [1;32mOK[0m
+  NORM(type=f32,ne=[260,5,4,3],v=1,eps=0.000000,noncontig_rows=0): [1;32mOK[0m
+  NORM(type=f32,ne=[64,5,4,3],v=0,eps=0.000001,noncontig_rows=0): [1;32mOK[0m
+  NORM(type=f32,ne=[64,5,4,3],v=1,eps=0.000001,noncontig_rows=0): [1;32mOK[0m
+  NORM(type=f32,ne=[64,5,4,3],v=0,eps=0.000001,noncontig_rows=1): not supported [CUDA0] 
+  NORM(type=f32,ne=[1025,5,4,3],v=0,eps=0.000001,noncontig_rows=0): [1;32mOK[0m
+  NORM(type=f32,ne=[1025,5,4,3],v=1,eps=0.000001,noncontig_rows=0): [1;32mOK[0m
+  NORM(type=f32,ne=[1025,5,4,3],v=0,eps=0.000001,noncontig_rows=1): not supported [CUDA0] 
+  NORM(type=f32,ne=[33,5,4,3],v=0,eps=0.000001,noncontig_rows=0): [1;32mOK[0m
+  NORM(type=f32,ne=[33,5,4,3],v=1,eps=0.000001,noncontig_rows=0): [1;32mOK[0m
+  NORM(type=f32,ne=[132,5,4,3],v=0,eps=0.000001,noncontig_rows=0): [1;32mOK[0m
+  NORM(type=f32,ne=[132,5,4,3],v=1,eps=0.000001,noncontig_rows=0): [1;32mOK[0m
+  NORM(type=f32,ne=[260,5,4,3],v=0,eps=0.000001,noncontig_rows=0): [1;32mOK[0m
+  NORM(type=f32,ne=[260,5,4,3],v=1,eps=0.000001,noncontig_rows=0): [1;32mOK[0m
+  NORM(type=f32,ne=[64,5,4,3],v=0,eps=0.000100,noncontig_rows=0): [1;32mOK[0m
+  NORM(type=f32,ne=[64,5,4,3],v=1,eps=0.000100,noncontig_rows=0): [1;32mOK[0m
+  NORM(type=f32,ne=[64,5,4,3],v=0,eps=0.000100,noncontig_rows=1): not supported [CUDA0] 
+  NORM(type=f32,ne=[1025,5,4,3],v=0,eps=0.000100,noncontig_rows=0): [1;32mOK[0m
+  NORM(type=f32,ne=[1025,5,4,3],v=1,eps=0.000100,noncontig_rows=0): [1;32mOK[0m
+  NORM(type=f32,ne=[1025,5,4,3],v=0,eps=0.000100,noncontig_rows=1): not supported [CUDA0] 
+  NORM(type=f32,ne=[33,5,4,3],v=0,eps=0.000100,noncontig_rows=0): [1;32mOK[0m
+  NORM(type=f32,ne=[33,5,4,3],v=1,eps=0.000100,noncontig_rows=0): [1;32mOK[0m
+  NORM(type=f32,ne=[132,5,4,3],v=0,eps=0.000100,noncontig_rows=0): [1;32mOK[0m
+  NORM(type=f32,ne=[132,5,4,3],v=1,eps=0.000100,noncontig_rows=0): [1;32mOK[0m
+  NORM(type=f32,ne=[260,5,4,3],v=0,eps=0.000100,noncontig_rows=0): [1;32mOK[0m
+  NORM(type=f32,ne=[260,5,4,3],v=1,eps=0.000100,noncontig_rows=0): [1;32mOK[0m
+  NORM(type=f32,ne=[64,5,4,3],v=0,eps=0.100000,noncontig_rows=0): [1;32mOK[0m
+  NORM(type=f32,ne=[64,5,4,3],v=1,eps=0.100000,noncontig_rows=0): [1;32mOK[0m
+  NORM(type=f32,ne=[64,5,4,3],v=0,eps=0.100000,noncontig_rows=1): not supported [CUDA0] 
+  NORM(type=f32,ne=[1025,5,4,3],v=0,eps=0.100000,noncontig_rows=0): [1;32mOK[0m
+  NORM(type=f32,ne=[1025,5,4,3],v=1,eps=0.100000,noncontig_rows=0): [1;32mOK[0m
+  NORM(type=f32,ne=[1025,5,4,3],v=0,eps=0.100000,noncontig_rows=1): not supported [CUDA0] 
+  NORM(type=f32,ne=[33,5,4,3],v=0,eps=0.100000,noncontig_rows=0): [1;32mOK[0m
+  NORM(type=f32,ne=[33,5,4,3],v=1,eps=0.100000,noncontig_rows=0): [1;32mOK[0m
+  NORM(type=f32,ne=[132,5,4,3],v=0,eps=0.100000,noncontig_rows=0): [1;32mOK[0m
+  NORM(type=f32,ne=[132,5,4,3],v=1,eps=0.100000,noncontig_rows=0): [1;32mOK[0m
+  NORM(type=f32,ne=[260,5,4,3],v=0,eps=0.100000,noncontig_rows=0): [1;32mOK[0m
+  NORM(type=f32,ne=[260,5,4,3],v=1,eps=0.100000,noncontig_rows=0): [1;32mOK[0m
+  NORM(type=f32,ne=[64,5,4,3],v=0,eps=10.000000,noncontig_rows=0): [1;32mOK[0m
+  NORM(type=f32,ne=[64,5,4,3],v=1,eps=10.000000,noncontig_rows=0): [1;32mOK[0m
+  NORM(type=f32,ne=[64,5,4,3],v=0,eps=10.000000,noncontig_rows=1): not supported [CUDA0] 
+  NORM(type=f32,ne=[1025,5,4,3],v=0,eps=10.000000,noncontig_rows=0): [1;32mOK[0m
+  NORM(type=f32,ne=[1025,5,4,3],v=1,eps=10.000000,noncontig_rows=0): [1;32mOK[0m
+  NORM(type=f32,ne=[1025,5,4,3],v=0,eps=10.000000,noncontig_rows=1): not supported [CUDA0] 
+  NORM(type=f32,ne=[33,5,4,3],v=0,eps=10.000000,noncontig_rows=0): [1;32mOK[0m
+  NORM(type=f32,ne=[33,5,4,3],v=1,eps=10.000000,noncontig_rows=0): [1;32mOK[0m
+  NORM(type=f32,ne=[132,5,4,3],v=0,eps=10.000000,noncontig_rows=0): [1;32mOK[0m
+  NORM(type=f32,ne=[132,5,4,3],v=1,eps=10.000000,noncontig_rows=0): [1;32mOK[0m
+  NORM(type=f32,ne=[260,5,4,3],v=0,eps=10.000000,noncontig_rows=0): [1;32mOK[0m
+  NORM(type=f32,ne=[260,5,4,3],v=1,eps=10.000000,noncontig_rows=0): [1;32mOK[0m
+  NORM(type=f32,ne=[4,1,65536,1],v=0,eps=0.000001,noncontig_rows=0): [1;32mOK[0m
+  51/51 tests passed
+  Backend CUDA0: [1;32mOK[0m
+Backend 2/2: CPU
+  Skipping
+2/2 backends passed
+[1;32mOK[0m

@@ -1,0 +1,37 @@
+{
+ "choices": [
+  {
+   "finish_reason": "length",
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "",
+    "reasoning_content": "I need respond to user request \"Summarise in one line.\" User provided enormous changelog. Should produce one-line summary capturing major themes. Should be concise, one line. Should understand content: huge changes across serving Strata tuning, media generation, TUI workbench overhaul, toolkit fold/removals, model upgrades. Should summarize in one line likely: \"A large repo-wide overhaul that folds toolkits into root, streamlines TUI/routing, upgrades Strata/Qwen serving with measured tuning, and adds/fixes ComfyUI image/video/audio workflows, with many legacy coordinators/direct lanes removed.\" One line. Make sure no overlong? Could be one sentence. I should just output one line no bullets. Perhaps mention breaking changes and measurements. Something like:\n\n\"Repo-wide refactor: folds toolkits into the root, removes legacy coordinator/direct lanes, overhauls the L3MS TUI, tunes and upgrades Strata/Qwen serving, and adds measured ComfyUI image/video/audio improvements.\"\n\nThat's one line, good. Should have no extra. Ensure summary captures breaking changes. Could say \"A large breaking-change release...\" Good.\n\nI need only final"
+   }
+  }
+ ],
+ "created": 1798271875,
+ "model": "x",
+ "system_fingerprint": "b11-ab5cbf0",
+ "object": "chat.completion",
+ "usage": {
+  "completion_tokens": 250,
+  "prompt_tokens": 16249,
+  "total_tokens": 16499,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  }
+ },
+ "id": "chatcmpl-ccv9ljymq9jpyCTq6ImO5KJHAr3FthkH",
+ "timings": {
+  "cache_n": 0,
+  "prompt_n": 16249,
+  "prompt_ms": 15349.677,
+  "prompt_per_token_ms": 0.9446536402240138,
+  "prompt_per_second": 1058.5890504406054,
+  "predicted_n": 250,
+  "predicted_ms": 4530.802,
+  "predicted_per_token_ms": 18.195991967871485,
+  "predicted_per_second": 54.957157695260136
+ }
+}

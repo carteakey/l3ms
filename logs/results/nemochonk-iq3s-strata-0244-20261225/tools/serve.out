@@ -1,0 +1,60 @@
+[strata] sampling defaults from the config: temperature=1.0, top_p=1.0, min_p=0.005
+loading the model (the first start takes a minute or two) ...
+[strata] starting the engine: reading the model's weights ...
+[strata] still starting (20 s) - please wait ...
+[strata] still starting (40 s) - please wait ...
+[strata] NemoChonk-Nano-95B-A7B: reasoning effort is high for requests that name none; sampling temperature 1.0, top_p 1.0, min_p 0.005 unless the request says
+[strata] also answers to the host names yeti-cachy.llama-alnair.ts.net, yeti-cachy, 100.110.126.24 (allowed_hosts)
+ready: http://127.0.0.1:18089/v1  (OpenAI: /v1/chat/completions, Anthropic: /v1/messages, context 131072 tokens, images on)
+       open http://127.0.0.1:18089/ in a browser to chat; close this window to stop the model
+[strata] reading the prompt: 229 of 229 tokens, 1 s so far
+[strata] thinking: 83 of max 700 tokens, 83.0 tok/s, 2 s
+[strata] done: 137 tokens in 3 s (84.4 tok/s) (stop, cancel=False), expert cache 66.3% hit [request ebeff6adae96, 2026-12-25 23:28:49]
+[strata] reading the prompt: 1,255 of 1,255 tokens, 3 s so far
+[strata] thinking: 66 of max 700 tokens, 65.8 tok/s, 4 s
+[strata] thinking: 146 of max 700 tokens, 72.2 tok/s, 5 s
+[strata] done: 193 tokens in 6 s (74.5 tok/s) (stop, cancel=False), expert cache 63.8% hit [request 75405d981699, 2026-12-25 23:28:55]
+[strata] reasoning not restored: the previous answer (22 chars) matches none of the last 2; nearest (92 chars) differs at char 0: sent '\n\x00[["screenshot", {}]]', written 'The text reads **“ZEBRA-7241”**. The bac'
+[strata] thinking: 2 of max 700 tokens, 8.0 tok/s, 1 s
+[strata] answering: 81 of max 700 tokens, 75.6 tok/s, 2 s
+[strata] done: 104 tokens in 2 s (79.7 tok/s) (stop, cancel=False), expert cache 57.8% hit [request 14a8b7464c74, 2026-12-25 23:28:57]
+[strata] done: 52 tokens in 1 s (85.6 tok/s) (stop, cancel=False), expert cache 70.1% hit [request b3cf9104e81e, 2026-12-25 23:28:58]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 64 of budget 4500 (max 6000) tokens, 82.9 tok/s, 1 s
+[strata] thinking: 139 of budget 4500 (max 6000) tokens, 78.4 tok/s, 2 s
+[strata] thinking: 211 of budget 4500 (max 6000) tokens, 75.6 tok/s, 3 s
+[strata] thinking: 292 of budget 4500 (max 6000) tokens, 76.8 tok/s, 4 s
+[strata] thinking: 364 of budget 4500 (max 6000) tokens, 75.6 tok/s, 5 s
+[strata] thinking: 446 of budget 4500 (max 6000) tokens, 76.5 tok/s, 6 s
+[strata] thinking: 544 of budget 4500 (max 6000) tokens, 79.5 tok/s, 7 s
+[strata] thinking: 614 of budget 4500 (max 6000) tokens, 78.2 tok/s, 8 s
+[strata] thinking: 705 of budget 4500 (max 6000) tokens, 79.7 tok/s, 9 s
+[strata] thinking: 802 of budget 4500 (max 6000) tokens, 81.3 tok/s, 10 s
+[strata] thinking: 897 of budget 4500 (max 6000) tokens, 82.5 tok/s, 11 s
+[strata] thinking: 972 of budget 4500 (max 6000) tokens, 81.9 tok/s, 12 s
+[strata] thinking: 1052 of budget 4500 (max 6000) tokens, 81.7 tok/s, 13 s
+[strata] thinking: 1137 of budget 4500 (max 6000) tokens, 81.9 tok/s, 14 s
+[strata] thinking: 1219 of budget 4500 (max 6000) tokens, 81.8 tok/s, 15 s
+[strata] thinking: 1299 of budget 4500 (max 6000) tokens, 81.6 tok/s, 16 s
+[strata] thinking: 1380 of budget 4500 (max 6000) tokens, 81.5 tok/s, 17 s
+[strata] thinking: 1461 of budget 4500 (max 6000) tokens, 81.5 tok/s, 18 s
+[strata] thinking: 1570 of budget 4500 (max 6000) tokens, 82.8 tok/s, 19 s
+[strata] thinking: 1656 of budget 4500 (max 6000) tokens, 82.9 tok/s, 20 s
+[strata] thinking: 1730 of budget 4500 (max 6000) tokens, 82.4 tok/s, 21 s
+[strata] thinking: 1809 of budget 4500 (max 6000) tokens, 82.2 tok/s, 22 s
+[strata] thinking: 1899 of budget 4500 (max 6000) tokens, 82.6 tok/s, 23 s
+[strata] thinking: 1995 of budget 4500 (max 6000) tokens, 83.1 tok/s, 24 s
+[strata] thinking: 2082 of budget 4500 (max 6000) tokens, 83.2 tok/s, 25 s
+[strata] answering: 2167 of max 6000 tokens, 83.1 tok/s, 26 s
+[strata] answering: 2262 of max 6000 tokens, 83.5 tok/s, 27 s
+[strata] answering: 2350 of max 6000 tokens, 83.6 tok/s, 28 s
+[strata] answering: 2446 of max 6000 tokens, 84.0 tok/s, 29 s
+[strata] answering: 2535 of max 6000 tokens, 84.1 tok/s, 30 s
+[strata] answering: 2626 of max 6000 tokens, 84.3 tok/s, 31 s
+[strata] answering: 2729 of max 6000 tokens, 84.7 tok/s, 32 s
+[strata] answering: 2835 of max 6000 tokens, 85.3 tok/s, 33 s
+[strata] answering: 2927 of max 6000 tokens, 85.5 tok/s, 34 s
+[strata] done: 2935 tokens in 35 s (85.5 tok/s) (stop, cancel=False), expert cache 75.1% hit [request 08616e974f2a, 2026-12-25 23:29:33]
+
+[strata] stopping (Ctrl+C again to end the engine at once) ...
+[strata] stopped

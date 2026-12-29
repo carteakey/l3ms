@@ -1,0 +1,42 @@
+{
+ "id": "chatcmpl-ca9985a677df4e9bb10144d4",
+ "object": "chat.completion",
+ "created": 1798258646,
+ "model": "nemochonk-95b-a7b-iq3s-vision",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "Faster, safer local model serving.",
+    "reasoning_content": "I need respond exactly five words summarizing one line of giant changelog. Should think what's best summary. User initially \"Summarise in one line.\" assistant weird \"ok\". Now \"Say it in five words.\" I'll produce five words only likely. Should capture repo is L3MS local model inference/TUI changelog? Could say \"Local model serving, continually improved.\" Count Local1 model2 serving3 continually4 improved5. Good one line five words. Or \"Chonk models now serve faster.\" Count Chonk1 models2 now3 serve4 faster5. But changelog broad. Should summarize overall: extensive L3MS changes improving local model serving, performance, UI, reliability. Five words: \"Local model serving, faster and safer.\" Local1 model2 serving3 faster4 and 5 safer6. \"Faster, safer local model serving.\" Faster1 safer2 local3 model4 serving5. Excellent. Could be exact five words. Respond only."
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 18062,
+  "completion_tokens": 214,
+  "total_tokens": 18276,
+  "prompt_tokens_details": {
+   "cached_tokens": 18052
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 204
+  },
+  "service_tier": "standard"
+ },
+ "timings": {
+  "cache_n": 18052,
+  "prompt_n": 10,
+  "prompt_ms": 181.7,
+  "prompt_per_token_ms": 18.168,
+  "prompt_per_second": 55.0,
+  "predicted_n": 214,
+  "predicted_ms": 2842.5,
+  "predicted_per_token_ms": 13.283,
+  "predicted_per_second": 75.3,
+  "draft_n": 65,
+  "draft_n_accepted": 44
+ }
+}

@@ -1,0 +1,42 @@
+{
+ "id": "chatcmpl-449bb347d2ef42f38bc85309",
+ "object": "chat.completion",
+ "created": 1798258413,
+ "model": "nemochonk-95b-a7b-iq3s-vision",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "",
+    "reasoning_content": "I need respond to user: user gave huge changelog and asks \"Summarise in one line.\" Should produce one-line summary. Should infer central theme. I need concise single sentence capturing local inference stack L3MS, model serving performance/reliability optimizations, TUI/dashboard, maintenance. Perhaps \"The changelog documents ongoing improvements to the L3MS local-AI serving stack\u2014faster, more reliable NemoChonk/Qwen4 inference, stronger memory/GPU management, better TUI/telemetry and operations tooling, plus model/config cleanup and documentation updates.\" One line. Should be accurate. Could mention future dates irrelevant. User wants one line likely summary of entire changelog. Should have no extra. I should formulate concise but enough. \"The changelog records continual upgrades to the L3MS local-AI platform, focusing on faster and more reliable model inference, safer memory/GPU management, improved TUI/telemetry and maintenance tooling, and model/config cleanup with supporting documentation.\" That's one line. Ensure not too verbose. Could be \"L3MS\u2019s ongoing development focuses on faster, more reliable local model inference, safer GPU/RAM management, improved TUI/"
+   },
+   "finish_reason": "length"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 18052,
+  "completion_tokens": 250,
+  "total_tokens": 18302,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 249
+  },
+  "service_tier": "standard"
+ },
+ "timings": {
+  "cache_n": 0,
+  "prompt_n": 18052,
+  "prompt_ms": 11513.4,
+  "prompt_per_token_ms": 0.638,
+  "prompt_per_second": 1567.9,
+  "predicted_n": 250,
+  "predicted_ms": 3677.3,
+  "predicted_per_token_ms": 14.709,
+  "predicted_per_second": 68.0,
+  "draft_n": 141,
+  "draft_n_accepted": 69
+ }
+}

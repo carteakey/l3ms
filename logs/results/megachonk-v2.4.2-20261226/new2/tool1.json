@@ -1,0 +1,47 @@
+{
+ "choices": [
+  {
+   "finish_reason": "tool_calls",
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "",
+    "reasoning_content": "I need respond to user asks weather Paris right now. Should use get_weather tool. Should call. Then respond based on tool output. I'll call.",
+    "tool_calls": [
+     {
+      "type": "function",
+      "function": {
+       "name": "get_weather",
+       "arguments": "{\"city\": \"Paris\"}"
+      },
+      "id": "cbSJ6KN1A4hQvwZ2WrBzwUOfpoG07K9U"
+     }
+    ]
+   }
+  }
+ ],
+ "created": 1798272248,
+ "model": "x",
+ "system_fingerprint": "b11-ab5cbf0",
+ "object": "chat.completion",
+ "usage": {
+  "completion_tokens": 46,
+  "prompt_tokens": 207,
+  "total_tokens": 253,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  }
+ },
+ "id": "chatcmpl-jFPmt5EXOPxrMigFWOB82pMe6lq6rGX7",
+ "timings": {
+  "cache_n": 0,
+  "prompt_n": 207,
+  "prompt_ms": 1261.221,
+  "prompt_per_token_ms": 6.0928550724637685,
+  "prompt_per_second": 164.12666772912917,
+  "predicted_n": 46,
+  "predicted_ms": 889.331,
+  "predicted_per_token_ms": 19.762911111111112,
+  "predicted_per_second": 50.59983290810733
+ }
+}

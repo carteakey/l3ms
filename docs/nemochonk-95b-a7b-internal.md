@@ -24,7 +24,10 @@ Canonical internal reference for serving **Mistral NemoChonk Nano 95B-A7B Previe
 | 12-23 | same engine, graph cache off, all 28 layers in RAM or no start | 128K, now 28 pinned (27 in the speed test) | 41.5 over 9,000 tokens | - | **Live**: fixes the abort near 5,000 tokens. Quality gate not rerun | [E15] |
 | 12-24 | **Strata v0.2.42 `ncx`**, `GSQ-RCO-IQ3_S`, DMTP-5 | 128K | 76.5 (code, temperature 1.0), 72.2 at 116K | 1,580 (18K), 1,521 (116K) | **Live** as `nemochonk-95b-a7b-iq3s`, the daily. Slightly lower quality than MXFP4 | [E16] |
 | 12-24 | Same engine + PRs 10758, 10932, same weights + vision encoder | 128K | 70 to 82 on picture prompts | about 1,565 (53K) | **Live** as `nemochonk-95b-a7b-iq3s-vision`. A 1288x728 screenshot takes 2.0 s, 58.6 s on the CPU | [E17] |
+| 12-25 | **Strata v0.2.44 `ncx`** (engine 0.1.96) + PRs 11638, 10932, 10758 | 128K | 78 (temperature 1.0), 70 to 73 at 116K | 2,000 (16K to 18K), 1,880 (116K) | **Live** as `nemochonk-95b-a7b-iq3s-vision`. Reads 24 to 27% faster, same quality. The text-only fallback stays on v0.2.42 | [E18] |
 | 12-29 | Strata 0.2.44 IQ3_S, 4070 memory settings (`NCX_TMAX=512`, `NCX_SCRATCH_MAX=64`) | 128K configured | 81.43 vs 78.24 greedy (74.56 vs 72.60 sampled) | See report | **Experiment only (not deployed).** Freed 153 expert slots (+2.7% sampled decode), +0.45 s at 116K. Stock settings stay live. | [E19] |
+| 12-29 | `adastrata` `cand/2026-12-29/ncx-kv-stream` (`48e66ea35`, `NCX_KV_RESIDENT=8192`) | 128K `q8_0` | 78.28 vs 78.89 / 78.17 | 18K TTFT 12.27 s vs 9.27 / 9.44 s (+31%) | **Not carried (128K `q8_0`).** Disabled stock elastic KV (-35 hot slots: 2,815 vs 2,850) and added PCIe contention past 8K (+146–162 MiB free VRAM, 14/14 hashes exact). Revisit only for >128K or BF16 KV. | [E20] |
+| 12-29 | `strata-ncx-0244` + `NCX_SPEC_MTPGATE=0` (zero-compile sampled DMTP-5 gate override) | 128K `q8_0` | Daily `T=1.0, min_p=0.005`: 72.60 vs 71.97 / 71.58 (+1.1%); Tight `top_p=0.95, top_k=20`: 77.36 vs 72.97 / 74.37 (+5.0%) | 18K TTFT 9.38 s vs 9.44 / 9.47 s | **Not promoted as default.** Lifted sampled DMTP-5 usage 4.9× (8–13% -> 52.1%) with 15/15 exact SHA-256 hashes (lossless), but extra 12 GB PCIe expert misses nearly offset gains at `top_p=1.0`; optional opt-in for tighter `top_k=20` code sampling. | [E21] |
 
 Rows differ in context, prompt and pinned layers, so they show history, not a controlled comparison. §3 has the controlled ones.
 
@@ -49,7 +52,10 @@ Evidence:
 - **[E15]** [`logs/results/nemochonk-graph-cache-20261223/`](../logs/results/nemochonk-graph-cache-20261223/README.md) (out of GPU memory in long replies, RAM check at start)
 - **[E16]** [`logs/results/nemochonk-iq3s-strata-20261224/`](../logs/results/nemochonk-iq3s-strata-20261224/README.md) (IQ3_S on Strata `ncx`: speed, drafting, quality, go-live checks)
 - **[E17]** [`logs/results/nemochonk-iq3s-vision-20261224/`](../logs/results/nemochonk-iq3s-vision-20261224/README.md) (IQ3_S with images: speed, tool pictures, quality)
+- **[E18]** [`logs/results/nemochonk-iq3s-strata-0244-20261225/`](../logs/results/nemochonk-iq3s-strata-0244-20261225/README.md) (Strata 0.2.44 against 0.2.42: speed, pictures, quality)
 - **[E19]** [`logs/results/nemo-4070-20261229/`](../logs/results/nemo-4070-20261229/README.md) (RTX 4070 opt-in memory experiment: `NCX_TMAX=512`, `NCX_SCRATCH_MAX=64`) and [`logs/results/adastrata-integration-20261229/`](../logs/results/adastrata-integration-20261229/README.md) (three-engine `adastrata` `develop` integration)
+- **[E20]** [`logs/results/ncx-kv-stream-20261229/`](../logs/results/ncx-kv-stream-20261229/README.md) (`--kv-resident 8192` / `48e66ea35` vs stock elastic KV at 128K `q8_0`: not carried, preserved on tag `cand/2026-12-29/ncx-kv-stream`)
+- **[E21]** [`logs/results/ncx-mtpgate0-20261229/`](../logs/results/ncx-mtpgate0-20261229/README.md) (`NCX_SPEC_MTPGATE=0` sampled DMTP-5 A/B on `strata-ncx-0244`: 15/15 exact hashes, +1.1% on daily `top_p=1.0, min_p=0.005`, +5.0% on `top_p=0.95, top_k=20`; not promoted as default)
 
 ---
 
@@ -67,7 +73,7 @@ This table is the shared setup, written for the text-only profile. The differenc
 | Engine | `vendor/strata-ncx-topk`, branch `ncx-0242-topk`: Strata v0.2.42 + PRs 11440, 11442, 11446, 11136 + PCIe wake-up fix. Server files: `vendor/strata-ncx-patched` |
 | Config | `vendor/strata-ncx-patched/strata-nemochonk-iq3s.json`, mirror in `maintenance/configs/strata/` |
 | Context, K/V | 128K, `q8_0` |
-| Conversations | One request at a time; up to 4 parked in 3 GiB of RAM, so agents taking turns do not reread their prompts |
+| Conversations | One request at a time; up to 8 parked in 6 GiB of RAM (bumped from 4 / 3 GiB on 2026-12-25 after hitting 6 evictions with 4 concurrent agents), so agents taking turns do not reread their prompts |
 | Images | Only in the vision profile (below) |
 
 - **Against MXFP4:** about 1.5 times the writing speed; same top token 92.8%, KLD 0.042, perplexity about 3% higher. The loss is the
@@ -79,10 +85,12 @@ This table is the shared setup, written for the text-only profile. The differenc
   custom file named in `system_prompt_id`.
 - **Vibe says the sign-in expired:** on KPC it switched between the KDE keyring and `~/.vibe/oidc_tokens.json`, depending on how it was started.
   `VIBE_TOKEN_STORE=file` in `~/.zshenv` and `~/.config/environment.d/vibe.conf` fixes the location. Set 2026-12-24.
+- **Vibe subagents on local models (2026-12-25):** Vibe 3.2.9 enables `tools.subagent` in `run_typescript` by default (up to 32 concurrent), and `enable_subagents` / `max_concurrent_subagents` are global settings only (no per-model override). On a single-slot engine, a single Vibe session spawned 6 child subagents and piled up 2–4 queued requests (waits up to 519 s) while thrashing the conv-cache. Use `vibe --agent local` (`~/.vibe/agents/local.toml` sets `active_model = "nemochonk-local"` and `enable_subagents = false`) so local sessions work solo while plain `vibe` keeps subagents enabled for cloud models.
 - **Transcription unloads it:** each `cohere-transcribe-2.0` request evicts NemoChonk, and the next chat waits 50 to 80 s for a reload.
 - **Do not raise the expert slots further:** 3,122 slots left 69 MiB of VRAM free, for about 2% more speed [E16].
 - **Rollback of PR 11136:** set `exe` and `cwd` in the JSON back to `vendor/strata-ncx-patched/build-ada`.
 - **Decision (2026-12-24):** keep both. MXFP4 stays installed and keeps being optimized; lower quants are the option when speed matters more.
+- **Conv-cache bump (2026-12-25):** live logs on `nemochonk-95b-a7b-iq3s-vision` showed `slots=4/4` with 6 evictions (parking 20K–86K chats) while 4 agents took turns (`3 still waiting`), with ~11 GiB host RAM still available (`free -m`). Both IQ3_S JSON configs and their `maintenance/configs/strata/` mirrors were bumped from `--conversation-cache-mib 3072 --conversation-cache-slots 4` to `6144` / `8`. Also confirmed the tokenizer `chat_template.jinja` unconditionally emits `[THINK]...[/THINK]` whenever a client sends `reasoning_content` / `thinking` (no strip flag), and live DMTP-5 acceptance was 63.3% (13,940/22,021) with lookup 69.0% (3,089/4,475) across 64 requests. Takes effect on the next model reload or `llama-swap` restart.
 - **Rollback:** move the `nemochonk` alias back to `nemochonk-95b-a7b` in `llama-swap.yaml`.
 
 ### Images on the 3-bit build: `nemochonk-95b-a7b-iq3s-vision` (since 2026-12-24)
@@ -92,8 +100,9 @@ Everything as in the daily, with these differences [E17]:
 | | |
 |---|---|
 | Aliases | `nemochonk`, `nemochonk-iq3s-vision`, `local/mistral-5-0-nano` (for Vibe) |
-| Engine and server | `vendor/strata-ncx-vision`, `carteakey/adastrata` branch `ncx`: the text-only engine + PR 10758 (borrowed VRAM for pictures) + PR 10932 (pictures returned by tools) |
-| Config | `vendor/strata-ncx-vision/strata-nemochonk-iq3s-vision.json`, mirror in `maintenance/configs/strata/` |
+| Engine and server | `vendor/strata-ncx-0244`, branch `ncx-0244` (only on this PC so far): Strata v0.2.44 + AVX-VNNI, zero-lane skip, PCIe wake-up fix + PRs 10932, 11638, 10758. Before 2026-12-25: `vendor/strata-ncx-vision` (v0.2.42) |
+| Config | `vendor/strata-ncx-0244/strata-nemochonk-iq3s-vision.json`, mirror in `maintenance/configs/strata/` |
+| Rollback | Point `strata_ncx_vision_server` and `strata_ncx_vision_config` in `llama-swap.yaml` back to `vendor/strata-ncx-vision/` |
 | Vision encoder | `NemoChonk-Nano-95B-A7B-Vision.strata`, 1.62 GiB, kept in RAM |
 | Tokenizer | Its own folder, `...-Strata-vision/tokenizer`: the server reads the chat template there, and PR 10932 needs the new one |
 

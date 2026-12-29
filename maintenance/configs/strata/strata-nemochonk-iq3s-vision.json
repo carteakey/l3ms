@@ -1,15 +1,15 @@
 {
-  "exe": "/home/kchauhan/repos/l3ms/vendor/strata-ncx-vision/build-ada/strata-nemochonk",
+  "exe": "/home/kchauhan/repos/l3ms/vendor/strata-ncx-0244/build-ada/strata-nemochonk",
   "lib_dirs": [
     "/opt/cuda/lib64"
   ],
-  "cwd": "/home/kchauhan/repos/l3ms/vendor/strata-ncx-vision/build-ada",
+  "cwd": "/home/kchauhan/repos/l3ms/vendor/strata-ncx-0244/build-ada",
   "tokenizer": "/mnt/dev/models/strata-engine/NemoChonk-Nano-95B-A7B-Preview-Strata-vision/tokenizer",
   "model_name": "nemochonk-95b-a7b-iq3s-vision",
   "arch": "nemochonk",
   "family": "nemochonk",
   "backend": "cuda",
-  "log": "/home/kchauhan/repos/l3ms/vendor/strata-ncx-vision/strata-nemochonk-iq3s-vision.log",
+  "log": "/home/kchauhan/repos/l3ms/vendor/strata-ncx-0244/strata-nemochonk-iq3s-vision.log",
   "port": 8089,
   "gpu": 0,
   "sampling": {
@@ -32,9 +32,9 @@
     "--dmtp5",
     "/mnt/dev/models/strata-engine/NemoChonk-Nano-95B-A7B-Preview-Strata/NemoChonk-Nano-95B-A7B-DMTP5.strata",
     "--conversation-cache-mib",
-    "3072",
+    "6144",
     "--conversation-cache-slots",
-    "4"
+    "8"
   ],
   "allowed_hosts": [
     "yeti-cachy.llama-alnair.ts.net",

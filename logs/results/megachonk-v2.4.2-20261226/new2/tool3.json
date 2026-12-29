@@ -1,0 +1,55 @@
+{
+ "choices": [
+  {
+   "finish_reason": "tool_calls",
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "",
+    "reasoning_content": "I need respond to user request. Should use read_file for both at once. Should inspect tool schema path string max_lines integer. Should call multi_tool_use.parallel with two read_file calls, each path /etc/hosts and /etc/fstab max_lines 20. Then after results respond likely show contents. Should be careful actual environment files accessible? I'll call.",
+    "tool_calls": [
+     {
+      "type": "function",
+      "function": {
+       "name": "read_file",
+       "arguments": "{\"path\": \"/etc/hosts\", \"max_lines\": 20}"
+      },
+      "id": "crQLKljFY8AD1v8AhhA9q1udgQLJdWiS"
+     },
+     {
+      "type": "function",
+      "function": {
+       "name": "read_file",
+       "arguments": "{\"path\": \"/etc/fstab\", \"max_lines\": 20}"
+      },
+      "id": "ZUbcthg9Zs6z2uULHTe5itzYr4gT5mGr"
+     }
+    ]
+   }
+  }
+ ],
+ "created": 1798272253,
+ "model": "x",
+ "system_fingerprint": "b11-ab5cbf0",
+ "object": "chat.completion",
+ "usage": {
+  "completion_tokens": 116,
+  "prompt_tokens": 223,
+  "total_tokens": 339,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  }
+ },
+ "id": "chatcmpl-rVkzThDYh0yvtSVP0NCTwUd2JSYbts2y",
+ "timings": {
+  "cache_n": 0,
+  "prompt_n": 223,
+  "prompt_ms": 1119.669,
+  "prompt_per_token_ms": 5.020937219730942,
+  "prompt_per_second": 199.1660035242558,
+  "predicted_n": 116,
+  "predicted_ms": 2125.188,
+  "predicted_per_token_ms": 18.479895652173912,
+  "predicted_per_second": 54.11285966229811
+ }
+}

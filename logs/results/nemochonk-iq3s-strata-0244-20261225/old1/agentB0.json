@@ -1,0 +1,42 @@
+{
+ "id": "chatcmpl-abc04a31e9634906bf72110e",
+ "object": "chat.completion",
+ "created": 1798258428,
+ "model": "nemochonk-95b-a7b-iq3s-vision",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "",
+    "reasoning_content": "I need respond to user: giant changelog, asks \"Summarise in one line.\" Should provide one-line summary. Should understand context: User pasted detailed changelog of repo changes across serving, media, TUI, breaking changes. Should condense into one line. I should produce concise single sentence capturing major themes: broad optimization/refactor of inference/workbench stack: Strata performance tuning/docs, media generator improvements, TUI redesign, toolkits folded into root, removal legacy coordinator/direct lanes, router-native routing, with measurements and breaking changes. Should have one line. Could say: \"A broad repository overhaul tunes and documents Strata serving, improves ComfyUI/media routing and generators, and redesigns the L3MS workbench while folding toolkits into the root and removing legacy coordinator/direct lanes\u2014introducing several breaking workflow changes.\" That's one line. Perhaps mention benchmark results? One line summary likely enough. Should avoid over-detail. Ensure no unsupported assertions. Could mention measured optimizations and safer GPU handling. I should just output one sentence, no bullets. I'll formulate crisp: \"A large maintenance overhaul improves Strata serving and media generation through measured tuning and llama-swap"
+   },
+   "finish_reason": "length"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 16249,
+  "completion_tokens": 250,
+  "total_tokens": 16499,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 249
+  },
+  "service_tier": "standard"
+ },
+ "timings": {
+  "cache_n": 0,
+  "prompt_n": 16249,
+  "prompt_ms": 10312.0,
+  "prompt_per_token_ms": 0.635,
+  "prompt_per_second": 1575.7,
+  "predicted_n": 250,
+  "predicted_ms": 3630.6,
+  "predicted_per_token_ms": 14.522,
+  "predicted_per_second": 68.9,
+  "draft_n": 100,
+  "draft_n_accepted": 58
+ }
+}

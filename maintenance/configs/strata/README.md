@@ -15,7 +15,7 @@ Because `vendor/` is gitignored, `maintenance/profile_resolver.py` and `src/prof
 | `strata-qwen4-35b-a3b-iq3xxs-df2-k8v4.json` | `vendor/strata-q4-next/` | `qwen4-35b-a3b` | Primary preload: GSQ-RCO-IQ3_XXS + Q8_0 PLE + DFlash 2 (`--spec 6 --draft-conf 0.35`), 256k `k8v4` `--kv-grow`, engine `0.1.89` defaults |
 | `strata-qwen4-35b-a3b-iq3xxs-df2-k8v4-vision.json` | `vendor/strata-q4-next/` | `qwen4-35b-a3b` | **Live since 2026-12-25**: the same plus pictures, on engine and Control `0.1.97` since 2026-12-29. The row above is the older text-only setup on `0.1.89`; to use it, also set the Control paths in `llama-swap.yaml` back to `0.1.90` |
 | `strata-nemochonk-iq3s.json` | `vendor/strata-ncx-patched/` | `nemochonk-95b-a7b-iq3s` | NemoChonk 95B GSQ-RCO IQ3_S + DMTP-5 on `ncx`, 128k `q8_0`, `NCX_SPEC_CPU=0`, 3 GiB conversation cache |
-| `strata-nemochonk-iq3s-vision.json` | `vendor/strata-ncx-vision/` | `nemochonk-95b-a7b-iq3s-vision` | The same, plus the vision encoder in RAM |
+| `strata-nemochonk-iq3s-vision.json` | `vendor/strata-ncx-0244/` | `nemochonk-95b-a7b-iq3s-vision` | The same, plus the vision encoder in RAM |
 | `strata-ud-iq2_xs-ple_q8.json` | `vendor/polystrata-lean/` | `qwen38-flash-next-plat` | Deep reasoning 180B MoE: UD-IQ2_XS + Q8_0 PLE + MTP (`--spec 4`), 128k `k8v4` `--kv-grow`, `STRATA_HC_Q8=1`, `STRATA_ADAPT_FETCH=1` |
 | `strata-vision-ple_q8.json` | `vendor/polystrata-lean/` | `qwen38-flash-next-plat-vision` | Multimodal Qwen3.8-Flash-Next UD-IQ2_XS + CPU `strata-vision` (`mmproj-F16`) |
 | `polystrata-inkling2-iq3s-256k.json` | `vendor/polystrata-lean/` | `inkling-2-mini` | Inkling 2 Mini GSQ-RCO IQ3_S + DFlash 2 Q8_0 + CPU `strata-vision`, 256k elastic FP8 (`--vram-pool --loop-bf16`) |

@@ -1,0 +1,42 @@
+{
+ "id": "chatcmpl-d297db4c463b4274ba9bd515",
+ "object": "chat.completion",
+ "created": 1798258649,
+ "model": "nemochonk-95b-a7b-iq3s-vision",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "",
+    "reasoning_content": "I need respond to user latest: \"Say it in five words.\" Context huge user request \"Summarise in one line.\" then assistant \"ok\", now user says say it in five words. Should infer wants summary in five words, likely of entire huge text. Should produce exactly five words summarizing. Should determine best concise summary. Huge changelog about repo changes: Strata tuning benchmarks/docs, media generation improvements, TUI workbench simplification, toolkit/root cleanup, etc. Should have five words. Could say \"Streamlined serving, media, and tooling.\" Count Streamlined(1) serving(2) media(3) and(4) tooling(5). Good. Or \"Optimized serving, media workflows, and tooling.\" 6? Optimized1 serving2 media3 workflows4 and 5 tooling6. Should have exactly five: \"Streamlined serving, media, and tooling.\" five words, though punctuation. This captures. Could be \"Simplified tooling, improved serving, media.\" Simpler1? \"Simplified tooling, improved serving, media.\" words: Simplified1 tooling2 improved3 serving4 media5. Awkward. \"Upgraded"
+   },
+   "finish_reason": "length"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 16259,
+  "completion_tokens": 250,
+  "total_tokens": 16509,
+  "prompt_tokens_details": {
+   "cached_tokens": 16249
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 249
+  },
+  "service_tier": "standard"
+ },
+ "timings": {
+  "cache_n": 16249,
+  "prompt_n": 10,
+  "prompt_ms": 131.2,
+  "prompt_per_token_ms": 13.118,
+  "prompt_per_second": 76.2,
+  "predicted_n": 250,
+  "predicted_ms": 2920.7,
+  "predicted_per_token_ms": 11.683,
+  "predicted_per_second": 85.6,
+  "draft_n": 136,
+  "draft_n_accepted": 89
+ }
+}

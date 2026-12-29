@@ -1,0 +1,37 @@
+{
+ "choices": [
+  {
+   "finish_reason": "length",
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "",
+    "reasoning_content": "I need respond to user: User provided huge changelog and asked \"Summarise in one line.\" Assistant previously answered \"This release tunes and benchmarks the Strata/llama.cpp\" (incomplete). Now user says \"Say it in five words.\" I'll produce exactly five words summarizing. Should think of concise five-word line. Content: release tunes and benchmarks Strata/llama.cpp, adds media tooling and TUI changes, lots. Should have five words. Could say \"Tuning Strata, media, and workbench improvements.\" Count Tuning1 Strata2 media3 and 4 workbench5 improvements6. Should have exactly five. \"Tuning Strata, media, workbench improvements shipped.\" Tuning1 Strata2 media3 workbench4 improvements5 shipped6. \"Strata tuning and media improvements.\" Strata1 tuning2 and 3 media4 improvements5. Good, but omits TUI. Five words summary broad: \"Strata, media, and workbench improvements.\" Strata1 media2 and 3 workbench4 improvements5. This is exactly five words (punctuation ignored). Could be better: \"Strata tuning, media, workbench upgrades"
+   }
+  }
+ ],
+ "created": 1798272513,
+ "model": "x",
+ "system_fingerprint": "b11-ab5cbf0",
+ "object": "chat.completion",
+ "usage": {
+  "completion_tokens": 250,
+  "prompt_tokens": 16270,
+  "total_tokens": 16520,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  }
+ },
+ "id": "chatcmpl-w88LGm6DTk0vol64PGqyRsmUyjGgafAP",
+ "timings": {
+  "cache_n": 0,
+  "prompt_n": 16270,
+  "prompt_ms": 15406.817,
+  "prompt_per_token_ms": 0.9469463429625077,
+  "prompt_per_second": 1056.0260435364423,
+  "predicted_n": 250,
+  "predicted_ms": 5594.003,
+  "predicted_per_token_ms": 22.465875502008032,
+  "predicted_per_second": 44.51195324707549
+ }
+}

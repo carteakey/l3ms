@@ -1,0 +1,37 @@
+{
+ "choices": [
+  {
+   "finish_reason": "length",
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "",
+    "reasoning_content": "I need respond to user \"Say it in five words.\" Should infer context: User provided huge changelog and asked \"Summarise in one line.\" Assistant responded \"ok\" (weird). Now user asks say it in five words. I'll produce exactly five words summarizing changelog. Should decide content. Should be concise, exactly 5 words. Perhaps \"Model upgrades improve reliability, speed, and observability.\" Count Model1 upgrades2 improve3 reliability4 speed5 and 6 observability7. Should have five. \"Model upgrades boost speed, reliability, and observability.\" Model1 upgrades2 boost3 speed4 reliability5 and 6 observability7. Should have five words. \"Upgrades improve model speed and reliability.\" Upgrades1 improve2 model3 speed4 and 5 reliability6. Six. \"Upgrades improve speed, reliability, and observability.\" Upgrades1 improve2 speed3 reliability4 and 5 observability6. Six. \"Model upgrades improve speed and reliability.\" Model1 upgrades2 improve3 speed4 and 5 reliability6. Six. Should have exactly five: \"Upgrades boost speed, reliability, observability.\" Upgrades1 boost2 speed3 reliability4 observ"
+   }
+  }
+ ],
+ "created": 1798271897,
+ "model": "x",
+ "system_fingerprint": "b11-ab5cbf0",
+ "object": "chat.completion",
+ "usage": {
+  "completion_tokens": 250,
+  "prompt_tokens": 18062,
+  "total_tokens": 18312,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  }
+ },
+ "id": "chatcmpl-hZYCVKueoCpler0Oeez52Vtly6pB5E0I",
+ "timings": {
+  "cache_n": 0,
+  "prompt_n": 18062,
+  "prompt_ms": 17292.19,
+  "prompt_per_token_ms": 0.9573795814417008,
+  "prompt_per_second": 1044.5177851966698,
+  "predicted_n": 250,
+  "predicted_ms": 4467.505,
+  "predicted_per_token_ms": 17.94178714859438,
+  "predicted_per_second": 55.73580779428338
+ }
+}
