@@ -167,6 +167,7 @@ def run(tag):
     env = ["L3MS_ROOT=" + str(root)]
     path = cmd.split("--config ")[1].split()[0]
     assert "--host 127.0.0.1" in cmd and "--port 18089" in cmd
+    cand_exp = os.environ.get("CANDIDATE_EXPERIMENT")
     subprocess.run(
         [
             sys.executable,
@@ -176,11 +177,12 @@ def run(tag):
             "--arm",
             str(folder),
         ]
-        + (["--candidate"] if arm == "candidate" else []),
+        + (["--candidate"] if arm == "candidate" else [])
+        + (["--experiment", cand_exp] if arm == "candidate" and cand_exp else []),
         check=True,
     )
     cfg = json.loads((folder / "engine.json").read_text())
-    print(tag, "executable", cfg["exe"], file=sys.stderr, flush=True)
+    print(tag, "executable", cfg["exe"], "env", cfg.get("env", {}), file=sys.stderr, flush=True)
     cmd = cmd.replace(path, str(folder / "engine.json"))
     spec = {"cmd": cmd, "env": env, "proxy": "http://127.0.0.1:18089"}
     path = folder / "private.yaml"
