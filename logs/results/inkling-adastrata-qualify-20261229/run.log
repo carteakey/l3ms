@@ -1,0 +1,88 @@
+=== bench-env frontmatter ===
+---
+# System Environment Frontmatter (l3ms bench standard)
+# bench_sys_json: {"kernel":"7.4.0-3-cachyos","session":"graphical","llama_swap_active":true,"cpu_model":"12th Gen Intel(R) Core(TM) i5-12600K","cpu_governor":"performance","cpu_epp":"performance","hwp_status":"active","hwp_min_perf_pct":17,"hwp_max_perf_pct":100,"hwp_no_turbo":0,"hwp_dynamic_boost":0,"cpu_governors":"performance","power_profile":"performance","cpu_temp_c":34.0,"ram_speed_mts":5200,"ram_topology":"4x16 GiB DDR5","mem_total_gib":61.63,"mem_free_gib":17.93,"mem_available_gib":31.81,"mem_active_anon_gib":3.1,"zram_used_mib":14107.91,"thp":"[always] madvise never","gpu_model":"NVIDIA GeForce RTX 4070","gpu_driver":"620.85.02","vram_total_mib":12282,"vram_free_baseline_mib":671,"vram_used_baseline_mib":11255,"gpu_temp_c":38.91,"pcie_link":"Gen1 (max Gen4)"}
+sys_env:
+  kernel: "7.4.0-3-cachyos"
+  session: "graphical"
+  llama_swap_active: true
+cpu:
+  model: "12th Gen Intel(R) Core(TM) i5-12600K"
+  governor: "performance"
+  governors_all: "performance"
+  epp: "performance"
+  hwp_status: "active"
+  hwp_min_perf_pct: 17
+  hwp_max_perf_pct: 100
+  hwp_no_turbo: 0
+  hwp_dynamic_boost: 0
+  power_profile: "performance"
+  temp_c: 34.0
+memory:
+  ram_speed_mts: 5200
+  ram_topology: "4x16 GiB DDR5"
+  mem_total_gib: 61.63
+  mem_free_gib: 17.93
+  mem_available_gib: 31.81
+  mem_active_anon_gib: 3.1
+  zram_used_mib: 14107.91
+  thp: "[always] madvise never"
+gpu:
+  model: "NVIDIA GeForce RTX 4070"
+  driver: "620.85.02"
+  vram_total_mib: 12282
+  vram_free_baseline_mib: 671
+  vram_used_baseline_mib: 11255
+  temp_c: 38.91
+  pcie_link: "Gen1 (max Gen4)"
+  # pcie_link is sampled once, at harness start. An idle card reports Gen1 through ASPM
+  # downclocking (measured 2026-10-28: Gen1 sampled after the handoff, Gen4 16x with the model
+  # loaded), so re-check with `nvidia-smi -q | grep -A6 "GPU Link Info"` while a model is on the
+  # card before reading a low link gen as the reason an expert-streaming arm lost.
+---
+=== git revisions ===
+l3ms: 9b5e27f
+polystrata-lean: v0.2.20-poly.12-78-gd0dfb7d29
+adastrata-integration: v0.2.20-poly.12-90-g4385774e8
+require_heavy_slot: slot taken
+== served1 c0 (avail 47361 MiB)
+   204859392 bytes
+== served1 c1 (avail 46984 MiB)
+   204859392 bytes
+== served1 c2 (avail 47770 MiB)
+   204859392 bytes
+== served1 c3 (avail 47987 MiB)
+   204859392 bytes
+== develop1 c0 (avail 48067 MiB)
+   204859392 bytes
+== develop1 c1 (avail 48245 MiB)
+   204859392 bytes
+== develop1 c2 (avail 47878 MiB)
+   204859392 bytes
+== develop1 c3 (avail 49090 MiB)
+   204859392 bytes
+== served2 c0 (avail 49113 MiB)
+   204859392 bytes
+== served2 c1 (avail 47024 MiB)
+   204859392 bytes
+== served2 c2 (avail 49512 MiB)
+   204859392 bytes
+== served2 c3 (avail 49867 MiB)
+   204859392 bytes
+== develop2 c0 (avail 49568 MiB)
+   204859392 bytes
+== develop2 c1 (avail 49678 MiB)
+   204859392 bytes
+== develop2 c2 (avail 50011 MiB)
+   204859392 bytes
+== develop2 c3 (avail 50911 MiB)
+   204859392 bytes
+bench_router_restore: llama-swap.service restarted (it was active before the heavy job)
+=== full-vocab scoring vs served1 (floor = served2) ===
+inkling-served1        top1 100.00%  KLD 0.000000  p99 0.00000  next 70.41%  (1024 positions)
+inkling-served2        top1 98.24%  KLD 0.004202  p99 0.03841  next 70.51%  (1024 positions)
+inkling-served2        top1 98.24%  KLD 0.004202  p99 0.03841  next 70.51%  (1024 positions)
+inkling-develop1       top1 98.15%  KLD 0.002713  p99 0.02858  next 70.70%  (1024 positions)
+inkling-develop2       top1 98.24%  KLD 0.003704  p99 0.03743  next 70.51%  (1024 positions)
+=== develop self-consistency (develop1 vs develop2) ===
+inkling-develop2       top1 98.34%  KLD 0.003086  p99 0.02794  next 70.51%  (1024 positions)

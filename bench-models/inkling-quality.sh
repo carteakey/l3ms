@@ -48,6 +48,9 @@ case "$ARM" in
   async0iq8off) BIN="$MAIN"; EXTRA=(--format raw --no-loop-bf16); export STRATA_POLY_ASYNC_RETURN=0 STRATA_POLY_CPU_IQ8=0 ;;
   async0xoroff) BIN="$MAIN"; EXTRA=(--format raw --no-loop-bf16); export STRATA_POLY_ASYNC_RETURN=0 STRATA_POLY_FDEC_XOR=0 ;;
   async0moeoff) BIN="$MAIN"; EXTRA=(--format raw --no-loop-bf16); export STRATA_POLY_ASYNC_RETURN=0 STRATA_POLY_MOE_FUSED=0 ;;
+  # Current served polystrata-lean vs adastrata develop (both support --format raw --loop-bf16)
+  served1|served2)   BIN="$LEAN"; EXTRA=(--format raw --loop-bf16 --lock-experts --threads 12); export STRATA_FORCE_BLOCK_DRAFT=1 STRATA_POLY_ASYNC_RETURN=0 ;;
+  develop1|develop2) BIN="${ADA_BIN:-$REPO/vendor/adastrata-integration/build/poly_logits_dump}"; EXTRA=(--format raw --loop-bf16 --lock-experts --threads 12); export STRATA_FORCE_BLOCK_DRAFT=1 STRATA_POLY_ASYNC_RETURN=0 ;;
   *) echo "unknown arm $ARM"; exit 2 ;;
 esac
 [ -x "$BIN" ] || { echo "missing $BIN"; exit 1; }

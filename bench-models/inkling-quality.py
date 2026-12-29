@@ -48,6 +48,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("arms", nargs="+")
     ap.add_argument("--ref", default="lean")
+    ap.add_argument("--floor-arm", default="lean2")
     ap.add_argument("--chunks", default="0,1,2,3")
     ap.add_argument("--profile", default="", help="served llama-swap profile id")
     ap.add_argument("--profile-arm", default="", help="only tag this arm with --profile (default: all when --profile is set)")
@@ -87,7 +88,7 @@ def main():
             res["profile_signature"] = sig
         if eb:
             res["engine_build"] = eb
-        if arm == "lean2":
+        if arm == a.floor_arm:
             floor = res["top1_agree"]
         results.append(res)
     for res in results:

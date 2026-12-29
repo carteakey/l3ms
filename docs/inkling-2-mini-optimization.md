@@ -6,7 +6,7 @@ Empirical architecture notes, tensor placement math, GPU MoE LRU caching, DSpark
 
 ---
 
-[2026-12-29 adastrata integration](../logs/results/adastrata-integration-20261229/README.md). The first live start twice underestimated PCIe bandwidth. The fork has a bounded probe retry on develop. Serving unchanged.
+[2026-12-29 adastrata integration](../logs/results/adastrata-integration-20261229/README.md). The first live start twice underestimated PCIe bandwidth. The fork has a bounded probe retry on develop. [2026-12-29 full-vocabulary quality gate](../logs/results/inkling-adastrata-qualify-20261229/README.md) passed (`develop` `4385774e8` KLD `0.00271` / `0.00370` vs live `polystrata-lean` noise floor `0.00420`, next-token `70.70%` / `70.51%` vs `70.41%` / `70.51%`, `1,024` full-vocab positions, `--loop-bf16`). Serving unchanged.
 
 ## 1. Architecture & GGUF Tensor Breakdown
 
