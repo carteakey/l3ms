@@ -23,7 +23,7 @@ Source comparisons reject identical bytes before taking the GPU, including symli
 The audit reached PolyStrata `929e0abdd` and Strata `60ae5d102` (v0.2.46). All eight fork checks passed. Keep the local PCIe retries pending equivalent cold-start evidence.
 
 - PolyStrata `0b07279e2` combines a BF16 draft head, an all-cached bypass and Qwen4 prefill changes. Inkling uses a Q8_0 DFlash 2 draft with partial expert residency. No direct match has been established for this profile.
-- Strata `431060661` bundles changes across engines. The ncx main-file changes adjust CPU sampling and HIP defaults. Review the vision allocation changes separately against the existing GPU-borrow and STOP tests.
+- Strata `431060661` bundles changes across engines. The ncx main-file changes adjust CPU sampling and HIP defaults. The [isolated vision allocation trial](../logs/results/ncx-vision-retry-20261229/README.md) still ran out of memory in resident mode. Keep borrowed vision.
 - Strata `48e66ea35` was already [tested and rejected](../logs/results/ncx-kv-stream-20261229/README.md) for the current NemoChonk profile.
 
 ## Branches and sources

@@ -1,0 +1,33 @@
+=== control ===
+control 51408 9bc0f0910d14cfe5c2874e0a98033ad61523093e0481645dac424ebaf3e55f98
+[ncx] vision encoder on GPU: VRAM 1.68 GiB, RAM 0.00 GiB (1.2s)
+[ncx] elastic KV ON (granule 2.0 MiB, ctx=131072, kv=q8_0 from --kv)
+[ncx] host link 25.0 GB/s (pinned H2D): CPU experts off (off at >= 18 GB/s)
+[ncx] experts: POOL 1937 exact-size hot slots + 128 scratch x 2.58 MiB (4.73 GiB VRAM, elastic VMM), pinned RAM 33.16 GiB, pageable RAM 0.00 GiB, seeded 1937 hot experts in 48.8s
+[kv] pos 5: mapped 0.047 GiB of 0.78 GiB reserved; device used 11.37 GiB
+=== candidate ===
+candidate 51933 a89ffe44e05d6fbdb977b6ee35f4b34dbe5162a0390132ef4a18022577f520db
+[ncx] vision encoder on GPU: VRAM 1.68 GiB, RAM 0.00 GiB (1.2s)
+[ncx] elastic KV ON (granule 2.0 MiB, ctx=131072, kv=q8_0 from --kv)
+[ncx] host link 24.9 GB/s (pinned H2D): CPU experts off (off at >= 18 GB/s)
+[ncx] experts: POOL 1937 exact-size hot slots + 128 scratch x 2.58 MiB (4.73 GiB VRAM, elastic VMM), pinned RAM 33.16 GiB, pageable RAM 0.00 GiB, seeded 1937 hot experts in 48.1s
+[kv] pos 5: mapped 0.047 GiB of 0.78 GiB reserved; device used 11.37 GiB
+[vision-retry] bytes/element=4 heads=4 need=1310892544 free=293011456
+[vision-retry] bytes/element=4 heads=2 need=944706048 free=293011456
+[vision-retry] bytes/element=4 heads=1 need=761612800 free=293011456
+[vision-retry] bytes/element=2 heads=4 need=847839744 free=293011456
+[vision-retry] bytes/element=2 heads=2 need=573199872 free=293011456
+[vision-retry] bytes/element=2 heads=1 need=435879936 free=293011456
+=== borrowed ===
+borrowed 50631 a89ffe44e05d6fbdb977b6ee35f4b34dbe5162a0390132ef4a18022577f520db
+[ncx] vision encoder on CPU: VRAM 0.00 GiB, RAM 1.75 GiB (0.3s)
+[ncx] elastic KV ON (granule 2.0 MiB, ctx=131072, kv=q8_0 from --kv)
+[ncx] host link 25.0 GB/s (pinned H2D): CPU experts off (off at >= 18 GB/s)
+[ncx] experts: POOL 2849 exact-size hot slots + 128 scratch x 2.58 MiB (6.80 GiB VRAM, elastic VMM), pinned RAM 33.16 GiB, pageable RAM 0.00 GiB, seeded 2849 hot experts in 49.9s
+[kv] pos 5: mapped 0.047 GiB of 0.78 GiB reserved; device used 11.37 GiB
+[ncx] vision encode (GPU-borrowed): 1288x728 -> 1196 tokens in 2158.6 ms (patch 123.3, 30L 2020.3, proj 15.0)
+[ncx] vision encode (GPU-borrowed): 1288x728 -> 1196 tokens in 2050.2 ms (patch 2.4, 30L 2035.4, proj 12.4)
+[kv] pos 5: mapped 0.047 GiB of 0.78 GiB reserved; device used 11.38 GiB
+[ncx] vision encode (GPU-borrowed): 1288x728 -> 1196 tokens in 2057.7 ms (patch 2.5, 30L 2043.4, proj 11.8)
+[kv] pos 5: mapped 0.047 GiB of 0.78 GiB reserved; device used 11.39 GiB
+[ncx] vision encode (GPU-borrowed): 1288x728 -> 1196 tokens in 2076.7 ms (patch 2.5, 30L 2062.2, proj 12.0)
