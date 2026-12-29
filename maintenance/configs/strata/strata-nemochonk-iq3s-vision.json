@@ -1,5 +1,5 @@
 {
-  "exe": "/home/kchauhan/repos/l3ms/vendor/strata-ncx-0244/build-ada/strata-nemochonk",
+  "exe": "/home/kchauhan/repos/l3ms/vendor/adastrata-integration/build-ncx/strata-nemochonk",
   "lib_dirs": [
     "/opt/cuda/lib64"
   ],
@@ -34,7 +34,9 @@
     "--conversation-cache-mib",
     "6144",
     "--conversation-cache-slots",
-    "8"
+    "8",
+    "--conversation-cache-ckpts",
+    "3"
   ],
   "allowed_hosts": [
     "yeti-cachy.llama-alnair.ts.net",

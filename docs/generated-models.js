@@ -661,7 +661,7 @@ window.L3MS_DASHBOARD = {
       "benchmarkUrl": "https://github.com/carteakey/l3ms/blob/main/mtp_bench_gemma.py"
     },
     {
-      "profileSignature": "sha256:7a064f806d4c60e3a4cc9cdd564964e9ad4b3d2a9bd72a1cba0d819f4d390426",
+      "profileSignature": "sha256:d418eadf4db041eec8e6dee8b8e0f65cfa2b145adf8e30cb5138e4c03da8cd5e",
       "displayName": "NemoChonk 95B-A7B IQ3_S Vision (Strata ncx \u00b7 128K \u00b7 MTP)",
       "summary": "The daily 3-bit NemoChonk, for text and images. A 1288x728 screenshot is read in 2.0 s by borrowing VRAM for a moment, against 58.6 s on the CPU, and drafting stays on. Reads pictures that tools return. Text quality is identical to the text-only profile.",
       "role": "Large multimodal MoE (GSQ-RCO IQ3_S \u00b7 128K \u00b7 MTP)",
@@ -677,8 +677,8 @@ window.L3MS_DASHBOARD = {
       "tps": 78.0,
       "pp": 1995.0,
       "testedContext": "128k",
-      "cacheState": "q8_0 KV; 131,072 context; about 2,900 expert slots; DMTP-5 with 64 of 512 draft experts; NCX_SPEC_CPU=0, NCX_SPEC_SAMPLED=1; 3 GiB conversation cache, 4 slots; vision encoder in RAM (1.75 GiB), VRAM borrowed per picture",
-      "llamaCppCommit": "Niko1221/Strata v0.2.44 (engine 0.1.96) + PRs 11638, 10932, 10758 + local CPU and PCIe patches",
+      "cacheState": "q8_0 KV (0.002378 full-vocab KLD vs fp16); 131,072 context; ~2,849 expert slots; DMTP-5 with 64 of 512 draft experts; NCX_SPEC_CPU=0, NCX_SPEC_SAMPLED=1; 6 GiB conversation cache, 8 slots, --conversation-cache-ckpts 3 (-61.4% parked RAM); vision encoder in RAM (1.75 GiB), GPU-borrowed per picture with STOP cancellation",
+      "llamaCppCommit": "carteakey/adastrata develop (e48a72cf4, Strata v0.2.44 / 0.1.96 base) + GPU-borrowed image STOP (d65c59f33) + --conversation-cache-ckpts 3 (7bde81d64)",
       "quant": "GSQ-RCO IQ3_S (3.25 bpw) + Vision pack",
       "tags": [
         "MoE",
@@ -699,7 +699,7 @@ window.L3MS_DASHBOARD = {
       ],
       "context": "128k",
       "resolvedProfile": {
-        "engineId": "strata-ncx-0244-strata-nemochonk",
+        "engineId": "adastrata-integration-strata-nemochonk",
         "engineKind": "strata",
         "quant": "IQ3_S",
         "drafter": "none",
@@ -716,16 +716,16 @@ window.L3MS_DASHBOARD = {
         "pp": 1995.0,
         "tg": 78.0,
         "testedContext": "128k",
-        "cacheState": "q8_0 KV; 131,072 context; about 2,900 expert slots; DMTP-5 with 64 of 512 draft experts; NCX_SPEC_CPU=0, NCX_SPEC_SAMPLED=1; 3 GiB conversation cache, 4 slots; vision encoder in RAM (1.75 GiB), VRAM borrowed per picture",
+        "cacheState": "q8_0 KV (0.002378 full-vocab KLD vs fp16); 131,072 context; ~2,849 expert slots; DMTP-5 with 64 of 512 draft experts; NCX_SPEC_CPU=0, NCX_SPEC_SAMPLED=1; 6 GiB conversation cache, 8 slots, --conversation-cache-ckpts 3 (-61.4% parked RAM); vision encoder in RAM (1.75 GiB), GPU-borrowed per picture with STOP cancellation",
         "draftAcceptance": null,
-        "llamaCppCommit": "Niko1221/Strata v0.2.44 (engine 0.1.96) + PRs 11638, 10932, 10758 + local CPU and PCIe patches",
+        "llamaCppCommit": "carteakey/adastrata develop (e48a72cf4, Strata v0.2.44 / 0.1.96 base) + GPU-borrowed image STOP (d65c59f33) + --conversation-cache-ckpts 3 (7bde81d64)",
         "benchmarkCommand": "logs/results/nemochonk-iq3s-strata-0244-20261225/README.md"
       },
       "recipeKind": "strata",
       "recipeLabel": "Portable Strata / PolyStrata Recipe",
-      "command": "# Active engine runtime switches\nexport NCX_SPEC_CPU=\"0\"\nexport NCX_SPEC_SAMPLED=\"1\"\n\n# Launch server\nCPU_RANGE=\"${CPU_RANGE:-0-11}\"\nPORT=\"${PORT:-8080}\"\nSTRATA_NCX_PYTHON=\"/path/to/strata_ncx_python\"\nSTRATA_NCX_VISION_CONFIG=\"/path/to/strata_ncx_vision_config\"\nSTRATA_NCX_VISION_SERVER=\"/path/to/strata_ncx_vision_server\"\n\ntaskset -c \"$CPU_RANGE\" \"$STRATA_NCX_PYTHON\" \\\n  \"$STRATA_NCX_VISION_SERVER\" \\\n  --engine strata \\\n  --config \"$STRATA_NCX_VISION_CONFIG\" \\\n  --fit-max-tokens \\\n  --host 127.0.0.1 \\\n  --port \"$PORT\"\n\n# Portable engine JSON config excerpt\n{\n  \"exe\": \"./vendor/strata-ncx-0244/build-ada/strata-nemochonk\",\n  \"args\": [\n    \"--model\",\n    \"/path/to/model.gguf\",\n    \"--ctx\",\n    \"131072\",\n    \"--kv\",\n    \"q8_0\",\n    \"--dmtp5\",\n    \"/path/to/file\",\n    \"--conversation-cache-mib\",\n    \"6144\",\n    \"--conversation-cache-slots\",\n    \"8\"\n  ],\n  \"env\": {\n    \"NCX_SPEC_CPU\": \"0\",\n    \"NCX_SPEC_SAMPLED\": \"1\"\n  },\n  \"sampling\": {\n    \"temperature\": 1.0,\n    \"top_p\": 1.0,\n    \"min_p\": 0.005\n  }\n}",
+      "command": "# Active engine runtime switches\nexport NCX_SPEC_CPU=\"0\"\nexport NCX_SPEC_SAMPLED=\"1\"\n\n# Launch server\nCPU_RANGE=\"${CPU_RANGE:-0-11}\"\nPORT=\"${PORT:-8080}\"\nSTRATA_NCX_PYTHON=\"/path/to/strata_ncx_python\"\nSTRATA_NCX_VISION_CONFIG=\"/path/to/strata_ncx_vision_config\"\nSTRATA_NCX_VISION_SERVER=\"/path/to/strata_ncx_vision_server\"\n\ntaskset -c \"$CPU_RANGE\" \"$STRATA_NCX_PYTHON\" \\\n  \"$STRATA_NCX_VISION_SERVER\" \\\n  --engine strata \\\n  --config \"$STRATA_NCX_VISION_CONFIG\" \\\n  --fit-max-tokens \\\n  --host 127.0.0.1 \\\n  --port \"$PORT\"\n\n# Portable engine JSON config excerpt\n{\n  \"exe\": \"./vendor/adastrata-integration/build-ncx/strata-nemochonk\",\n  \"args\": [\n    \"--model\",\n    \"/path/to/model.gguf\",\n    \"--ctx\",\n    \"131072\",\n    \"--kv\",\n    \"q8_0\",\n    \"--dmtp5\",\n    \"/path/to/file\",\n    \"--conversation-cache-mib\",\n    \"6144\",\n    \"--conversation-cache-slots\",\n    \"8\",\n    \"--conversation-cache-ckpts\",\n    \"3\"\n  ],\n  \"env\": {\n    \"NCX_SPEC_CPU\": \"0\",\n    \"NCX_SPEC_SAMPLED\": \"1\"\n  },\n  \"sampling\": {\n    \"temperature\": 1.0,\n    \"top_p\": 1.0,\n    \"min_p\": 0.005\n  }\n}",
       "engineConfig": {
-        "exe": "./vendor/strata-ncx-0244/build-ada/strata-nemochonk",
+        "exe": "./vendor/adastrata-integration/build-ncx/strata-nemochonk",
         "args": [
           "--model",
           "/path/to/model.gguf",
@@ -738,7 +738,9 @@ window.L3MS_DASHBOARD = {
           "--conversation-cache-mib",
           "6144",
           "--conversation-cache-slots",
-          "8"
+          "8",
+          "--conversation-cache-ckpts",
+          "3"
         ],
         "env": {
           "NCX_SPEC_CPU": "0",
@@ -1888,18 +1890,18 @@ window.L3MS_DASHBOARD = {
         "id": "strata-ncx",
         "shortName": "Strata ncx",
         "runs": "NemoChonk 95B IQ3_S",
-        "name": "Strata 0.2.44 ncx (strata-ncx-0244)",
+        "name": "adastrata ncx (carteakey/adastrata develop, v0.2.44 base)",
         "role": "Daily NemoChonk 95B-A7B engine",
         "targets": [
           "nemochonk-95b-a7b-iq3s",
           "nemochonk-95b-a7b-iq3s-vision"
         ],
-        "arch": "Ada Lovelace sm_89 \u00b7 CUDA 13 \u00b7 vendor/strata-ncx-0244/build-ada/ncx (daily), vendor/strata-ncx-topk/build-ada/ncx (text-only fallback)",
+        "arch": "Ada Lovelace sm_89 \u00b7 CUDA 13 \u00b7 vendor/adastrata-integration/build-ncx/strata-nemochonk (daily, paired ncx-0244 Python control), vendor/strata-ncx-topk/build-ada/ncx (text-only fallback)",
         "commitStack": [
-          "Daily: Niko1221/Strata v0.2.44 (engine 0.1.96) with PRs 11638 (reading), 10932 and 10758 (pictures)",
+          "Daily: carteakey/adastrata develop (e48a72cf4, Strata v0.2.44 / engine 0.1.96 base) with PRs 11638, 10932, 10758, d65c59f33 (GPU-borrowed image STOP cancellation), and 7bde81d64 (--conversation-cache-ckpts 3, -61.4% parked RAM)",
           "Text-only fallback: v0.2.42 (engine 0.1.94)",
-          "Upstream PRs 11440 (drafting crash fix), 11442 (GPU zero-lane skip) 11446 (AVX-VNNI CPU experts) and 11136 (faster long-context search)",
-          "Local fix: wait for the PCIe link to wake up before measuring it"
+          "Upstream PRs 11440 (drafting crash fix), 11442 (GPU zero-lane skip), 11446 (AVX-VNNI CPU experts), and 11136 (faster long-context search)",
+          "Local fix: wait for the PCIe link to wake up before measuring it; full-vocab KLD 0.002378 vs fp16 KV (4,094/4,094 exact parity)"
         ],
         "highlights": "Runs NemoChonk 95B-A7B IQ3_S at about 78 t/s with MTP and about 2,000 t/s prefill at 18K tokens. It reads 24 to 27% faster than on 0.2.42.",
         "policy": "Kept apart from the Qwen4 and PolyStrata trees. Only GSQ-RCO GGUFs and .strata packs run on ncx; the MXFP4 build stays on MegaChonk."

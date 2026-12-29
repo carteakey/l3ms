@@ -1,0 +1,57 @@
+=== bench-env frontmatter ===
+---
+# System Environment Frontmatter (l3ms bench standard)
+# bench_sys_json: {"kernel":"7.4.0-3-cachyos","session":"graphical","llama_swap_active":true,"cpu_model":"12th Gen Intel(R) Core(TM) i5-12600K","cpu_governor":"performance","cpu_epp":"performance","hwp_status":"active","hwp_min_perf_pct":17,"hwp_max_perf_pct":100,"hwp_no_turbo":0,"hwp_dynamic_boost":0,"cpu_governors":"performance","power_profile":"performance","cpu_temp_c":34.0,"ram_speed_mts":5200,"ram_topology":"4x16 GiB DDR5","mem_total_gib":61.63,"mem_free_gib":11.99,"mem_available_gib":34.68,"mem_active_anon_gib":1.78,"zram_used_mib":15022.66,"thp":"[always] madvise never","gpu_model":"NVIDIA GeForce RTX 4070","gpu_driver":"620.85.02","vram_total_mib":12282,"vram_free_baseline_mib":654,"vram_used_baseline_mib":11271,"gpu_temp_c":40.27,"pcie_link":"Gen1 (max Gen4)"}
+sys_env:
+  kernel: "7.4.0-3-cachyos"
+  session: "graphical"
+  llama_swap_active: true
+cpu:
+  model: "12th Gen Intel(R) Core(TM) i5-12600K"
+  governor: "performance"
+  governors_all: "performance"
+  epp: "performance"
+  hwp_status: "active"
+  hwp_min_perf_pct: 17
+  hwp_max_perf_pct: 100
+  hwp_no_turbo: 0
+  hwp_dynamic_boost: 0
+  power_profile: "performance"
+  temp_c: 34.0
+memory:
+  ram_speed_mts: 5200
+  ram_topology: "4x16 GiB DDR5"
+  mem_total_gib: 61.63
+  mem_free_gib: 11.99
+  mem_available_gib: 34.68
+  mem_active_anon_gib: 1.78
+  zram_used_mib: 15022.66
+  thp: "[always] madvise never"
+gpu:
+  model: "NVIDIA GeForce RTX 4070"
+  driver: "620.85.02"
+  vram_total_mib: 12282
+  vram_free_baseline_mib: 654
+  vram_used_baseline_mib: 11271
+  temp_c: 40.27
+  pcie_link: "Gen1 (max Gen4)"
+  # pcie_link is sampled once, at harness start. An idle card reports Gen1 through ASPM
+  # downclocking (measured 2026-10-28: Gen1 sampled after the handoff, Gen4 16x with the model
+  # loaded), so re-check with `nvidia-smi -q | grep -A6 "GPU Link Info"` while a model is on the
+  # card before reading a low link gen as the reason an expert-streaming arm lost.
+---
+=== git revisions ===
+l3ms: 8607a57
+adastrata-integration: v0.2.20-poly.12-96-ge48a72cf4
+require_heavy_slot: slot taken
+[arm=live-ncx0244-q8] mem_avail=51833 MiB kv=q8_0 dump_full=False
+[arm=fp16-ref] mem_avail=52575 MiB kv=fp16 dump_full=True
+[arm=fp16-floor] mem_avail=51757 MiB kv=fp16 dump_full=True
+{"label": "nemo-fp16-floor", "profile": "", "date": "2026-12-29", "reference": "adastrata develop fp16 KV, same GSQ-RCO IQ3_S GGUF", "metric": "ncx golden full-vocab (262,144) teacher-forced", "engine_build": "v0.2.20-poly.12-96-ge48a72cf4", "note": "fp16 KV rerun (noise floor)", "positions": 1024, "top1_agree": 1.0, "kld_mean": 0.0, "kld_p99": 0.0, "next_acc": 0.64453, "floor": 1.0, "floor_kld": 0.0, "vs_live_4094_top1": 0.98144, "vs_live_4094_kld_top64": 0.001869, "vs_live_4094_max_abs_logp": 5.573852, "acc_4094": 0.68368}
+[arm=develop-q8-served] mem_avail=51030 MiB kv=q8_0 dump_full=True
+{"label": "nemo-develop-q8-served", "profile": "nemochonk-95b-a7b-iq3s-vision", "date": "2026-12-29", "reference": "adastrata develop fp16 KV, same GSQ-RCO IQ3_S GGUF", "metric": "ncx golden full-vocab (262,144) teacher-forced", "engine_build": "v0.2.20-poly.12-96-ge48a72cf4", "note": "served q8_0 KV (NCX_SPEC_CPU=0, NCX_SPEC_SAMPLED=1)", "positions": 1024, "top1_agree": 0.98242, "kld_mean": 0.002378, "kld_p99": 0.020066, "next_acc": 0.64062, "floor": 1.0, "floor_kld": 0.0, "vs_live_4094_top1": 1.0, "vs_live_4094_kld_top64": 0.0, "vs_live_4094_max_abs_logp": 0.0, "acc_4094": 0.68442}
+[arm=ablation-iq-grouped0] mem_avail=51182 MiB kv=q8_0 dump_full=True
+{"label": "nemo-ablation-iq-grouped0", "profile": "", "date": "2026-12-29", "reference": "adastrata develop fp16 KV, same GSQ-RCO IQ3_S GGUF", "metric": "ncx golden full-vocab (262,144) teacher-forced", "engine_build": "v0.2.20-poly.12-96-ge48a72cf4", "note": "ablation: NCX_IQ_GROUPED=0", "positions": 1024, "top1_agree": 0.9834, "kld_mean": 0.002223, "kld_p99": 0.021492, "next_acc": 0.64258, "floor": 1.0, "floor_kld": 0.0, "vs_live_4094_top1": 0.98095, "vs_live_4094_kld_top64": 0.001707, "vs_live_4094_max_abs_logp": 5.10794, "acc_4094": 0.68417}
+[arm=ablation-exp-i8-0] mem_avail=50898 MiB kv=q8_0 dump_full=True
+{"label": "nemo-ablation-exp-i8-0", "profile": "", "date": "2026-12-29", "reference": "adastrata develop fp16 KV, same GSQ-RCO IQ3_S GGUF", "metric": "ncx golden full-vocab (262,144) teacher-forced", "engine_build": "v0.2.20-poly.12-96-ge48a72cf4", "note": "ablation: NCX_EXP_I8=0 (float experts)", "positions": 1024, "top1_agree": 0.98242, "kld_mean": 0.002378, "kld_p99": 0.020066, "next_acc": 0.64062, "floor": 1.0, "floor_kld": 0.0, "vs_live_4094_top1": 1.0, "vs_live_4094_kld_top64": 0.0, "vs_live_4094_max_abs_logp": 0.0, "acc_4094": 0.68442}
+bench_router_restore: llama-swap.service restarted (it was active before the heavy job)

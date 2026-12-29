@@ -26,7 +26,7 @@ vendor/polystrata-lean/build/strata --version
 | :--- | :--- | :--- | :--- | :--- |
 | `qwen4-35b-a3b` | `strata-q4-next/components/shapes/q4_lite/engine/0.1.97-linux-x86_64-cuda-cuda13/strata` | **0.1.97** | 0.1.97 | `strata-q4-next/strata-qwen4-35b-a3b-iq3xxs-df2-k8v4-vision.json` |
 | `nemochonk-95b-a7b-iq3s` (added 2026-12-24) | `strata-ncx-topk/build-ada/ncx` (through the link `strata-nemochonk`) | **v0.2.42** `ncx`, patched | same tree, Python from 0.1.90 | `strata-ncx-patched/strata-nemochonk-iq3s.json` |
-| `nemochonk-95b-a7b-iq3s-vision` (added 2026-12-24) | `strata-ncx-0244/build-ada/ncx` (through the link `strata-nemochonk`; since 2026-12-25) | **v0.2.44** `ncx`, patched | same tree | `strata-ncx-0244/strata-nemochonk-iq3s-vision.json` |
+| `nemochonk-95b-a7b-iq3s-vision` (added 2026-12-24) | `adastrata-integration/build-ncx/strata-nemochonk` (promoted 2026-12-29; rollback `strata-ncx-0244/build-ada/strata-nemochonk`) | **v0.2.44** `ncx` (`adastrata` `develop` `e48a72cf4`: `d65c59f33` image `STOP` + `7bde81d64` `--conversation-cache-ckpts 3`) | paired `strata-ncx-0244` Python control (`dc2dbe2d1`) | `strata-ncx-0244/strata-nemochonk-iq3s-vision.json` |
 | `qwen38-flash-next-plat` | `polystrata-lean/build/strata` | **0.1.66** | poly.12 | `polystrata-lean/strata-ud-iq2_xs-ple_q8.json` |
 | `qwen38-flash-next-plat-vision` | `polystrata-lean/build/strata` | **0.1.66** | poly.12 | `polystrata-lean/strata-vision-ple_q8.json` |
 | `inkling-2-mini` | `adastrata-integration/build/strata-poly` (promoted 2026-12-29; rollback `polystrata-lean/build/strata-poly`) | **0.1.66** (poly engine + `bff707d4d` cold PCIe retry) | poly.12 | `polystrata-lean/polystrata-inkling2-iq3s-256k.json` |
