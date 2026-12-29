@@ -1,0 +1,59 @@
+=== bench-env frontmatter ===
+---
+# System Environment Frontmatter (l3ms bench standard)
+# bench_sys_json: {"kernel":"7.4.0-3-cachyos","session":"graphical","llama_swap_active":true,"cpu_model":"12th Gen Intel(R) Core(TM) i5-12600K","cpu_governor":"performance","cpu_epp":"performance","hwp_status":"active","hwp_min_perf_pct":17,"hwp_max_perf_pct":100,"hwp_no_turbo":0,"hwp_dynamic_boost":0,"cpu_governors":"performance","power_profile":"performance","cpu_temp_c":33.0,"ram_speed_mts":5200,"ram_topology":"4x16 GiB DDR5","mem_total_gib":61.63,"mem_free_gib":1.22,"mem_available_gib":32.73,"mem_active_anon_gib":2.41,"zram_used_mib":15475.53,"thp":"[always] madvise never","gpu_model":"NVIDIA GeForce RTX 4070","gpu_driver":"620.85.02","vram_total_mib":12282,"vram_free_baseline_mib":654,"vram_used_baseline_mib":11271,"gpu_temp_c":39.39,"pcie_link":"Gen1 (max Gen4)"}
+sys_env:
+  kernel: "7.4.0-3-cachyos"
+  session: "graphical"
+  llama_swap_active: true
+cpu:
+  model: "12th Gen Intel(R) Core(TM) i5-12600K"
+  governor: "performance"
+  governors_all: "performance"
+  epp: "performance"
+  hwp_status: "active"
+  hwp_min_perf_pct: 17
+  hwp_max_perf_pct: 100
+  hwp_no_turbo: 0
+  hwp_dynamic_boost: 0
+  power_profile: "performance"
+  temp_c: 33.0
+memory:
+  ram_speed_mts: 5200
+  ram_topology: "4x16 GiB DDR5"
+  mem_total_gib: 61.63
+  mem_free_gib: 1.22
+  mem_available_gib: 32.73
+  mem_active_anon_gib: 2.41
+  zram_used_mib: 15475.53
+  thp: "[always] madvise never"
+gpu:
+  model: "NVIDIA GeForce RTX 4070"
+  driver: "620.85.02"
+  vram_total_mib: 12282
+  vram_free_baseline_mib: 654
+  vram_used_baseline_mib: 11271
+  temp_c: 39.39
+  pcie_link: "Gen1 (max Gen4)"
+  # pcie_link is sampled once, at harness start. An idle card reports Gen1 through ASPM
+  # downclocking (measured 2026-10-28: Gen1 sampled after the handoff, Gen4 16x with the model
+  # loaded), so re-check with `nvidia-smi -q | grep -A6 "GPU Link Info"` while a model is on the
+  # card before reading a low link gen as the reason an expert-streaming arm lost.
+---
+=== git revisions ===
+l3ms: 07540b7
+ncx-0244: v0.2.44-6-g3f4f6c064
+require_heavy_slot: slot taken
+config is valid: 1 model(s), 0 peer(s)
+[validate] arm=stock-before exe=/home/kchauhan/repos/l3ms/vendor/strata-ncx-0244/build-ada/strata-nemochonk env={"NCX_SPEC_CPU": "0", "NCX_SPEC_SAMPLED": "1"}
+[start] arm=stock-before mem_avail=49300 MiB
+[summary] {"tag": "stock-before", "env_override": {}, "hot_slots": 2849, "host_link_gbs": 24.7, "min_free_vram_mib": 168, "sample_mean_tps": 71.97, "sample_tps": [69.73, 74.08, 72.9, 71.17], "sweep_sample_mean_tps": 72.97, "sweep_sample_tps": [73.12, 72.82], "greedy_mean_tps": 77.22, "greedy_tps": [79.88, 74.55], "notes_ttft_s": 9.443, "notes_ok": true, "sample_mtp": {"used": 178, "cycles": 1374, "used_pct": 13.0, "accepted": 149, "drafted": 286, "acc_pct": 52.1, "tok_per_cycle": 1.115}, "sweep_sample_mtp": {"used": 57, "cycles": 719, "used_pct": 7.9, "accepted": 46, "drafted": 84, "acc_pct": 54.8, "tok_per_cycle": 1.065}, "greedy_mtp": {"used": 296, "cycles": 520, "used_pct": 56.9, "accepted": 236, "drafted": 396, "acc_pct": 59.6, "tok_per_cycle": 1.473}}
+config is valid: 1 model(s), 0 peer(s)
+[validate] arm=mtpgate0 exe=/home/kchauhan/repos/l3ms/vendor/strata-ncx-0244/build-ada/strata-nemochonk env={"NCX_SPEC_CPU": "0", "NCX_SPEC_MTPGATE": "0", "NCX_SPEC_SAMPLED": "1"}
+[start] arm=mtpgate0 mem_avail=52705 MiB
+[summary] {"tag": "mtpgate0", "env_override": {"NCX_SPEC_MTPGATE": "0"}, "hot_slots": 2849, "host_link_gbs": 24.3, "min_free_vram_mib": 168, "sample_mean_tps": 72.6, "sample_tps": [70.19, 76.04, 69.86, 74.32], "sweep_sample_mean_tps": 77.36, "sweep_sample_tps": [80.64, 74.08], "greedy_mean_tps": 75.81, "greedy_tps": [78.79, 72.83], "notes_ttft_s": 9.379, "notes_ok": true, "sample_mtp": {"used": 558, "cycles": 1070, "used_pct": 52.1, "accepted": 460, "drafted": 842, "acc_pct": 54.6, "tok_per_cycle": 1.432}, "sweep_sample_mtp": {"used": 308, "cycles": 553, "used_pct": 55.7, "accepted": 213, "drafted": 359, "acc_pct": 59.3, "tok_per_cycle": 1.385}, "greedy_mtp": {"used": 247, "cycles": 536, "used_pct": 46.1, "accepted": 220, "drafted": 376, "acc_pct": 58.5, "tok_per_cycle": 1.429}}
+config is valid: 1 model(s), 0 peer(s)
+[validate] arm=stock-after exe=/home/kchauhan/repos/l3ms/vendor/strata-ncx-0244/build-ada/strata-nemochonk env={"NCX_SPEC_CPU": "0", "NCX_SPEC_SAMPLED": "1"}
+[start] arm=stock-after mem_avail=52810 MiB
+[summary] {"tag": "stock-after", "env_override": {}, "hot_slots": 2849, "host_link_gbs": 24.9, "min_free_vram_mib": 168, "sample_mean_tps": 71.58, "sample_tps": [70.2, 73.58, 71.71, 70.85], "sweep_sample_mean_tps": 74.37, "sweep_sample_tps": [76.13, 72.61], "greedy_mean_tps": 75.92, "greedy_tps": [78.72, 73.13], "notes_ttft_s": 9.467, "notes_ok": true, "sample_mtp": {"used": 115, "cycles": 1430, "used_pct": 8.0, "accepted": 95, "drafted": 193, "acc_pct": 49.2, "tok_per_cycle": 1.071}, "sweep_sample_mtp": {"used": 97, "cycles": 690, "used_pct": 14.1, "accepted": 75, "drafted": 128, "acc_pct": 58.6, "tok_per_cycle": 1.11}, "greedy_mtp": {"used": 256, "cycles": 534, "used_pct": 47.9, "accepted": 225, "drafted": 387, "acc_pct": 58.1, "tok_per_cycle": 1.434}}
+bench_router_restore: llama-swap.service restarted (it was active before the heavy job)
