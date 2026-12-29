@@ -1,0 +1,15 @@
+0.02.739.991 W load: override 'tokenizer.ggml.add_bos_token' to 'true' for Gemma4
+0.02.800.263 W load: control-looking token:    212 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.02.800.296 W load: control-looking token:     50 '<|tool_response>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.02.804.567 W load: '</s>' is a normal token here, removing it from EOG list
+0.02.827.126 W llama_model_loader: tensor overrides to CPU are used with mmap enabled - consider using --load-mode none for better performance
+0.06.468.405 I cmn          init: llama threadpool init, n_threads = 10
+0.06.529.165 I
+0.06.529.197 I system_info: n_threads = 10 (n_threads_batch = 12) / 16 | CUDA : ARCHS = 890 | USE_GRAPHS = 1 | FA_QUANTS = all | NATIVE_FP8 = 1 | CPU : SSE3 = 1 | SSSE3 = 1 | AVX = 1 | AVX_VNNI = 1 | AVX2 = 1 | F16C = 1 | FMA = 1 | BMI2 = 1 | LLAMAFILE = 1 | OPENMP = 1 | REPACK = 1 |
+0.06.529.234 I perplexity: saving all logits to /mnt/dev/kld-tmp/gemma-oUHnAl2w/ref.kld
+0.06.529.237 I perplexity: tokenizing the input ..
+0.06.541.541 I perplexity: tokenization took 12.301 ms
+0.06.541.548 I perplexity: calculating perplexity over 8 chunks, n_ctx=1024, batch_size=1024, n_seq=1
+0.07.435.708 I perplexity: 0.85 seconds per pass - ETA 0.10 minutes
+[1]17.3220,[2]58.0739,[3]89.3232,[4]78.9966,[5]64.6619,[6]62.9917,[7]71.5572,[8]63.7760,
+0.13.464.376 I Final estimate: PPL = 63.7760 +/- 4.82408

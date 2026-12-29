@@ -181,7 +181,9 @@ The `0.1.81` mean is pulled down by slow runs; on a quiet machine the two are cl
 runs used were scored: 0.09 gives next-token 67.81%, top-1 95.03%; 0.55 gives 67.64% to 67.76%, 94.69% to 95.16%. `0.1.81` gives 67.42% to 67.86%,
 95.06% to 95.47%. All next-token scores are within one standard error (0.73 pp).
 
-**After switching models, both engines write about 25% slower** (greedy t/s, three swaps from `-q4` each, two passes per load):
+**2026-12-26, [#74 follow-up](../logs/results/q4-switch-20261226/README.md)**. Switching from Gemma gave 234–236 tok/s on six short prompts. An extra 512-token warm-up slowed both trials. The original source profile was retired, so its slowdown remains unexplained.
+
+**After switching from the former Q4 profile, both engines wrote about 25% slower** (greedy t/s, three swaps from `-q4` each, two passes per load):
 
 | | First pass | Second pass |
 |---|---|---|

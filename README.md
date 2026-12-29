@@ -21,7 +21,7 @@ Language · Media · Decisions
 L3MS unifies three operational lanes under a single router ([`llama-swap`](llama-swap.yaml)) and an interactive Rust workbench ([`src/`](src/)):
 
 1. **Language (Strata / adastrata & `llama.cpp`)**:
-   **Qwen4-35B-A3B** is the primary daily driver and startup preload (**218.2 t/s** sampled / **240.0 t/s** greedy decode, [measurement record](logs/results/qwen4-iq3xxs-kld-20261211/README.md)), alongside **Qwen3.8-Flash-Next** deep reasoning (**76.3–76.7 t/s**), **Inkling 2 Mini** fast coding/vision (**113.0 t/s**, [sweeps & shootout](docs/inkling-2-mini-optimization.md)) and **Gemma 4 26B QAT + MTP** vision (**100.6 t/s**), with `llama.cpp` fallback tiers and always-on CPU E-core utilities (embeddings, 2B triage, Kokoro TTS). See the [served-tier table](#served-language-tiers) below.
+   **Qwen4-35B-A3B** is the primary daily driver and startup preload (**218.2 t/s** sampled / **240.0 t/s** greedy decode, [measurement record](logs/results/qwen4-iq3xxs-kld-20261211/README.md)), alongside **Qwen3.8-Flash-Next** deep reasoning (**76.3–76.7 t/s**), **Inkling 2 Mini** fast coding/vision (**113.0 t/s**, [sweeps & shootout](docs/inkling-2-mini-optimization.md)) and **Gemma 4 26B QAT + MTP** vision ([sampled and image tests](docs/gemma-4-26b-internal.md)), with `llama.cpp` fallback tiers and always-on CPU E-core utilities (embeddings, 2B triage, Kokoro TTS). See the [served-tier table](#served-language-tiers) below.
 2. **Media**:
    Orchestrates ComfyUI image/video pipelines and audio.cpp speech/music models through router-managed GPU eviction, preventing VRAM collisions with resident language models.
 3. **Decisions**:
@@ -157,8 +157,8 @@ all remaining rows are built from [`carteakey/adastrata`](https://github.com/car
 
 | Profile | Role | Quant | Context | Decode (t/s) | Prefill (t/s) | VRAM | Record |
 |---|---|---|---|---|---|---|---|
-| `gemma-4-26b-qat-mtp` | Fastest VLM (QAT + MTP draft) | UD-Q4_K_XL (QAT) + mmproj-BF16 | 128k | 100.6 | not recorded | 10.8 GB | [MTP bench](mtp_bench_gemma.py) |
-| `gemma-4-26b-qat` | QAT baseline control | UD-Q4_K_XL (QAT) + mmproj-BF16 | 128k | 69.0 | not recorded | 10.5 GB | [MTP bench](mtp_bench_gemma.py) |
+| `gemma-4-26b-qat-mtp` | Vision and chat, F16 KV | UD-Q4_K_XL (QAT) + mmproj-BF16 | 128k | 66.4–66.7 sampled | not recorded | 10.8 GB | [Sampled comparison](logs/results/q4-switch-20261226/README.md) |
+| `gemma-4-26b-qat` | Q8 KV comparison, failed quality check | UD-Q4_K_XL (QAT) + mmproj-BF16 | 128k | 74.5 sampled | not recorded | 10.5 GB | [Sampled comparison](logs/results/q4-switch-20261226/README.md) |
 | `humanizer-12b` | Prose rewriting | Q6_K | 8k | 29.4 | 560 | 10.5 GB | [bench](bench-models/bench-llama-humanizer.sh) |
 
 Profiles retired on 2026-12-23 are kept as a record in

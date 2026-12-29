@@ -1,0 +1,13 @@
+[INFO] using nvidia-smi for GPU monitoring
+[INFO] llama-swap listening on http://127.0.0.1:18080
+[INFO] <gemma-4-26b-qat-mtp> Health check passed on http://127.0.0.1:18089/health
+[zebra] PASS 2.6s prompt=104 out=167 write=86.5 t/s | 'The text written is **ZEBRA-7241** and the background colour is **red**.' finish=stop
+[screenshot 1288x728] PASS 5.3s prompt=300 out=360 write=80.4 t/s | 'Based on the image provided:\n\n*   **Job that failed:** unit-tests\n*   **How long it took:** 94 s\n*   **Error line:** Error: expected 418 but got 503 i' finish=stop
+[INFO] <gemma-4-26b-qat> Health check passed on http://127.0.0.1:18089/health
+[zebra] PASS 2.7s prompt=104 out=167 write=74.5 t/s | 'The text written is **ZEBRA-7241** and the background colour is **red**.' finish=stop
+[screenshot 1288x728] PASS 5.4s prompt=300 out=358 write=73.8 t/s | 'Based on the image provided:\n\n*   **Job that failed:** unit-tests\n*   **How long it took:** 94 s\n*   **Error line:** Error: expected 418 but got 503 i' finish=stop
+[INFO] <gemma-4-26b-qat-mtp> Health check passed on http://127.0.0.1:18089/health
+[zebra] PASS 2.5s prompt=104 out=167 write=86.9 t/s | 'The text written is **ZEBRA-7241** and the background colour is **red**.' finish=stop
+[screenshot 1288x728] PASS 5.3s prompt=300 out=360 write=80.1 t/s | 'Based on the image provided:\n\n*   **Job that failed:** unit-tests\n*   **How long it took:** 94 s\n*   **Error line:** Error: expected 418 but got 503 i' finish=stop
+[INFO] received signal terminated, shutting down
+[INFO] shutdown complete

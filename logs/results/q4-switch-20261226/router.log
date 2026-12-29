@@ -1,0 +1,37 @@
+[INFO] using nvidia-smi for GPU monitoring
+[INFO] llama-swap listening on http://127.0.0.1:18080
+[INFO] <qwen4-35b-a3b> Health check passed on http://127.0.0.1:18089/health
+strata generate: PCIe probe: 3.4 GB/s host->device (best of 3.4 3.4 3.3 3.3) -> pcie_frac 0.09 (default 0.55)
+[INFO] <gemma-4-26b-qat> Health check passed on http://127.0.0.1:18089/health
+[INFO] <qwen4-35b-a3b> Health check passed on http://127.0.0.1:18089/health
+strata generate: PCIe probe: 3.4 GB/s host->device (best of 3.4 3.4 3.3 3.3) -> pcie_frac 0.09 (default 0.55)
+strata generate: PCIe probe: 25.0 GB/s host->device (best of 24.9 25.0) -> pcie_frac 0.55 (default 0.55)
+[INFO] <gemma-4-26b-qat> Health check passed on http://127.0.0.1:18089/health
+[INFO] <qwen4-35b-a3b> Health check passed on http://127.0.0.1:18089/health
+strata generate: PCIe probe: 3.4 GB/s host->device (best of 3.4 3.4 3.3 3.3) -> pcie_frac 0.09 (default 0.55)
+strata generate: PCIe probe: 25.0 GB/s host->device (best of 24.9 25.0) -> pcie_frac 0.55 (default 0.55)
+strata generate: PCIe probe: 25.0 GB/s host->device (best of 25.0 25.0) -> pcie_frac 0.55 (default 0.55)
+[INFO] <gemma-4-26b-qat> Health check passed on http://127.0.0.1:18089/health
+[INFO] <qwen4-35b-a3b> Health check passed on http://127.0.0.1:18089/health
+strata generate: PCIe probe: 3.4 GB/s host->device (best of 3.4 3.4 3.3 3.3) -> pcie_frac 0.09 (default 0.55)
+strata generate: PCIe probe: 25.0 GB/s host->device (best of 24.9 25.0) -> pcie_frac 0.55 (default 0.55)
+strata generate: PCIe probe: 25.0 GB/s host->device (best of 25.0 25.0) -> pcie_frac 0.55 (default 0.55)
+strata generate: PCIe probe: 25.0 GB/s host->device (best of 25.0 25.0) -> pcie_frac 0.55 (default 0.55)
+[INFO] <gemma-4-26b-qat> Health check passed on http://127.0.0.1:18089/health
+[INFO] <qwen4-35b-a3b> Health check passed on http://127.0.0.1:18089/health
+strata generate: PCIe probe: 3.4 GB/s host->device (best of 3.4 3.4 3.3 3.3) -> pcie_frac 0.09 (default 0.55)
+strata generate: PCIe probe: 25.0 GB/s host->device (best of 24.9 25.0) -> pcie_frac 0.55 (default 0.55)
+strata generate: PCIe probe: 25.0 GB/s host->device (best of 25.0 25.0) -> pcie_frac 0.55 (default 0.55)
+strata generate: PCIe probe: 25.0 GB/s host->device (best of 25.0 25.0) -> pcie_frac 0.55 (default 0.55)
+strata generate: PCIe probe: 25.0 GB/s host->device (best of 25.0 25.0) -> pcie_frac 0.55 (default 0.55)
+[INFO] <gemma-4-26b-qat> Health check passed on http://127.0.0.1:18089/health
+[INFO] <qwen4-35b-a3b> Health check passed on http://127.0.0.1:18089/health
+strata generate: PCIe probe: 3.4 GB/s host->device (best of 3.4 3.4 3.3 3.3) -> pcie_frac 0.09 (default 0.55)
+strata generate: PCIe probe: 25.0 GB/s host->device (best of 24.9 25.0) -> pcie_frac 0.55 (default 0.55)
+strata generate: PCIe probe: 25.0 GB/s host->device (best of 25.0 25.0) -> pcie_frac 0.55 (default 0.55)
+strata generate: PCIe probe: 25.0 GB/s host->device (best of 25.0 25.0) -> pcie_frac 0.55 (default 0.55)
+strata generate: PCIe probe: 25.0 GB/s host->device (best of 25.0 25.0) -> pcie_frac 0.55 (default 0.55)
+strata generate: PCIe probe: 24.9 GB/s host->device (best of 24.4 24.9) -> pcie_frac 0.55 (default 0.55)
+[INFO] <gemma-4-26b-qat-mtp> Health check passed on http://127.0.0.1:18089/health
+[INFO] received signal terminated, shutting down
+[INFO] shutdown complete

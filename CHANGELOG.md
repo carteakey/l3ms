@@ -15,6 +15,7 @@
 
 - `qwen4-35b-a3b` runs Strata engine and Control `0.1.97` (v0.2.45): long prompts read 10 to 16% faster, writing speed and quality unchanged. It includes the upstream fix for a long-prompt crash that hit `0.1.89` on 2026-12-28 (Strata #10724). Results: `logs/results/qwen4-strata0197-20261229/README.md`.
 - Unsloth `UD-IQ3_XXS` (Dynamic v3.5) tested and not adopted: about 10% slower writing, next-word accuracy tied.
+- Updated Gemma sampled speeds and Q8 KV quality guidance; rejected extra Qwen4 warm-up after switching from Gemma ([#74 results](logs/results/q4-switch-20261226/README.md)).
 
 ### Changed (NemoChonk on Strata 0.2.44, Qwen4 reads pictures, 2026-12-25)
 
