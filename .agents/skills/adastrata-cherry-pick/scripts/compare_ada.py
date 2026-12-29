@@ -13,6 +13,8 @@ from pathlib import Path
 
 import yaml
 
+from ada_guard import check_pair
+
 root = Path.cwd()
 
 out = Path(sys.argv[1]).resolve()
@@ -177,12 +179,14 @@ def run(tag):
             "--arm",
             str(folder),
         ]
-        + (["--candidate"] if arm == "candidate" else [])
+        + (["--candidate"] if arm == "candidate" and not cand_exp else [])
         + (["--experiment", cand_exp] if arm == "candidate" and cand_exp else []),
         check=True,
     )
     cfg = json.loads((folder / "engine.json").read_text())
-    print(tag, "executable", cfg["exe"], "env", cfg.get("env", {}), file=sys.stderr, flush=True)
+    if arm == "candidate":
+        check_pair(json.loads(control.read_text()), cfg, cand_exp)
+    print(tag, "executable", cfg["exe"], "env keys", sorted(cfg.get("env", {})), file=sys.stderr, flush=True)
     cmd = cmd.replace(path, str(folder / "engine.json"))
     spec = {"cmd": cmd, "env": env, "proxy": "http://127.0.0.1:18089"}
     path = folder / "private.yaml"

@@ -78,7 +78,7 @@
       "benchmark": "docs/strata-tuning-matrix.md"
     },
     "inkling-2-mini": {
-      "profileSignature": "sha256:34dae9781254cb6ac6d68a536288416f4c4d9a3820f66241241b43472fd7007b",
+      "profileSignature": "sha256:b202a790fcaff5c866dec9b7d66c6e53e534381695d93cd440a94364c4df0fcb",
       "displayName": "Inkling 2 Mini",
       "summary": "Fast coding, prose, and vision MoE on adastrata (v0.2.20-poly.12+73 re-slice) with GSQ-RCO IQ3_S + DFlash 2 block drafting, 256k elastic FP8 context, and zero-VRAM CPU vision. Delivers 113.0 t/s steady decode, 2,379/2,477 t/s pp2k/pp8k prefill, and 97.5% top-1 / 0.0048 KLD.",
       "role": "Fast Coding + Vision",
@@ -250,7 +250,7 @@
       "benchmark": "logs/results/nemochonk-iq3s-strata-20261224/README.md"
     },
     "nemochonk-95b-a7b-iq3s-vision": {
-      "profileSignature": "sha256:d418eadf4db041eec8e6dee8b8e0f65cfa2b145adf8e30cb5138e4c03da8cd5e",
+      "profileSignature": "sha256:0196a49e32dd7f9c327d53b0a1066fe4f44649c1f94d61fdaeebef74886aa3cb",
       "displayName": "NemoChonk 95B-A7B IQ3_S Vision (Strata ncx · 128K · MTP)",
       "summary": "The daily 3-bit NemoChonk, for text and images. A 1288x728 screenshot is read in 2.0 s by borrowing VRAM for a moment, against 58.6 s on the CPU, and drafting stays on. Reads pictures that tools return. Text quality is identical to the text-only profile.",
       "role": "Large multimodal MoE (GSQ-RCO IQ3_S · 128K · MTP)",
@@ -266,7 +266,7 @@
       "tps": 78.0,
       "pp": 1995.0,
       "testedContext": "128k",
-      "cacheState": "q8_0 KV (0.002378 full-vocab KLD vs fp16); 131,072 context; ~2,849 expert slots; DMTP-5 with 64 of 512 draft experts; NCX_SPEC_CPU=0, NCX_SPEC_SAMPLED=1; 6 GiB conversation cache, 8 slots, --conversation-cache-ckpts 3 (-61.4% parked RAM); vision encoder in RAM (1.75 GiB), GPU-borrowed per picture with STOP cancellation",
+      "cacheState": "q8_0 KV (0.000000 full-vocab KLD vs prior serving build); 131,072 context; ~2,849 expert slots; DMTP-5 with 64 of 512 draft experts; NCX_SPEC_CPU=0, NCX_SPEC_SAMPLED=1; 6 GiB conversation cache, 8 slots, --conversation-cache-ckpts 3 (-61.4% parked RAM); vision encoder in RAM (1.75 GiB), GPU-borrowed per picture with STOP cancellation",
       "llamaCppCommit": "carteakey/adastrata develop (e48a72cf4, Strata v0.2.44 / 0.1.96 base) + GPU-borrowed image STOP (d65c59f33) + --conversation-cache-ckpts 3 (7bde81d64)",
       "quant": "GSQ-RCO IQ3_S (3.25 bpw) + Vision pack",
       "tags": [

@@ -54,6 +54,10 @@ cd "$L3MS_ROOT"
 echo "=== 1. Hardware Profile Validation ($PROFILE) ==="
 python3 "$ADA_DIR/tools/ada_profile.py" "$PROFILE" "$CONTROL_JSON"
 
+if [[ "$MODE" == "compare" ]]; then
+  python3 "$SCRIPT_ROOT/.agents/skills/adastrata-cherry-pick/scripts/ada_guard.py" "$PROFILE"
+fi
+
 echo "=== 2. Preflight (CPU Governor & GPU Slot) ==="
 "$L3MS_ROOT/maintenance/cpu-power-state.sh" check
 "$L3MS_ROOT/maintenance/gpu-slot.sh" status

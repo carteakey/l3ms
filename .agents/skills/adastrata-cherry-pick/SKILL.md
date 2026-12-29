@@ -36,7 +36,9 @@ Keep `vendor/strata-lean` (`v0.1.45`) untouched as archived fallback. Leave Qwen
 # 1. Sync PolyStrata + Strata tracking refs, rank commits, and check fork patches
 .agents/skills/adastrata-cherry-pick/scripts/audit_upstream.sh
 
-# 2. Build all three sm_89 targets (or set TARGET=strata|strata-poly|strata-nemochonk)
+# 2. Use an isolated checkout containing the change
+export ADA_DIR=/path/to/candidate
+# Build all three sm_89 targets (or set TARGET=strata|strata-poly|strata-nemochonk)
 .agents/skills/adastrata-cherry-pick/scripts/build_ada.sh
 
 # 3. Validate a profile and run a GPU-slotted benchmark arm (optional CANDIDATE_EXPERIMENT for opt-in trials)
@@ -81,6 +83,8 @@ Run `.agents/skills/adastrata-cherry-pick/scripts/audit_upstream.sh` (or follow 
 ADA_DIR=/tmp/adastrata-cand TARGET=strata-nemochonk NCX_BUILD_TESTS=ON \
   .agents/skills/adastrata-cherry-pick/scripts/build_ada.sh
 ```
+
+Keep build outputs separate from [pinned releases](../../../docs/adastrata-consolidation.md#deployment-and-repeatable-comparisons). Identical binaries fail a source comparison, even at different paths. Use a named switch-only experiment for a settings change on one build.
 
 Verify immediately after compile:
 - `cuobjdump --list-elf <binary>` contains only `sm_89` device code.

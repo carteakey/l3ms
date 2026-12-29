@@ -225,23 +225,47 @@ def strata_hidden_flags(binary: Path, documented: list[dict]) -> list[dict]:
     result = subprocess.run(["strings", "-n", "4", str(binary)], capture_output=True, text=True)
     names = sorted({line for line in result.stdout.splitlines()
                     if re.fullmatch(r"--[a-z][a-z0-9]*(?:-[a-z0-9]+)*", line)} - known)
+    return undocumented_flags(names)
+
+
+def undocumented_flags(names: list[str]) -> list[dict]:
     return [{"flags": [name], "negations": [], "arg": None, "choices": [], "section": "",
              "kind": "unknown", "env": None, "default": None, "help": "", "documented": False}
             for name in names]
+
+
+def strata_without_help(binary: Path) -> list[dict]:
+    # ncx and Glimmer expose no parseable flag table. Use the host's .rodata
+    # only, as CUDA fatbins can contain accidental short ASCII matches.
+    text = subprocess.check_output(["readelf", "-p", ".rodata", binary], text=True, errors="replace")
+    names = set(re.findall(r"\]  (--[a-z][a-z0-9-]*)$", text, re.MULTILINE))
+    if len(names) < 10 or not {"--model", "--serve", "--ctx"} <= names:
+        raise RuntimeError(f"{binary}: unrecognized serving interface")
+    flags = []
+    if binary.name == "strata-nemochonk":
+        # ncx_main.cu parse_kv_type_str. The compiler inlines this short flag.
+        names.discard("--kv")
+        flags = parse_strata_help("  --kv bf16|BF16|q8|q8_0|Q8_0|q4|q4_0|Q4_0  KV cache type")
+        flags[0]["documented"] = False
+    return flags + undocumented_flags(sorted(names))
 
 
 def generate(engine: str, binary: Path) -> dict:
     result = subprocess.run([str(binary), "--help"], capture_output=True, text=True, timeout=60)
     text = result.stdout + result.stderr
     flags = parse_llama_help(text) if engine == "llama.cpp" else parse_strata_help(text)
-    if len(flags) < 10:
+    if not flags and engine == "strata" and binary.name in {"strata-nemochonk", "strata-glimmer"}:
+        flags = strata_without_help(binary)
+    elif len(flags) < 10:
         raise RuntimeError(f"{binary}: --help yielded only {len(flags)} flags")
-    if engine == "strata":
+    elif engine == "strata":
         flags += strata_hidden_flags(binary, flags)
+    # A worktree can use the serving checkout's absolute vendor paths.
+    relative = Path(*binary.parts[binary.parts.index("vendor"):]) if "vendor" in binary.parts else os.path.relpath(binary, ROOT)
     return {
         "engine": engine,
         "build": build_name(binary),
-        "binary": os.path.relpath(binary, ROOT),
+        "binary": str(relative),
         "rev": git_rev(binary),
         "flags": sorted(flags, key=lambda f: f["flags"][0].lstrip("-")),
     }

@@ -69,7 +69,9 @@ grep '^{' "$out/run.log" > "$out/arms.jsonl"
 python3 "$D/summarize.py" "$out/arms.jsonl"
 ```
 
-Use `ADA_DIR` for an alternate build checkout, `CONTROL_JSON` for an alternate baseline, and `CANDIDATE_EXPERIMENT=<name>` (matching an entry under `experiments` in `profiles/rtx4070-12gb/<model>.json`) only when qualifying an opt-in experiment independently of clean source comparisons. Always run with `DRY_RUN=1` and a fresh output directory first to validate all three private configs and verify the printed executable paths and env blocks before claiming the GPU.
+Use `ADA_DIR` for an alternate build checkout, `CONTROL_JSON` for an alternate baseline, and `CANDIDATE_EXPERIMENT=<name>` (matching an entry under `experiments` in `profiles/rtx4070-12gb/<model>.json`) only when qualifying an opt-in experiment independently of clean source comparisons. Always run with `DRY_RUN=1` and a fresh output directory first to validate all three private configs and verify the printed executable paths and environment keys before claiming the GPU.
+
+Identical source binaries (including copies) stop before GPU acquisition. A switch-only experiment must use the same executable bytes and change the effective environment. To repeat an old bracket after promotion, supply its pre-promotion control JSON explicitly.
 
 Verify every required signal:
 - `PCIe probe >= 20 GB/s` (warm the link for 1.5 s via `link.py`; flag cold-link failures explicitly).
@@ -86,6 +88,7 @@ Verify every required signal:
 
 Run teacher-forced top-1 and full-vocabulary KLD on identical token IDs:
 - **Reference:** same-GGUF `llama.cpp` f16 KV (`bench-models/qwen4-strata-kld.sh` / `bench-models/qwen38-kld-ref.sh`), or full-vocabulary serving reference (`bench-models/inkling-quality-run.sh`) where no same-quant `llama.cpp` exists.
+- **NemoChonk:** use the previous serving revision plus only the full-logit exporter. Verify the actual KV receipt. ncx supports `bf16`, `q8_0` and `q4_0`. Older builds silently ignore `fp16`. Follow [the independent run](../../../logs/results/nemo-independent-20261229/README.md).
 - **Required arms:** reference repeat (noise floor), candidate, and one-switch-off ablation arms whenever the candidate bundles multiple kernel or policy changes.
 - Top-64 logprob agreement alone (e.g. `golden.py`) is a fast sanity screen and does **not** close this gate.
 - Record `logs/results/<name>-<date>/{README.md,kld.jsonl}` with `profile`, reference, noise floor, and ablation results.
@@ -98,7 +101,7 @@ If any gate fails or remains open, **hold the target on `develop`**, record the 
 
 To promote a qualified target:
 1. Snapshot `llama-swap.yaml` to `.local/backups/llama-swap.yaml.bak-$(date +%Y%m%d-%H%M%S)` and snapshot the serving JSON.
-2. Update the one target binary/config + its benchmark mirror in `bench-models/` and `maintenance/configs/strata/`.
+2. Stage the verified executable with `python3 .agents/skills/adastrata-cherry-pick/scripts/pin_ada.py /path/to/qualified/binary` from the serving root. Match its directory digest to the tested SHA-256. Use the printed release path in the target config and its benchmark mirror in `bench-models/` and `maintenance/configs/strata/`.
 3. Regenerate and validate schemas and configs:
    ```bash
    python3 maintenance/gen-serve-schema.py

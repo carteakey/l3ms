@@ -1,0 +1,15 @@
+require_heavy_slot: slot taken
+ref, candidate sha256 f30b142b5957a7af843ead77698238a5b5269cda6ede87b6f47e7bea283042a1 9bc0f0910d14cfe5c2874e0a98033ad61523093e0481645dac424ebaf3e55f98
+c0.tids.bin 4fc750dd8e12a57c30c45ddf2b958df3bd0314cfa3f90cad18a8350ac45a1a3a
+c1.tids.bin 540eac67e5bca578f9a3ce2af7b0cefb33df7a62d29ca8edaf23885d4668a627
+[arm=reference] mem_avail=49478 MiB kv=q8_0 dump_full=True
+reference {'positions': 1024, 'top1_agree': 1.0, 'kld_mean': 0.0, 'kld_p99': 0.0, 'next_acc': 0.64062}
+[arm=floor] mem_avail=52438 MiB kv=q8_0 dump_full=True
+floor {'positions': 1024, 'top1_agree': 1.0, 'kld_mean': 0.0, 'kld_p99': 0.0, 'next_acc': 0.64062}
+[arm=candidate] mem_avail=51602 MiB kv=q8_0 dump_full=True
+candidate {'positions': 1024, 'top1_agree': 1.0, 'kld_mean': 0.0, 'kld_p99': 0.0, 'next_acc': 0.64062}
+[arm=grouped-off] mem_avail=50549 MiB kv=q8_0 dump_full=True
+grouped-off {'positions': 1024, 'top1_agree': 0.97949, 'kld_mean': 0.001979, 'kld_p99': 0.014707, 'next_acc': 0.64258}
+[arm=exp-i8-off] mem_avail=50681 MiB kv=q8_0 dump_full=True
+exp-i8-off {'positions': 1024, 'top1_agree': 1.0, 'kld_mean': 0.0, 'kld_p99': 0.0, 'next_acc': 0.64062}
+bench_router_restore: llama-swap.service restarted (it was active before the heavy job)

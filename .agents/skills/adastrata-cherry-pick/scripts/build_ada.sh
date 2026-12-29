@@ -35,6 +35,8 @@ if [[ ! -x "$ADA_DIR/tools/build-ada.sh" ]]; then
 fi
 
 export PATH="/opt/cuda/bin:$PATH"
+ADA_DIR="$(realpath -e "$ADA_DIR")"
+python3 "$(dirname "${BASH_SOURCE[0]}")/ada_guard.py" build "$L3MS_ROOT" "$ADA_DIR" "$TARGET"
 cd "$ADA_DIR"
 
 cmake_common=(-G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_CUDA_ARCHITECTURES=89 -DCMAKE_CUDA_COMPILER=/opt/cuda/bin/nvcc)

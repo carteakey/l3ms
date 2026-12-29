@@ -1,0 +1,633 @@
+{
+ "engine": "strata",
+ "build": "strata-ncx-topk-strata-nemochonk",
+ "binary": "vendor/strata-ncx-topk/build-ada/strata-nemochonk",
+ "rev": "5334537781",
+ "flags": [
+  {
+   "flags": [
+    "--conversation-cache-mib"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
+  },
+  {
+   "flags": [
+    "--conversation-cache-min-tokens"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
+  },
+  {
+   "flags": [
+    "--conversation-cache-slots"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
+  },
+  {
+   "flags": [
+    "--cpu-experts"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
+  },
+  {
+   "flags": [
+    "--ctx"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
+  },
+  {
+   "flags": [
+    "--dmtp5"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
+  },
+  {
+   "flags": [
+    "--first-prompt"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
+  },
+  {
+   "flags": [
+    "--gen"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
+  },
+  {
+   "flags": [
+    "--gpu-ids"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
+  },
+  {
+   "flags": [
+    "--gpu-total-gib"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
+  },
+  {
+   "flags": [
+    "--gpus"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
+  },
+  {
+   "flags": [
+    "--ids"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
+  },
+  {
+   "flags": [
+    "--ids-file"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
+  },
+  {
+   "flags": [
+    "--image"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
+  },
+  {
+   "flags": [
+    "--info"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
+  },
+  {
+   "flags": [
+    "--kv"
+   ],
+   "negations": [],
+   "arg": "bf16|BF16|q8|q8_0|Q8_0|q4|q4_0|Q4_0",
+   "choices": [
+    "bf16",
+    "BF16",
+    "q8",
+    "q8_0",
+    "Q8_0",
+    "q4",
+    "q4_0",
+    "Q4_0"
+   ],
+   "section": "",
+   "env": null,
+   "default": null,
+   "help": "KV cache type",
+   "kind": "enum",
+   "documented": false
+  },
+  {
+   "flags": [
+    "--max-ckpts"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
+  },
+  {
+   "flags": [
+    "--max-prompts"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
+  },
+  {
+   "flags": [
+    "--model"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
+  },
+  {
+   "flags": [
+    "--no-look"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
+  },
+  {
+   "flags": [
+    "--no-mtp"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
+  },
+  {
+   "flags": [
+    "--no-pred"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
+  },
+  {
+   "flags": [
+    "--out"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
+  },
+  {
+   "flags": [
+    "--peer-auto"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
+  },
+  {
+   "flags": [
+    "--peer-device"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
+  },
+  {
+   "flags": [
+    "--peer-pool"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
+  },
+  {
+   "flags": [
+    "--peer-share0"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
+  },
+  {
+   "flags": [
+    "--peer-staged"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
+  },
+  {
+   "flags": [
+    "--predict"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
+  },
+  {
+   "flags": [
+    "--prefix-cache"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
+  },
+  {
+   "flags": [
+    "--prompts"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
+  },
+  {
+   "flags": [
+    "--ram-gib"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
+  },
+  {
+   "flags": [
+    "--serve"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
+  },
+  {
+   "flags": [
+    "--spec"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
+  },
+  {
+   "flags": [
+    "--taps"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
+  },
+  {
+   "flags": [
+    "--teacher-dir"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
+  },
+  {
+   "flags": [
+    "--tmax"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
+  },
+  {
+   "flags": [
+    "--version"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
+  },
+  {
+   "flags": [
+    "--vision"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
+  },
+  {
+   "flags": [
+    "--vision-mode"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
+  },
+  {
+   "flags": [
+    "--vram-gib"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
+  },
+  {
+   "flags": [
+    "--vram-gib1"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
+  },
+  {
+   "flags": [
+    "--vram-reserve"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
+  },
+  {
+   "flags": [
+    "--vram-reserve-mib"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
+  }
+ ]
+}

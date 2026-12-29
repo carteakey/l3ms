@@ -72,7 +72,7 @@ window.L3MS_DASHBOARD = {
       "modelId": "gemma-4-26b-qat-mtp",
       "name": "Gemma 4 26B",
       "bestFor": "reading images",
-      "use": "Fast at general chat too.",
+      "use": "Use the MTP profile for F16 KV and faster image answers.",
       "quant": "UD-Q4_K_XL (QAT)",
       "guideUrl": "https://carteakey.dev/blog/local-inference/gemma-4-26b-qat-mtp/",
       "downloads": [
@@ -467,7 +467,7 @@ window.L3MS_DASHBOARD = {
       "benchmarkUrl": "https://github.com/carteakey/l3ms/blob/main/logs/results/qwen4-strata0197-20261229/README.md"
     },
     {
-      "profileSignature": "sha256:34dae9781254cb6ac6d68a536288416f4c4d9a3820f66241241b43472fd7007b",
+      "profileSignature": "sha256:b202a790fcaff5c866dec9b7d66c6e53e534381695d93cd440a94364c4df0fcb",
       "displayName": "Inkling 2 Mini",
       "summary": "Fast coding, prose, and vision MoE on adastrata (v0.2.20-poly.12+73 re-slice) with GSQ-RCO IQ3_S + DFlash 2 block drafting, 256k elastic FP8 context, and zero-VRAM CPU vision. Delivers 113.0 t/s steady decode, 2,379/2,477 t/s pp2k/pp8k prefill, and 97.5% top-1 / 0.0048 KLD.",
       "role": "Fast Coding + Vision",
@@ -508,7 +508,7 @@ window.L3MS_DASHBOARD = {
       ],
       "context": "256k",
       "resolvedProfile": {
-        "engineId": "adastrata-integration-strata-poly",
+        "engineId": "adastrata-releases-strata-poly",
         "engineKind": "polystrata",
         "quant": "IQ3_S",
         "drafter": "dflash2",
@@ -536,9 +536,9 @@ window.L3MS_DASHBOARD = {
       },
       "recipeKind": "polystrata",
       "recipeLabel": "Portable Strata / PolyStrata Recipe",
-      "command": "# Active engine runtime switches\nexport STRATA_FORCE_BLOCK_DRAFT=\"1\"\nexport STRATA_INK_FAST_CTRL=\"1\"\nexport STRATA_INK_PRESTAGE=\"0\"\nexport STRATA_POLY_ASYNC_RETURN=\"0\"\nexport STRATA_PREFILL_IQ1S=\"int8\"\nexport STRATA_PREFILL_NVFP4=\"w4a8\"\n\n# Launch server\nCPU_RANGE=\"${CPU_RANGE:-0-11}\"\nPORT=\"${PORT:-8080}\"\nPOLYSTRATA_INKLING2_IQ3S_CONFIG=\"/path/to/polystrata_inkling2_iq3s_config\"\nPOLYSTRATA_SERVER=\"/path/to/polystrata_server\"\nSTRATA_PYTHON=\"/path/to/strata_python\"\n\ntaskset -c \"$CPU_RANGE\" \"$STRATA_PYTHON\" \\\n  \"$POLYSTRATA_SERVER\" \\\n  --engine strata \\\n  --config \"$POLYSTRATA_INKLING2_IQ3S_CONFIG\" \\\n  --fit-max-tokens \\\n  --host 127.0.0.1 \\\n  --port \"$PORT\"\n\n# Portable engine JSON config excerpt\n{\n  \"exe\": \"./vendor/adastrata-integration/build/strata-poly\",\n  \"args\": [\n    \"--model\",\n    \"/path/to/model.gguf\",\n    \"--draft-model\",\n    \"/path/to/draft-model.gguf\",\n    \"--max-context\",\n    \"262144\",\n    \"--kv\",\n    \"fp8\",\n    \"--vram-pool\",\n    \"--loop-bf16\",\n    \"--prompt-batch\",\n    \"2048\",\n    \"--lock-experts\",\n    \"--threads\",\n    \"12\",\n    \"--window\",\n    \"4\",\n    \"--lookup\",\n    \"3\",\n    \"--expert-profile\",\n    \"/path/to/expert-profile.bin\",\n    \"--conversation-cache-mib\",\n    \"3072\",\n    \"--conversation-cache-slots\",\n    \"4\",\n    \"--conversation-cache-min-free-mib\",\n    \"2560\",\n    \"--conversation-cache-min-tokens\",\n    \"1024\"\n  ],\n  \"env\": {\n    \"STRATA_INK_PRESTAGE\": \"0\",\n    \"STRATA_PREFILL_NVFP4\": \"w4a8\",\n    \"STRATA_PREFILL_IQ1S\": \"int8\",\n    \"STRATA_INK_FAST_CTRL\": \"1\",\n    \"STRATA_FORCE_BLOCK_DRAFT\": \"1\",\n    \"STRATA_POLY_ASYNC_RETURN\": \"0\"\n  },\n  \"sampling\": {\n    \"temperature\": 1.0,\n    \"top_p\": 1.0,\n    \"top_k\": 0,\n    \"min_p\": 0.0,\n    \"presence_penalty\": 0.0,\n    \"repetition_penalty\": 1.0\n  },\n  \"vision\": {\n    \"exe\": \"./build-vision/bin/strata-vision\",\n    \"mmproj\": \"/path/to/mmproj-F16.gguf\",\n    \"model\": \"/path/to/model.gguf\",\n    \"gpu\": false,\n    \"threads\": 6,\n    \"max_tokens\": 1024\n  },\n  \"fit_max_tokens\": true\n}",
+      "command": "# Active engine runtime switches\nexport STRATA_FORCE_BLOCK_DRAFT=\"1\"\nexport STRATA_INK_FAST_CTRL=\"1\"\nexport STRATA_INK_PRESTAGE=\"0\"\nexport STRATA_POLY_ASYNC_RETURN=\"0\"\nexport STRATA_PREFILL_IQ1S=\"int8\"\nexport STRATA_PREFILL_NVFP4=\"w4a8\"\n\n# Launch server\nCPU_RANGE=\"${CPU_RANGE:-0-11}\"\nPORT=\"${PORT:-8080}\"\nPOLYSTRATA_INKLING2_IQ3S_CONFIG=\"/path/to/polystrata_inkling2_iq3s_config\"\nPOLYSTRATA_SERVER=\"/path/to/polystrata_server\"\nSTRATA_PYTHON=\"/path/to/strata_python\"\n\ntaskset -c \"$CPU_RANGE\" \"$STRATA_PYTHON\" \\\n  \"$POLYSTRATA_SERVER\" \\\n  --engine strata \\\n  --config \"$POLYSTRATA_INKLING2_IQ3S_CONFIG\" \\\n  --fit-max-tokens \\\n  --host 127.0.0.1 \\\n  --port \"$PORT\"\n\n# Portable engine JSON config excerpt\n{\n  \"exe\": \"./vendor/adastrata-releases/0e13474ac0067a7f396c52a793539865060a7146df7f314c5be6d88a5e2ed515/strata-poly\",\n  \"args\": [\n    \"--model\",\n    \"/path/to/model.gguf\",\n    \"--draft-model\",\n    \"/path/to/draft-model.gguf\",\n    \"--max-context\",\n    \"262144\",\n    \"--kv\",\n    \"fp8\",\n    \"--vram-pool\",\n    \"--loop-bf16\",\n    \"--prompt-batch\",\n    \"2048\",\n    \"--lock-experts\",\n    \"--threads\",\n    \"12\",\n    \"--window\",\n    \"4\",\n    \"--lookup\",\n    \"3\",\n    \"--expert-profile\",\n    \"/path/to/expert-profile.bin\",\n    \"--conversation-cache-mib\",\n    \"3072\",\n    \"--conversation-cache-slots\",\n    \"4\",\n    \"--conversation-cache-min-free-mib\",\n    \"2560\",\n    \"--conversation-cache-min-tokens\",\n    \"1024\"\n  ],\n  \"env\": {\n    \"STRATA_INK_PRESTAGE\": \"0\",\n    \"STRATA_PREFILL_NVFP4\": \"w4a8\",\n    \"STRATA_PREFILL_IQ1S\": \"int8\",\n    \"STRATA_INK_FAST_CTRL\": \"1\",\n    \"STRATA_FORCE_BLOCK_DRAFT\": \"1\",\n    \"STRATA_POLY_ASYNC_RETURN\": \"0\"\n  },\n  \"sampling\": {\n    \"temperature\": 1.0,\n    \"top_p\": 1.0,\n    \"top_k\": 0,\n    \"min_p\": 0.0,\n    \"presence_penalty\": 0.0,\n    \"repetition_penalty\": 1.0\n  },\n  \"vision\": {\n    \"exe\": \"./build-vision/bin/strata-vision\",\n    \"mmproj\": \"/path/to/mmproj-F16.gguf\",\n    \"model\": \"/path/to/model.gguf\",\n    \"gpu\": false,\n    \"threads\": 6,\n    \"max_tokens\": 1024\n  },\n  \"fit_max_tokens\": true\n}",
       "engineConfig": {
-        "exe": "./vendor/adastrata-integration/build/strata-poly",
+        "exe": "./vendor/adastrata-releases/0e13474ac0067a7f396c52a793539865060a7146df7f314c5be6d88a5e2ed515/strata-poly",
         "args": [
           "--model",
           "/path/to/model.gguf",
@@ -600,68 +600,7 @@ window.L3MS_DASHBOARD = {
       "benchmarkUrl": "https://github.com/carteakey/l3ms/blob/main/logs/results/inkling-quality-20261210/README.md"
     },
     {
-      "profileSignature": "sha256:eda76035e3eb9c49a05b0b200f7e317c85bd278a59d5e7543f869073e95c7f3f",
-      "displayName": "Gemma 4 26B QAT + MTP",
-      "summary": "Fastest speculative-decoding Gemma 4 profile on this GPU, pairing QAT weights with an MTP draft head for 100.6 t/s throughput at 128k context.",
-      "role": "High-Speed QAT + MTP",
-      "tier": "burst",
-      "engine": "llama.cpp-master",
-      "modalities": [
-        "Language"
-      ],
-      "vramGb": 10.8,
-      "ramGb": 6.4,
-      "diskGb": 16.8,
-      "tps": 100.6,
-      "pp": null,
-      "testedContext": "128k",
-      "cacheState": "f16 KV; --fit on --fit-target 1536; mlock",
-      "draftAcceptance": "60-82% (MTP draft-mtp, n-max 2)",
-      "llamaCppCommit": "llama.cpp (QAT + MTP)",
-      "quant": "UD-Q4_K_XL (QAT)",
-      "tags": [
-        "MTP",
-        "MoE",
-        "QAT"
-      ],
-      "benchmark": "mtp_bench_gemma.py",
-      "id": "gemma-4-26b-qat-mtp",
-      "name": "Gemma 4 26B QAT + MTP",
-      "description": "Fastest speculative-decoding Gemma 4 profile on this GPU, pairing QAT weights with an MTP draft head for 100.6 t/s throughput at 128k context.",
-      "preload": false,
-      "aliases": [],
-      "context": "128k",
-      "resolvedProfile": {
-        "engineId": "llama.cpp",
-        "engineKind": "llama.cpp",
-        "quant": "UD-Q4_K_XL",
-        "drafter": "draft-mtp",
-        "kvType": "f16",
-        "context": "128k",
-        "preload": false,
-        "env": {
-          "GGML_CUDA_GRAPH_OPT": "1"
-        }
-      },
-      "evidence": {
-        "scope": "local",
-        "pp": null,
-        "tg": 100.6,
-        "testedContext": "128k",
-        "cacheState": "f16 KV; --fit on --fit-target 1536; mlock",
-        "draftAcceptance": "60-82% (MTP draft-mtp, n-max 2)",
-        "llamaCppCommit": "llama.cpp (QAT + MTP)",
-        "benchmarkCommand": "python3 mtp_bench_gemma.py"
-      },
-      "recipeKind": "llama.cpp",
-      "recipeLabel": "Portable llama.cpp command",
-      "command": "MODEL_PATH=\"/path/to/model.gguf\"\nCPU_RANGE=\"${CPU_RANGE:-0-11}\"\nPORT=\"${PORT:-8080}\"\nLLAMA_SERVER=\"${LLAMA_SERVER:-./vendor/llama.cpp/build/bin/llama-server}\"\nDRAFT_MODEL_PATH=\"/path/to/draft-model.gguf\"\nMMPROJ_PATH=\"/path/to/mmproj.gguf\"\nexport GGML_CUDA_GRAPH_OPT=1\n\ntaskset -c \"$CPU_RANGE\" \"$LLAMA_SERVER\" \\\n  -m \"$MODEL_PATH\" \\\n  --mmproj \"$MMPROJ_PATH\" \\\n  --spec-draft-model \"$DRAFT_MODEL_PATH\" \\\n  --alias \"unsloth/gemma-4-26B-A4B QAT + MTP\" \\\n  --temp 0.6 --top-p 0.95 --top-k 20 --min-p 0.00 \\\n  --presence-penalty 0.0 --repeat-penalty 1.0 \\\n  --host 127.0.0.1 --port \"$PORT\" \\\n  --jinja \\\n  --chat-template-kwargs '{\"preserve_thinking\": true}' \\\n  --ctx-size 131072 --n-predict 32768 \\\n  --fit on --fit-ctx 131072 --fit-target 1536 \\\n  -ctk f16 -ctv f16 \\\n  --load-mode mlock \\\n  --threads 10 --threads-batch 12 \\\n  --flash-attn on \\\n  --spec-type draft-mtp --spec-draft-n-max 2 \\\n  --parallel 1 \\\n  --batch-size 1024 --ubatch-size 512 \\\n  --prio 2 --no-warmup",
-      "engineConfig": null,
-      "sourceUrl": "https://github.com/carteakey/l3ms/blob/main/llama-swap.yaml",
-      "benchmarkUrl": "https://github.com/carteakey/l3ms/blob/main/mtp_bench_gemma.py"
-    },
-    {
-      "profileSignature": "sha256:d418eadf4db041eec8e6dee8b8e0f65cfa2b145adf8e30cb5138e4c03da8cd5e",
+      "profileSignature": "sha256:0196a49e32dd7f9c327d53b0a1066fe4f44649c1f94d61fdaeebef74886aa3cb",
       "displayName": "NemoChonk 95B-A7B IQ3_S Vision (Strata ncx \u00b7 128K \u00b7 MTP)",
       "summary": "The daily 3-bit NemoChonk, for text and images. A 1288x728 screenshot is read in 2.0 s by borrowing VRAM for a moment, against 58.6 s on the CPU, and drafting stays on. Reads pictures that tools return. Text quality is identical to the text-only profile.",
       "role": "Large multimodal MoE (GSQ-RCO IQ3_S \u00b7 128K \u00b7 MTP)",
@@ -677,7 +616,7 @@ window.L3MS_DASHBOARD = {
       "tps": 78.0,
       "pp": 1995.0,
       "testedContext": "128k",
-      "cacheState": "q8_0 KV (0.002378 full-vocab KLD vs fp16); 131,072 context; ~2,849 expert slots; DMTP-5 with 64 of 512 draft experts; NCX_SPEC_CPU=0, NCX_SPEC_SAMPLED=1; 6 GiB conversation cache, 8 slots, --conversation-cache-ckpts 3 (-61.4% parked RAM); vision encoder in RAM (1.75 GiB), GPU-borrowed per picture with STOP cancellation",
+      "cacheState": "q8_0 KV (0.000000 full-vocab KLD vs prior serving build); 131,072 context; ~2,849 expert slots; DMTP-5 with 64 of 512 draft experts; NCX_SPEC_CPU=0, NCX_SPEC_SAMPLED=1; 6 GiB conversation cache, 8 slots, --conversation-cache-ckpts 3 (-61.4% parked RAM); vision encoder in RAM (1.75 GiB), GPU-borrowed per picture with STOP cancellation",
       "llamaCppCommit": "carteakey/adastrata develop (e48a72cf4, Strata v0.2.44 / 0.1.96 base) + GPU-borrowed image STOP (d65c59f33) + --conversation-cache-ckpts 3 (7bde81d64)",
       "quant": "GSQ-RCO IQ3_S (3.25 bpw) + Vision pack",
       "tags": [
@@ -699,7 +638,7 @@ window.L3MS_DASHBOARD = {
       ],
       "context": "128k",
       "resolvedProfile": {
-        "engineId": "adastrata-integration-strata-nemochonk",
+        "engineId": "adastrata-releases-strata-nemochonk",
         "engineKind": "strata",
         "quant": "IQ3_S",
         "drafter": "none",
@@ -716,16 +655,16 @@ window.L3MS_DASHBOARD = {
         "pp": 1995.0,
         "tg": 78.0,
         "testedContext": "128k",
-        "cacheState": "q8_0 KV (0.002378 full-vocab KLD vs fp16); 131,072 context; ~2,849 expert slots; DMTP-5 with 64 of 512 draft experts; NCX_SPEC_CPU=0, NCX_SPEC_SAMPLED=1; 6 GiB conversation cache, 8 slots, --conversation-cache-ckpts 3 (-61.4% parked RAM); vision encoder in RAM (1.75 GiB), GPU-borrowed per picture with STOP cancellation",
+        "cacheState": "q8_0 KV (0.000000 full-vocab KLD vs prior serving build); 131,072 context; ~2,849 expert slots; DMTP-5 with 64 of 512 draft experts; NCX_SPEC_CPU=0, NCX_SPEC_SAMPLED=1; 6 GiB conversation cache, 8 slots, --conversation-cache-ckpts 3 (-61.4% parked RAM); vision encoder in RAM (1.75 GiB), GPU-borrowed per picture with STOP cancellation",
         "draftAcceptance": null,
         "llamaCppCommit": "carteakey/adastrata develop (e48a72cf4, Strata v0.2.44 / 0.1.96 base) + GPU-borrowed image STOP (d65c59f33) + --conversation-cache-ckpts 3 (7bde81d64)",
         "benchmarkCommand": "logs/results/nemochonk-iq3s-strata-0244-20261225/README.md"
       },
       "recipeKind": "strata",
       "recipeLabel": "Portable Strata / PolyStrata Recipe",
-      "command": "# Active engine runtime switches\nexport NCX_SPEC_CPU=\"0\"\nexport NCX_SPEC_SAMPLED=\"1\"\n\n# Launch server\nCPU_RANGE=\"${CPU_RANGE:-0-11}\"\nPORT=\"${PORT:-8080}\"\nSTRATA_NCX_PYTHON=\"/path/to/strata_ncx_python\"\nSTRATA_NCX_VISION_CONFIG=\"/path/to/strata_ncx_vision_config\"\nSTRATA_NCX_VISION_SERVER=\"/path/to/strata_ncx_vision_server\"\n\ntaskset -c \"$CPU_RANGE\" \"$STRATA_NCX_PYTHON\" \\\n  \"$STRATA_NCX_VISION_SERVER\" \\\n  --engine strata \\\n  --config \"$STRATA_NCX_VISION_CONFIG\" \\\n  --fit-max-tokens \\\n  --host 127.0.0.1 \\\n  --port \"$PORT\"\n\n# Portable engine JSON config excerpt\n{\n  \"exe\": \"./vendor/adastrata-integration/build-ncx/strata-nemochonk\",\n  \"args\": [\n    \"--model\",\n    \"/path/to/model.gguf\",\n    \"--ctx\",\n    \"131072\",\n    \"--kv\",\n    \"q8_0\",\n    \"--dmtp5\",\n    \"/path/to/file\",\n    \"--conversation-cache-mib\",\n    \"6144\",\n    \"--conversation-cache-slots\",\n    \"8\",\n    \"--conversation-cache-ckpts\",\n    \"3\"\n  ],\n  \"env\": {\n    \"NCX_SPEC_CPU\": \"0\",\n    \"NCX_SPEC_SAMPLED\": \"1\"\n  },\n  \"sampling\": {\n    \"temperature\": 1.0,\n    \"top_p\": 1.0,\n    \"min_p\": 0.005\n  }\n}",
+      "command": "# Active engine runtime switches\nexport NCX_SPEC_CPU=\"0\"\nexport NCX_SPEC_SAMPLED=\"1\"\n\n# Launch server\nCPU_RANGE=\"${CPU_RANGE:-0-11}\"\nPORT=\"${PORT:-8080}\"\nSTRATA_NCX_PYTHON=\"/path/to/strata_ncx_python\"\nSTRATA_NCX_VISION_CONFIG=\"/path/to/strata_ncx_vision_config\"\nSTRATA_NCX_VISION_SERVER=\"/path/to/strata_ncx_vision_server\"\n\ntaskset -c \"$CPU_RANGE\" \"$STRATA_NCX_PYTHON\" \\\n  \"$STRATA_NCX_VISION_SERVER\" \\\n  --engine strata \\\n  --config \"$STRATA_NCX_VISION_CONFIG\" \\\n  --fit-max-tokens \\\n  --host 127.0.0.1 \\\n  --port \"$PORT\"\n\n# Portable engine JSON config excerpt\n{\n  \"exe\": \"./vendor/adastrata-releases/9bc0f0910d14cfe5c2874e0a98033ad61523093e0481645dac424ebaf3e55f98/strata-nemochonk\",\n  \"args\": [\n    \"--model\",\n    \"/path/to/model.gguf\",\n    \"--ctx\",\n    \"131072\",\n    \"--kv\",\n    \"q8_0\",\n    \"--dmtp5\",\n    \"/path/to/file\",\n    \"--conversation-cache-mib\",\n    \"6144\",\n    \"--conversation-cache-slots\",\n    \"8\",\n    \"--conversation-cache-ckpts\",\n    \"3\"\n  ],\n  \"env\": {\n    \"NCX_SPEC_CPU\": \"0\",\n    \"NCX_SPEC_SAMPLED\": \"1\"\n  },\n  \"sampling\": {\n    \"temperature\": 1.0,\n    \"top_p\": 1.0,\n    \"min_p\": 0.005\n  }\n}",
       "engineConfig": {
-        "exe": "./vendor/adastrata-integration/build-ncx/strata-nemochonk",
+        "exe": "./vendor/adastrata-releases/9bc0f0910d14cfe5c2874e0a98033ad61523093e0481645dac424ebaf3e55f98/strata-nemochonk",
         "args": [
           "--model",
           "/path/to/model.gguf",
@@ -979,7 +918,7 @@ window.L3MS_DASHBOARD = {
     {
       "profileSignature": "sha256:496d2b05856e2e4e8f6d7c1fb601555983c42680c139db17a14809197246ade5",
       "displayName": "Gemma 4 26B QAT",
-      "summary": "Standard Gemma 4 26B QAT without speculative drafting; kept as a baseline comparison profile at 69.0 t/s and 128k context.",
+      "summary": "Sampled text ran faster with Q8 KV, but top-token agreement with F16 fell to 89.1%. Keep for comparison.",
       "role": "QAT Baseline Control",
       "tier": "burst",
       "engine": "llama.cpp-master",
@@ -989,7 +928,7 @@ window.L3MS_DASHBOARD = {
       "vramGb": 10.5,
       "ramGb": 6.0,
       "diskGb": 16.2,
-      "tps": 69.0,
+      "tps": 74.5,
       "pp": null,
       "testedContext": "128k",
       "cacheState": "q8_0 KV; --fit on --fit-target 512; mlock",
@@ -1000,10 +939,10 @@ window.L3MS_DASHBOARD = {
         "MoE",
         "QAT"
       ],
-      "benchmark": "mtp_bench_gemma.py",
+      "benchmark": "logs/results/q4-switch-20261226/README.md",
       "id": "gemma-4-26b-qat",
       "name": "Gemma 4 26B QAT",
-      "description": "Standard Gemma 4 26B QAT without speculative drafting; kept as a baseline comparison profile at 69.0 t/s and 128k context.",
+      "description": "Sampled text ran faster with Q8 KV, but top-token agreement with F16 fell to 89.1%. Keep for comparison.",
       "preload": false,
       "aliases": [],
       "context": "128k",
@@ -1020,19 +959,80 @@ window.L3MS_DASHBOARD = {
       "evidence": {
         "scope": "local",
         "pp": null,
-        "tg": 69.0,
+        "tg": 74.5,
         "testedContext": "128k",
         "cacheState": "q8_0 KV; --fit on --fit-target 512; mlock",
         "draftAcceptance": null,
         "llamaCppCommit": "llama.cpp (QAT baseline)",
-        "benchmarkCommand": "python3 mtp_bench_gemma.py"
+        "benchmarkCommand": "logs/results/q4-switch-20261226/README.md"
       },
       "recipeKind": "llama.cpp",
       "recipeLabel": "Portable llama.cpp command",
       "command": "MODEL_PATH=\"/path/to/model.gguf\"\nCPU_RANGE=\"${CPU_RANGE:-0-11}\"\nPORT=\"${PORT:-8080}\"\nLLAMA_SERVER=\"${LLAMA_SERVER:-./vendor/llama.cpp/build/bin/llama-server}\"\nMMPROJ_PATH=\"/path/to/mmproj.gguf\"\n\ntaskset -c \"$CPU_RANGE\" \"$LLAMA_SERVER\" \\\n  -m \"$MODEL_PATH\" \\\n  --mmproj \"$MMPROJ_PATH\" \\\n  --alias \"unsloth/gemma-4-26B-A4B QAT (UD-Q4_K_XL)\" \\\n  --seed 3407 \\\n  --temp 1.0 --top-p 0.95 --top-k 64 --min-p 0.0 --repeat-penalty 1.0 \\\n  --host 127.0.0.1 --port \"$PORT\" \\\n  --jinja \\\n  --ctx-size 131072 \\\n  --fit on --fit-ctx 131072 --fit-target 512 \\\n  --parallel 1 \\\n  -ctk q8_0 -ctv q8_0 \\\n  --load-mode mlock \\\n  --threads 10 --threads-batch 12 --flash-attn on \\\n  --batch-size 1024 --ubatch-size 512 \\\n  --prio 2 --no-warmup",
       "engineConfig": null,
       "sourceUrl": "https://github.com/carteakey/l3ms/blob/main/llama-swap.yaml",
-      "benchmarkUrl": "https://github.com/carteakey/l3ms/blob/main/mtp_bench_gemma.py"
+      "benchmarkUrl": "https://github.com/carteakey/l3ms/blob/main/logs/results/q4-switch-20261226/README.md"
+    },
+    {
+      "profileSignature": "sha256:eda76035e3eb9c49a05b0b200f7e317c85bd278a59d5e7543f869073e95c7f3f",
+      "displayName": "Gemma 4 26B QAT + MTP",
+      "summary": "Recommended for images and chat. With F16 KV, MTP improved both sampled text and screenshot latency.",
+      "role": "High-Speed QAT + MTP",
+      "tier": "burst",
+      "engine": "llama.cpp-master",
+      "modalities": [
+        "Language"
+      ],
+      "vramGb": 10.8,
+      "ramGb": 6.4,
+      "diskGb": 16.8,
+      "tps": 66.5,
+      "pp": null,
+      "testedContext": "128k",
+      "cacheState": "f16 KV; --fit on --fit-target 1536; mlock",
+      "draftAcceptance": "60-82% (MTP draft-mtp, n-max 2)",
+      "llamaCppCommit": "llama.cpp (QAT + MTP)",
+      "quant": "UD-Q4_K_XL (QAT)",
+      "tags": [
+        "MTP",
+        "MoE",
+        "QAT"
+      ],
+      "benchmark": "logs/results/q4-switch-20261226/README.md",
+      "id": "gemma-4-26b-qat-mtp",
+      "name": "Gemma 4 26B QAT + MTP",
+      "description": "Recommended for images and chat. With F16 KV, MTP improved both sampled text and screenshot latency.",
+      "preload": false,
+      "aliases": [],
+      "context": "128k",
+      "resolvedProfile": {
+        "engineId": "llama.cpp",
+        "engineKind": "llama.cpp",
+        "quant": "UD-Q4_K_XL",
+        "drafter": "draft-mtp",
+        "kvType": "f16",
+        "context": "128k",
+        "preload": false,
+        "env": {
+          "GGML_CUDA_GRAPH_OPT": "1"
+        }
+      },
+      "evidence": {
+        "scope": "local",
+        "pp": null,
+        "tg": 66.5,
+        "testedContext": "128k",
+        "cacheState": "f16 KV; --fit on --fit-target 1536; mlock",
+        "draftAcceptance": "60-82% (MTP draft-mtp, n-max 2)",
+        "llamaCppCommit": "llama.cpp (QAT + MTP)",
+        "benchmarkCommand": "logs/results/q4-switch-20261226/README.md"
+      },
+      "recipeKind": "llama.cpp",
+      "recipeLabel": "Portable llama.cpp command",
+      "command": "MODEL_PATH=\"/path/to/model.gguf\"\nCPU_RANGE=\"${CPU_RANGE:-0-11}\"\nPORT=\"${PORT:-8080}\"\nLLAMA_SERVER=\"${LLAMA_SERVER:-./vendor/llama.cpp/build/bin/llama-server}\"\nDRAFT_MODEL_PATH=\"/path/to/draft-model.gguf\"\nMMPROJ_PATH=\"/path/to/mmproj.gguf\"\nexport GGML_CUDA_GRAPH_OPT=1\n\ntaskset -c \"$CPU_RANGE\" \"$LLAMA_SERVER\" \\\n  -m \"$MODEL_PATH\" \\\n  --mmproj \"$MMPROJ_PATH\" \\\n  --spec-draft-model \"$DRAFT_MODEL_PATH\" \\\n  --alias \"unsloth/gemma-4-26B-A4B QAT + MTP\" \\\n  --temp 0.6 --top-p 0.95 --top-k 20 --min-p 0.00 \\\n  --presence-penalty 0.0 --repeat-penalty 1.0 \\\n  --host 127.0.0.1 --port \"$PORT\" \\\n  --jinja \\\n  --chat-template-kwargs '{\"preserve_thinking\": true}' \\\n  --ctx-size 131072 --n-predict 32768 \\\n  --fit on --fit-ctx 131072 --fit-target 1536 \\\n  -ctk f16 -ctv f16 \\\n  --load-mode mlock \\\n  --threads 10 --threads-batch 12 \\\n  --flash-attn on \\\n  --spec-type draft-mtp --spec-draft-n-max 2 \\\n  --parallel 1 \\\n  --batch-size 1024 --ubatch-size 512 \\\n  --prio 2 --no-warmup",
+      "engineConfig": null,
+      "sourceUrl": "https://github.com/carteakey/l3ms/blob/main/llama-swap.yaml",
+      "benchmarkUrl": "https://github.com/carteakey/l3ms/blob/main/logs/results/q4-switch-20261226/README.md"
     },
     {
       "profileSignature": "sha256:fbf6f4f561b3ae8616cad181a869e28029087e548ee47a6d2bc15044a9284375",
@@ -1896,12 +1896,12 @@ window.L3MS_DASHBOARD = {
           "nemochonk-95b-a7b-iq3s",
           "nemochonk-95b-a7b-iq3s-vision"
         ],
-        "arch": "Ada Lovelace sm_89 \u00b7 CUDA 13 \u00b7 vendor/adastrata-integration/build-ncx/strata-nemochonk (daily, paired ncx-0244 Python control), vendor/strata-ncx-topk/build-ada/ncx (text-only fallback)",
+        "arch": "Ada Lovelace sm_89 \u00b7 CUDA 13 \u00b7 vendor/adastrata-releases/<sha256>/strata-nemochonk (daily, paired ncx-0244 Python control), vendor/strata-ncx-topk/build-ada/ncx (text-only fallback)",
         "commitStack": [
           "Daily: carteakey/adastrata develop (e48a72cf4, Strata v0.2.44 / engine 0.1.96 base) with PRs 11638, 10932, 10758, d65c59f33 (GPU-borrowed image STOP cancellation), and 7bde81d64 (--conversation-cache-ckpts 3, -61.4% parked RAM)",
           "Text-only fallback: v0.2.42 (engine 0.1.94)",
           "Upstream PRs 11440 (drafting crash fix), 11442 (GPU zero-lane skip), 11446 (AVX-VNNI CPU experts), and 11136 (faster long-context search)",
-          "Local fix: wait for the PCIe link to wake up before measuring it; full-vocab KLD 0.002378 vs fp16 KV (4,094/4,094 exact parity)"
+          "Local fix: wait for the PCIe link to wake up before measuring it; q8_0 full-vocab KLD 0.000000 vs ncx 0.2.44 on 1,024 positions"
         ],
         "highlights": "Runs NemoChonk 95B-A7B IQ3_S at about 78 t/s with MTP and about 2,000 t/s prefill at 18K tokens. It reads 24 to 27% faster than on 0.2.42.",
         "policy": "Kept apart from the Qwen4 and PolyStrata trees. Only GSQ-RCO GGUFs and .strata packs run on ncx; the MXFP4 build stays on MegaChonk."

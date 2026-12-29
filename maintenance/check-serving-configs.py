@@ -8,6 +8,8 @@ gitignored vendor/ trees are absent) and locally on the serving host.
 from __future__ import annotations
 
 import argparse
+import hashlib
+import os
 import importlib.util
 import json
 from pathlib import Path
@@ -251,6 +253,14 @@ def validate_configs(
                     f"{cfg_path}: missing {expected_host!r} in allowed_hosts (breaks Tailscale DNS rebinding check)"
                 )
             if local_paths:
+                exe = Path(data.get("exe") or "")
+                if "adastrata-releases" in exe.parts:
+                    if exe.is_symlink() or not exe.is_file() or not os.access(exe, os.X_OK):
+                        errors.append(f"{cfg_path}: missing or invalid pinned executable {exe}")
+                    else:
+                        with exe.open("rb") as stream:
+                            if hashlib.file_digest(stream, "sha256").hexdigest() != exe.parent.name:
+                                errors.append(f"{cfg_path}: release checksum mismatch for {exe}")
                 for key in ("tokenizer",):
                     val = data.get(key)
                     if isinstance(val, str) and not Path(val).exists():

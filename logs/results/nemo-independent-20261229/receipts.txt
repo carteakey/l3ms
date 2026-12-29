@@ -1,0 +1,5 @@
+reference [ncx] elastic KV ON (granule 2.0 MiB, ctx=8192, kv=q8_0 from --kv)
+floor [ncx] elastic KV ON (granule 2.0 MiB, ctx=8192, kv=q8_0 from --kv)
+candidate [ncx] elastic KV ON (granule 2.0 MiB, ctx=8192, kv=q8_0 from --kv)
+grouped-off [ncx] elastic KV ON (granule 2.0 MiB, ctx=8192, kv=q8_0 from --kv)
+exp-i8-off [ncx] elastic KV ON (granule 2.0 MiB, ctx=8192, kv=q8_0 from --kv)

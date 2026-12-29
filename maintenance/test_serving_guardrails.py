@@ -11,6 +11,7 @@ import struct
 import subprocess
 import tempfile
 import unittest
+from unittest.mock import patch
 
 try:
     import numpy as np
@@ -66,6 +67,24 @@ class ServingConfigValidatorTests(unittest.TestCase):
     def test_repo_llama_swap_passes_invariants(self) -> None:
         errors = check_serving.validate_configs(root=ROOT, local_paths=False)
         self.assertEqual(errors, [])
+
+    def test_pin_checksum_mismatch(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            binary = root / "vendor/adastrata-releases/wrong/strata-poly"
+            binary.parent.mkdir(parents=True)
+            binary.write_bytes(b"changed")
+            binary.chmod(0o555)
+            cfg = root / "strata.json"
+            cfg.write_text(json.dumps({"exe": str(binary), "args": []}))
+            (root / "llama-swap.yaml").write_text(
+                'macros:\n  "inference_port": "8089"\nmodels:\n  "test":\n'
+                '    proxy: http://127.0.0.1:${inference_port}\n    cmd: |\n'
+                f'      python server.py --engine strata --config {cfg}\n'
+                '      --host 0.0.0.0 --port ${inference_port}\n'
+            )
+            errors = check_serving.validate_configs(root=root, local_paths=True)
+            self.assertIn("release checksum mismatch", "\n".join(errors))
 
     def test_missing_host_and_allowed_hosts_fail(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -301,6 +320,20 @@ class ServeSchemaTests(unittest.TestCase):
         self.assertEqual(flags["--fit-target"]["choices"], [])
         self.assertEqual(flags["--load-mode"]["choices"], ["auto", "mlock"])
         self.assertEqual(flags["--temperature"]["kind"], "float")
+
+    def test_ncx_schema_without_help(self):
+        names = ["model", "serve", "ctx", "dmtp5", "spec", "gpus", "info", "vision", "out", "version"]
+        table = "".join(f"  [  10]  --{name}\n" for name in names)
+        with patch.object(subprocess, "check_output", return_value=table):
+            flags = gen_schema.strata_without_help(Path("strata-nemochonk"))
+        kv = next(f for f in flags if f["flags"] == ["--kv"])
+        self.assertEqual(kv["kind"], "enum")
+        self.assertIn("q8_0", kv["choices"])
+        self.assertNotIn("fp16", kv["choices"])
+        self.assertTrue(all(not f["documented"] for f in flags))
+        with patch.object(subprocess, "check_output", return_value=""):
+            with self.assertRaisesRegex(RuntimeError, "unrecognized"):
+                gen_schema.strata_without_help(Path("strata-nemochonk"))
 
     def test_strata_help_merges_repeated_flags_and_keeps_placeholders_out(self) -> None:
         text = (
