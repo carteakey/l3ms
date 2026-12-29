@@ -244,6 +244,19 @@ next-token accuracy.
 
 ---
 
+### 3.6 Strata `v0.2.45` (`0.1.97` engine and Control): promoted 2026-12-29
+
+Numbers and method: [results](../logs/results/qwen4-strata0197-20261229/README.md). What to remember:
+
+- **Open: slow writing after long prompts.** Sampled replies after 8K to 22K prompts sometimes drop to 22 to 66 t/s (normal is 110 to 220). Seen on
+  `0.1.89` and `0.1.97`, with normal cache hits and accepted drafts. Cause unknown. If it happens in daily use, note the time and read the engine log.
+- **The #10724 crash fix is not proven here.** Our soak never entered the faulty path on `0.1.89`. On `0.1.97` that path ran without a crash.
+- **Keep earlier thinking (`preserve_thinking`, the server default).** Stripping it made replies 26 to 28% longer on both quants. Unsloth reports that
+  GSQ-RCO quants behave unlike FP8 when it is stripped; our short test did not reproduce that. Some clients may strip it themselves.
+- **`UD-IQ3_XXS`: look again** if a UD3.5 quant near 15.5 GB appears, or on a card with more VRAM.
+- **Shared Python:** the two NemoChonk IQ3_S profiles used Qwen4's Control Python. They now have their own macro, `strata_ncx_python`, still on `0.1.90`.
+  Not loaded since that change.
+
 ## 4. What Failed / Gotchas to Remember (Do NOT Re-Enable)
 
 | Rejected Item | What Happened on KPC (Ada `sm_89` 12 GB) | Rule |
