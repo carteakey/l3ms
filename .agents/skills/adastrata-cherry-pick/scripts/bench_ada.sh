@@ -46,6 +46,11 @@ case "$PROFILE" in
     ;;
 esac
 
+ADA_DIR="$(realpath -e "$ADA_DIR")"
+CONTROL_JSON="$(realpath -e "$CONTROL_JSON")"
+export ADA_DIR CONTROL_JSON
+cd "$L3MS_ROOT"
+
 echo "=== 1. Hardware Profile Validation ($PROFILE) ==="
 python3 "$ADA_DIR/tools/ada_profile.py" "$PROFILE" "$CONTROL_JSON"
 
@@ -58,28 +63,25 @@ if [[ "$MODE" == "tune" ]]; then
     echo "MODE=tune uses bench-strata-tuning-ab.sh and only supports PROFILE=qwen38" >&2
     exit 2
   fi
-  CMD=(env FORCE=1 "ARMS=${TUNE_ARMS:-base kv_grow base}" bash "$L3MS_ROOT/bench-models/bench-strata-tuning-ab.sh")
-else
-  COMPARE_SCRIPT="$L3MS_ROOT/logs/results/adastrata-integration-20261229/compare.py"
-  if [[ ! -f "$COMPARE_SCRIPT" && -f "$SCRIPT_ROOT/logs/results/adastrata-integration-20261229/compare.py" ]]; then
-    COMPARE_SCRIPT="$SCRIPT_ROOT/logs/results/adastrata-integration-20261229/compare.py"
-  fi
-  if [[ ! -f "$COMPARE_SCRIPT" ]]; then
-    echo "Comparison harness not found at $COMPARE_SCRIPT" >&2
-    exit 1
-  fi
+  CMD=(env "SRC_CFG=$CONTROL_JSON" "ENGINE=$ADA_DIR/build/strata" "ARMS=${TUNE_ARMS:-base kv_grow base}" bash "$L3MS_ROOT/bench-models/bench-strata-tuning-ab.sh")
+elif [[ "$MODE" == "compare" ]]; then
+  COMPARE_SCRIPT="$SCRIPT_ROOT/.agents/skills/adastrata-cherry-pick/scripts/compare_ada.py"
   OUT_DIR="${OUT_DIR:-$(mktemp -d /tmp/ada-bench-XXXXXX)}"
+  echo "Comparison output: $OUT_DIR/arms"
   CMD=(python3 "$COMPARE_SCRIPT" "$OUT_DIR/arms" "${PROFILE}-before" "${PROFILE}-candidate" "${PROFILE}-after")
+else
+  echo "Unknown MODE=$MODE" >&2
+  exit 2
 fi
 
 if [[ "$DRY_RUN" == "1" ]]; then
   echo "DRY_RUN=1 — would execute under maintenance/gpu-slot.sh --router-down:"
   printf '  %q' "${CMD[@]}"
   echo
+  if [[ "$MODE" == "compare" ]]; then "${CMD[@]}" --validate; fi
   exit 0
 fi
 
-cd "$L3MS_ROOT"
 exec "$L3MS_ROOT/maintenance/gpu-slot.sh" run --router-down \
   --who "ada-bench-${PROFILE}" \
   --why "adastrata ${PROFILE} ${MODE} A/B" -- \

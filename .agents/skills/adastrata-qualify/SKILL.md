@@ -64,10 +64,12 @@ Run `live -> candidate -> live` with unchanged serving settings under `maintenan
 ```bash
 D=logs/results/adastrata-integration-20261229
 out=$(mktemp -d)
-maintenance/gpu-slot.sh run --router-down --who ada-qual --why "Bracketed qualification" -- \
-  python3 "$D/compare.py" "$out/arms" <model>-before <model>-candidate <model>-after > "$out/arms.jsonl"
+PROFILE=inkling OUT_DIR="$out" .agents/skills/adastrata-cherry-pick/scripts/bench_ada.sh > "$out/run.log"
+grep '^{' "$out/run.log" > "$out/arms.jsonl"
 python3 "$D/summarize.py" "$out/arms.jsonl"
 ```
+
+Use `ADA_DIR` for an alternate build checkout and `CONTROL_JSON` for an alternate baseline. Run with `DRY_RUN=1` and a fresh output directory to validate all three private configs and check the printed executable paths before any GPU run.
 
 Verify every required signal:
 - `PCIe probe >= 20 GB/s` (warm the link for 1.5 s via `link.py`; flag cold-link failures explicitly).
