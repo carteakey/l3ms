@@ -1693,7 +1693,9 @@ impl App {
         self.telemetry_pending = true;
         self.telemetry_last_started = Some(Instant::now());
         self.telemetry_seq += 1;
-        let poll_processes = self.telemetry_seq % GPU_PROCESSES_EVERY_N_TICKS == 0;
+        let poll_processes = self
+            .telemetry_seq
+            .is_multiple_of(GPU_PROCESSES_EVERY_N_TICKS);
         let sender = self.sender.clone();
         thread::spawn(move || {
             let res_summary = if let Some((process_group, elapsed)) = running_target {
@@ -4450,6 +4452,14 @@ impl App {
         let gpu_history: Vec<u64> = self.gpu_util_history.iter().copied().collect();
         let vram_history: Vec<u64> = self.vram_history.iter().copied().collect();
         let cpu_history: Vec<u64> = self.cpu_history.iter().copied().collect();
+        let vram_limits = match &router {
+            overview::RouterState::Serving(id) | overview::RouterState::Loading(id) => self
+                .yaml_entries
+                .get(id)
+                .map(|entry| overview::VramLimits::for_command(&entry.cmd))
+                .unwrap_or_default(),
+            _ => overview::VramLimits::default(),
+        };
         let inputs = OverviewInputs {
             unload: self.unload_note(&router),
             router,
@@ -4458,6 +4468,7 @@ impl App {
             gpu_history: &gpu_history,
             gpu_processes: &self.gpu_processes,
             vram_history: &vram_history,
+            vram_limits,
             memory: self.sys_memory.as_ref(),
             cpu_percent: self.cpu_percent,
             cpu_history: &cpu_history,

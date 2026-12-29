@@ -165,6 +165,8 @@ pub struct OverviewInputs<'a> {
     pub gpu_processes: &'a [GpuProcess],
     /// Used-VRAM samples, one per telemetry tick, oldest first.
     pub vram_history: &'a [u64],
+    /// Free-VRAM alert limits of the resident profile.
+    pub vram_limits: VramLimits,
     pub memory: Option<&'a SystemMemoryTelemetry>,
     pub cpu_percent: Option<f64>,
     pub cpu_history: &'a [u64],
@@ -278,17 +280,16 @@ pub fn draw(frame: &mut Frame, area: Rect, inputs: &OverviewInputs) {
     let lower = rows[3];
     // Carve a history-graph strip off the bottom when the memory and request
     // sections still keep their full height above it.
-    let (lower, graphs) = if lower.height
-        >= GRAPH_STRIP_HEIGHT + LOWER_MIN_HEIGHT + memory_section_height(inputs)
-    {
-        let parts = Layout::default()
-            .direction(Direction::Vertical)
-            .constraints([Constraint::Min(0), Constraint::Length(GRAPH_STRIP_HEIGHT)])
-            .split(lower);
-        (parts[0], Some(parts[1]))
-    } else {
-        (lower, None)
-    };
+    let (lower, graphs) =
+        if lower.height >= GRAPH_STRIP_HEIGHT + LOWER_MIN_HEIGHT + memory_section_height(inputs) {
+            let parts = Layout::default()
+                .direction(Direction::Vertical)
+                .constraints([Constraint::Min(0), Constraint::Length(GRAPH_STRIP_HEIGHT)])
+                .split(lower);
+            (parts[0], Some(parts[1]))
+        } else {
+            (lower, None)
+        };
     if let Some(area) = graphs {
         draw_graphs(frame, area, inputs);
     }
@@ -418,7 +419,9 @@ fn draw_hero(
             })
             .collect::<Vec<_>>()
             .join(glyphs::sep());
-        router_line.spans.push(Span::styled(format!("  VRAM {top}"), theme::dim()));
+        router_line
+            .spans
+            .push(Span::styled(format!("  VRAM {top}"), theme::dim()));
     }
     if let Some(unload) = &inputs.unload {
         router_line.spans.push(Span::styled(
@@ -445,11 +448,7 @@ fn draw_hero(
             hw_spans.push(Span::styled(text, style));
         }
     }
-    let right_lines = vec![
-        Line::from(hw_spans),
-        router_line,
-        Line::from(status_spans),
-    ];
+    let right_lines = vec![Line::from(hw_spans), router_line, Line::from(status_spans)];
     frame.render_widget(Paragraph::new(right_lines), cols[1]);
     if cols[2].width > 4 {
         let rain = Rect {
@@ -751,28 +750,64 @@ fn prefill_tile(inputs: &OverviewInputs) -> Tile {
     Tile::missing("Prefill", "no prompts yet")
 }
 
-/// Free VRAM under these levels risks failing the next allocation: an image
-/// encode graph needed 647 MiB on this card while only ~594 MiB was free.
-pub(crate) const VRAM_FREE_WARN_MIB: u64 = 1024;
-pub(crate) const VRAM_FREE_CRITICAL_MIB: u64 = 768;
+/// Free VRAM (MiB) below which the resident profile is at risk.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct VramLimits {
+    pub warn_mib: u64,
+    pub critical_mib: u64,
+}
 
-pub(crate) fn vram_free_level(free_mib: u64) -> Level {
-    if free_mib < VRAM_FREE_CRITICAL_MIB {
-        Level::Critical
-    } else if free_mib < VRAM_FREE_WARN_MIB {
-        Level::Warn
-    } else {
-        Level::Ok
+impl Default for VramLimits {
+    fn default() -> Self {
+        Self::for_margin(512)
+    }
+}
+
+impl VramLimits {
+    /// Limits for a profile that fills the card on purpose and leaves about
+    /// `margin_mib` free: warn once a quarter of it is gone, critical at half.
+    fn for_margin(margin_mib: u64) -> Self {
+        Self {
+            warn_mib: margin_mib * 3 / 4,
+            critical_mib: margin_mib / 2,
+        }
+    }
+
+    /// Limits for a profile's serve command. An encoder loaded on demand
+    /// allocates VRAM mid-request (647 MiB in the 2026-12-23 OOM), so it needs
+    /// far more room than the `-fitt` margin the other profiles settle at.
+    pub fn for_command(command: &str) -> Self {
+        if command
+            .split_whitespace()
+            .any(|arg| arg == "--mmproj-on-demand")
+        {
+            return Self {
+                warn_mib: 1024,
+                critical_mib: 768,
+            };
+        }
+        let mut args = command.split_whitespace();
+        args.find(|arg| *arg == "-fitt")
+            .and_then(|_| args.next())
+            .and_then(|value| value.parse().ok())
+            .map_or_else(Self::default, Self::for_margin)
+    }
+
+    fn level(self, free_mib: u64) -> Level {
+        if free_mib < self.critical_mib {
+            Level::Critical
+        } else if free_mib < self.warn_mib {
+            Level::Warn
+        } else {
+            Level::Ok
+        }
     }
 }
 
 /// PCIe link severity from (gen, width, max gen, max width). The link drops
 /// to Gen1 at idle under ASPM, which is normal, so a degraded link only warns
 /// while the GPU is busy.
-pub(crate) fn pcie_link_level(
-    pcie: Option<(u32, u32, u32, u32)>,
-    gpu_util_percent: u32,
-) -> Level {
+pub(crate) fn pcie_link_level(pcie: Option<(u32, u32, u32, u32)>, gpu_util_percent: u32) -> Level {
     let Some((gen, width, max_gen, max_width)) = pcie else {
         return Level::Ok;
     };
@@ -803,7 +838,7 @@ fn vram_tile(inputs: &OverviewInputs) -> Tile {
             detail = format!("{}G expert cache", gib(cache_mib));
         }
     }
-    let free_level = vram_free_level(gpu.free_vram_mib);
+    let free_level = inputs.vram_limits.level(gpu.free_vram_mib);
     if free_level != Level::Ok && !detail.contains("free") {
         detail.push_str(&format!("{}{} MiB free", glyphs::sep(), gpu.free_vram_mib));
     }
@@ -1084,6 +1119,11 @@ fn draw_graphs(frame: &mut Frame, area: Rect, inputs: &OverviewInputs) {
 
     let has_gpu = inputs.gpu.is_some();
     let total = inputs.gpu.map(|gpu| gpu.total_vram_mib).unwrap_or(0);
+    // The driver reserves some VRAM, so used + free is less than the total.
+    let usable = inputs
+        .gpu
+        .map_or(0, |gpu| gpu.used_vram_mib + gpu.free_vram_mib);
+    let limits = inputs.vram_limits;
     // No GPU reading means no VRAM history to draw, even if samples exist.
     let vram_series = if has_gpu { inputs.vram_history } else { &[] };
     let now = inputs.vram_history.last().copied();
@@ -1097,7 +1137,7 @@ fn draw_graphs(frame: &mut Frame, area: Rect, inputs: &OverviewInputs) {
         _ => "collecting".to_owned(),
     };
     let vram_color = |value: u64| -> Style {
-        match vram_free_level(total.saturating_sub(value)) {
+        match limits.level(usable.saturating_sub(value)) {
             Level::Ok => theme::title(),
             other => other.style(),
         }
@@ -1105,15 +1145,14 @@ fn draw_graphs(frame: &mut Frame, area: Rect, inputs: &OverviewInputs) {
     let scale = format!(
         "0{}warn {}G{}crit {}G",
         glyphs::sep(),
-        gib(total.saturating_sub(VRAM_FREE_WARN_MIB)),
+        gib(usable.saturating_sub(limits.warn_mib)),
         glyphs::sep(),
-        gib(total.saturating_sub(VRAM_FREE_CRITICAL_MIB))
+        gib(usable.saturating_sub(limits.critical_mib))
     );
     let lines = graph_panel_lines(
         "VRAM 60s",
         &note,
         vram_series,
-        0,
         total.max(1),
         width(panels[0]),
         vram_color,
@@ -1132,7 +1171,6 @@ fn draw_graphs(frame: &mut Frame, area: Rect, inputs: &OverviewInputs) {
         "GPU util 60s",
         &util_note,
         if has_gpu { inputs.gpu_history } else { &[] },
-        0,
         100,
         width(panels[1]),
         accent,
@@ -1149,7 +1187,6 @@ fn draw_graphs(frame: &mut Frame, area: Rect, inputs: &OverviewInputs) {
         "CPU 60s",
         &cpu_note,
         inputs.cpu_history,
-        0,
         100,
         width(panels[2]),
         accent,
@@ -1164,38 +1201,36 @@ fn graph_panel_lines(
     title: &str,
     note: &str,
     series: &[u64],
-    lo: u64,
-    hi: u64,
+    max: u64,
     width: usize,
     color: impl Fn(u64) -> Style,
     scale: &str,
 ) -> Vec<Line<'static>> {
     let mut lines = vec![section(title, Some(note.to_owned()))];
-    if series.is_empty() || width == 0 || hi <= lo {
+    if series.is_empty() || width == 0 || max == 0 {
         lines.push(Line::styled(
             widgets::clip("collecting history", width),
             theme::dim(),
         ));
         return lines;
     }
-    lines.extend(graph_rows(series, lo, hi, width, GRAPH_ROWS, color));
+    lines.extend(graph_rows(series, max, width, GRAPH_ROWS, color));
     lines.push(Line::styled(widgets::clip(scale, width), theme::dim()));
     lines
 }
 
-/// Block-column rows for `series`, normalized to `[lo, hi]`: one column per
+/// Block-column rows for `series`, normalized to `[0, max]`: one column per
 /// sample across `width` columns (the newest `width` samples when the series
 /// is longer, nearest-neighbor stretch when shorter), each column `height`
 /// rows tall with a half-block cap. `color` styles each column by value.
 fn graph_rows(
     series: &[u64],
-    lo: u64,
-    hi: u64,
+    max: u64,
     width: usize,
     height: usize,
     color: impl Fn(u64) -> Style,
 ) -> Vec<Line<'static>> {
-    let span = hi.saturating_sub(lo).max(1);
+    let span = max.max(1);
     let index = |x: usize| -> usize {
         if series.len() > width {
             series.len() - width + x
@@ -1203,13 +1238,14 @@ fn graph_rows(
             x * series.len() / width.max(1)
         }
     };
-    let mut rows: Vec<Vec<Span<'static>>> = (0..height).map(|_| Vec::with_capacity(width)).collect();
+    let mut rows: Vec<Vec<Span<'static>>> =
+        (0..height).map(|_| Vec::with_capacity(width)).collect();
     for x in 0..width {
         let value = series[index(x).min(series.len() - 1)];
-        let filled = ((value.saturating_sub(lo) as u128 * (height * 2) as u128) / span as u128) as usize;
+        let filled = ((value as u128 * (height * 2) as u128) / span as u128) as usize;
         let filled = filled.min(height * 2);
-        // Any value above the baseline shows at least a half block.
-        let filled = filled.max(usize::from(value > lo));
+        // Any value above zero shows at least a half block.
+        let filled = filled.max(usize::from(value > 0));
         let style = color(value);
         for (r, row) in rows.iter_mut().enumerate() {
             // Cell r covers sub-rows 2*(height-1-r) (lower half) and +1 (upper).
@@ -1413,6 +1449,7 @@ pub(crate) mod tests {
                         .collect()
                 })
                 .as_slice(),
+            vram_limits: VramLimits::default(),
             memory: Some(memory),
             cpu_percent: Some(2.0),
             cpu_history: &[2, 3],
@@ -1440,29 +1477,41 @@ pub(crate) mod tests {
 
     #[test]
     fn graph_rows_maps_columns_and_caps_half_blocks() {
-        let rows = graph_rows(&[0, 25, 50, 100], 0, 100, 4, 2, |_| theme::text());
+        let rows = graph_rows(&[0, 25, 50, 100], 100, 4, 2, |_| theme::text());
         assert_eq!(rows.len(), 2);
-        let text = |line: &Line| -> String {
-            line.spans.iter().map(|s| s.content.as_ref()).collect()
-        };
+        let text =
+            |line: &Line| -> String { line.spans.iter().map(|s| s.content.as_ref()).collect() };
         // Bottom row: 0 empty, 25 half, 50 full, 100 full. Top row: only 100.
         assert_eq!(
             text(&rows[1]),
-            format!(" {}{}{}", glyphs::graph_half(), glyphs::bar_filled(), glyphs::bar_filled())
+            format!(
+                " {}{}{}",
+                glyphs::graph_half(),
+                glyphs::bar_filled(),
+                glyphs::bar_filled()
+            )
         );
         assert_eq!(text(&rows[0]), format!("   {}", glyphs::bar_filled()));
     }
 
     #[test]
     fn graph_rows_takes_newest_samples_when_narrow() {
-        let rows = graph_rows(&[0, 0, 0, 100], 0, 100, 2, 1, |_| theme::text());
+        let rows = graph_rows(&[0, 0, 0, 100], 100, 2, 1, |_| theme::text());
         let text: String = rows[0].spans.iter().map(|s| s.content.as_ref()).collect();
         assert_eq!(text, format!(" {}", glyphs::bar_filled()));
     }
 
     #[test]
     fn graph_panel_shows_collecting_when_empty() {
-        let lines = graph_panel_lines("VRAM 60s", "collecting", &[], 0, 100, 20, |_| theme::text(), "0  100%");
+        let lines = graph_panel_lines(
+            "VRAM 60s",
+            "collecting",
+            &[],
+            100,
+            20,
+            |_| theme::text(),
+            "0  100%",
+        );
         assert_eq!(lines.len(), 2);
         assert!(lines[1].spans[0].content.contains("collecting"));
     }
@@ -1477,18 +1526,52 @@ pub(crate) mod tests {
             assert!(ov.contains("VRAM 60s"), "{ov}");
             assert!(ov.contains('#'), "graph columns missing:\n{ov}");
             let bottom: Vec<&str> = ov.lines().rev().take(6).collect();
-            println!("ASCII bottom strip:\n{}", bottom.iter().rev().copied().collect::<Vec<_>>().join("\n"));
+            println!(
+                "ASCII bottom strip:\n{}",
+                bottom.iter().rev().copied().collect::<Vec<_>>().join("\n")
+            );
         });
     }
 
     #[test]
-    fn vram_free_level_thresholds() {
-        assert_eq!(vram_free_level(2048), Level::Ok);
-        assert_eq!(vram_free_level(VRAM_FREE_WARN_MIB), Level::Ok);
-        assert_eq!(vram_free_level(VRAM_FREE_WARN_MIB - 1), Level::Warn);
-        assert_eq!(vram_free_level(VRAM_FREE_CRITICAL_MIB), Level::Warn);
-        assert_eq!(vram_free_level(VRAM_FREE_CRITICAL_MIB - 1), Level::Critical);
-        assert_eq!(vram_free_level(0), Level::Critical);
+    fn vram_limits_follow_the_resident_profile() {
+        // Measured free VRAM with a `-fitt 512` profile loaded: normal.
+        let fitted = VramLimits::for_command("serve --moe-cache-fit -fitt 512 --jinja");
+        for free in [408, 594, 604] {
+            assert_eq!(fitted.level(free), Level::Ok, "{free}");
+        }
+        assert_eq!(fitted.level(383), Level::Warn);
+        assert_eq!(fitted.level(255), Level::Critical);
+        // The same reading is what ran out of memory with an on-demand encoder.
+        let on_demand = VramLimits::for_command("serve --mmproj-on-demand -fitt 768");
+        assert_eq!(on_demand.level(594), Level::Critical);
+        assert_eq!(on_demand.level(1023), Level::Warn);
+        assert_eq!(on_demand.level(1024), Level::Ok);
+        assert_eq!(VramLimits::for_command("serve"), VramLimits::default());
+    }
+
+    #[test]
+    fn vram_graph_and_tile_agree_when_the_driver_reserves_memory() {
+        let gpu = GpuTelemetry {
+            used_vram_mib: 11_330,
+            free_vram_mib: 594,
+            ..gpu()
+        };
+        let memory = memory();
+        let inputs = OverviewInputs {
+            vram_history: &[11_330],
+            vram_limits: VramLimits::for_command("--mmproj-on-demand"),
+            ..inputs(&gpu, &memory, None)
+        };
+        assert_eq!(vram_tile(&inputs).level, Level::Critical);
+        let area = Rect::new(0, 0, 120, GRAPH_STRIP_HEIGHT);
+        let mut terminal =
+            ratatui::Terminal::new(ratatui::backend::TestBackend::new(120, area.height)).unwrap();
+        terminal
+            .draw(|frame| draw_graphs(frame, area, &inputs))
+            .unwrap();
+        let column = &terminal.backend().buffer()[(0, GRAPH_ROWS as u16)];
+        assert_eq!(Some(column.fg), Level::Critical.style().fg);
     }
 
     #[test]

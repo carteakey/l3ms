@@ -130,6 +130,12 @@ utilities should become forms rather than be restyled.
 
 ## Decision log
 
+- **2026-12-23 (VRAM alert)**: Red means something is wrong, so a profile that
+  fills the card on purpose must not show it. Free-VRAM limits come from the
+  loaded profile's command: 3/4 and 1/2 of its `-fitt` margin (512 when it has
+  none), or 1,024 / 768 MiB with `--mmproj-on-demand`, which allocates during a
+  request. The tile and the history graph use the same limits, and free VRAM
+  never includes what the driver reserves.
 - **2026-12-23 (Jobs list)**: Five entries instead of 14. New checks go into
   `maintenance/health-check.sh`, not into the list. The entries that only
   printed a `sudo` command moved to Help.

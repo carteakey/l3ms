@@ -1,6 +1,7 @@
 use std::{
     collections::HashSet,
     process::{Command, Stdio},
+    sync::atomic::{AtomicBool, Ordering},
     time::{Duration, Instant},
 };
 
@@ -450,7 +451,7 @@ fn gpu_memory_mib(pids: &HashSet<u32>) -> Option<u64> {
                 "--format=csv,noheader,nounits",
             ])
             .env("LC_ALL", "C");
-        run_capped(&mut command, NVIDIA_SMI_TIMEOUT)
+        run_capped(&mut command, NVIDIA_SMI_TIMEOUT, &NVIDIA_SMI_STUCK)
     }?;
     if !output.status.success() {
         return None;
@@ -539,9 +540,23 @@ fn parse_proc_net_dev(text: &str) -> Option<(u64, u64)> {
 /// thread, and with it every Overview reading, indefinitely.
 const NVIDIA_SMI_TIMEOUT: Duration = Duration::from_secs(5);
 
+/// Set while a timed-out `nvidia-smi` has not exited yet.
+static NVIDIA_SMI_STUCK: AtomicBool = AtomicBool::new(false);
+
 /// Run a command with a hard timeout, capturing output like `Command::output`.
 /// Returns `None` when the command cannot start or exceeds `timeout`.
-fn run_capped(command: &mut Command, timeout: Duration) -> Option<std::process::Output> {
+///
+/// A process stuck in the driver ignores SIGKILL until its system call returns,
+/// so a timed-out child is reaped on its own thread. Until it exits, `stuck`
+/// stays set and further calls return `None` instead of piling up behind it.
+fn run_capped(
+    command: &mut Command,
+    timeout: Duration,
+    stuck: &'static AtomicBool,
+) -> Option<std::process::Output> {
+    if stuck.load(Ordering::Acquire) {
+        return None;
+    }
     let mut child = command
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
@@ -555,7 +570,11 @@ fn run_capped(command: &mut Command, timeout: Duration) -> Option<std::process::
         }
         if started.elapsed() >= timeout {
             let _ = child.kill();
-            let _ = child.wait();
+            stuck.store(true, Ordering::Release);
+            std::thread::spawn(move || {
+                let _ = child.wait();
+                stuck.store(false, Ordering::Release);
+            });
             return None;
         }
         std::thread::sleep(Duration::from_millis(10));
@@ -573,7 +592,7 @@ pub fn query_gpu_telemetry() -> Option<GpuTelemetry> {
                 "--format=csv,noheader,nounits",
             ])
             .env("LC_ALL", "C");
-        run_capped(&mut command, NVIDIA_SMI_TIMEOUT)
+        run_capped(&mut command, NVIDIA_SMI_TIMEOUT, &NVIDIA_SMI_STUCK)
     }?;
     if !output.status.success() {
         return None;
@@ -594,7 +613,7 @@ pub fn query_gpu_processes() -> Vec<GpuProcess> {
                 "--format=csv,noheader,nounits",
             ])
             .env("LC_ALL", "C");
-        run_capped(&mut command, NVIDIA_SMI_TIMEOUT)
+        run_capped(&mut command, NVIDIA_SMI_TIMEOUT, &NVIDIA_SMI_STUCK)
     };
     let Some(output) = output else {
         return Vec::new();
@@ -1057,6 +1076,26 @@ mod tests {
             Some(3)
         );
         assert_eq!(pick_main_server(&[embed], |_| false), None);
+    }
+
+    #[test]
+    #[cfg(unix)]
+    fn run_capped_times_out_and_skips_calls_while_a_child_is_stuck() {
+        static STUCK: AtomicBool = AtomicBool::new(false);
+        let started = Instant::now();
+        let mut slow = Command::new("sleep");
+        slow.arg("30");
+        assert!(run_capped(&mut slow, Duration::from_millis(50), &STUCK).is_none());
+        assert!(started.elapsed() < Duration::from_secs(10));
+        // The reaper clears the flag once the killed child is gone.
+        while STUCK.load(Ordering::Acquire) {
+            assert!(started.elapsed() < Duration::from_secs(10), "never reaped");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        let timeout = Duration::from_secs(10);
+        assert!(run_capped(&mut Command::new("true"), timeout, &STUCK).is_some());
+        STUCK.store(true, Ordering::Release);
+        assert!(run_capped(&mut Command::new("true"), timeout, &STUCK).is_none());
     }
 
     #[test]

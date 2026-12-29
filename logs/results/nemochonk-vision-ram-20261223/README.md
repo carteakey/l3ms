@@ -1,5 +1,7 @@
 # NemoChonk vision on host RAM (`--no-mmproj-offload`) — 2026-12-23
 
+**Read with the corrections at the end of this page (added after review, 2026-12-23).**
+
 Switch: `nemochonk-95b-a7b-vision` moved from `--mmproj-on-demand` + `-fitt 768` to
 `--no-mmproj-offload` + `-fitt 512` (matching the text profile), deployed through a llama-swap restart at
 ~18:36 EST. Repo `llama-swap.yaml`, `docs/dashboard-meta.json` and `docs/generated-models.js` reconciled;
@@ -45,3 +47,29 @@ the on-demand v2.0 shootout). No A/B against on-demand was run; those figures re
 
 Files: `smoke-vision-ram.py` (probe), `smoke-result.json`, `live-resume-journal.txt`, `speed-row.json`,
 `image-arm.json`, `speed-row-journal.txt`, `speed-row-frontmatter.yml`, `speed-row-warn.txt`, `speed-row-cpu.txt`.
+
+## Corrections (2026-12-23, after review)
+
+The text above is unchanged. The raw files in this directory support these readings instead:
+
+- **Five images, not four.** `live-resume-journal.txt` also shows an encode at idx 71339. From "encoding mtmd
+  batch" to "decoding image batch":
+
+  | idx | Image tokens | CPU encode |
+  |---:|---:|---:|
+  | 66572 | 942 | 36.4 s |
+  | 67515 | 1,043 | 32.0 s |
+  | 68559 | 1,735 | 65.8 s |
+  | 70295 | 1,043 | 32.0 s |
+  | 71339 | 1,287 | 43.2 s |
+
+  Together about 209 s of the 281 s prompt time.
+- **Encode time probably follows image size, not load.** The ~5 s figure is for a 199-token image. The 32-66 s
+  images were 942 to 1,735 tokens. No run varied load with the image held fixed, so "32-66 s under load"
+  (used in the model page, changelog and dashboard until this correction) was not supported.
+- **Decode probes were short.** `speed-row.json` records replies of 171 and 131 tokens, not 768. The 44.64 t/s
+  median stands for replies of that length; the live chat wrote 1,466 tokens at 42.03 t/s.
+- **The first image probe did not pass.** `speed-row.json` has `answer_ok: false`: the reply stopped at 64 tokens
+  with only `TEXT:`. The rerun in `image-arm.json` gave the exact answer (10.2 s).
+- **"No encode transient" was not measured in the probes.** They read VRAM only before and after each request.
+  The encoder being on the CPU (`--no-mmproj-offload`) is the reason to expect none.
