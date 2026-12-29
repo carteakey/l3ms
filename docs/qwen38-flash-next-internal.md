@@ -14,7 +14,7 @@ llama-swap, three tiers, all smoke-tested.
 
 ---
 
-[2026-12-29 adastrata integration](../logs/results/adastrata-integration-20261229/README.md). Qwen3.8 recalled the key at 19,803 tokens. Live decode rates varied across starts. Serving unchanged.
+[2026-12-29 adastrata integration](../logs/results/adastrata-integration-20261229/README.md) & [repeat bracket](../logs/results/qwen38-adastrata-qualify-20261229/README.md). Qwen3.8 recalled the key at 19,803 tokens with identical geometry (`2,619` expert slots, `108 MiB` min free VRAM, `43.8K rows/s` PLE). In the tight repeat bracket (`70.77 / 71.06` live controls vs `68.09` candidate; zero `strata` source diff on `develop`), `qwen38-flash-next-plat` stays on `vendor/polystrata-lean/build/strata` until a real Qwen3.8 patch lands on `develop`. Serving unchanged.
 
 ## 0. Session summary — where everything stands (2026-09-29)
 

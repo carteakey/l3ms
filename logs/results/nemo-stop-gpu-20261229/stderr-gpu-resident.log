@@ -1,0 +1,15 @@
+[ncx] vision encoder on GPU: VRAM 1.68 GiB, RAM 0.00 GiB (0.1s)
+[ncx] elastic KV ON (granule 2.0 MiB, ctx=131072, kv=q8_0 from --kv)
+[ncx] GGUF opened: 40 blocks (28 MoE x 512 experts = 33.16 GiB packed experts, routing prior: Strata 28x512)
+[ncx] Section 1 (0.00 GiB) read sequentially in 0.0s
+[ncx] ARCH NVIDIA GeForce RTX 4070: sm_89, 46 SMs, L2 36 MiB, VRAM 11.6 GiB (discrete) -> class Ada, table: RTX 4090/4070 Ti (Ada): dp4a experts + Adaptive MTP (all-512 on >=22 GiB, 32K 2b proxy, dual-stream CUDA graph, depth 1-5) | w1 rows/warp 4, w2 passes 4, graphs on (T<=8), scratch 1/8 [16..128] slots, reserve 0.375 GiB, drafting default on, tmax 1024, experts int8 dp4a, int8 activations
+[ncx] PLAN: context 0.78 + trunk 2.45 + state 0.04 (kv_max 0.78 elastic) + scratch 0.78 + experts 3.17 (pool 1258) = 9.65 GiB of budget 10.03 GiB
+[ncx] trunk uploaded: 2.68 GiB in 3.4s
+[ncx] host link 24.9 GB/s (pinned H2D): CPU experts off (off at >= 18 GB/s)
+[ncx] experts: POOL 1937 exact-size hot slots + 128 scratch x 2.58 MiB (4.73 GiB VRAM, elastic VMM), pinned RAM 33.16 GiB, pageable RAM 0.00 GiB, seeded 1937 hot experts in 45.6s
+[ncx] READY: trunk 2.68 GiB + experts 4.73 GiB (pool) + state 0.03 GiB; GPU used 10.97 GiB of 11.64 GiB (plan 9.65 GiB, delta 1347 MiB); load 49.0s
+[ncx] routing prior: Section 2 strp_prior_f32
+[ncx] DMTP-5 loaded: 64/512 experts (204.0 MiB, top_k=6, rmode=0), 2b proxy 32768+512 (30.5 MiB), INT8 KV ring W=8192 (4.1 MiB), zero-history gdp_commit (32 GDP layers, 9.0 MiB), total delta 368.0 MiB (0.359 GiB) in 0.2s
+[ncx] serve: speculative decode on (experts in VRAM 14%, expected hit mass 47%)
+[ncx] serve: host-RAM conversation cache ON (6144 MiB, 8 slots, min 1024 tokens)
+[kv] pos 5: mapped 0.047 GiB of 0.78 GiB reserved; device used 11.37 GiB

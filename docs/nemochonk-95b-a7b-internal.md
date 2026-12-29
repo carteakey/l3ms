@@ -28,6 +28,7 @@ Canonical internal reference for serving **Mistral NemoChonk Nano 95B-A7B Previe
 | 12-29 | Strata 0.2.44 IQ3_S, 4070 memory settings (`NCX_TMAX=512`, `NCX_SCRATCH_MAX=64`) | 128K configured | 81.43 vs 78.24 greedy (74.56 vs 72.60 sampled) | See report | **Experiment only (not deployed).** Freed 153 expert slots (+2.7% sampled decode), +0.45 s at 116K. Stock settings stay live. | [E19] |
 | 12-29 | `adastrata` `cand/2026-12-29/ncx-kv-stream` (`48e66ea35`, `NCX_KV_RESIDENT=8192`) | 128K `q8_0` | 78.28 vs 78.89 / 78.17 | 18K TTFT 12.27 s vs 9.27 / 9.44 s (+31%) | **Not carried (128K `q8_0`).** Disabled stock elastic KV (-35 hot slots: 2,815 vs 2,850) and added PCIe contention past 8K (+146–162 MiB free VRAM, 14/14 hashes exact). Revisit only for >128K or BF16 KV. | [E20] |
 | 12-29 | `strata-ncx-0244` + `NCX_SPEC_MTPGATE=0` (zero-compile sampled DMTP-5 gate override) | 128K `q8_0` | Daily `T=1.0, min_p=0.005`: 72.60 vs 71.97 / 71.58 (+1.1%); Tight `top_p=0.95, top_k=20`: 77.36 vs 72.97 / 74.37 (+5.0%) | 18K TTFT 9.38 s vs 9.44 / 9.47 s | **Not promoted as default.** Lifted sampled DMTP-5 usage 4.9× (8–13% -> 52.1%) with 15/15 exact SHA-256 hashes (lossless), but extra 12 GB PCIe expert misses nearly offset gains at `top_p=1.0`; optional opt-in for tighter `top_k=20` code sampling. | [E21] |
+| 12-29 | `adastrata` `develop` (`d65c59f33`) GPU-vision `STOP` cancellation | 128K `q8_0` | N/A (protocol & recovery gate) | `GPU-borrowed` encode `2.05–2.19 s` (0 CPU fallbacks); 3-img STOP `2.15 s`, prefill STOP `2.77 s` | **PASS (`GPU-borrowed`).** Both mid-multi-image and mid-prefill `STOP` calls restored borrowed VRAM/pool cleanly and reproduced 8/8 exact text AND 8/8 exact image tokens. Permanent `--vision-mode gpu` OOMs on 12 GB (`cudaMalloc(&act, off)`), confirming `GPU-borrowed` is required. | [E22] |
 
 Rows differ in context, prompt and pinned layers, so they show history, not a controlled comparison. §3 has the controlled ones.
 
@@ -56,6 +57,7 @@ Evidence:
 - **[E19]** [`logs/results/nemo-4070-20261229/`](../logs/results/nemo-4070-20261229/README.md) (RTX 4070 opt-in memory experiment: `NCX_TMAX=512`, `NCX_SCRATCH_MAX=64`) and [`logs/results/adastrata-integration-20261229/`](../logs/results/adastrata-integration-20261229/README.md) (three-engine `adastrata` `develop` integration)
 - **[E20]** [`logs/results/ncx-kv-stream-20261229/`](../logs/results/ncx-kv-stream-20261229/README.md) (`--kv-resident 8192` / `48e66ea35` vs stock elastic KV at 128K `q8_0`: not carried, preserved on tag `cand/2026-12-29/ncx-kv-stream`)
 - **[E21]** [`logs/results/ncx-mtpgate0-20261229/`](../logs/results/ncx-mtpgate0-20261229/README.md) (`NCX_SPEC_MTPGATE=0` sampled DMTP-5 A/B on `strata-ncx-0244`: 15/15 exact hashes, +1.1% on daily `top_p=1.0, min_p=0.005`, +5.0% on `top_p=0.95, top_k=20`; not promoted as default)
+- **[E22]** [`logs/results/nemo-stop-gpu-20261229/`](../logs/results/nemo-stop-gpu-20261229/README.md) (`adastrata` `develop` `d65c59f33` GPU-vision `STOP` cancellation: PASS on 12 GB `GPU-borrowed` with 0 CPU fallbacks and 8/8 exact text + image recovery; `--vision-mode gpu` OOMs on 12 GB)
 
 ---
 

@@ -1,0 +1,50 @@
+[ncx] vision encoder on CPU: VRAM 0.00 GiB, RAM 1.75 GiB (1.4s)
+[ncx] elastic KV ON (granule 2.0 MiB, ctx=131072, kv=q8_0 from --kv)
+[ncx] GGUF opened: 40 blocks (28 MoE x 512 experts = 33.16 GiB packed experts, routing prior: Strata 28x512)
+[ncx] Section 1 (0.00 GiB) read sequentially in 0.0s
+[ncx] ARCH NVIDIA GeForce RTX 4070: sm_89, 46 SMs, L2 36 MiB, VRAM 11.6 GiB (discrete) -> class Ada, table: RTX 4090/4070 Ti (Ada): dp4a experts + Adaptive MTP (all-512 on >=22 GiB, 32K 2b proxy, dual-stream CUDA graph, depth 1-5) | w1 rows/warp 4, w2 passes 4, graphs on (T<=8), scratch 1/8 [16..128] slots, reserve 0.375 GiB, drafting default on, tmax 1024, experts int8 dp4a, int8 activations
+[ncx] PLAN: context 0.78 + trunk 2.45 + state 0.04 (kv_max 0.78 elastic) + scratch 0.78 + experts 6.85 (pool 2722) = 11.27 GiB of budget 11.64 GiB
+[ncx] trunk uploaded: 2.68 GiB in 3.6s
+[ncx] host link 25.0 GB/s (pinned H2D): CPU experts off (off at >= 18 GB/s)
+[ncx] experts: POOL 2849 exact-size hot slots + 128 scratch x 2.58 MiB (6.80 GiB VRAM, elastic VMM), pinned RAM 33.16 GiB, pageable RAM 0.00 GiB, seeded 2849 hot experts in 46.9s
+[ncx] READY: trunk 2.68 GiB + experts 6.80 GiB (pool) + state 0.03 GiB; GPU used 10.97 GiB of 11.64 GiB (plan 11.27 GiB, delta -304 MiB); load 50.5s
+[ncx] routing prior: Section 2 strp_prior_f32
+[ncx] DMTP-5 loaded: 64/512 experts (204.0 MiB, top_k=6, rmode=0), 2b proxy 32768+512 (30.5 MiB), INT8 KV ring W=8192 (4.1 MiB), zero-history gdp_commit (32 GDP layers, 9.0 MiB), total delta 368.1 MiB (0.359 GiB) in 0.2s
+[ncx] serve: speculative decode on (experts in VRAM 20%, expected hit mass 57%)
+[ncx] serve: host-RAM conversation cache ON (6144 MiB, 8 slots, min 1024 tokens)
+[kv] pos 5: mapped 0.047 GiB of 0.78 GiB reserved; device used 11.37 GiB
+[ncx] vision encode (GPU-borrowed): 1288x728 -> 1196 tokens in 2190.7 ms (patch 93.7, 30L 2054.2, proj 42.7)
+[kv] reset: unmapped 0.047 GiB (mapped now 0.000 GiB); device used 11.33 GiB
+[kv] pos 1200: mapped 0.047 GiB of 0.78 GiB reserved; device used 11.37 GiB
+[pp-pool] prefill chunk 1200 (super 1200, S=1, decode 1024): 0.28 GiB borrowed from 194 hot slots (194 evicted, 7%), 0 stg groups, 0 ms
+[pp-pool] + 64 staging slots (0.16 GiB), scratch region now 192 slots (96/half)
+[pp-pool] restored 194 experts (0 reused untouched, zero copy), 0 ms issue (prefill 1.09s since begin)
+[pp-pool] PCIe during the prefill: 17.22 GiB of expert slabs uploaded in 1.09s = 15.85 GiB/s (17.02 GB/s) average, 7447 expert copies
+[ncx] MTP_STATS used=2 accepted=0 drafted=2 cycles=7 emitted=7
+[ncx] vision encode (GPU-borrowed): 1288x728 -> 1196 tokens in 2050.1 ms (patch 3.1, 30L 2034.9, proj 12.0)
+[ncx] conv-cache: parked 1207 tokens (2 ckpts, 65.6 MiB) in 40.0 ms; slots=1/8 used=65.6/6144 MiB evictions=0
+[kv] reset: unmapped 0.047 GiB (mapped now 0.000 GiB); device used 11.33 GiB
+[kv] pos 5: mapped 0.047 GiB of 0.78 GiB reserved; device used 11.38 GiB
+[ncx] MTP_STATS used=2 accepted=1 drafted=3 cycles=6 emitted=7
+[ncx] vision encode (GPU-borrowed): 1288x728 -> 1196 tokens in 2074.1 ms (patch 2.5, 30L 2059.8, proj 11.8)
+[kv] reset: unmapped 0.047 GiB (mapped now 0.000 GiB); device used 11.33 GiB
+[kv] pos 1200: mapped 0.047 GiB of 0.78 GiB reserved; device used 11.38 GiB
+[pp-pool] prefill chunk 1200 (super 1200, S=1, decode 1024): 0.28 GiB borrowed from 194 hot slots (194 evicted, 7%), 0 stg groups, 0 ms
+[pp-pool] + 64 staging slots (0.16 GiB), scratch region now 192 slots (96/half)
+[pp-pool] restored 194 experts (0 reused untouched, zero copy), 0 ms issue (prefill 0.93s since begin)
+[pp-pool] PCIe during the prefill: 16.88 GiB of expert slabs uploaded in 0.93s = 18.24 GiB/s (19.59 GB/s) average, 7302 expert copies
+[pp-pool] prefill chunk 4096 (super 20998, S=6, decode 1024): 1.83 GiB borrowed from 876 hot slots (876 evicted, 31%), 138 stg groups, 1 ms
+[pp-pool] + 64 staging slots (0.16 GiB), scratch region now 192 slots (96/half)
+[pp-pool] restored 876 experts (0 reused untouched, zero copy), 0 ms issue (prefill 2.75s since begin)
+[pp-pool] PCIe during the prefill: 6.52 GiB of expert slabs uploaded in 2.75s = 2.37 GiB/s (2.55 GB/s) average, 2943 expert copies
+[ncx] conv-cache: parked 1200 tokens (1 ckpts, 38.5 MiB) in 89.2 ms; slots=2/8 used=104.1/6144 MiB evictions=0
+[kv] reset: unmapped 0.141 GiB (mapped now 0.000 GiB); device used 11.34 GiB
+[kv] pos 5: mapped 0.047 GiB of 0.78 GiB reserved; device used 11.39 GiB
+[ncx] MTP_STATS used=1 accepted=1 drafted=1 cycles=6 emitted=7
+[ncx] vision encode (GPU-borrowed): 1288x728 -> 1196 tokens in 2068.4 ms (patch 3.0, 30L 2053.6, proj 11.9)
+[kv] reset: unmapped 0.047 GiB (mapped now 0.000 GiB); device used 11.34 GiB
+[kv] pos 1200: mapped 0.047 GiB of 0.78 GiB reserved; device used 11.39 GiB
+[pp-pool] prefill chunk 1200 (super 1200, S=1, decode 1024): 0.28 GiB borrowed from 194 hot slots (194 evicted, 7%), 0 stg groups, 0 ms
+[pp-pool] + 64 staging slots (0.16 GiB), scratch region now 192 slots (96/half)
+[pp-pool] restored 194 experts (0 reused untouched, zero copy), 0 ms issue (prefill 0.93s since begin)
+[pp-pool] PCIe during the prefill: 16.88 GiB of expert slabs uploaded in 0.93s = 18.18 GiB/s (19.52 GB/s) average, 7301 expert copies
