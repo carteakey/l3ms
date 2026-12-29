@@ -5,7 +5,11 @@ description: Audit and cleanup model files and configurations. Use when identify
 
 # Model Inventory Manager
 
-This skill provides workflows for inspecting homelab model footprints across `/home`, `/mnt/dev`, and `/mnt/media`, cross-referencing against active serving tiers (`llama-swap.yaml`, `vendor/strata-q4-next/*.json`, `vendor/strata-q4/*.json`, `vendor/polystrata-lean/*.json`) and media/decision pipelines (`media-runtimes.json`, `decision-runtimes.json`, ComfyUI symlinks), and safely retiring or pruning models.
+This skill provides workflows for inspecting homelab model footprints across `/home`, `/mnt/dev`, and `/mnt/media`, cross-referencing against active serving tiers (`llama-swap.yaml`, `vendor/polystrata-lean/*.json`, `vendor/strata-q4-next/*.json`, `vendor/strata-ncx-0244/*.json`, `vendor/strata-ncx-patched/*.json`, `vendor/strata-glimmer/*.json`) and media/decision pipelines (`media-runtimes.json`, `decision-runtimes.json`, ComfyUI symlinks), and safely retiring or pruning models.
+
+Engine layout boundary (`docs/engine-map.md`, `docs/adastrata-consolidation.md`):
+- **Source-built `adastrata`**: `vendor/polystrata-lean` (`polystrata-lean` baseline) and `vendor/adastrata-integration` (`develop` integration worktree). Keep `vendor/strata-lean` (`v0.1.45`) untouched as archived fallback.
+- **External Strata packages**: `vendor/strata-q4-next` (`0.1.97`), `vendor/strata-glimmer` (`0.1.90`), and the paired `ncx` control/binary checkouts (`vendor/strata-ncx-0244`, `vendor/strata-ncx-patched`, `vendor/strata-ncx-topk`) carry their own runtime controls and templates — do not delete their companion directories while referenced in `llama-swap.yaml`.
 
 ## Workflow
 
@@ -18,7 +22,7 @@ du -sh /mnt/dev/models/* /mnt/dev/models/unsloth/* /mnt/media/models/* ~/models/
 ```
 
 ### 2. Audit Active vs Unreferenced Models
-Run the audit script and cross-reference `llama-swap.yaml` plus engine JSONs (`vendor/strata-q4-next/*.json`, `vendor/strata-q4/*.json`, `vendor/polystrata-lean/*.json`):
+Run the audit script and cross-reference `llama-swap.yaml` plus engine JSONs (`vendor/polystrata-lean/*.json`, `vendor/strata-q4-next/*.json`, `vendor/strata-ncx-0244/*.json`, `vendor/strata-ncx-patched/*.json`, `vendor/strata-glimmer/*.json`):
 
 ```bash
 python3 .agents/skills/model-inventory-manager/scripts/audit_models.py
@@ -50,4 +54,6 @@ Never remove active primary tiers unless explicitly instructed by the user:
 - **Deep Reasoning (`qwen38-flash-next-plat`):** `Qwen3.8-Flash-Next-UD-IQ2_XS`, and `Qwen3.8-Flash-Next-GSQ-RCO-Q8_0-PLE`
 - **Optional Prose / Second Opinions (`inkling-2-mini`):** `Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf`, `dflash2-Inkling-2-Mini-Q8_0.gguf`, plus shared `poly-pack/tokenizer` and `mmproj-F16.gguf`
 - **Fast VLM / General (`gemma-4-26b-qat-mtp`):** `gemma-4-26B-A4B-it-qat-UD-Q4_K_XL.gguf`, `mtp-gemma-4-26B-A4B-it.gguf`, and `mmproj-BF16.gguf`
+- **NemoChonk 95B (`nemochonk-95b-a7b-iq3s-vision`, `nemochonk-95b-a7b`):** `GSQ-RCO-IQ3_S` + `DMTP5.strata` + `NemoChonk-Nano-95B-A7B-Vision.strata` + vision tokenizer on `/mnt/dev`, plus AtomicChat `MXFP4_MOE` + BF16 `mmproj` on `/mnt/media/models`
+- **Dense Second Opinion (`muse-glimmer-1.5-30b`):** weights and tokenizer referenced by `vendor/strata-glimmer/`
 - **Active media & decision models:** ComfyUI media weights, `audio.cpp`, `vllm-d3-flash`, `Clef-Flash`

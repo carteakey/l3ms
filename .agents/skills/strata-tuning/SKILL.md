@@ -5,19 +5,40 @@ description: Measure and promote Strata serving switches on the RTX 4070 plat ti
 
 # Strata tuning and measurement workflow
 
-Companion to `strata-cherry-pick` (which owns re-slices, cherry-picks and rebuilds).
-This skill owns the part of the loop that needs **no compile**: flags, env switches, CPU
-masks, expert profiles and draft vocab files.
-- Single source of truth for all evaluated switches: [`docs/strata-tuning-matrix.md`](file:///home/kchauhan/repos/l3ms/docs/strata-tuning-matrix.md).
-- Evidence and ranked backlog: [`docs/strata-perf-next-steps-2026-10.md`](file:///home/kchauhan/repos/l3ms/docs/strata-perf-next-steps-2026-10.md).
+Companion to `adastrata-cherry-pick` (which owns source ports and rebuilds) and `adastrata-qualify` (which owns full multi-engine qualification and promotion).
+This skill owns the part of the loop that needs **no compile**: flags, env switches, CPU masks, expert profiles, hardware compatibility profiles, and draft vocab files.
+- Single source of truth for evaluated Qwen3.8 switches: [`docs/strata-tuning-matrix.md`](../../../docs/strata-tuning-matrix.md).
+- RTX 4070 hardware profiles and arm isolator: `vendor/adastrata-integration/profiles/rtx4070-12gb/` and `tools/ada_profile.py`.
+- Evidence and ranked backlog: [`docs/strata-perf-next-steps-2026-10.md`](../../../docs/strata-perf-next-steps-2026-10.md).
 
 ## When to use which lane
 
 | Situation | Lane |
 | :--- | :--- |
-| A `STRATA_*` env var, a `--flag`, a taskset mask, a data file | this skill, `bench-models/bench-strata-tuning-ab.sh` |
-| Code I wrote myself (kernel fusion, backend prune) | `strata-cherry-pick`, `build_lean.sh`, then `bench_strata.sh` (MODE=code) |
-| Upstream moved and I want what it contains | `strata-cherry-pick` Step 1b re-slice, then a `strata_v027` arm in `bench-models/bench-qwen38-refresh-ab.sh` |
+| A `STRATA_*` / `NCX_*` env var, a `--flag`, a taskset mask, a data file | this skill: `tools/ada_profile.py` + `bench-models/bench-strata-tuning-ab.sh` or private-router comparison |
+| Source code change (kernel fusion, PCIe retry, backend prune) | `adastrata-cherry-pick`, `build_ada.sh`, then `adastrata-qualify` |
+| Upstream moved and I want what it contains | `adastrata-upstream-audit` first, then `adastrata-cherry-pick` |
+
+## Hardware profiles and isolated per-model switches
+
+Validate every serving JSON against the RTX 4070 12 GB profile rules before tuning, and isolate writable expert profiles and experiments into fresh arm directories so live configs stay untouched:
+
+```bash
+A=vendor/adastrata-integration
+python3 "$A/tools/ada_profile.py" qwen38 vendor/polystrata-lean/strata-ud-iq2_xs-ple_q8.json
+python3 "$A/tools/ada_profile.py" inkling vendor/polystrata-lean/polystrata-inkling2-iq3s-256k.json
+python3 "$A/tools/ada_profile.py" nemochonk vendor/strata-ncx-0244/strata-nemochonk-iq3s-vision.json
+python3 "$A/tools/ada_profile.py" qwen4 vendor/strata-q4-next/strata-qwen4-35b-a3b-iq3xxs-df2-k8v4-vision.json
+
+# Prepare an isolated arm (copies --expert-profile, writes engine.json on 127.0.0.1:18089, leaves input unchanged)
+python3 "$A/tools/ada_profile.py" nemochonk "$CONTROL_JSON" --arm /tmp/nemo-mem --experiment memory
+```
+
+Keep per-model switches isolated to their own model profile:
+- **Qwen3.8:** keep `--ple-gguf --native` with NVMe mmap (never `--no-mmap` or `--mlock`).
+- **Inkling:** keep `STRATA_FORCE_BLOCK_DRAFT=1` and `STRATA_POLY_ASYNC_RETURN=0`.
+- **NemoChonk:** keep `NCX_SPEC_CPU=0` and `NCX_SPEC_SAMPLED=1`; keep `--experiment memory` (`NCX_TMAX=512`, `NCX_SCRATCH_MAX=64`) off during source comparisons.
+- **Qwen4 (external `0.1.97`):** forbid `--pcie-frac`, `STRATA_NV8211=1`, and `STRATA_PCIE_FAST_LINK=1`.
 
 ## The harness
 
@@ -28,7 +49,7 @@ bash bench-models/bench-strata-tuning-ab.sh              # default ladder (the k
 ARMS="base hcq8 gr_up75 fuse_wait2 base" bash bench-models/bench-strata-tuning-ab.sh
 TG_WARMUP=6 TG_PROBES=4 DEEP_SIZES=98304 ARMS="base kv_grow kv_grow base" \
   bash bench-models/bench-strata-tuning-ab.sh            # deep-context decode: the kv-grow regime
-MODE=tune .agents/skills/strata-cherry-pick/scripts/bench_strata.sh   # same run, with GPU handoff
+PROFILE=qwen38 MODE=tune .agents/skills/adastrata-cherry-pick/scripts/bench_ada.sh   # same run, via gpu-slot.sh
 
 # the run that measures the model this agent answers from, detached, with restart and health check
 setsid nohup bench-models/run-strata-tuning-dark.sh > logs/strata-dark-launch.log 2>&1 &
@@ -138,7 +159,7 @@ Before adding an arm to `bench-models/bench-strata-tuning-ab.sh`:
   `/usr/local/bin/l3ms-cpu-power` is installed with its sudoers grant the script prints
   `sudo /usr/local/bin/l3ms-cpu-power apply` and exits 4 instead). Re-run the
   paired control in the new state before quoting any row taken before 14:35:35.
-- **Check `PCIe probe:` before trusting a low decode row.** When the RTX 4070 wakes from idle, PCIe ASPM starts the link at Gen1 (`3.4 GB/s`). If Strata's startup probe finishes while still transitioning (`5.9–8.5 GB/s`), it clamps `pcie_frac` to `0.10` instead of `0.30` and costs ~15 t/s for the whole run (explaining 55–61 t/s outliers); on Qwen4 (`0.1.77`), pinning `--pcie-frac 0.55` also prevents the startup probe from clamping prefill CPU-share to `3,072` tokens (avoiding a ~500 t/s prefill drop on `--prefill 4096`). Verify `PCIe probe:` >= `20 GB/s` in the engine log (and keep `--pcie-frac` pinned in served configs plus the 4x warmup in `adastrata`).
+- **Check `PCIe probe:` before trusting a low decode row.** When the RTX 4070 wakes from idle, PCIe ASPM starts the link at Gen1 (`3.4 GB/s`). If a startup probe finishes while still transitioning (`3.4–8.5 GB/s`), Qwen3.8 clamps `pcie_frac` (~15 t/s loss) and PolyStrata cuts Inkling's expert swap limit from 64 down to 9. Always verify `PCIe probe >= 20 GB/s` in the engine log (and run the 1.5 s link warmup in `logs/results/adastrata-integration-20261229/link.py` before starting a private-router arm). Note: Qwen4 on external `0.1.97` forbids `--pcie-frac` and `STRATA_PCIE_FAST_LINK=1` (`profiles/rtx4070-12gb/qwen4.json`); keep per-model rules separate.
 - **Quality gate before promoting** any arm that changes what gets routed or which tokens the
   draft head can propose (`STRATA_ROUTE_PRIOR`, a custom `--expert-profile`, a custom
   `--mtp-draft-vocab`): read a real Pi session's output before it goes into the served config.

@@ -14,6 +14,8 @@ llama-swap, three tiers, all smoke-tested.
 
 ---
 
+[2026-12-29 adastrata integration](../logs/results/adastrata-integration-20261229/README.md). Qwen3.8 recalled the key at 19,803 tokens. Live decode rates varied across starts. Serving unchanged.
+
 ## 0. Session summary — where everything stands (2026-09-29)
 
 **Live tiers (all smoke-tested through the router):**

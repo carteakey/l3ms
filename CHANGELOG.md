@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Changed (adastrata first maintenance pass, 2026-12-29)
+
+- Integrated [`docs/adastrata-consolidation.md`](docs/adastrata-consolidation.md) and the reviewed RTX 4070 integration and tuning evidence (`logs/results/adastrata-integration-20261229/`, `logs/results/nemo-4070-20261229/`, and linked campaign logs) without changing live serving defaults.
+- Reconciled `AGENTS.md`, `docs/engine-map.md`, `docs/strata-lean.md`, `docs/strata-tuning-matrix.md`, `docs/README.md`, and model pages (`qwen38`, `inkling`, `nemochonk`) around `carteakey/adastrata` (`polystrata-lean` baseline, `develop` three-target integration, external Qwen4/Glimmer packages, and `archive/2026-12-29/*` tags).
+- Renamed `.agents/skills/strata-cherry-pick` to `adastrata-cherry-pick` (with matching `.claude/skills/` link) and rebuilt its scripts (`audit_upstream.sh`, `build_ada.sh`, `bench_ada.sh`) around `vendor/adastrata-integration` and `maintenance/gpu-slot.sh`.
+- Updated dependent skills (`strata-engine-refresh`, `strata-tuning`, `inference-optimisation`, `inkling-refresh`, `qwen4exp-refresh`, `chonk-refresh`, `strata-tokens`, `model-launch`, `model-inventory-manager`) and added `adastrata-upstream-audit` and `adastrata-qualify` skills.
+
 ### Changed (Qwen4 on Strata 0.1.97, 2026-12-29)
 
 - `qwen4-35b-a3b` runs Strata engine and Control `0.1.97` (v0.2.45): long prompts read 10 to 16% faster, writing speed and quality unchanged. It includes the upstream fix for a long-prompt crash that hit `0.1.89` on 2026-12-28 (Strata #10724). Results: `logs/results/qwen4-strata0197-20261229/README.md`.

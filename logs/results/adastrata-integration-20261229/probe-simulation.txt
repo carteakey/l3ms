@@ -1,0 +1,4 @@
+warm PASS 4 copies 24.86 GB/s 2.700 ms
+wakeup PASS 9 copies 24.86 GB/s 40.675 ms
+slow PASS 300 copies 3.36 GB/s 1500.000 ms
+error PASS 7 copies 0.00 GB/s 35.000 ms

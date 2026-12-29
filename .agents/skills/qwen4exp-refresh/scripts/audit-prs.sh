@@ -25,26 +25,12 @@ gh pr list --repo ggml-org/llama.cpp --state open \
 
 echo ""
 echo "==================================================================="
-echo " 2. Strata Upstream Delta (vendor/strata-lean)"
+echo " 2. adastrata Upstream Delta (PolyStrata + Strata)"
 echo "==================================================================="
-STRATA_DIR="${L3MS_ROOT}/vendor/strata-lean"
-if [ ! -d "${STRATA_DIR}" ] && [ -d "${L3MS_ROOT}/vendor/strata" ]; then
-    STRATA_DIR="${L3MS_ROOT}/vendor/strata"
-fi
-
-if [ -d "${STRATA_DIR}" ]; then
-    git -C "${STRATA_DIR}" fetch origin --tags --force -q 2>/dev/null || true
-    CURRENT_STRATA=$(git -C "${STRATA_DIR}" describe --tags --always 2>/dev/null || echo "unknown")
-    LATEST_TAG=$(git -C "${STRATA_DIR}" tag --sort=-v:refname 2>/dev/null | { head -1 || true; })
-    BRANCH=$(git -C "${STRATA_DIR}" rev-parse --abbrev-ref HEAD 2>/dev/null || echo "detached")
-    echo "Current local Strata checkout : ${CURRENT_STRATA} (branch: ${BRANCH})"
-    echo "Latest upstream release tag   : ${LATEST_TAG}"
-    echo "Recent upstream releases:"
-    git -C "${STRATA_DIR}" tag --sort=-v:refname 2>/dev/null | { head -5 || true; } | sed 's/^/   /'
-    echo "Top commit on upstream main:"
-    git -C "${STRATA_DIR}" log origin/main -1 --oneline 2>/dev/null | sed 's/^/   /' || true
-    echo "Local branch commits ahead of upstream tag:"
-    git -C "${STRATA_DIR}" log "${LATEST_TAG}..HEAD" --oneline 2>/dev/null | sed 's/^/   /' || true
+ADA_DIR="${L3MS_ROOT}/vendor/adastrata-integration"
+if [ -x "${ADA_DIR}/tools/sync-upstream.sh" ]; then
+    "${ADA_DIR}/tools/sync-upstream.sh" --no-fetch
+    "${ADA_DIR}/tools/check-patches.sh"
 else
-    echo "Strata vendor directory not found at ${STRATA_DIR}"
+    echo "adastrata integration tools not found at ${ADA_DIR}/tools"
 fi

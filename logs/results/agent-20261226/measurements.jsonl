@@ -1,0 +1,203 @@
+{"tag": "one1", "label": "load", "ttft": 58.931, "wall": 59.914, "pt": 11, "ct": 64, "cached": 0, "ok": true, "group": "ncx", "link": 6.7, "free_mib_min": 114}
+{"tag": "one1", "label": "long0", "ttft": 21.702, "wall": 21.812, "pt": 34836, "ct": 5, "cached": 0, "ok": true, "group": "ncx", "link": 6.7, "free_mib_min": 114}
+{"tag": "one1", "label": "short0", "ttft": 21.049, "wall": 21.082, "pt": 20, "ct": 2, "cached": 0, "ok": true, "group": "ncx", "link": 6.7, "free_mib_min": 114}
+{"tag": "one1", "label": "long1", "ttft": 21.461, "wall": 21.533, "pt": 34836, "ct": 5, "cached": 0, "ok": true, "group": "ncx", "link": 6.7, "free_mib_min": 114}
+{"tag": "one1", "label": "short1", "ttft": 20.753, "wall": 20.776, "pt": 20, "ct": 2, "cached": 0, "ok": true, "group": "ncx", "link": 6.7, "free_mib_min": 114}
+{"tag": "one1", "label": "long2", "ttft": 21.462, "wall": 21.526, "pt": 34836, "ct": 5, "cached": 0, "ok": true, "group": "ncx", "link": 6.7, "free_mib_min": 114}
+{"tag": "one1", "label": "short2", "ttft": 20.726, "wall": 20.744, "pt": 20, "ct": 2, "cached": 0, "ok": true, "group": "ncx", "link": 6.7, "free_mib_min": 114}
+{"tag": "two1", "label": "load", "ttft": 53.613, "wall": 54.654, "pt": 11, "ct": 64, "cached": 0, "ok": true, "group": "ncx", "link": 6.8, "free_mib_min": 120}
+{"tag": "two1", "label": "short0", "ttft": 1.005, "wall": 1.039, "pt": 20, "ct": 2, "cached": 0, "ok": true, "group": "ncx", "link": 6.8, "free_mib_min": 120}
+{"tag": "two1", "label": "long0", "ttft": 57.928, "wall": 58.038, "pt": 34836, "ct": 5, "cached": 0, "ok": true, "group": "ncx", "link": 6.8, "free_mib_min": 120}
+{"tag": "two1", "label": "short1", "ttft": 0.953, "wall": 0.978, "pt": 20, "ct": 2, "cached": 0, "ok": true, "group": "ncx", "link": 6.8, "free_mib_min": 120}
+{"tag": "two1", "label": "long1", "ttft": 57.741, "wall": 57.802, "pt": 34836, "ct": 5, "cached": 0, "ok": true, "group": "ncx", "link": 6.8, "free_mib_min": 120}
+{"tag": "two1", "label": "short2", "ttft": 0.932, "wall": 0.947, "pt": 20, "ct": 2, "cached": 0, "ok": true, "group": "ncx", "link": 6.8, "free_mib_min": 120}
+{"tag": "two1", "label": "long2", "ttft": 57.87, "wall": 57.922, "pt": 34836, "ct": 5, "cached": 0, "ok": true, "group": "ncx", "link": 6.8, "free_mib_min": 120}
+{"tag": "two1", "label": "cold32", "ttft": 57.695, "wall": 57.816, "pt": 34847, "ct": 8, "cached": 0, "ok": true, "group": "ncx", "link": 6.8, "free_mib_min": 120}
+{"tag": "two1", "label": "warm32", "ttft": 0.189, "wall": 0.233, "pt": 34863, "ct": 4, "cached": 34845, "ok": true, "group": "ncx", "link": 6.8, "free_mib_min": 120}
+{"tag": "two1", "label": "other32", "ttft": 0.206, "wall": 0.217, "pt": 21, "ct": 2, "cached": 0, "ok": true, "group": "ncx", "link": 6.8, "free_mib_min": 120}
+{"tag": "two1", "label": "resume32", "ttft": 57.601, "wall": 57.645, "pt": 34875, "ct": 4, "cached": 0, "ok": true, "group": "ncx", "link": 6.8, "free_mib_min": 120}
+{"tag": "two1", "label": "cold64", "ttft": 103.818, "wall": 103.899, "pt": 63923, "ct": 7, "cached": 0, "ok": true, "group": "ncx", "link": 6.8, "free_mib_min": 120}
+{"tag": "two1", "label": "warm64", "ttft": 0.181, "wall": 0.221, "pt": 63938, "ct": 4, "cached": 63921, "ok": true, "group": "ncx", "link": 6.8, "free_mib_min": 120}
+{"tag": "two1", "label": "other64", "ttft": 0.216, "wall": 0.228, "pt": 21, "ct": 2, "cached": 0, "ok": true, "group": "ncx", "link": 6.8, "free_mib_min": 120}
+{"tag": "two1", "label": "resume64", "ttft": 104.139, "wall": 104.179, "pt": 63950, "ct": 4, "cached": 0, "ok": true, "group": "ncx", "link": 6.8, "free_mib_min": 120}
+{"tag": "two1", "label": "cold128", "ttft": 212.129, "wall": 212.208, "pt": 125279, "ct": 7, "cached": 0, "ok": true, "group": "ncx", "link": 6.8, "free_mib_min": 120}
+{"tag": "two1", "label": "warm128", "ttft": 0.234, "wall": 0.275, "pt": 125294, "ct": 4, "cached": 125277, "ok": true, "group": "ncx", "link": 6.8, "free_mib_min": 120}
+{"tag": "two1", "label": "other128", "ttft": 0.227, "wall": 0.239, "pt": 21, "ct": 2, "cached": 0, "ok": true, "group": "ncx", "link": 6.8, "free_mib_min": 120}
+{"tag": "two1", "label": "resume128", "ttft": 213.382, "wall": 213.423, "pt": 125306, "ct": 4, "cached": 0, "ok": true, "group": "ncx", "link": 6.8, "free_mib_min": 120}
+{"tag": "daily", "label": "load", "ttft": 58.629, "wall": 59.6, "pt": 11, "ct": 64, "cached": 0, "ok": true, "group": "ncx", "link": 24.6, "free_mib_min": 114}
+{"tag": "daily", "label": "long0", "ttft": 18.21, "wall": 18.314, "pt": 34836, "ct": 5, "cached": 0, "ok": true, "group": "ncx", "link": 24.6, "free_mib_min": 114}
+{"tag": "daily", "label": "short0", "ttft": 17.702, "wall": 17.728, "pt": 20, "ct": 2, "cached": 0, "ok": true, "group": "ncx", "link": 24.6, "free_mib_min": 114}
+{"tag": "daily", "label": "long1", "ttft": 17.982, "wall": 18.054, "pt": 34836, "ct": 5, "cached": 0, "ok": true, "group": "ncx", "link": 24.6, "free_mib_min": 114}
+{"tag": "daily", "label": "short1", "ttft": 17.336, "wall": 17.36, "pt": 20, "ct": 2, "cached": 0, "ok": true, "group": "ncx", "link": 24.6, "free_mib_min": 114}
+{"tag": "daily", "label": "long2", "ttft": 17.997, "wall": 18.052, "pt": 34836, "ct": 5, "cached": 0, "ok": true, "group": "ncx", "link": 24.6, "free_mib_min": 114}
+{"tag": "daily", "label": "short2", "ttft": 17.428, "wall": 17.446, "pt": 20, "ct": 2, "cached": 0, "ok": true, "group": "ncx", "link": 24.6, "free_mib_min": 114}
+{"tag": "daily", "label": "cold32", "ttft": 18.004, "wall": 18.123, "pt": 34847, "ct": 8, "cached": 0, "ok": true, "group": "ncx", "link": 24.6, "free_mib_min": 114}
+{"tag": "daily", "label": "warm32", "ttft": 0.176, "wall": 0.211, "pt": 34863, "ct": 4, "cached": 34845, "ok": true, "group": "ncx", "link": 24.6, "free_mib_min": 114}
+{"tag": "daily", "label": "other32", "ttft": 0.48, "wall": 0.504, "pt": 21, "ct": 2, "cached": 0, "ok": true, "group": "ncx", "link": 24.6, "free_mib_min": 114}
+{"tag": "daily", "label": "resume32", "ttft": 0.169, "wall": 0.195, "pt": 34875, "ct": 4, "cached": 34861, "ok": true, "group": "ncx", "link": 24.6, "free_mib_min": 114}
+{"tag": "daily", "label": "cold64", "ttft": 33.123, "wall": 33.212, "pt": 63923, "ct": 7, "cached": 0, "ok": true, "group": "ncx", "link": 24.6, "free_mib_min": 114}
+{"tag": "daily", "label": "warm64", "ttft": 0.173, "wall": 0.212, "pt": 63938, "ct": 4, "cached": 63921, "ok": true, "group": "ncx", "link": 24.6, "free_mib_min": 114}
+{"tag": "daily", "label": "other64", "ttft": 0.552, "wall": 0.572, "pt": 21, "ct": 2, "cached": 0, "ok": true, "group": "ncx", "link": 24.6, "free_mib_min": 114}
+{"tag": "daily", "label": "resume64", "ttft": 0.19, "wall": 0.227, "pt": 63950, "ct": 4, "cached": 63936, "ok": true, "group": "ncx", "link": 24.6, "free_mib_min": 114}
+{"tag": "daily", "label": "cold128", "ttft": 67.662, "wall": 67.756, "pt": 125279, "ct": 8, "cached": 0, "ok": true, "group": "ncx", "link": 24.6, "free_mib_min": 114}
+{"tag": "daily", "label": "warm128", "ttft": 0.246, "wall": 0.285, "pt": 125295, "ct": 4, "cached": 125277, "ok": true, "group": "ncx", "link": 24.6, "free_mib_min": 114}
+{"tag": "daily", "label": "other128", "ttft": 1.11, "wall": 1.131, "pt": 21, "ct": 2, "cached": 0, "ok": true, "group": "ncx", "link": 24.6, "free_mib_min": 114}
+{"tag": "daily", "label": "resume128", "ttft": 0.265, "wall": 0.305, "pt": 125307, "ct": 4, "cached": 125293, "ok": true, "group": "ncx", "link": 24.6, "free_mib_min": 114}
+{"tag": "two2", "label": "load", "ttft": 56.641, "wall": 57.919, "pt": 11, "ct": 64, "cached": 0, "ok": true, "group": "ncx", "link": 6.8, "free_mib_min": 120}
+{"tag": "two2", "label": "short0", "ttft": 1.022, "wall": 1.061, "pt": 20, "ct": 2, "cached": 0, "ok": true, "group": "ncx", "link": 6.8, "free_mib_min": 120}
+{"tag": "two2", "label": "long0", "ttft": 58.002, "wall": 58.132, "pt": 34836, "ct": 5, "cached": 0, "ok": true, "group": "ncx", "link": 6.8, "free_mib_min": 120}
+{"tag": "two2", "label": "short1", "ttft": 0.95, "wall": 0.971, "pt": 20, "ct": 2, "cached": 0, "ok": true, "group": "ncx", "link": 6.8, "free_mib_min": 120}
+{"tag": "two2", "label": "long1", "ttft": 57.78, "wall": 57.849, "pt": 34836, "ct": 5, "cached": 0, "ok": true, "group": "ncx", "link": 6.8, "free_mib_min": 120}
+{"tag": "two2", "label": "short2", "ttft": 0.932, "wall": 0.949, "pt": 20, "ct": 2, "cached": 0, "ok": true, "group": "ncx", "link": 6.8, "free_mib_min": 120}
+{"tag": "two2", "label": "long2", "ttft": 57.893, "wall": 57.947, "pt": 34836, "ct": 5, "cached": 0, "ok": true, "group": "ncx", "link": 6.8, "free_mib_min": 120}
+{"tag": "one2", "label": "load", "ttft": 54.587, "wall": 55.633, "pt": 11, "ct": 64, "cached": 0, "ok": true, "group": "ncx", "link": 6.8, "free_mib_min": 114}
+{"tag": "one2", "label": "long0", "ttft": 21.616, "wall": 21.735, "pt": 34836, "ct": 5, "cached": 0, "ok": true, "group": "ncx", "link": 6.8, "free_mib_min": 114}
+{"tag": "one2", "label": "short0", "ttft": 20.974, "wall": 21.007, "pt": 20, "ct": 2, "cached": 0, "ok": true, "group": "ncx", "link": 6.8, "free_mib_min": 114}
+{"tag": "one2", "label": "long1", "ttft": 21.483, "wall": 21.557, "pt": 34836, "ct": 5, "cached": 0, "ok": true, "group": "ncx", "link": 6.8, "free_mib_min": 114}
+{"tag": "one2", "label": "short1", "ttft": 20.768, "wall": 20.791, "pt": 20, "ct": 2, "cached": 0, "ok": true, "group": "ncx", "link": 6.8, "free_mib_min": 114}
+{"tag": "one2", "label": "long2", "ttft": 21.479, "wall": 21.537, "pt": 34836, "ct": 5, "cached": 0, "ok": true, "group": "ncx", "link": 6.8, "free_mib_min": 114}
+{"tag": "one2", "label": "short2", "ttft": 20.736, "wall": 20.755, "pt": 20, "ct": 2, "cached": 0, "ok": true, "group": "ncx", "link": 6.8, "free_mib_min": 114}
+{"tag": "mxbase1", "label": "load", "ttft": 28.065, "wall": 31.037, "pt": 23, "ct": 64, "cached": 0, "ok": true, "group": "hybrid", "cpu_split": 0.0, "free_mib_min": 970}
+{"tag": "mxbase1", "label": "image0", "ttft": 7.491, "wall": 8.902, "pt": 1265, "ct": 37, "cached": 0, "tps": 26.35, "ok": true, "group": "hybrid", "cpu_split": 0.0, "free_mib_min": 970}
+{"tag": "mxbase1", "label": "image1", "ttft": 8.269, "wall": 9.76, "pt": 1265, "ct": 33, "cached": 0, "tps": 22.18, "ok": true, "group": "hybrid", "cpu_split": 0.0, "free_mib_min": 970}
+{"tag": "mxbase1", "label": "image2", "ttft": 4.252, "wall": 5.626, "pt": 1265, "ct": 37, "cached": 0, "tps": 27.03, "ok": true, "group": "hybrid", "cpu_split": 0.0, "free_mib_min": 970}
+{"tag": "mxbase1", "label": "image3", "ttft": 4.344, "wall": 5.534, "pt": 1265, "ct": 37, "cached": 0, "tps": 31.2, "ok": true, "group": "hybrid", "cpu_split": 0.0, "free_mib_min": 970}
+{"tag": "mxbase1", "label": "image4", "ttft": 3.602, "wall": 4.728, "pt": 1265, "ct": 35, "cached": 0, "tps": 31.02, "ok": true, "group": "hybrid", "cpu_split": 0.0, "free_mib_min": 970}
+{"tag": "mxbase1", "label": "image5", "ttft": 3.541, "wall": 4.592, "pt": 1265, "ct": 33, "cached": 0, "tps": 31.33, "ok": true, "group": "hybrid", "cpu_split": 0.0, "free_mib_min": 970}
+{"tag": "mxbase1", "label": "after", "ttft": 0.761, "wall": 20.353, "pt": 28, "ct": 600, "cached": 0, "tps": 30.58, "ok": true, "group": "hybrid", "cpu_split": 0.0, "free_mib_min": 970}
+{"tag": "mxsplit1", "label": "load", "ttft": 28.11, "wall": 30.64, "pt": 23, "ct": 64, "cached": 0, "ok": true, "group": "hybrid", "cpu_split": 0.5, "free_mib_min": 966}
+{"tag": "mxsplit1", "label": "image0", "ttft": 6.554, "wall": 7.592, "pt": 1265, "ct": 37, "cached": 0, "tps": 35.74, "ok": true, "group": "hybrid", "cpu_split": 0.5, "free_mib_min": 966}
+{"tag": "mxsplit1", "label": "image1", "ttft": 3.7, "wall": 4.512, "pt": 1265, "ct": 33, "cached": 0, "tps": 40.73, "ok": true, "group": "hybrid", "cpu_split": 0.5, "free_mib_min": 966}
+{"tag": "mxsplit1", "label": "image2", "ttft": 3.684, "wall": 4.54, "pt": 1265, "ct": 37, "cached": 0, "tps": 43.36, "ok": true, "group": "hybrid", "cpu_split": 0.5, "free_mib_min": 966}
+{"tag": "mxsplit1", "label": "image3", "ttft": 3.559, "wall": 4.407, "pt": 1265, "ct": 37, "cached": 0, "tps": 43.75, "ok": true, "group": "hybrid", "cpu_split": 0.5, "free_mib_min": 966}
+{"tag": "mxsplit1", "label": "image4", "ttft": 3.569, "wall": 4.382, "pt": 1265, "ct": 35, "cached": 0, "tps": 43.01, "ok": true, "group": "hybrid", "cpu_split": 0.5, "free_mib_min": 966}
+{"tag": "mxsplit1", "label": "image5", "ttft": 3.533, "wall": 4.306, "pt": 1265, "ct": 33, "cached": 0, "tps": 42.7, "ok": true, "group": "hybrid", "cpu_split": 0.5, "free_mib_min": 966}
+{"tag": "mxsplit1", "label": "after", "ttft": 0.536, "wall": 14.708, "pt": 28, "ct": 600, "cached": 0, "tps": 42.27, "ok": true, "group": "hybrid", "cpu_split": 0.5, "free_mib_min": 966}
+{"tag": "mxbase2", "label": "load", "ttft": 33.663, "wall": 36.515, "pt": 23, "ct": 64, "cached": 0, "ok": true, "group": "hybrid", "cpu_split": 0.0, "free_mib_min": 970}
+{"tag": "mxbase2", "label": "image0", "ttft": 6.795, "wall": 8.215, "pt": 1265, "ct": 37, "cached": 0, "tps": 26.11, "ok": true, "group": "hybrid", "cpu_split": 0.0, "free_mib_min": 970}
+{"tag": "mxbase2", "label": "image1", "ttft": 4.177, "wall": 5.299, "pt": 1265, "ct": 33, "cached": 0, "tps": 29.46, "ok": true, "group": "hybrid", "cpu_split": 0.0, "free_mib_min": 970}
+{"tag": "mxbase2", "label": "image2", "ttft": 4.288, "wall": 5.482, "pt": 1265, "ct": 37, "cached": 0, "tps": 31.09, "ok": true, "group": "hybrid", "cpu_split": 0.0, "free_mib_min": 970}
+{"tag": "mxbase2", "label": "image3", "ttft": 3.643, "wall": 4.827, "pt": 1265, "ct": 37, "cached": 0, "tps": 31.31, "ok": true, "group": "hybrid", "cpu_split": 0.0, "free_mib_min": 970}
+{"tag": "mxbase2", "label": "image4", "ttft": 3.694, "wall": 4.862, "pt": 1265, "ct": 35, "cached": 0, "tps": 29.96, "ok": true, "group": "hybrid", "cpu_split": 0.0, "free_mib_min": 970}
+{"tag": "mxbase2", "label": "image5", "ttft": 4.128, "wall": 5.186, "pt": 1265, "ct": 33, "cached": 0, "tps": 31.12, "ok": true, "group": "hybrid", "cpu_split": 0.0, "free_mib_min": 970}
+{"tag": "mxbase2", "label": "after", "ttft": 0.764, "wall": 20.368, "pt": 28, "ct": 600, "cached": 0, "tps": 30.56, "ok": true, "group": "hybrid", "cpu_split": 0.0, "free_mib_min": 970}
+{"tag": "mxsplit2", "label": "load", "ttft": 31.928, "wall": 36.09, "pt": 23, "ct": 64, "cached": 0, "ok": true, "group": "hybrid", "cpu_split": 0.5, "free_mib_min": 966}
+{"tag": "mxsplit2", "label": "image0", "ttft": 17.539, "wall": 18.7, "pt": 1265, "ct": 37, "cached": 0, "tps": 31.84, "ok": true, "group": "hybrid", "cpu_split": 0.5, "free_mib_min": 966}
+{"tag": "mxsplit2", "label": "image1", "ttft": 4.267, "wall": 5.098, "pt": 1265, "ct": 33, "cached": 0, "tps": 39.91, "ok": true, "group": "hybrid", "cpu_split": 0.5, "free_mib_min": 966}
+{"tag": "mxsplit2", "label": "image2", "ttft": 3.917, "wall": 4.761, "pt": 1265, "ct": 37, "cached": 0, "tps": 43.9, "ok": true, "group": "hybrid", "cpu_split": 0.5, "free_mib_min": 966}
+{"tag": "mxsplit2", "label": "image3", "ttft": 3.647, "wall": 4.494, "pt": 1265, "ct": 37, "cached": 0, "tps": 43.79, "ok": true, "group": "hybrid", "cpu_split": 0.5, "free_mib_min": 966}
+{"tag": "mxsplit2", "label": "image4", "ttft": 3.7, "wall": 4.519, "pt": 1265, "ct": 35, "cached": 0, "tps": 42.74, "ok": true, "group": "hybrid", "cpu_split": 0.5, "free_mib_min": 966}
+{"tag": "mxsplit2", "label": "image5", "ttft": 5.371, "wall": 6.253, "pt": 1265, "ct": 33, "cached": 0, "tps": 37.29, "ok": true, "group": "hybrid", "cpu_split": 0.5, "free_mib_min": 966}
+{"tag": "mxsplit2", "label": "after", "ttft": 0.625, "wall": 18.165, "pt": 28, "ct": 600, "cached": 0, "tps": 34.15, "ok": true, "group": "hybrid", "cpu_split": 0.5, "free_mib_min": 966}
+{"tag": "qcold1", "label": "load", "ttft": 14.368, "wall": 14.654, "pt": 29, "ct": 64, "cached": 0, "ok": true, "group": "q4", "link": 3.3, "free_mib_min": 662}
+{"tag": "qcold1", "label": "decode0", "ttft": 0.121, "wall": 2.96, "pt": 43, "ct": 512, "cached": 0, "tps": 180.16, "ok": true, "group": "q4", "link": 3.3, "free_mib_min": 662}
+{"tag": "qcold1", "label": "decode1", "ttft": 0.111, "wall": 2.65, "pt": 43, "ct": 512, "cached": 0, "tps": 201.54, "ok": true, "group": "q4", "link": 3.3, "free_mib_min": 662}
+{"tag": "qcold1", "label": "decode2", "ttft": 0.123, "wall": 2.786, "pt": 49, "ct": 512, "cached": 0, "tps": 192.17, "ok": true, "group": "q4", "link": 3.3, "free_mib_min": 662}
+{"tag": "qcold1", "label": "decode3", "ttft": 0.158, "wall": 2.252, "pt": 51, "ct": 512, "cached": 0, "tps": 244.23, "ok": true, "group": "q4", "link": 3.3, "free_mib_min": 662}
+{"tag": "qcold1", "label": "decode4", "ttft": 0.144, "wall": 1.847, "pt": 48, "ct": 512, "cached": 0, "tps": 300.4, "ok": true, "group": "q4", "link": 3.3, "free_mib_min": 662}
+{"tag": "qcold1", "label": "decode5", "ttft": 0.144, "wall": 2.173, "pt": 43, "ct": 512, "cached": 0, "tps": 252.05, "ok": true, "group": "q4", "link": 3.3, "free_mib_min": 662}
+{"tag": "qswap1", "label": "prior", "ttft": 9.813, "wall": 11.587, "pt": 18, "ct": 128, "cached": 0, "ok": true, "group": "q4", "link": 25.0, "free_mib_min": 500}
+{"tag": "qswap1", "label": "load", "ttft": 24.062, "wall": 24.384, "pt": 29, "ct": 64, "cached": 0, "ok": true, "group": "q4", "link": 25.0, "free_mib_min": 500}
+{"tag": "qswap1", "label": "decode0", "ttft": 0.119, "wall": 3.285, "pt": 43, "ct": 512, "cached": 0, "tps": 161.6, "ok": true, "group": "q4", "link": 25.0, "free_mib_min": 500}
+{"tag": "qswap1", "label": "decode1", "ttft": 0.119, "wall": 3.09, "pt": 43, "ct": 512, "cached": 0, "tps": 172.19, "ok": true, "group": "q4", "link": 25.0, "free_mib_min": 500}
+{"tag": "qswap1", "label": "decode2", "ttft": 0.135, "wall": 2.933, "pt": 49, "ct": 512, "cached": 0, "tps": 182.79, "ok": true, "group": "q4", "link": 25.0, "free_mib_min": 500}
+{"tag": "qswap1", "label": "decode3", "ttft": 0.15, "wall": 2.04, "pt": 51, "ct": 512, "cached": 0, "tps": 270.83, "ok": true, "group": "q4", "link": 25.0, "free_mib_min": 500}
+{"tag": "qswap1", "label": "decode4", "ttft": 0.139, "wall": 1.98, "pt": 48, "ct": 512, "cached": 0, "tps": 277.82, "ok": true, "group": "q4", "link": 25.0, "free_mib_min": 500}
+{"tag": "qswap1", "label": "decode5", "ttft": 0.126, "wall": 2.27, "pt": 43, "ct": 512, "cached": 0, "tps": 238.6, "ok": true, "group": "q4", "link": 25.0, "free_mib_min": 500}
+{"tag": "qcold2", "label": "load", "ttft": 24.357, "wall": 24.637, "pt": 29, "ct": 64, "cached": 0, "ok": true, "group": "q4", "link": 3.4, "free_mib_min": 662}
+{"tag": "qcold2", "label": "decode0", "ttft": 0.121, "wall": 3.173, "pt": 43, "ct": 512, "cached": 0, "tps": 167.56, "ok": true, "group": "q4", "link": 3.4, "free_mib_min": 662}
+{"tag": "qcold2", "label": "decode1", "ttft": 0.109, "wall": 2.716, "pt": 43, "ct": 512, "cached": 0, "tps": 196.29, "ok": true, "group": "q4", "link": 3.4, "free_mib_min": 662}
+{"tag": "qcold2", "label": "decode2", "ttft": 0.124, "wall": 2.745, "pt": 49, "ct": 512, "cached": 0, "tps": 195.15, "ok": true, "group": "q4", "link": 3.4, "free_mib_min": 662}
+{"tag": "qcold2", "label": "decode3", "ttft": 0.158, "wall": 1.957, "pt": 51, "ct": 512, "cached": 0, "tps": 284.39, "ok": true, "group": "q4", "link": 3.4, "free_mib_min": 662}
+{"tag": "qcold2", "label": "decode4", "ttft": 0.144, "wall": 1.827, "pt": 48, "ct": 512, "cached": 0, "tps": 304.13, "ok": true, "group": "q4", "link": 3.4, "free_mib_min": 662}
+{"tag": "qcold2", "label": "decode5", "ttft": 0.135, "wall": 2.115, "pt": 43, "ct": 512, "cached": 0, "tps": 258.32, "ok": true, "group": "q4", "link": 3.4, "free_mib_min": 662}
+{"tag": "qswap2", "label": "prior", "ttft": 9.985, "wall": 11.687, "pt": 18, "ct": 128, "cached": 0, "ok": true, "group": "q4", "link": 24.9, "free_mib_min": 500}
+{"tag": "qswap2", "label": "load", "ttft": 17.98, "wall": 18.31, "pt": 29, "ct": 64, "cached": 0, "ok": true, "group": "q4", "link": 24.9, "free_mib_min": 500}
+{"tag": "qswap2", "label": "decode0", "ttft": 0.122, "wall": 3.221, "pt": 43, "ct": 512, "cached": 0, "tps": 165.1, "ok": true, "group": "q4", "link": 24.9, "free_mib_min": 500}
+{"tag": "qswap2", "label": "decode1", "ttft": 0.121, "wall": 2.995, "pt": 43, "ct": 512, "cached": 0, "tps": 178.02, "ok": true, "group": "q4", "link": 24.9, "free_mib_min": 500}
+{"tag": "qswap2", "label": "decode2", "ttft": 0.135, "wall": 3.045, "pt": 49, "ct": 512, "cached": 0, "tps": 175.98, "ok": true, "group": "q4", "link": 24.9, "free_mib_min": 500}
+{"tag": "qswap2", "label": "decode3", "ttft": 0.155, "wall": 2.324, "pt": 51, "ct": 512, "cached": 0, "tps": 235.89, "ok": true, "group": "q4", "link": 24.9, "free_mib_min": 500}
+{"tag": "qswap2", "label": "decode4", "ttft": 0.146, "wall": 2.004, "pt": 48, "ct": 512, "cached": 0, "tps": 275.33, "ok": true, "group": "q4", "link": 24.9, "free_mib_min": 500}
+{"tag": "qswap2", "label": "decode5", "ttft": 0.127, "wall": 2.233, "pt": 43, "ct": 512, "cached": 0, "tps": 243.03, "ok": true, "group": "q4", "link": 24.9, "free_mib_min": 500}
+{"tag": "qcold3", "label": "load", "ttft": 30.356, "wall": 30.637, "pt": 29, "ct": 64, "cached": 0, "ok": true, "group": "q4", "link": 3.4, "free_mib_min": 662}
+{"tag": "qcold3", "label": "decode0", "ttft": 0.121, "wall": 3.094, "pt": 43, "ct": 512, "cached": 0, "tps": 172.11, "ok": true, "group": "q4", "link": 3.4, "free_mib_min": 662}
+{"tag": "qcold3", "label": "decode1", "ttft": 0.117, "wall": 2.618, "pt": 43, "ct": 512, "cached": 0, "tps": 204.76, "ok": true, "group": "q4", "link": 3.4, "free_mib_min": 662}
+{"tag": "qcold3", "label": "decode2", "ttft": 0.125, "wall": 2.666, "pt": 49, "ct": 512, "cached": 0, "tps": 201.55, "ok": true, "group": "q4", "link": 3.4, "free_mib_min": 662}
+{"tag": "qcold3", "label": "decode3", "ttft": 0.161, "wall": 1.931, "pt": 51, "ct": 512, "cached": 0, "tps": 289.03, "ok": true, "group": "q4", "link": 3.4, "free_mib_min": 662}
+{"tag": "qcold3", "label": "decode4", "ttft": 0.147, "wall": 1.777, "pt": 48, "ct": 512, "cached": 0, "tps": 313.8, "ok": true, "group": "q4", "link": 3.4, "free_mib_min": 662}
+{"tag": "qcold3", "label": "decode5", "ttft": 0.138, "wall": 2.163, "pt": 43, "ct": 512, "cached": 0, "tps": 252.75, "ok": true, "group": "q4", "link": 3.4, "free_mib_min": 662}
+{"tag": "qswap3", "label": "prior", "ttft": 10.034, "wall": 11.79, "pt": 18, "ct": 128, "cached": 0, "ok": true, "group": "q4", "link": 25.0, "free_mib_min": 500}
+{"tag": "qswap3", "label": "load", "ttft": 17.955, "wall": 18.23, "pt": 29, "ct": 64, "cached": 0, "ok": true, "group": "q4", "link": 25.0, "free_mib_min": 500}
+{"tag": "qswap3", "label": "decode0", "ttft": 0.116, "wall": 2.969, "pt": 43, "ct": 512, "cached": 0, "tps": 179.45, "ok": true, "group": "q4", "link": 25.0, "free_mib_min": 500}
+{"tag": "qswap3", "label": "decode1", "ttft": 0.107, "wall": 2.922, "pt": 43, "ct": 512, "cached": 0, "tps": 181.76, "ok": true, "group": "q4", "link": 25.0, "free_mib_min": 500}
+{"tag": "qswap3", "label": "decode2", "ttft": 0.12, "wall": 2.677, "pt": 49, "ct": 512, "cached": 0, "tps": 200.1, "ok": true, "group": "q4", "link": 25.0, "free_mib_min": 500}
+{"tag": "qswap3", "label": "decode3", "ttft": 0.14, "wall": 1.972, "pt": 51, "ct": 512, "cached": 0, "tps": 279.33, "ok": true, "group": "q4", "link": 25.0, "free_mib_min": 500}
+{"tag": "qswap3", "label": "decode4", "ttft": 0.131, "wall": 1.785, "pt": 48, "ct": 512, "cached": 0, "tps": 309.42, "ok": true, "group": "q4", "link": 25.0, "free_mib_min": 500}
+{"tag": "qswap3", "label": "decode5", "ttft": 0.124, "wall": 2.099, "pt": 43, "ct": 512, "cached": 0, "tps": 258.97, "ok": true, "group": "q4", "link": 25.0, "free_mib_min": 500}
+{"tag": "qprime1", "label": "load", "ttft": 32.43, "wall": 32.872, "pt": 29, "ct": 64, "cached": 0, "ok": true, "group": "repeat", "link": 25.0, "free_mib_min": 662}
+{"tag": "qprime1", "label": "decode0", "ttft": 0.149, "wall": 4.256, "pt": 43, "ct": 512, "cached": 0, "tps": 124.56, "ok": true, "group": "repeat", "link": 25.0, "free_mib_min": 662}
+{"tag": "qprime1", "label": "decode1", "ttft": 0.151, "wall": 4.059, "pt": 43, "ct": 512, "cached": 0, "tps": 130.93, "ok": true, "group": "repeat", "link": 25.0, "free_mib_min": 662}
+{"tag": "qprime1", "label": "decode2", "ttft": 0.171, "wall": 4.125, "pt": 49, "ct": 512, "cached": 0, "tps": 129.38, "ok": true, "group": "repeat", "link": 25.0, "free_mib_min": 662}
+{"tag": "qprime1", "label": "decode3", "ttft": 0.19, "wall": 2.72, "pt": 51, "ct": 512, "cached": 0, "tps": 202.19, "ok": true, "group": "repeat", "link": 25.0, "free_mib_min": 662}
+{"tag": "qprime1", "label": "decode4", "ttft": 0.175, "wall": 2.632, "pt": 48, "ct": 512, "cached": 0, "tps": 208.19, "ok": true, "group": "repeat", "link": 25.0, "free_mib_min": 662}
+{"tag": "qprime1", "label": "decode5", "ttft": 0.154, "wall": 3.091, "pt": 43, "ct": 512, "cached": 0, "tps": 174.1, "ok": true, "group": "repeat", "link": 25.0, "free_mib_min": 662}
+{"tag": "qprime2", "label": "load", "ttft": 37.361, "wall": 37.637, "pt": 29, "ct": 64, "cached": 0, "ok": true, "group": "repeat", "link": 25.0, "free_mib_min": 662}
+{"tag": "qprime2", "label": "decode0", "ttft": 0.115, "wall": 3.185, "pt": 43, "ct": 512, "cached": 0, "tps": 166.66, "ok": true, "group": "repeat", "link": 25.0, "free_mib_min": 662}
+{"tag": "qprime2", "label": "decode1", "ttft": 0.113, "wall": 2.752, "pt": 43, "ct": 512, "cached": 0, "tps": 193.86, "ok": true, "group": "repeat", "link": 25.0, "free_mib_min": 662}
+{"tag": "qprime2", "label": "decode2", "ttft": 0.126, "wall": 2.681, "pt": 49, "ct": 512, "cached": 0, "tps": 200.32, "ok": true, "group": "repeat", "link": 25.0, "free_mib_min": 662}
+{"tag": "qprime2", "label": "decode3", "ttft": 0.139, "wall": 1.874, "pt": 51, "ct": 512, "cached": 0, "tps": 294.96, "ok": true, "group": "repeat", "link": 25.0, "free_mib_min": 662}
+{"tag": "qprime2", "label": "decode4", "ttft": 0.134, "wall": 1.89, "pt": 48, "ct": 512, "cached": 0, "tps": 291.34, "ok": true, "group": "repeat", "link": 25.0, "free_mib_min": 662}
+{"tag": "qprime2", "label": "decode5", "ttft": 0.121, "wall": 1.985, "pt": 43, "ct": 512, "cached": 0, "tps": 274.36, "ok": true, "group": "repeat", "link": 25.0, "free_mib_min": 662}
+{"tag": "qprime3", "label": "load", "ttft": 16.346, "wall": 16.621, "pt": 29, "ct": 64, "cached": 0, "ok": true, "group": "repeat", "link": 25.0, "free_mib_min": 662}
+{"tag": "qprime3", "label": "decode0", "ttft": 0.115, "wall": 3.014, "pt": 43, "ct": 512, "cached": 0, "tps": 176.53, "ok": true, "group": "repeat", "link": 25.0, "free_mib_min": 662}
+{"tag": "qprime3", "label": "decode1", "ttft": 0.105, "wall": 2.716, "pt": 43, "ct": 512, "cached": 0, "tps": 196.07, "ok": true, "group": "repeat", "link": 25.0, "free_mib_min": 662}
+{"tag": "qprime3", "label": "decode2", "ttft": 0.121, "wall": 2.731, "pt": 49, "ct": 512, "cached": 0, "tps": 196.06, "ok": true, "group": "repeat", "link": 25.0, "free_mib_min": 662}
+{"tag": "qprime3", "label": "decode3", "ttft": 0.141, "wall": 1.924, "pt": 51, "ct": 512, "cached": 0, "tps": 286.85, "ok": true, "group": "repeat", "link": 25.0, "free_mib_min": 662}
+{"tag": "qprime3", "label": "decode4", "ttft": 0.133, "wall": 1.85, "pt": 48, "ct": 512, "cached": 0, "tps": 298.08, "ok": true, "group": "repeat", "link": 25.0, "free_mib_min": 662}
+{"tag": "qprime3", "label": "decode5", "ttft": 0.12, "wall": 2.132, "pt": 43, "ct": 512, "cached": 0, "tps": 254.19, "ok": true, "group": "repeat", "link": 25.0, "free_mib_min": 662}
+{"tag": "one1", "label": "load", "ttft": 57.128, "wall": 58.007, "pt": 11, "ct": 64, "cached": 0, "ok": true, "group": "repeat", "link": 24.9, "free_mib_min": 114}
+{"tag": "one1", "label": "long0", "ttft": 22.347, "wall": 22.441, "pt": 34836, "ct": 5, "cached": 0, "ok": true, "group": "repeat", "link": 24.9, "free_mib_min": 114}
+{"tag": "one1", "label": "short0", "ttft": 21.67, "wall": 21.694, "pt": 20, "ct": 2, "cached": 0, "ok": true, "group": "repeat", "link": 24.9, "free_mib_min": 114}
+{"tag": "one1", "label": "long1", "ttft": 21.466, "wall": 21.532, "pt": 34836, "ct": 5, "cached": 0, "ok": true, "group": "repeat", "link": 24.9, "free_mib_min": 114}
+{"tag": "one1", "label": "short1", "ttft": 20.736, "wall": 20.752, "pt": 20, "ct": 2, "cached": 0, "ok": true, "group": "repeat", "link": 24.9, "free_mib_min": 114}
+{"tag": "one1", "label": "long2", "ttft": 21.485, "wall": 21.541, "pt": 34836, "ct": 5, "cached": 0, "ok": true, "group": "repeat", "link": 24.9, "free_mib_min": 114}
+{"tag": "one1", "label": "short2", "ttft": 20.739, "wall": 20.755, "pt": 20, "ct": 2, "cached": 0, "ok": true, "group": "repeat", "link": 24.9, "free_mib_min": 114}
+{"tag": "two1", "label": "load", "ttft": 54.574, "wall": 55.443, "pt": 11, "ct": 64, "cached": 0, "ok": true, "group": "repeat", "link": 24.9, "free_mib_min": 120}
+{"tag": "two1", "label": "short0", "ttft": 1.019, "wall": 1.044, "pt": 20, "ct": 2, "cached": 0, "ok": true, "group": "repeat", "link": 24.9, "free_mib_min": 120}
+{"tag": "two1", "label": "long0", "ttft": 56.568, "wall": 56.643, "pt": 34836, "ct": 5, "cached": 0, "ok": true, "group": "repeat", "link": 24.9, "free_mib_min": 120}
+{"tag": "two1", "label": "short1", "ttft": 0.867, "wall": 0.884, "pt": 20, "ct": 2, "cached": 0, "ok": true, "group": "repeat", "link": 24.9, "free_mib_min": 120}
+{"tag": "two1", "label": "long1", "ttft": 55.694, "wall": 55.746, "pt": 34836, "ct": 5, "cached": 0, "ok": true, "group": "repeat", "link": 24.9, "free_mib_min": 120}
+{"tag": "two1", "label": "short2", "ttft": 0.862, "wall": 0.877, "pt": 20, "ct": 2, "cached": 0, "ok": true, "group": "repeat", "link": 24.9, "free_mib_min": 120}
+{"tag": "two1", "label": "long2", "ttft": 55.668, "wall": 55.719, "pt": 34836, "ct": 5, "cached": 0, "ok": true, "group": "repeat", "link": 24.9, "free_mib_min": 120}
+{"tag": "two1", "label": "cold32", "ttft": 55.279, "wall": 55.387, "pt": 34847, "ct": 8, "cached": 0, "ok": true, "group": "repeat", "link": 24.9, "free_mib_min": 120}
+{"tag": "two1", "label": "warm32", "ttft": 0.156, "wall": 0.196, "pt": 34863, "ct": 4, "cached": 34845, "ok": true, "group": "repeat", "link": 24.9, "free_mib_min": 120}
+{"tag": "two1", "label": "other32", "ttft": 0.207, "wall": 0.224, "pt": 21, "ct": 2, "cached": 0, "ok": true, "group": "repeat", "link": 24.9, "free_mib_min": 120}
+{"tag": "two1", "label": "resume32", "ttft": 55.555, "wall": 55.594, "pt": 34875, "ct": 4, "cached": 0, "ok": true, "group": "repeat", "link": 24.9, "free_mib_min": 120}
+{"tag": "two1", "label": "cold64", "ttft": 100.211, "wall": 100.287, "pt": 63923, "ct": 7, "cached": 0, "ok": true, "group": "repeat", "link": 24.9, "free_mib_min": 120}
+{"tag": "two1", "label": "warm64", "ttft": 0.159, "wall": 0.199, "pt": 63938, "ct": 4, "cached": 63921, "ok": true, "group": "repeat", "link": 24.9, "free_mib_min": 120}
+{"tag": "two1", "label": "other64", "ttft": 0.213, "wall": 0.228, "pt": 21, "ct": 2, "cached": 0, "ok": true, "group": "repeat", "link": 24.9, "free_mib_min": 120}
+{"tag": "two1", "label": "resume64", "ttft": 100.954, "wall": 100.994, "pt": 63950, "ct": 4, "cached": 0, "ok": true, "group": "repeat", "link": 24.9, "free_mib_min": 120}
+{"tag": "two1", "label": "cold128", "ttft": 205.752, "wall": 205.832, "pt": 125279, "ct": 7, "cached": 0, "ok": true, "group": "repeat", "link": 24.9, "free_mib_min": 120}
+{"tag": "two1", "label": "warm128", "ttft": 0.221, "wall": 0.262, "pt": 125294, "ct": 4, "cached": 125277, "ok": true, "group": "repeat", "link": 24.9, "free_mib_min": 120}
+{"tag": "two1", "label": "other128", "ttft": 0.226, "wall": 0.242, "pt": 21, "ct": 2, "cached": 0, "ok": true, "group": "repeat", "link": 24.9, "free_mib_min": 120}
+{"tag": "two1", "label": "resume128", "ttft": 208.924, "wall": 208.965, "pt": 125306, "ct": 4, "cached": 0, "ok": true, "group": "repeat", "link": 24.9, "free_mib_min": 120}
+{"tag": "two2", "label": "load", "ttft": 52.573, "wall": 53.441, "pt": 11, "ct": 64, "cached": 0, "ok": true, "group": "repeat", "link": 24.9, "free_mib_min": 120}
+{"tag": "two2", "label": "short0", "ttft": 1.019, "wall": 1.045, "pt": 20, "ct": 2, "cached": 0, "ok": true, "group": "repeat", "link": 24.9, "free_mib_min": 120}
+{"tag": "two2", "label": "long0", "ttft": 56.617, "wall": 56.694, "pt": 34836, "ct": 5, "cached": 0, "ok": true, "group": "repeat", "link": 24.9, "free_mib_min": 120}
+{"tag": "two2", "label": "short1", "ttft": 0.87, "wall": 0.885, "pt": 20, "ct": 2, "cached": 0, "ok": true, "group": "repeat", "link": 24.9, "free_mib_min": 120}
+{"tag": "two2", "label": "long1", "ttft": 55.733, "wall": 55.785, "pt": 34836, "ct": 5, "cached": 0, "ok": true, "group": "repeat", "link": 24.9, "free_mib_min": 120}
+{"tag": "two2", "label": "short2", "ttft": 0.863, "wall": 0.878, "pt": 20, "ct": 2, "cached": 0, "ok": true, "group": "repeat", "link": 24.9, "free_mib_min": 120}
+{"tag": "two2", "label": "long2", "ttft": 55.704, "wall": 55.754, "pt": 34836, "ct": 5, "cached": 0, "ok": true, "group": "repeat", "link": 24.9, "free_mib_min": 120}
+{"tag": "one2", "label": "load", "ttft": 55.717, "wall": 56.603, "pt": 11, "ct": 64, "cached": 0, "ok": true, "group": "repeat", "link": 24.9, "free_mib_min": 114}
+{"tag": "one2", "label": "long0", "ttft": 21.668, "wall": 21.761, "pt": 34836, "ct": 5, "cached": 0, "ok": true, "group": "repeat", "link": 24.9, "free_mib_min": 114}
+{"tag": "one2", "label": "short0", "ttft": 20.988, "wall": 21.013, "pt": 20, "ct": 2, "cached": 0, "ok": true, "group": "repeat", "link": 24.9, "free_mib_min": 114}
+{"tag": "one2", "label": "long1", "ttft": 21.468, "wall": 21.53, "pt": 34836, "ct": 5, "cached": 0, "ok": true, "group": "repeat", "link": 24.9, "free_mib_min": 114}
+{"tag": "one2", "label": "short1", "ttft": 20.729, "wall": 20.745, "pt": 20, "ct": 2, "cached": 0, "ok": true, "group": "repeat", "link": 24.9, "free_mib_min": 114}
+{"tag": "one2", "label": "long2", "ttft": 21.48, "wall": 21.536, "pt": 34836, "ct": 5, "cached": 0, "ok": true, "group": "repeat", "link": 24.9, "free_mib_min": 114}
+{"tag": "one2", "label": "short2", "ttft": 20.736, "wall": 20.751, "pt": 20, "ct": 2, "cached": 0, "ok": true, "group": "repeat", "link": 24.9, "free_mib_min": 114}
+{"tag": "mxsplit-stress", "label": "load", "ttft": 33.354, "wall": 36.093, "pt": 23, "ct": 64, "cached": 0, "ok": true, "group": "stress", "cpu_split": 0.5, "free_mib_min": 716}
+{"tag": "mxsplit-stress", "label": "stress", "ttft": 116.197, "wall": 117.497, "pt": 81544, "ct": 47, "cached": 0, "ok": true, "group": "stress", "cpu_split": 0.5, "free_mib_min": 716}
+{"tag": "mxsplit-stress", "label": "recovery", "ttft": 0.506, "wall": 0.544, "pt": 29, "ct": 2, "cached": 0, "ok": true, "group": "stress", "cpu_split": 0.5, "free_mib_min": 716}
+{"tag": "mxbase-stress", "label": "load", "ttft": 30.213, "wall": 33.192, "pt": 23, "ct": 64, "cached": 0, "ok": true, "group": "stress", "cpu_split": 0.0, "free_mib_min": 714}
+{"tag": "mxbase-stress", "label": "stress", "ttft": 118.004, "wall": 120.733, "pt": 81544, "ct": 77, "cached": 0, "ok": true, "group": "stress", "cpu_split": 0.0, "free_mib_min": 714}
+{"tag": "mxbase-stress", "label": "recovery", "ttft": 0.603, "wall": 0.664, "pt": 29, "ct": 2, "cached": 0, "ok": true, "group": "stress", "cpu_split": 0.0, "free_mib_min": 714}

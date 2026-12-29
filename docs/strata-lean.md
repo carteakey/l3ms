@@ -1,4 +1,6 @@
-# Strata `strata-lean` (`carteakey/strata-lean`)
+# Strata `strata-lean` (`carteakey/strata-lean`) — Archived Historical Reference
+
+> **Archived (superseded by `carteakey/adastrata`):** `carteakey/strata-lean` is archived, and `vendor/strata-lean` (`v0.1.45`) stays on disk untouched as a historical fallback and benchmark reference only. Active Ada Lovelace (`sm_89`) serving and development now live in [`carteakey/adastrata`](https://github.com/carteakey/adastrata) (`vendor/polystrata-lean` baseline on `polystrata-lean`, `vendor/adastrata-integration` on `develop`). See [Consolidating adastrata](adastrata-consolidation.md) and [Engine Map](engine-map.md). All historical measurements below are preserved intact.
 
 This branch (`strata-lean`) is a streamlined, minimal-bloat fork of Strata tailored specifically for an **RTX 4070 12 GB (Ada Lovelace, `sm_89`, 46 SMs)** paired with 64 GB DDR5-5200 host RAM running **Qwen3.8-Flash-Next** (`qwen4exp`, Unsloth Dynamic V3.1 `UD-IQ2_XS` primary served Plat tier, and ISTA-DASLab GSQ-RCO IQ3_XXS peer, both with unquantized Q8_0 PLE table).
 

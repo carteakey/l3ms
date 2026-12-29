@@ -14,10 +14,19 @@ import urllib.error
 import urllib.request
 
 LOG_PATTERN = re.compile(
-    r"strata serve: prompt (?P<prompt>\d+) tokens = (?P<reused>\d+) reused \+ (?P<read>\d+) read.*?, (?P<gen>\d+) generated"
+    r"(?:strata|ncx)\s+serve: prompt (?P<prompt>\d+) tokens = (?P<reused>\d+) reused \+ (?P<read>\d+) read.*?, (?P<gen>\d+) generated"
 )
 
-def get_live_metrics(port=10022):
+ACTIVE_DEPLOYMENT_DIRS = (
+    "polystrata-lean",
+    "strata-q4-next",
+    "strata-ncx-0244",
+    "strata-ncx-patched",
+    "strata-glimmer",
+)
+
+
+def get_live_metrics(port=8089):
     """Query live server metrics from Strata's REST API endpoint."""
     url = f"http://127.0.0.1:{port}/metrics"
     try:
@@ -29,17 +38,23 @@ def get_live_metrics(port=10022):
         pass
     return None
 
-def find_strata_port():
-    """Detect running strata server port from process list if not default."""
+
+def find_strata_control():
+    """Detect running Strata/PolyStrata/ncx control port and config path."""
     try:
         import subprocess
-        out = subprocess.check_output(["pgrep", "-fa", "server.py.*--port"], text=True)
-        m = re.search(r"--port\s+(\d+)", out)
-        if m:
-            return int(m.group(1))
+        out = subprocess.check_output(["pgrep", "-fa", r"(server\.py|strata_control).*--port"], text=True)
+        for line in out.splitlines():
+            m = re.search(r"--port\s+(\d+)", line)
+            if m:
+                cfg_m = re.search(r"--config\s+([^\s]+)", line)
+                return int(m.group(1)), (cfg_m.group(1) if cfg_m else None)
     except Exception:
         pass
-    return 10022
+    for fallback_port in (8089, 10022):
+        if get_live_metrics(fallback_port) is not None:
+            return fallback_port, None
+    return 8089, None
 
 def parse_log_file(filepath):
     """Parse a single strata log file and aggregate token statistics."""
@@ -72,15 +87,26 @@ def parse_log_file(filepath):
     return stats
 
 def collect_stats(base_dir):
-    """Collect statistics across live, current deployment, and historical logs."""
-    port = find_strata_port()
+    """Collect statistics across live, active deployments, and historical logs."""
+    port, live_config = find_strata_control()
     live = get_live_metrics(port)
 
-    # Active deployment (strata-lean)
-    lean_dir = os.path.join(base_dir, "vendor", "strata-lean")
-    lean_files = sorted(glob.glob(os.path.join(lean_dir, "*.log")))
-    # Filter out build logs or non-strata logs
-    lean_files = [f for f in lean_files if "build" not in f and "bench" not in f]
+    # Active deployments across adastrata + external Strata packages
+    active_files = []
+    seen_active_inodes = set()
+    for subdir in ACTIVE_DEPLOYMENT_DIRS:
+        deploy_dir = os.path.join(base_dir, "vendor", subdir)
+        for f in sorted(glob.glob(os.path.join(deploy_dir, "*.log"))):
+            if "build" in f or "bench" in f:
+                continue
+            try:
+                ino = os.stat(f).st_ino
+                if ino in seen_active_inodes:
+                    continue
+                seen_active_inodes.add(ino)
+            except OSError:
+                continue
+            active_files.append(f)
 
     lean_breakdown = {}
     lean_totals = {
@@ -92,7 +118,7 @@ def collect_stats(base_dir):
         "total_tokens": 0,
     }
 
-    for f in lean_files:
+    for f in active_files:
         rel = os.path.relpath(f, base_dir)
         st = parse_log_file(f)
         if st["requests"] > 0:
@@ -139,6 +165,11 @@ def collect_stats(base_dir):
     return {
         "live": live,
         "live_port": port,
+        "live_config": live_config,
+        "active": {
+            "breakdown": lean_breakdown,
+            "totals": lean_totals,
+        },
         "lean": {
             "breakdown": lean_breakdown,
             "totals": lean_totals,
@@ -168,7 +199,8 @@ def print_markdown_report(data):
         completed_g = tot.get("output_tokens", 0)
         session_total = completed_p + completed_g + in_flight_p + in_flight_g
 
-        print(f"- **Engine Status**: `{state}` (Port: `{data.get('live_port')}`)")
+        cfg_note = f", Config: `{data.get('live_config')}`" if data.get("live_config") else ""
+        print(f"- **Engine Status**: `{state}` (Port: `{data.get('live_port')}`{cfg_note})")
         print(f"- **Completed Requests**: {tot.get('requests', 0):,}")
         print(f"- **Completed Prompt Tokens**: {completed_p:,} (Reused: {completed_r:,}, Read: {completed_p - completed_r:,})")
         print(f"- **Completed Output Tokens**: {completed_g:,}")
@@ -179,9 +211,9 @@ def print_markdown_report(data):
     else:
         print("*No active Strata server instance currently responding on local ports.*\n")
 
-    # 2. Current Active Deployment
-    lean = data["lean"]
-    print("## 2. Active Deployment (`vendor/strata-lean`)")
+    # 2. Active Deployments
+    lean = data["active"]
+    print("## 2. Active Strata / adastrata Deployments")
     lt = lean["totals"]
     print(f"- **Total Requests**: {lt['requests']:,}")
     print(f"- **Prompt Tokens**: {lt['prompt_tokens']:,} (Reused: {lt['reused_tokens']:,}, Read: {lt['read_tokens']:,})")

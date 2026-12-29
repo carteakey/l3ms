@@ -1,0 +1,10 @@
+--- a/tools/mtmd/models/pixtral.cpp
++++ b/tools/mtmd/models/pixtral.cpp
+@@ -46,3 +46,6 @@
+         // we just need a dummy kernel to make it work
+-        ggml_tensor * kernel = ggml_view_3d(ctx0, cur, n_merge, n_merge, cur->ne[2], 0, 0, 0);
++        // A zero-stride dummy view forces CUDA im2col back to the CPU.
++        const size_t esz = ggml_element_size(cur);
++        ggml_tensor * kernel = ggml_view_3d(ctx0, cur, n_merge, n_merge, cur->ne[2],
++                                            n_merge * esz, n_merge * n_merge * esz, 0);
+         cur = ggml_im2col(ctx0, kernel, cur, n_merge, n_merge, 0, 0, 1, 1, true, inp->type);

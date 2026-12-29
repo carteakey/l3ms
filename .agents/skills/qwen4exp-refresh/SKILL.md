@@ -6,7 +6,11 @@ tags: [gpu]
 
 # Qwen3.8-Flash-Next (qwen4exp) Refresh & A/B Evaluation Workflow
 
-Provides end-to-end orchestration to inspect upstream changes, track pull requests, compile test branches, and perform parity benchmarking across **llama.cpp** and **Strata** for `Qwen3.8-Flash-Next` (`qwen4exp`).
+Provides end-to-end orchestration to inspect upstream changes, track pull requests, compile test branches, and perform parity benchmarking across **llama.cpp** and **adastrata** (`strata`) for `Qwen3.8-Flash-Next` (`qwen4exp`).
+
+> **Scope boundary — Qwen3.8 (`qwen4exp`) vs Qwen4-35B-A3B (`qwen4`):**
+> - **Qwen3.8-Flash-Next (`qwen38-flash-next-plat`)** is **source-built** from `carteakey/adastrata` (`vendor/polystrata-lean/build/strata` on `polystrata-lean`, integration candidate in `vendor/adastrata-integration/build/strata` on `develop`).
+> - **Qwen4-35B-A3B (`qwen4-35b-a3b`)** runs an **external upstream Strata package** (`vendor/strata-q4-next`, `0.1.97`), not compiled from `adastrata`. Upgrade it with `bench-models/qwen4-engine-upgrade.sh` and validate its config with `tools/ada_profile.py qwen4` (which enforces no `--pcie-frac`, no `STRATA_NV8211`, no `STRATA_PCIE_FAST_LINK`). See [`docs/engine-map.md`](../../../docs/engine-map.md).
 
 ## Overview & Tiers Evaluated
 
@@ -26,9 +30,9 @@ A small `llama-server` (16 KB) in a vendor `build/bin/` is normal for recent lla
 ## 1. Quick Execution
 
 ```bash
-# 1. Audit active PRs for llama.cpp and check Strata upstream delta
+# 1. Audit active PRs for llama.cpp and check adastrata upstream delta (PolyStrata + Strata)
 .agents/skills/qwen4exp-refresh/scripts/audit-prs.sh
-.agents/skills/strata-cherry-pick/scripts/audit_upstream.sh   # Strata: tag distance, what is already upstream
+.agents/skills/adastrata-cherry-pick/scripts/audit_upstream.sh
 
 # 2. Rebuild Gold master, Experimental stack, and Strata latest
 .agents/skills/qwen4exp-refresh/scripts/build-all.sh
@@ -64,17 +68,15 @@ When asked to check qwen4exp PRs, test Strata current vs latest, or test llama.c
    - Host MoE LRU cache (PR #29887: `--moe-cache-mib N`).
    - Sparse attention & radix select (PR #28770, #28671).
 
-2. **Strata Upstream Inspection** (the served tier is the fork, so audit the fork):
+2. **adastrata Upstream Inspection** (the served Qwen3.8 tier is built from `carteakey/adastrata`, not archived `vendor/strata-lean`):
    ```bash
-   .agents/skills/strata-cherry-pick/scripts/audit_upstream.sh
-   # manual equivalent:
-   git -C vendor/strata-lean fetch --tags -q origin
-   NEWEST=$(git -C vendor/strata-lean tag --sort=-v:refname | head -n1)
-   git -C vendor/strata-lean log "$NEWEST..HEAD" --oneline          # what is still ours
-   git -C vendor/strata-lean grep -n STRATA_ROUTE_PRIOR "$NEWEST" -- src   # already upstream?
+   .agents/skills/adastrata-cherry-pick/scripts/audit_upstream.sh
+   # Or run the fork tools directly in vendor/adastrata-integration:
+   vendor/adastrata-integration/tools/sync-upstream.sh
+   vendor/adastrata-integration/tools/check-patches.sh
+   vendor/adastrata-integration/tools/audit-upstream.sh --source all --limit 20
    ```
-   Do **not** audit `vendor/strata` (a stale v0.1.30 checkout that still carries an
-   uncommitted local patch to `src/core/pinned.cu`). Check huge pages by what the engine
+   Leave `vendor/strata-lean` (`v0.1.45`) and `vendor/strata` untouched. Check huge pages by what the engine
    reports at load, not by hoping for `MADV_HUGEPAGE`: upstream stopped requesting it under
    THP `always` (#771, #2126), the lever on this box is `vm.nr_hugepages` (currently 0).
    See `docs/strata-perf-next-steps-2026-10.md` P1-9.
@@ -114,22 +116,14 @@ When asked to check qwen4exp PRs, test Strata current vs latest, or test llama.c
    cmake --build build --config Release --target llama-server llama-bench -j10
    ```
 
-3. **Strata Latest Tier (`vendor/strata-latest`):**
-   For a plain upstream comparison arm (`strata_v026` style), slice a tag. For anything that
-   should be served, work in `vendor/strata-lean` and follow the re-slice recipe in the
-   `strata-cherry-pick` skill.
+3. **adastrata Qwen3.8 Candidate Build:**
+   For anything targeting the served Qwen3.8 tier, work in `vendor/adastrata-integration` (branch `develop` or a candidate worktree) and follow `adastrata-cherry-pick` + `adastrata-qualify`:
    ```bash
-   cd vendor/strata-lean
-   git worktree add ../strata-v0.2.7 v0.2.7      # plain upstream comparison arm
-   cd ../strata-v0.2.7
-   export PATH="/home/kchauhan/repos/l3ms/vendor/strata/.venv/bin:$PATH"   # the only strata venv on this box
-   cmake -G Ninja -S . -B build -DCMAKE_BUILD_TYPE=Release -DSTRATA_ENABLE_CUDA=ON \
-     -DSTRATA_BUILD_TESTS=OFF -DCMAKE_CUDA_ARCHITECTURES=89 -DCMAKE_CUDA_COMPILER=/opt/cuda/bin/nvcc
-   cmake --build build --target strata -j8
+   TARGET=strata .agents/skills/adastrata-cherry-pick/scripts/build_ada.sh
+   python3 vendor/adastrata-integration/tools/ada_profile.py qwen38 \
+     vendor/polystrata-lean/strata-ud-iq2_xs-ple_q8.json
    ```
-   There is no `vendor/strata-lean/.venv` on this host; the Strata python environment lives at
-   `vendor/strata/.venv` (serve/server.py runs from it). `build_lean.sh` prefers a lean venv
-   when one exists and falls back to that path otherwise.
+   Keep `vendor/polystrata-lean/build/strata` untouched until the candidate passes the bracketed A/B and full-vocabulary quality gate.
 
 ---
 
@@ -186,11 +180,11 @@ Use this workflow to discover, audit, benchmark, and promote candidate flags or 
 
 1. **Consult Strata Documentation First (Fallback to Source Code Grepping):**
    Always check the Strata documentation first before exploring or testing candidate parameters. Upstream documentation explains default values, opt-in flags, intended target architectures, and architectural interactions:
-   - Primary reference: [`vendor/strata-lean/docs/DETAILS.md`](file:///home/kchauhan/repos/l3ms/vendor/strata-lean/docs/DETAILS.md) (especially § "Short prompts: the CPU shares the experts", § "Missed experts in a verify window: the tail is skipped", § "More opt-in switches measured for 0.1.41", § "Thread placement: --aux-cpus").
-   - Topic guides: [`vendor/strata-lean/docs/VRAM_ELASTIC.md`](file:///home/kchauhan/repos/l3ms/vendor/strata-lean/docs/VRAM_ELASTIC.md), [`vendor/strata-lean/docs/PREFILL_HEAD_ALIAS.md`](file:///home/kchauhan/repos/l3ms/vendor/strata-lean/docs/PREFILL_HEAD_ALIAS.md), [`vendor/strata-lean/docs/QSAROWS.md`](file:///home/kchauhan/repos/l3ms/vendor/strata-lean/docs/QSAROWS.md), [`vendor/strata-lean/docs/BATCHING.md`](file:///home/kchauhan/repos/l3ms/vendor/strata-lean/docs/BATCHING.md), [`vendor/strata-lean/docs/TROUBLESHOOTING.md`](file:///home/kchauhan/repos/l3ms/vendor/strata-lean/docs/TROUBLESHOOTING.md).
+   - Primary reference: [`vendor/polystrata-lean/docs/DETAILS.md`](file:///home/kchauhan/repos/l3ms/vendor/polystrata-lean/docs/DETAILS.md) (especially § "Short prompts: the CPU shares the experts", § "Missed experts in a verify window: the tail is skipped", § "More opt-in switches measured for 0.1.41", § "Thread placement: --aux-cpus").
+   - Topic guides: [`vendor/polystrata-lean/docs/VRAM_ELASTIC.md`](file:///home/kchauhan/repos/l3ms/vendor/polystrata-lean/docs/VRAM_ELASTIC.md), [`vendor/polystrata-lean/docs/PREFILL_HEAD_ALIAS.md`](file:///home/kchauhan/repos/l3ms/vendor/polystrata-lean/docs/PREFILL_HEAD_ALIAS.md), [`vendor/polystrata-lean/docs/QSAROWS.md`](file:///home/kchauhan/repos/l3ms/vendor/polystrata-lean/docs/QSAROWS.md), [`vendor/polystrata-lean/docs/BATCHING.md`](file:///home/kchauhan/repos/l3ms/vendor/polystrata-lean/docs/BATCHING.md), [`vendor/polystrata-lean/docs/TROUBLESHOOTING.md`](file:///home/kchauhan/repos/l3ms/vendor/polystrata-lean/docs/TROUBLESHOOTING.md).
    - **Fallback to source code scanning** only for undocumented switches, newly merged PRs, or unpublished developer flags:
      ```bash
-     git -C vendor/strata-lean grep -ho "STRATA_[A-Z0-9_]*" src/ | sort -u
+     git -C vendor/polystrata-lean grep -ho "STRATA_[A-Z0-9_]*" engine/src/ | sort -u
      ```
    Filter out non-Ada (`HIPCC`, `sm_70`, `sm_75`, `gfx12`), multi-GPU (`split_at`), or conflicting branches (e.g. `STRATA_PROMPT_ATTN_IMMA` only acts on `k8v8`, not our `k8v4`).
 
@@ -218,7 +212,7 @@ Use this workflow to discover, audit, benchmark, and promote candidate flags or 
 5. **Promote Winner to Production Config** (after the quality gate):
    **Quality gate (mandatory):** nothing below is promoted on speed alone. Before switching serving, run teacher-forced top-1/KLD on identical token ids (candidate vs reference, a noise-floor rerun, one-switch-off ablation arms for bundled changes) per the `Quality gate` rule in `l3ms/AGENTS.md`: `bench-models/qwen4-strata-kld.sh` against llama.cpp f16 on the same GGUF, or `bench-models/inkling-quality-run.sh` against the served build where no same-quant llama.cpp exists. Record `logs/results/<name>-<date>/{README.md,kld.jsonl}`. Pass: next-token accuracy within the binomial SE and KLD well under 0.013 (q8_0-KV yardstick).
 
-   Snapshot `vendor/strata-lean/strata-ud-iq2_xs-ple_q8.json`, add the switch under `"env"` or `"args"`, copy to `maintenance/configs/strata/`, and restart `llama-swap.service`. Run a chat completion smoke test with `max_tokens >= 64`.
+   Snapshot `vendor/polystrata-lean/strata-ud-iq2_xs-ple_q8.json`, add the switch under `"env"` or `"args"`, copy to `maintenance/configs/strata/`, and restart `llama-swap.service`. Run a chat completion smoke test with `max_tokens >= 64`.
 
 ---
 
@@ -244,7 +238,7 @@ Use this workflow to discover, audit, benchmark, and promote candidate flags or 
 
 1. **Update Evaluation Docs, Matrix & Blog Post:**
    - Update [`docs/strata-tuning-matrix.md`](file:///home/kchauhan/repos/l3ms/docs/strata-tuning-matrix.md) and [`docs/strata-perf-next-steps-2026-10.md`](file:///home/kchauhan/repos/l3ms/docs/strata-perf-next-steps-2026-10.md) with newly promoted or rejected switches.
-   - Sync updated Strata JSON configs into [`maintenance/configs/strata/`](file:///home/kchauhan/repos/l3ms/maintenance/configs/strata/) (`cp vendor/strata-lean/*.json maintenance/configs/strata/`).
+   - Sync updated Strata JSON configs into [`maintenance/configs/strata/`](file:///home/kchauhan/repos/l3ms/maintenance/configs/strata/) (`cp vendor/polystrata-lean/strata-*.json maintenance/configs/strata/`).
    - Update [`docs/strata-evaluation-internal.md`](file:///home/kchauhan/repos/l3ms/docs/strata-evaluation-internal.md) (§18) and [`docs/qwen38-flash-next-variant-ranking.md`](file:///home/kchauhan/repos/l3ms/docs/qwen38-flash-next-variant-ranking.md) (indexed in [`docs/README.md`](file:///home/kchauhan/repos/l3ms/docs/README.md)).
    - Sync or draft companion posts in `carteakey.dev/src/posts/local-inference/` following Human Writer skill rules (zero em dashes, first-person voice).
 

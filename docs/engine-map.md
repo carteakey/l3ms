@@ -179,19 +179,20 @@ FORCE=1 L3MS_GPU_ALLOW='hex' BUDGET_GIB=26 ARMS='bgib b:bgib bgib' \
   bash bench-models/bench-strata-tuning-ab.sh
 ```
 
-## Where our engine patches live (since 2026-12-24)
+## Where our engine patches live (reconciled 2026-12-29)
 
-Every local change belongs on a branch of one of our forks. A tree in `vendor/` is only a working copy.
+Every local change belongs on a branch or archive tag of one of our forks. A tree in `vendor/` is only a working copy.
 
-| Engine | Home | Branch |
+| Engine | Home | Branch or archive |
 |---|---|---|
-| Strata `ncx` (NemoChonk IQ3_S, text and images) | `carteakey/adastrata` | **`ncx`**: upstream v0.2.42 + PRs 11440, 11442, 11446, 11136, 10932, 10758 + our PCIe wake-up fix, one commit each |
-| Strata / PolyStrata lean (Qwen3.8, Inkling) | `carteakey/adastrata` | `polystrata-lean` |
+| `adastrata` integration, all three targets (`strata`, `strata-poly`, `strata-nemochonk`) | `carteakey/adastrata` | [`develop`](https://github.com/carteakey/adastrata/tree/develop) (`vendor/adastrata-integration`), [consolidation guide](adastrata-consolidation.md) |
+| Strata / PolyStrata lean baseline (Qwen3.8, Inkling) | `carteakey/adastrata` | [`polystrata-lean`](https://github.com/carteakey/adastrata/tree/polystrata-lean) (`vendor/polystrata-lean`, default branch) |
+| Strata `ncx` (NemoChonk IQ3_S, text and images) | `carteakey/adastrata` | Archived tags under `archive/2026-12-29/`: [`ncx-0244`](https://github.com/carteakey/adastrata/tree/3f4f6c0646f56ebc2471355a9664f97252bed416) (daily vision 0.2.44), [`ncx-0242-topk`](https://github.com/carteakey/adastrata/tree/53345377813255cb77a4e8ab5d06c9fe0c1c7c8a) (served text fallback), [`ncx-0244-11861`](https://github.com/carteakey/adastrata/tree/5a3b8b8c850b10e4cdcb0ed6721fdb2a77a640c0) (image cancellation/batching), [`bench-ncx-11742`](https://github.com/carteakey/adastrata/tree/3632e84326cf210a793255b0faba40a29b09145c) (two-slot experiment), [`ncx`](https://github.com/carteakey/adastrata/tree/31c271293805d6444df2b3abc5bba387418a4750) (0.2.42 history) |
+| External Strata packages (Qwen4, Glimmer) | Upstream `Niko1221/Strata` packages | Installed binaries + controls in `vendor/strata-q4-next` (`0.1.97`) and `vendor/strata-glimmer` (`0.1.90`); checked via `profiles/rtx4070-12gb/` |
 | MegaChonk (NemoChonk MXFP4) | `carteakey/megachonk` | `megachonk-v2.1.0-ada`; mixed IQ types: `local/iq-mixed` |
-| Older experiments, not served | `carteakey/adastrata` | `local/nc-iq3s-fast-cpu`, `local/nc-mxfp4-cand`, `local/poly16-force-block-draft`, `local/v0.2.32-external-ple`, `local/v0.1.30-thp` |
+| Older `adastrata` experiments, not served | `carteakey/adastrata` | Archived under `archive/2026-12-29/local/*` (`nc-iq3s-fast-cpu`, `nc-mxfp4-cand`, `poly16-force-block-draft`, `v0.2.32-external-ple`, `v0.1.30-thp`) |
 | llama.cpp trees | patch files | [`logs/results/local-engine-patches-20261224/`](../logs/results/local-engine-patches-20261224/README.md) |
 
 `carteakey/strata-lean` is archived; do not push there.
 
-**Next Strata release:** `git fetch upstream --tags`, then `git rebase --onto NEW_TAG v0.2.42 ncx` in `vendor/strata-ncx-vision`. Drop the commits upstream has merged,
-rebuild, run the quality gate, push the branch.
+**Upstream tracking and audits (do not rebase wholesale):** track both upstreams locally in `vendor/adastrata-integration` via `tools/sync-upstream.sh` (`upstream/main` for PolyStrata pinned at `3649b66fa`, `strata-upstream/main` for Strata pinned at `464a7bde8`), rank Ada `sm_89` candidates with `tools/audit-upstream.sh`, and check local patch coverage with `tools/check-patches.sh`. See [consolidation guide](adastrata-consolidation.md) and the [adastrata maintenance plan](https://github.com/carteakey/adastrata/blob/develop/docs/ADA_MAINTENANCE.md).

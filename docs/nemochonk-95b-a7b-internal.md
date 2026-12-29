@@ -1,8 +1,10 @@
 # NemoChonk 95B-A7B Internal Guide: MegaChonk Serving, Every Result & the Drafter Plan
 
 Canonical internal reference for serving **Mistral NemoChonk Nano 95B-A7B Preview** on KPC (`RTX 4070 12 GB sm_89`,
-`i5-12600K`, `64 GB DDR5-5200`, PCIe about 25 GB/s). It combines the work of 2026-12-18 to 2026-12-24 on both engine lines
+`i5-12600K`, `64 GB DDR5-5200`, PCIe about 25 GB/s). It combines the work of 2026-12-18 to 2026-12-29 on both engine lines
 (`chonk.cpp` / MegaChonk and Strata), what was kept, what failed, and what is left. Dated pages stay as evidence.
+
+[2026-12-29 adastrata integration](../logs/results/adastrata-integration-20261229/README.md). The integrated `ncx` binary on `carteakey/adastrata` `develop` matched all 4,094 top tokens and passed CPU-vision image cancellation and recovery. Full-vocabulary KLD, ablations, and GPU-vision cancellation remain open before promotion. Serving unchanged.
 
 ## Version History (add a row at every update)
 
@@ -22,6 +24,7 @@ Canonical internal reference for serving **Mistral NemoChonk Nano 95B-A7B Previe
 | 12-23 | same engine, graph cache off, all 28 layers in RAM or no start | 128K, now 28 pinned (27 in the speed test) | 41.5 over 9,000 tokens | - | **Live**: fixes the abort near 5,000 tokens. Quality gate not rerun | [E15] |
 | 12-24 | **Strata v0.2.42 `ncx`**, `GSQ-RCO-IQ3_S`, DMTP-5 | 128K | 76.5 (code, temperature 1.0), 72.2 at 116K | 1,580 (18K), 1,521 (116K) | **Live** as `nemochonk-95b-a7b-iq3s`, the daily. Slightly lower quality than MXFP4 | [E16] |
 | 12-24 | Same engine + PRs 10758, 10932, same weights + vision encoder | 128K | 70 to 82 on picture prompts | about 1,565 (53K) | **Live** as `nemochonk-95b-a7b-iq3s-vision`. A 1288x728 screenshot takes 2.0 s, 58.6 s on the CPU | [E17] |
+| 12-29 | Strata 0.2.44 IQ3_S, 4070 memory settings (`NCX_TMAX=512`, `NCX_SCRATCH_MAX=64`) | 128K configured | 81.43 vs 78.24 greedy (74.56 vs 72.60 sampled) | See report | **Experiment only (not deployed).** Freed 153 expert slots (+2.7% sampled decode), +0.45 s at 116K. Stock settings stay live. | [E19] |
 
 Rows differ in context, prompt and pinned layers, so they show history, not a controlled comparison. §3 has the controlled ones.
 
@@ -46,6 +49,7 @@ Evidence:
 - **[E15]** [`logs/results/nemochonk-graph-cache-20261223/`](../logs/results/nemochonk-graph-cache-20261223/README.md) (out of GPU memory in long replies, RAM check at start)
 - **[E16]** [`logs/results/nemochonk-iq3s-strata-20261224/`](../logs/results/nemochonk-iq3s-strata-20261224/README.md) (IQ3_S on Strata `ncx`: speed, drafting, quality, go-live checks)
 - **[E17]** [`logs/results/nemochonk-iq3s-vision-20261224/`](../logs/results/nemochonk-iq3s-vision-20261224/README.md) (IQ3_S with images: speed, tool pictures, quality)
+- **[E19]** [`logs/results/nemo-4070-20261229/`](../logs/results/nemo-4070-20261229/README.md) (RTX 4070 opt-in memory experiment: `NCX_TMAX=512`, `NCX_SCRATCH_MAX=64`) and [`logs/results/adastrata-integration-20261229/`](../logs/results/adastrata-integration-20261229/README.md) (three-engine `adastrata` `develop` integration)
 
 ---
 
@@ -484,6 +488,10 @@ That is **39.2 to 46.2 t/s, +18%**. Reading speed did not change clearly.
   its 700-token budget after listing all eight in its reasoning; the rerun with 2,000 finished.
 - **Long text gains less:** at 20K, 34.6 to 37.1 t/s; at 122K, 33.8 and 30.3 without against 33.8 and 35.5 with.
 - **Open:** drafts were tested at 21 pins only, one run each. The split is untested with images.
+
+### December 29 RTX 4070 opt-in memory candidate (not deployed)
+
+On [adastrata `ncx-0244`](https://github.com/carteakey/adastrata/tree/3f4f6c0646f56ebc2471355a9664f97252bed416), combining `NCX_TMAX=512` and `NCX_SCRATCH_MAX=64` freed 153 expert slots and raised sampled decode from 72.60 to 74.56 tok/s, while the 116K label prompt started 0.45 s later. Stock settings stay live; keep this as an opt-in experiment (`tools/ada_profile.py nemochonk ... --experiment memory`). [Profile fragment, controls, quality and limitations](../logs/results/nemo-4070-20261229/README.md).
 
 ---
 

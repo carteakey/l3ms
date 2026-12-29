@@ -6,6 +6,8 @@ Empirical architecture notes, tensor placement math, GPU MoE LRU caching, DSpark
 
 ---
 
+[2026-12-29 adastrata integration](../logs/results/adastrata-integration-20261229/README.md). The first live start twice underestimated PCIe bandwidth. The fork has a bounded probe retry on develop. Serving unchanged.
+
 ## 1. Architecture & GGUF Tensor Breakdown
 
 Inkling 2 Mini (`general.architecture = inkling2_loop`) is a **26.4B total / ~3.4B raw (~5.4B effective) active MoE looped transformer** with 24 physical blocks (`blk.0`–`blk.23`), 128 experts per layer (8 active), 1M max context, and an integrated ViT vision projector (`mmproj-F16.gguf`, 610 MiB):

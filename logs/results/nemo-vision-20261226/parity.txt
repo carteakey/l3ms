@@ -1,0 +1,10 @@
+/mnt/dev/kld-tmp/nemo-iq3s/test-11861-4Xe5CY
+ref: n=4094 KLD(top64) 0.042001 +- 0.003360 median 0.008494 | same top-1 92.97% | PPL ref 2.9577 candidate 3.0362 (next token in top-64: 94.9%)
+candidate: n=4094 KLD(top64) 0.042001 +- 0.003360 median 0.008494 | same top-1 92.97% | PPL ref 2.9577 candidate 3.0362 (next token in top-64: 94.9%)
+floor: n=4094 KLD(top64) 0.042001 +- 0.003360 median 0.008494 | same top-1 92.97% | PPL ref 2.9577 candidate 3.0362 (next token in top-64: 94.9%)
+e1d3e2d6fce3222c6a1b5cd023b636c67d0a7dcc6a2d4e3a7629d797ec57eac8  /mnt/dev/kld-tmp/nemo-iq3s/test-11861-4Xe5CY/candidate/c0.bin
+870b89114224a6f70f82c9c413b0ecc4a32127910661e93d53bb4609fb8a345c  /mnt/dev/kld-tmp/nemo-iq3s/test-11861-4Xe5CY/candidate/c1.bin
+e1d3e2d6fce3222c6a1b5cd023b636c67d0a7dcc6a2d4e3a7629d797ec57eac8  /mnt/dev/kld-tmp/nemo-iq3s/test-11861-4Xe5CY/floor/c0.bin
+870b89114224a6f70f82c9c413b0ecc4a32127910661e93d53bb4609fb8a345c  /mnt/dev/kld-tmp/nemo-iq3s/test-11861-4Xe5CY/floor/c1.bin
+e1d3e2d6fce3222c6a1b5cd023b636c67d0a7dcc6a2d4e3a7629d797ec57eac8  /mnt/dev/kld-tmp/nemo-iq3s/test-11861-4Xe5CY/ref/c0.bin
+870b89114224a6f70f82c9c413b0ecc4a32127910661e93d53bb4609fb8a345c  /mnt/dev/kld-tmp/nemo-iq3s/test-11861-4Xe5CY/ref/c1.bin

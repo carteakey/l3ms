@@ -1,0 +1,6 @@
+image 728x1288 -> 4784 patches, 1196 tokens; path: GPU (forced gpu), activations fp32
+n_tokens 1196 (grid 26x46), dim 3072; prompt tokens 1222 ([IMG] x1196, [IMG_BREAK] x25, [IMG_END] x1), first row ids: 10 10 10 10 10 10 10 10 10 10 10 10 10 10 10 10 10 10 10 10 10 10 10 10 10 10 10 10 10 10 10 10 10 10 10 10 10 10 10 10 10 10 10 10 10 10 12 ... last 13
+load 1173 ms; encode first 2339.6 ms, best of 1 2339.6 ms (patch+ln_pre 58.9, 30 layers 2272.6, merger+adapter 8.1)
+vram 2.906 GiB (3120046848 B), ram 0.000 GiB (0 B)
+stats: mean -0.00039 std 0.04181 min -1.0391 max 1.2891 mean|x| 0.02867 token-L2 2.018 nonfinite 0
+token0[0:8]: -0.0415 0.1040 0.0293 0.0014 0.0117 -0.0933 -0.0009 -0.0029

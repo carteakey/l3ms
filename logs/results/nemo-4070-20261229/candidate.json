@@ -1,0 +1,6 @@
+{
+  "env": {
+    "NCX_TMAX": "512",
+    "NCX_SCRATCH_MAX": "64"
+  }
+}

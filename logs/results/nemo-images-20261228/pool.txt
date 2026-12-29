@@ -1,0 +1,15 @@
+block1
+[ncx] host link 24.7 GB/s (pinned H2D): CPU experts off (off at >= 18 GB/s)
+[pp-pool] prefill chunk 4096 (super 18056, S=5, decode 1024): 1.70 GiB borrowed from 822 hot slots (822 evicted, 29%), 139 stg groups, 0 ms
+[pp-pool] prefill chunk 4096 (super 32768, S=8, decode 1024): 2.32 GiB borrowed from 1093 hot slots (1093 evicted, 39%), 139 stg groups, 0 ms
+[pp-pool] prefill chunk 4096 (super 18056, S=5, decode 1024): 1.70 GiB borrowed from 822 hot slots (777 evicted, 29%), 139 stg groups, 0 ms
+block2
+[ncx] host link 24.7 GB/s (pinned H2D): CPU experts off (off at >= 18 GB/s)
+[pp-pool] prefill chunk 6144 (super 18056, S=3, decode 1024): 2.18 GiB borrowed from 1034 hot slots (1034 evicted, 36%), 139 stg groups, 0 ms
+[pp-pool] prefill chunk 6144 (super 32768, S=6, decode 1024): 2.79 GiB borrowed from 1304 hot slots (1304 evicted, 46%), 141 stg groups, 0 ms
+[pp-pool] prefill chunk 6144 (super 18056, S=3, decode 1024): 2.18 GiB borrowed from 1034 hot slots (990 evicted, 36%), 139 stg groups, 0 ms
+block3
+[ncx] host link 24.7 GB/s (pinned H2D): CPU experts off (off at >= 18 GB/s)
+[pp-pool] prefill chunk 4096 (super 18056, S=5, decode 1024): 1.70 GiB borrowed from 822 hot slots (822 evicted, 29%), 139 stg groups, 0 ms
+[pp-pool] prefill chunk 4096 (super 32768, S=8, decode 1024): 2.32 GiB borrowed from 1093 hot slots (1093 evicted, 39%), 139 stg groups, 0 ms
+[pp-pool] prefill chunk 4096 (super 18056, S=5, decode 1024): 1.70 GiB borrowed from 822 hot slots (777 evicted, 29%), 139 stg groups, 0 ms

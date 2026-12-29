@@ -1,0 +1,12 @@
+{"tag": "daily", "case": "zebra", "side": 1540, "seconds": 60.96, "finish": "stop", "tokens": 227, "answer": "Text: **ZEBRA-7241**  \nBackground colour: **Red**", "missing": []}
+{"tag": "daily", "case": "neon", "side": 1540, "seconds": 3.563, "finish": "stop", "tokens": 467, "answer": "Black background; the glowing rings are circular, appearing elliptical in perspective.", "missing": ["circle"]}
+{"tag": "daily", "case": "dashboard", "side": 1540, "seconds": 4.812, "finish": "stop", "tokens": 1268, "answer": "5831, unit-tests, 94 s, 418, 503, test_teapot_status", "missing": []}
+{"tag": "daily", "case": "dashboard", "side": 980, "seconds": 3.785, "finish": "stop", "tokens": 766, "answer": "5831, unit-tests, 94 s, 418, 503, test_teapot_status", "missing": []}
+{"tag": "daily", "case": "chat", "side": 1540, "seconds": 7.295, "finish": "stop", "tokens": 1783, "answer": "qwen4-35b-a3b, 0.8, 2048, 126.4 tok/s, 3.2 s, 13 thought lines.", "missing": []}
+{"tag": "daily", "case": "chat", "side": 980, "seconds": 4.894, "finish": "stop", "tokens": 767, "answer": "qwen4-35b-a3b; temperature 0.8; max tokens 2048; 126.4 tokens/s; 3.2 seconds; 13 thought lines.", "missing": []}
+{"tag": "super", "case": "zebra", "side": 1540, "seconds": 56.709, "finish": "stop", "tokens": 227, "answer": "Text: **ZEBRA-7241**  \nBackground colour: **Red**", "missing": []}
+{"tag": "super", "case": "neon", "side": 1540, "seconds": 3.574, "finish": "stop", "tokens": 467, "answer": "Black background; the glowing rings are circular, appearing elliptical in perspective.", "missing": ["circle"]}
+{"tag": "super", "case": "dashboard", "side": 980, "seconds": 3.78, "finish": "stop", "tokens": 766, "answer": "5831, unit-tests, 94 s, 418, 503, test_teapot_status", "missing": []}
+{"tag": "super", "case": "dashboard", "side": 1540, "seconds": 4.789, "finish": "stop", "tokens": 1268, "answer": "5831, unit-tests, 94 s, 418, 503, test_teapot_status", "missing": []}
+{"tag": "super", "case": "chat", "side": 980, "seconds": 4.729, "finish": "stop", "tokens": 767, "answer": "qwen4-35b-a3b; temperature 0.8; max tokens 2048; 126.4 tokens/s; 3.2 seconds; 13 thought lines.", "missing": []}
+{"tag": "super", "case": "chat", "side": 1540, "seconds": 7.377, "finish": "stop", "tokens": 1783, "answer": "qwen4-35b-a3b, 0.8, 2048, 126.4 tok/s, 3.2 s, 13 thought lines.", "missing": []}

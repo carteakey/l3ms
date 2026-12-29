@@ -18,12 +18,14 @@ System design, silicon bounds, remote burst compute, and stack audits:
 
 ---
 
-## 2. Strata & PolyStrata Engines
+## 2. adastrata, Strata & PolyStrata Engines
 
-Deep-dive documentation for `carteakey/strata-lean` (Ada `sm_89` for Qwen3.8-Flash-Next) and `polystrata-4070` (Inkling 2 Mini):
+Deep-dive documentation for `carteakey/adastrata` (consolidated Ada `sm_89` fork for Qwen3.8-Flash-Next, Inkling 2 Mini, and NemoChonk `ncx`), external Strata packages, and archived `strata-lean`:
 
+- **[Consolidating adastrata for the RTX 4070](adastrata-consolidation.md)** - Consolidated fork architecture, branch/archive cleanup, profile rules, acceptance gates, and per-model rollback (links to the fork's `ADA_MAINTENANCE.md` and `ADA_FIXES.md`).
+- **[Engine Map](engine-map.md)** - **Single source of truth** for which binary serves each tier, upstream lineage, and patch ownership.
 - **[Strata Tuning Matrix](strata-tuning-matrix.md)** - **Single source of truth** for all active, rejected, and candidate runtime switches and env flags.
-- **[Strata Lean Fork Overview](strata-lean.md)** - Architecture of the lean fork: stripping bloat, preserving Ada `sm_89`, cherry-pick policy, and precision trade-offs.
+- **[Strata Lean Fork Overview (Archived)](strata-lean.md)** - Historical reference for the archived `v0.1.45` `carteakey/strata-lean` fork, its original cherry-pick policy, and precision trade-offs.
 - **[Strata Performance Next Steps (2026-10)](strata-perf-next-steps-2026-10.md)** - Comprehensive audit of upstream releases, tuning sweep records, and optimization backlogs.
 - **[Strata Evaluation & Intake](strata-evaluation-internal.md)** - Baseline benchmarks, VMM dynamic expert caching architecture, and comparison against `llama.cpp`.
 - **[Inkling 2 Mini Optimization Log](inkling-2-mini-optimization.md)** - PolyStrata sweeps, 5-engine shootout, DSpark speculative decoding, and RTX 4070 12 GB tuning.

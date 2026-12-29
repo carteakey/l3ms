@@ -1,0 +1,2 @@
+{"profile": "nemochonk-95b-a7b-iq3s-vision", "date": "2026-12-29", "reference": "Strata 0.2.44 IQ3_S Q8 KV", "label": "floor", "positions": 4094, "top1_agree": 1.0, "floor": 1.0, "accuracy": 0.6851489985344407, "ref_accuracy": 0.6851489985344407, "kld_top64": 0.0, "max_abs_logp": 0.0}
+{"profile": "nemochonk-95b-a7b-iq3s-vision", "date": "2026-12-29", "reference": "Strata 0.2.44 IQ3_S Q8 KV", "label": "integrated", "positions": 4094, "top1_agree": 1.0, "floor": 1.0, "accuracy": 0.6851489985344407, "ref_accuracy": 0.6851489985344407, "kld_top64": 0.0, "max_abs_logp": 0.0}

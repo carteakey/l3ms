@@ -1,0 +1,7 @@
+lean/inkling-after/engine.log strata-poly: STRATA_POLY_TRIM_STACK: PCIe H2D probe 24.9 GB/s -> expert swaps 64 (base 128)
+lean/inkling-before/engine.log strata-poly: STRATA_POLY_TRIM_STACK: PCIe H2D probe 3.4 GB/s -> expert swaps 9 (base 128)
+lean/inkling-candidate/engine.log strata-poly: STRATA_POLY_TRIM_STACK: PCIe H2D probe 24.8 GB/s -> expert swaps 64 (base 128)
+poly/inkling-after/engine.log strata-poly: STRATA_POLY_TRIM_STACK: PCIe H2D probe 24.5 GB/s -> expert swaps 63 (base 128)
+poly/inkling-before/engine.log strata-poly: STRATA_POLY_TRIM_STACK: PCIe H2D probe 3.4 GB/s -> expert swaps 9 (base 128)
+poly/inkling-candidate/engine.log strata-poly: STRATA_POLY_TRIM_STACK: PCIe H2D probe 24.9 GB/s -> expert swaps 64 (base 128)
+cold/inkling-candidate/engine.log strata-poly: STRATA_POLY_TRIM_STACK: PCIe H2D probe 24.9 GB/s -> expert swaps 64 (base 128)

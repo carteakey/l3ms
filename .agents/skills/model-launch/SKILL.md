@@ -61,7 +61,7 @@ When an upstream engine is still in an open PR or leaves major RTX 4070 12 GB he
 1. Inspect the model's `config.json` on Hugging Face (`architectures`, `model_type`, layer count, active params, expert count, PLE/engram tables, MTP/DFlash drafter, `mmproj` vision tower).
 2. Check local disk headroom with `df -hlT /mnt/dev/models ~` (never plain `df` — avoids hanging on stale NFS mounts).
 3. Check engine support before downloading weights:
-   - **Strata / PolyStrata**: check `Niko1221/Strata` releases and `vendor/polystrata-lean/` (keep `vendor/polystrata-lean` pinned for QFN/Inkling; isolate new engine releases in `vendor/strata-<family>/`).
+   - **`adastrata` & external Strata packages**: check `docs/engine-map.md` and `docs/adastrata-consolidation.md`. Source-built Ada `sm_89` targets live in `carteakey/adastrata` (`vendor/polystrata-lean` baseline for Qwen3.8/Inkling, `vendor/adastrata-integration` `develop` adding `strata-nemochonk`). Packaged Strata releases (`vendor/strata-q4-next`, `vendor/strata-glimmer`, or a new model family in `vendor/strata-<family>/`) keep their paired control packages separate and are validated with `vendor/adastrata-integration/tools/ada_profile.py`.
    - **`llama.cpp`**: check `ggml-org/llama.cpp` releases; if newer than `vendor/llama.cpp-master`, add an isolated worktree (`git -C vendor/llama.cpp-master worktree add ../llama.cpp-<family> origin/master`) and build with `-DGGML_CUDA=ON -DCMAKE_CUDA_ARCHITECTURES=89 -DGGML_CUDA_FA_ALL_QUANTS=ON -DGGML_NATIVE=ON`.
 4. Confirm quant + PLE precision, storage drive (cleaning unused models only with user approval), and engine scope with the user before downloading large weights.
 

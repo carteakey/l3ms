@@ -4,13 +4,23 @@
 set -euo pipefail
 
 ROOT="$(cd -- "$(dirname -- "$0")/../../../.." && pwd)"
-POLY_DIR="$ROOT/vendor/polystrata"
+if [[ ! -d "$ROOT/vendor/polystrata-lean" && -d "/home/kchauhan/repos/l3ms/vendor/polystrata-lean" ]]; then
+  ROOT="/home/kchauhan/repos/l3ms"
+fi
+POLY_DIR="$ROOT/vendor/polystrata-lean"
+ADA_DEV_DIR="$ROOT/vendor/adastrata-integration"
 
-echo "=== 1. Local PolyStrata HEAD ==="
-if [[ -d "$POLY_DIR/.git" ]]; then
-  git -C "$POLY_DIR" log -n 5 --oneline --decorate
+echo "=== 1. Local adastrata HEADs (baseline & develop) ==="
+if [[ -d "$POLY_DIR/.git" || -f "$POLY_DIR/.git" ]]; then
+  echo "--- polystrata-lean (served baseline) ---"
+  git -C "$POLY_DIR" log -n 3 --oneline --decorate
 else
-  echo "vendor/polystrata not found"
+  echo "vendor/polystrata-lean not found"
+fi
+if [[ -d "$ADA_DEV_DIR/tools" ]]; then
+  echo "--- develop (integration) ---"
+  git -C "$ADA_DEV_DIR" log -n 3 --oneline --decorate
+  "$ADA_DEV_DIR/tools/sync-upstream.sh" --no-fetch || true
 fi
 
 echo

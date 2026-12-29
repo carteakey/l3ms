@@ -32,8 +32,12 @@ It inspects:
 **Fast-reject filter for RTX 4070 12 GB (`sm_89` + i5-12600K):**
 - Skip Blackwell-only (`sm_120`), AMD HIP/ROCm-only, Metal-only, and SYCL-only PRs.
 - Skip AVX-512-only CPU expert paths (Alder Lake i5-12600K has AVX-VNNI, no AVX-512).
-- **Neural drafter residency rule on 12 GB:** Neural drafters (DFlash 2 / DSpark) lose when the base model already spills ~45% of experts (`UD-Q4_K_XL`, `1,678 / 3,072` experts -> `--window 6 --lookup 3` wins), and **win clearly** once a smaller quant leaves `>= 2,500` GPU experts resident after loading the drafter (`GSQ-RCO IQ3_S` + `DFlash 2 Q8_0`, `2,567 / 3,072` experts -> `--window 4 --lookup 3` + `STRATA_FORCE_BLOCK_DRAFT=1`). Always verify `drafts accepted > 0` in the engine log (PolyStrata gates `block_guess_` behind `all_cached()` unless `STRATA_FORCE_BLOCK_DRAFT=1` is set).
+- **Required Inkling 4070 invariants (`profiles/rtx4070-12gb/inkling.json` + `ADA_FIXES.md`):**
+  1. **Link wakeup retry:** unpatched PolyStrata can measure `3.4 GB/s` on a cold Gen1 link and clamp expert swaps from `64` to `9`; verify `PCIe probe >= 20 GB/s` (and keep `bff707d4d` bounded 1.5 s retry on `develop`).
+  2. **Partial expert residency + block drafting:** neural drafters win on `GSQ-RCO IQ3_S` + `DFlash 2 Q8_0` (`>= 2,500` of `3,072` experts resident); keep `STRATA_FORCE_BLOCK_DRAFT=1` (upstream `own_blocks()` covers Inkling DFlash 2, and the env var stays as a defensive safety net) and verify `drafts accepted > 0` in the engine log.
+  3. **Synchronous return:** keep `STRATA_POLY_ASYNC_RETURN=0` (upstream `=1` default regressed `pp2k` ~4% on this card).
 - Check quant relevance (`IQ1_S`/`IQ2_*`/`IQ3_*`/`Q2_0`/`IQ4_NL` kernels fire on `GSQ-RCO IQ3_S`; `NVFP4`/`Q8_0` fire on `UD-Q4_K_XL`).
+- Run `vendor/adastrata-integration/tools/sync-upstream.sh`, `tools/audit-upstream.sh --source polystrata`, and `tools/check-patches.sh` alongside the radar script.
 
 **Done when:** You have a concrete shortlist of 1–3 candidate releases, PRs, or engines worth compiling, with expected mechanism (prefill, decode, long-context KV, or prefix reuse).
 
@@ -59,10 +63,11 @@ cmake -G Ninja -S /tmp/poly-refresh-wt/engine -B /tmp/poly-refresh-wt/build \
 cmake --build /tmp/poly-refresh-wt/build --target strata-poly -j10
 ```
 
-**Carry-forward patches on `adastrata` (verify after any upstream sync):**
-1. PR `#358` DFlash 2 + `STRATA_FORCE_BLOCK_DRAFT=1` (`engine/src/poly/engine.hpp`) — until upstream drops the `all_cached()` gate.
-2. PR `#373` `Engine::cover()` multi-piece VRAM reclamation (`engine/src/poly/engine.cpp`, `engine.hpp`, `main.cpp`) — until merged upstream.
+**Carry-forward patches on `adastrata` (verify with `vendor/adastrata-integration/tools/check-patches.sh` and boot checks after any upstream sync):**
+1. `STRATA_FORCE_BLOCK_DRAFT=1` (`engine/src/poly/engine.hpp`) — defensive partial-expert block-drafting guard alongside upstream `own_blocks()`.
+2. PolyStrata cold-link PCIe retry (`bff707d4d` on `develop`, `engine/src/poly/engine.cpp`) — retries probes below 20 GB/s for up to 1.5 s so cold links do not clamp swap counts to 9.
 3. External `Q8_0` PLE shard support (`gguf_reader.hpp`, `native_dense.cpp`) + 4x PCIe ASPM warmup (`generate.cpp`) for the co-built `strata` binary.
+4. Keep `STRATA_POLY_ASYNC_RETURN=0` and validate the control JSON with `python3 vendor/adastrata-integration/tools/ada_profile.py inkling "$CONTROL_JSON"`.
 
 If seeding a new fork or PR branch from a shallow checkout (`git rev-parse --is-shallow-repository`), run `git fetch --unshallow upstream` before pushing to GitHub.
 

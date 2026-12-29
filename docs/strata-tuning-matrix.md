@@ -1,12 +1,12 @@
 # Strata Ada sm_89 Tuning Matrix
 
-Empirical reference of all runtime switches, environment variables, and flags evaluated on the RTX 4070 (12 GB) Platinum Tier (`qwen38-flash-next-plat` / `carteakey/strata-lean`).
+Empirical reference of all runtime switches, environment variables, and flags evaluated on the RTX 4070 (12 GB) Platinum Tier (`qwen38-flash-next-plat` / `carteakey/adastrata`, originally measured on `carteakey/strata-lean`). Per-model RTX 4070 compatibility rules and arm isolation live in `vendor/adastrata-integration/profiles/rtx4070-12gb/` and `tools/ada_profile.py` (see [Consolidating adastrata](adastrata-consolidation.md)).
 
 ---
 
 ## 1. Active Production Serving Flags (Promoted)
 
-These switches are declared in `vendor/strata-lean/strata-ud-iq2_xs-ple_q8.json` and `llama-swap.yaml`.
+These switches are declared in `vendor/polystrata-lean/strata-ud-iq2_xs-ple_q8.json` (mirrored in `maintenance/configs/strata/`) and `llama-swap.yaml`. Historical measurements below were taken on `vendor/strata-lean` and carried forward into `carteakey/adastrata`.
 
 | Switch / Env Var | Configured Value | Date Promoted | Empirical Impact & Rationale |
 | :--- | :--- | :--- | :--- |
@@ -67,13 +67,14 @@ Levers with potential benefits currently under evaluation or serving as operatio
 When auditing new runtime parameters or candidate levers for Strata:
 
 1. **Check Upstream Documentation First**:
-   Upstream documentation in `vendor/strata-lean/docs/` contains comprehensive descriptions of defaults, opt-in behavior, intended hardware targets (e.g. sm_70 vs sm_89 vs ROCm vs CPU), and known constraints:
-   - Primary reference: [`vendor/strata-lean/docs/DETAILS.md`](file:///home/kchauhan/repos/l3ms/vendor/strata-lean/docs/DETAILS.md) (covers switches like `STRATA_PREFILL_CPU_SHARE`, `STRATA_ROUTE_TAIL_SKIP`, `STRATA_ADAPT_FETCH`, `STRATA_HC_Q8`, `--aux-cpus`, `--ple-io`, etc.).
-   - Specialized guides: [`vendor/strata-lean/docs/VRAM_ELASTIC.md`](file:///home/kchauhan/repos/l3ms/vendor/strata-lean/docs/VRAM_ELASTIC.md), [`vendor/strata-lean/docs/PREFILL_HEAD_ALIAS.md`](file:///home/kchauhan/repos/l3ms/vendor/strata-lean/docs/PREFILL_HEAD_ALIAS.md), [`vendor/strata-lean/docs/QSAROWS.md`](file:///home/kchauhan/repos/l3ms/vendor/strata-lean/docs/QSAROWS.md), [`vendor/strata-lean/docs/BATCHING.md`](file:///home/kchauhan/repos/l3ms/vendor/strata-lean/docs/BATCHING.md), [`vendor/strata-lean/docs/TROUBLESHOOTING.md`](file:///home/kchauhan/repos/l3ms/vendor/strata-lean/docs/TROUBLESHOOTING.md).
+   Upstream documentation in `vendor/polystrata-lean/docs/` (and `vendor/adastrata-integration/docs/`, plus fork inventory `ADA_FIXES.md`) contains comprehensive descriptions of defaults, opt-in behavior, intended hardware targets (e.g. sm_70 vs sm_89 vs ROCm vs CPU), and known constraints:
+   - Fork patch inventory & hardware limits: `vendor/adastrata-integration/docs/ADA_FIXES.md` and `profiles/rtx4070-12gb/`
+   - Primary upstream reference: [`vendor/polystrata-lean/docs/DETAILS.md`](file:///home/kchauhan/repos/l3ms/vendor/polystrata-lean/docs/DETAILS.md) (covers switches like `STRATA_PREFILL_CPU_SHARE`, `STRATA_ROUTE_TAIL_SKIP`, `STRATA_ADAPT_FETCH`, `STRATA_HC_Q8`, `--aux-cpus`, `--ple-io`, etc.).
+   - Specialized guides: [`vendor/polystrata-lean/docs/VRAM_ELASTIC.md`](file:///home/kchauhan/repos/l3ms/vendor/polystrata-lean/docs/VRAM_ELASTIC.md), [`vendor/polystrata-lean/docs/PREFILL_HEAD_ALIAS.md`](file:///home/kchauhan/repos/l3ms/vendor/polystrata-lean/docs/PREFILL_HEAD_ALIAS.md), [`vendor/polystrata-lean/docs/QSAROWS.md`](file:///home/kchauhan/repos/l3ms/vendor/polystrata-lean/docs/QSAROWS.md), [`vendor/polystrata-lean/docs/BATCHING.md`](file:///home/kchauhan/repos/l3ms/vendor/polystrata-lean/docs/BATCHING.md), [`vendor/polystrata-lean/docs/TROUBLESHOOTING.md`](file:///home/kchauhan/repos/l3ms/vendor/polystrata-lean/docs/TROUBLESHOOTING.md).
 
-2. **Fallback to Source Code Grepping**:
-   For unreleased developer flags, newly merged PR levers, or undocumented environment variables, scan the codebase:
+2. **Fallback to Source Code Grepping & Upstream Audit**:
+   For unreleased developer flags, newly merged PR levers, or undocumented environment variables, run `vendor/adastrata-integration/tools/audit-upstream.sh` (which lists new Ada-relevant `STRATA_*` and `NCX_*` switches from both upstreams) or scan the fork tree directly:
    ```bash
-   git -C vendor/strata-lean grep -ho "STRATA_[A-Z0-9_]*" src/ | sort -u
+   git -C vendor/polystrata-lean grep -ho "STRATA_[A-Z0-9_]*" engine/src/ | sort -u
    ```
    Cross-reference candidate switches against the hardware target (filter out ROCm/HIP, non-Ada CUDA compute architectures like sm_70/sm_75, or incompatible KV formats such as `k8v8`-only routines).

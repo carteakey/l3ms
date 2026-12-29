@@ -17,10 +17,10 @@ description: >
 # Inference optimisation (hill-climbing a model server)
 
 > **L3MS Host Integration (`yeti-cachy`, RTX 4070 12 GB `sm_89` + i5-12600K + 64 GB DDR5):**
-> - Pause/resume the router around full-VRAM runs: `systemctl --user stop llama-swap.service` -> run -> `systemctl --user start llama-swap.service` (see `.agents/skills/gpu-handoff/SKILL.md`).
+> - Serialize every GPU run through `maintenance/gpu-slot.sh run --router-down --who NAME --why REASON -- COMMAND` (see `.agents/skills/gpu-handoff/SKILL.md`).
 > - Power-state gate before every bench: `maintenance/cpu-power-state.sh check` (requires `governor=performance`, EPP `performance`).
 > - Log system frontmatter via `bench-models/bench-env.sh`.
-> - Respect the **Strata Anti-Bloat Policy** (`AGENTS.md`): keep `vendor/strata-lean` strictly lean for Qwen3.8-Flash-Next; isolate other engines in their own `vendor/` directories.
+> - Route shared Ada `sm_89` CUDA/CPU engine changes for Qwen3.8, Inkling, and NemoChonk `ncx` to `carteakey/adastrata` (`vendor/adastrata-integration`, branch `develop`; see `docs/adastrata-consolidation.md`, `adastrata-cherry-pick`, and `adastrata-qualify`). Keep `vendor/polystrata-lean` as the stable baseline, `vendor/strata-lean` untouched as archived fallback, and external packages (`vendor/strata-q4-next`, `vendor/strata-glimmer`) separate.
 > - Upstream source: `sybil-solutions/inference-optimisation-skill` (MIT license preserved in `LICENSE`).
 
 You improve how fast a model server runs on one machine, with evidence.

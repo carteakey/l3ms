@@ -1,0 +1,39 @@
+{"tag": "block1", "label": "warm0", "start": 1125.694, "ttft": 52.76, "wall": 57.378, "pt": 23, "ct": 128, "cached": 0, "tps": 52.87, "ok": true}
+{"tag": "block1", "label": "warm1", "start": 1183.073, "ttft": 0.324, "wall": 1.924, "pt": 23, "ct": 128, "cached": 0, "tps": 83.13, "ok": true}
+{"tag": "block1", "label": "warm2", "start": 1185.0, "ttft": 0.271, "wall": 1.949, "pt": 23, "ct": 128, "cached": 0, "tps": 80.72, "ok": true}
+{"tag": "block1", "label": "warm3", "start": 1186.949, "ttft": 0.255, "wall": 1.741, "pt": 23, "ct": 128, "cached": 0, "tps": 85.78, "ok": true}
+{"tag": "block1", "label": "warm4", "start": 1188.689, "ttft": 0.244, "wall": 1.702, "pt": 23, "ct": 128, "cached": 0, "tps": 87.41, "ok": true}
+{"tag": "block1", "label": "warm5", "start": 1190.391, "ttft": 0.246, "wall": 1.736, "pt": 23, "ct": 128, "cached": 0, "tps": 85.51, "ok": true}
+{"tag": "block1", "label": "probe0", "start": 1192.127, "ttft": 0.242, "wall": 1.708, "pt": 23, "ct": 128, "cached": 0, "tps": 86.92, "ok": true}
+{"tag": "block1", "label": "probe1", "start": 1193.835, "ttft": 0.24, "wall": 1.685, "pt": 23, "ct": 128, "cached": 0, "tps": 88.13, "ok": true}
+{"tag": "block1", "label": "probe2", "start": 1195.52, "ttft": 0.244, "wall": 1.672, "pt": 23, "ct": 128, "cached": 0, "tps": 89.22, "ok": true}
+{"tag": "block1", "label": "probe3", "start": 1197.193, "ttft": 0.247, "wall": 1.684, "pt": 23, "ct": 128, "cached": 0, "tps": 88.63, "ok": true}
+{"tag": "block1", "label": "notes0", "start": 1198.887, "ttft": 9.43, "wall": 9.517, "pt": 18058, "ct": 4, "cached": 0, "tps": null, "ok": true, "answer": "Copperfin"}
+{"tag": "block1", "label": "notes1", "start": 1208.405, "ttft": 22.454, "wall": 22.503, "pt": 43763, "ct": 4, "cached": 0, "tps": null, "ok": true, "answer": "Copperfin"}
+{"tag": "block1", "label": "notes2", "start": 1230.909, "ttft": 9.407, "wall": 9.451, "pt": 18058, "ct": 4, "cached": 0, "tps": null, "ok": true, "answer": "Copperfin"}
+{"tag": "block2", "label": "warm0", "start": 1250.065, "ttft": 57.697, "wall": 58.974, "pt": 23, "ct": 128, "cached": 0, "tps": 100.35, "ok": true}
+{"tag": "block2", "label": "warm1", "start": 1309.04, "ttft": 0.246, "wall": 1.823, "pt": 23, "ct": 128, "cached": 0, "tps": 81.1, "ok": true}
+{"tag": "block2", "label": "warm2", "start": 1310.863, "ttft": 0.249, "wall": 1.815, "pt": 23, "ct": 128, "cached": 0, "tps": 81.35, "ok": true}
+{"tag": "block2", "label": "warm3", "start": 1312.678, "ttft": 0.252, "wall": 1.813, "pt": 23, "ct": 128, "cached": 0, "tps": 81.64, "ok": true}
+{"tag": "block2", "label": "warm4", "start": 1314.491, "ttft": 0.251, "wall": 1.753, "pt": 23, "ct": 128, "cached": 0, "tps": 84.77, "ok": true}
+{"tag": "block2", "label": "warm5", "start": 1316.244, "ttft": 0.247, "wall": 1.756, "pt": 23, "ct": 128, "cached": 0, "tps": 84.43, "ok": true}
+{"tag": "block2", "label": "probe0", "start": 1318.001, "ttft": 0.243, "wall": 1.712, "pt": 23, "ct": 128, "cached": 0, "tps": 86.75, "ok": true}
+{"tag": "block2", "label": "probe1", "start": 1319.713, "ttft": 0.246, "wall": 1.697, "pt": 23, "ct": 128, "cached": 0, "tps": 87.77, "ok": true}
+{"tag": "block2", "label": "probe2", "start": 1321.41, "ttft": 0.247, "wall": 1.686, "pt": 23, "ct": 128, "cached": 0, "tps": 88.53, "ok": true}
+{"tag": "block2", "label": "probe3", "start": 1323.097, "ttft": 0.248, "wall": 1.719, "pt": 23, "ct": 128, "cached": 0, "tps": 86.58, "ok": true}
+{"tag": "block2", "label": "notes0", "start": 1324.818, "ttft": 9.357, "wall": 9.438, "pt": 18058, "ct": 4, "cached": 0, "tps": null, "ok": true, "answer": "Copperfin"}
+{"tag": "block2", "label": "notes1", "start": 1334.256, "ttft": 22.453, "wall": 22.504, "pt": 43763, "ct": 4, "cached": 0, "tps": null, "ok": true, "answer": "Copperfin"}
+{"tag": "block2", "label": "notes2", "start": 1356.761, "ttft": 9.393, "wall": 9.428, "pt": 18058, "ct": 4, "cached": 0, "tps": null, "ok": true, "answer": "Copperfin"}
+{"tag": "block3", "label": "warm0", "start": 1375.864, "ttft": 55.794, "wall": 57.081, "pt": 23, "ct": 128, "cached": 0, "tps": 100.21, "ok": true}
+{"tag": "block3", "label": "warm1", "start": 1432.947, "ttft": 0.249, "wall": 1.802, "pt": 23, "ct": 128, "cached": 0, "tps": 82.52, "ok": true}
+{"tag": "block3", "label": "warm2", "start": 1434.749, "ttft": 0.245, "wall": 1.838, "pt": 23, "ct": 128, "cached": 0, "tps": 80.07, "ok": true}
+{"tag": "block3", "label": "warm3", "start": 1436.587, "ttft": 0.245, "wall": 1.817, "pt": 23, "ct": 128, "cached": 0, "tps": 81.09, "ok": true}
+{"tag": "block3", "label": "warm4", "start": 1438.404, "ttft": 0.246, "wall": 1.748, "pt": 23, "ct": 128, "cached": 0, "tps": 84.8, "ok": true}
+{"tag": "block3", "label": "warm5", "start": 1440.152, "ttft": 0.245, "wall": 1.722, "pt": 23, "ct": 128, "cached": 0, "tps": 86.29, "ok": true}
+{"tag": "block3", "label": "probe0", "start": 1441.874, "ttft": 0.242, "wall": 1.708, "pt": 23, "ct": 128, "cached": 0, "tps": 86.9, "ok": true}
+{"tag": "block3", "label": "probe1", "start": 1443.582, "ttft": 0.24, "wall": 1.672, "pt": 23, "ct": 128, "cached": 0, "tps": 88.99, "ok": true}
+{"tag": "block3", "label": "probe2", "start": 1445.254, "ttft": 0.244, "wall": 1.675, "pt": 23, "ct": 128, "cached": 0, "tps": 89.08, "ok": true}
+{"tag": "block3", "label": "probe3", "start": 1446.929, "ttft": 0.247, "wall": 1.705, "pt": 23, "ct": 128, "cached": 0, "tps": 87.36, "ok": true}
+{"tag": "block3", "label": "notes0", "start": 1448.635, "ttft": 9.269, "wall": 9.357, "pt": 18058, "ct": 4, "cached": 0, "tps": null, "ok": true, "answer": "Copperfin"}
+{"tag": "block3", "label": "notes1", "start": 1457.992, "ttft": 22.388, "wall": 22.438, "pt": 43763, "ct": 4, "cached": 0, "tps": null, "ok": true, "answer": "Copperfin"}
+{"tag": "block3", "label": "notes2", "start": 1480.431, "ttft": 9.384, "wall": 9.417, "pt": 18058, "ct": 4, "cached": 0, "tps": null, "ok": true, "answer": "Copperfin"}

@@ -1,0 +1,6 @@
+before 3.34 GB/s 0.026 s
+strata-poly: cold H2D estimate 3.3 GB/s, retrying up to 1500 ms
+after 24.80 GB/s 0.274 s
+before 3.35 GB/s 0.026 s
+strata-poly: cold H2D estimate 3.3 GB/s, retrying up to 1500 ms
+after 24.36 GB/s 0.170 s

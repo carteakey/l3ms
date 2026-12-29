@@ -3,20 +3,19 @@ name: strata-engine-refresh
 description: Put the served Strata-family engines on the newest upstream that actually helps this box, in the right order and with the gates that caught real regressions. Use when asked to update/refresh/upgrade strata-lean, adastrata, Strata or PolyStrata to latest, when a new Strata or PolyStrata release lands, when a tier is running an older engine than another tier, or when an engine change must be proven before it reaches serving.
 ---
 
-# Strata engine refresh: two lanes, one order
+# Strata engine refresh: fork builds and external packages, one order
 
-Two engine families serve this box from two lean forks, and they follow different upstreams. Getting
+The Strata-family tiers on this box span two delivery lanes, and they follow different upstreams. Getting
 the order wrong costs a full re-run; skipping a gate ships a regression.
 
-**Lane choice first, from [`docs/engine-map.md`](file:///home/kchauhan/repos/l3ms/docs/engine-map.md)?**
-No. Read it. It is the single source of truth for which binary serves which tier and how far behind
-each one is. Never restate versions in this file: they go stale within a release.
+Read [`docs/engine-map.md`](../../../docs/engine-map.md) and [`docs/adastrata-consolidation.md`](../../../docs/adastrata-consolidation.md) first: they are the single sources of truth for which binary serves each tier, which upstream it follows, and what is live versus staged on `develop`. Never restate versions here.
 
-- **Qwen3.8-Flash-Next + Qwen4 tiers** follow **upstream Strata** (`Niko1221/Strata`).
-- **Inkling 2 Mini** follows **PolyStrata** (`simplexai-labs/PolyStrata`), because upstream's own
-  `strata-inkling` measured 46.8 t/s against `strata-poly`'s 71.9 on this card.
-- A PolyStrata release tag is not "newer" for Qwen: PolyStrata's core has stayed on Strata `0.2.20`
-  while upstream moved to `0.2.32`.
+- **Source-built in `carteakey/adastrata`** (`vendor/polystrata-lean` baseline, `vendor/adastrata-integration` `develop`):
+  - `strata` (**Qwen3.8-Flash-Next**) and `strata-poly` (**Inkling 2 Mini**) cut from `simplexai-labs/PolyStrata` (`upstream/main`, pinned baseline `3649b66fa`).
+  - `strata-nemochonk` (**NemoChonk IQ3_S**) isolated from `Niko1221/Strata` (`strata-upstream/main`, pinned baseline `464a7bde8`), keeping its paired `ncx` Python control package.
+- **External packaged builds from `Niko1221/Strata`**:
+  - **Qwen4-35B-A3B** (`vendor/strata-q4-next`) and **Muse Glimmer 1.5 30B** (`vendor/strata-glimmer`). Validate their control JSONs with `tools/ada_profile.py` (which enforces package boundaries and rejects candidate binary swaps).
+- A PolyStrata release tag is not "newer" for Strata core (`Qwen3.8` / `NemoChonk`): inspect both `upstream/main` and `strata-upstream/main` separately with `tools/sync-upstream.sh` and `tools/audit-upstream.sh`.
 
 ## The order
 
@@ -41,9 +40,7 @@ a 245-commit figure was 167 commits by one upstream author and 4 of ours.
 
 ### 2. Patch inventory, boot-proven
 
-List the fork's carry-forward patches (they are in that fork's `README.md`). For each, decide
-*absorbed upstream* or *still needed* by **building the clean base and booting the production
-config**, not by grepping for a helper name. Grep is a hint.
+Run `vendor/adastrata-integration/tools/check-patches.sh` and read `vendor/adastrata-integration/docs/ADA_FIXES.md`. For each carry-forward patch, decide *absorbed upstream* or *still needed* by **building the clean base and booting the production config**, not by grepping for a helper name. Grep and `check-patches.sh` upstream status are hints.
 
 The proof: a clean `v0.2.32` tree grew `--ple-gguf` and `ple_gguf_table_only()`, so the external
 `Q8_0` PLE patch looked absorbed, and the boot still died on
@@ -54,17 +51,10 @@ it.**
 
 ### 3. Candidate worktree
 
-```bash
-git -C vendor/strata-lean worktree add --detach ../strata-<ver>-cand <tag>
-cd vendor/strata-<ver>-cand && export PATH=/opt/cuda/bin:$PATH
-cmake -G Ninja -S engine -B build -DCMAKE_BUILD_TYPE=Release -DSTRATA_ENABLE_CUDA=ON \
-  -DSTRATA_BUILD_TESTS=OFF -DCMAKE_CUDA_ARCHITECTURES=89 -DCMAKE_CUDA_COMPILER=/opt/cuda/bin/nvcc
-cmake --build build --target strata -j6
-```
+Build source targets in `vendor/adastrata-integration` (or a detached worktree off `develop`) via `JOBS=4 tools/build-ada.sh` (or `.agents/skills/adastrata-cherry-pick/scripts/build_ada.sh`). Keep `vendor/polystrata-lean` and `vendor/strata-lean` untouched.
 
-`-j6` keeps `nvcc` off the OOM edge (`rc 139`) while a model is resident. The served binary is not
-touched at any point in this skill. **Criterion: the candidate binary reports its version and its
-`--help` parses every flag the production config passes.**
+`-j6` / `JOBS=4` keeps `nvcc` off the OOM edge (`rc 139`) while a model is resident. The served binary is not
+touched at any point in this skill. **Criterion: `cuobjdump --list-elf` shows only `sm_89`, `tools/ada_profile.py <profile> <control_json>` passes, and `--help` parses every flag the production config passes.**
 
 ### 4. Fit gate
 
@@ -133,7 +123,9 @@ not promoted has its number and reason written down.**
 
 | the work | the skill |
 | :--- | :--- |
-| which release item applies to this card, commit filtering, cherry-pick and conflict shapes, defaults audit | `strata-cherry-pick` |
+| sync/rank PolyStrata + Strata upstreams and flag overlapping patches | `adastrata-upstream-audit` |
+| commit filtering, cherry-pick and conflict shapes, defaults audit, sm_89 builds | `adastrata-cherry-pick` |
+| clean build verification, `ada_profile.py` arms, private-router brackets, full-vocab KLD, and per-model promotion | `adastrata-qualify` |
 | switch-only arms and judging a bench row | `strata-tuning` |
 | Inkling engine radar, its bracketed A/B harness, Inkling promotion | `inkling-refresh` |
 | Qwen3.8 llama.cpp versus Strata parity across tiers | `qwen4exp-refresh` |
