@@ -1,0 +1,42 @@
+{
+ "id": "chatcmpl-23c13d22b52342d2981f345d",
+ "object": "chat.completion",
+ "created": 1798259974,
+ "model": "qwen4-35b-a3b-gsq-rco-iq3_xxs",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "It's currently **18\u00b0C with light rain** in Paris. You might want to grab an umbrella if you're heading out! \ud83c\udf27\ufe0f",
+    "reasoning_content": "The weather in Paris is 18\u00b0C with light rain. I'll answer concisely."
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 357,
+  "completion_tokens": 53,
+  "total_tokens": 410,
+  "prompt_tokens_details": {
+   "cached_tokens": 339
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 21
+  },
+  "service_tier": "standard"
+ },
+ "timings": {
+  "cache_n": 339,
+  "prompt_n": 18,
+  "prompt_ms": 50.9,
+  "prompt_per_token_ms": 2.828,
+  "prompt_per_second": 353.6,
+  "predicted_n": 53,
+  "predicted_ms": 239.5,
+  "predicted_per_token_ms": 4.519,
+  "predicted_per_second": 221.3,
+  "draft_n": 58,
+  "draft_n_accepted": 34
+ }
+}

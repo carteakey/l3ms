@@ -1,0 +1,60 @@
+{
+ "id": "chatcmpl-c8ab909417844a9e806c1838",
+ "object": "chat.completion",
+ "created": 1798259974,
+ "model": "qwen4-35b-a3b-gsq-rco-iq3_xxs",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": null,
+    "reasoning_content": "The user wants to read both files simultaneously.",
+    "tool_calls": [
+     {
+      "id": "call_cc1eb988898d4706b1d353e3",
+      "type": "function",
+      "function": {
+       "name": "read_file",
+       "arguments": "{\"path\":\"/etc/hosts\",\"max_lines\":20}"
+      }
+     },
+     {
+      "id": "call_a9963037e34f4880b932fab8",
+      "type": "function",
+      "function": {
+       "name": "read_file",
+       "arguments": "{\"path\":\"/etc/fstab\",\"max_lines\":20}"
+      }
+     }
+    ]
+   },
+   "finish_reason": "tool_calls"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 314,
+  "completion_tokens": 89,
+  "total_tokens": 403,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 10
+  },
+  "service_tier": "standard"
+ },
+ "timings": {
+  "cache_n": 0,
+  "prompt_n": 314,
+  "prompt_ms": 222.1,
+  "prompt_per_token_ms": 0.707,
+  "prompt_per_second": 1413.8,
+  "predicted_n": 89,
+  "predicted_ms": 515.6,
+  "predicted_per_token_ms": 5.793,
+  "predicted_per_second": 172.6,
+  "draft_n": 146,
+  "draft_n_accepted": 51
+ }
+}

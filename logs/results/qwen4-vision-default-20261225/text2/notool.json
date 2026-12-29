@@ -1,0 +1,42 @@
+{
+ "id": "chatcmpl-431c20e509b345b1b3cb4add",
+ "object": "chat.completion",
+ "created": 1798259893,
+ "model": "qwen4-35b-a3b-gsq-rco-iq3_xxs",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "391",
+    "reasoning_content": "The user is asking a simple arithmetic question. 17 \u00d7 23 = 391. They want only the numeric value."
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 302,
+  "completion_tokens": 34,
+  "total_tokens": 336,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 30
+  },
+  "service_tier": "standard"
+ },
+ "timings": {
+  "cache_n": 0,
+  "prompt_n": 302,
+  "prompt_ms": 219.3,
+  "prompt_per_token_ms": 0.726,
+  "prompt_per_second": 1377.1,
+  "predicted_n": 34,
+  "predicted_ms": 174.7,
+  "predicted_per_token_ms": 5.138,
+  "predicted_per_second": 194.6,
+  "draft_n": 41,
+  "draft_n_accepted": 21
+ }
+}

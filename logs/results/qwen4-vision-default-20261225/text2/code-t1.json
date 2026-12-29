@@ -1,0 +1,42 @@
+{
+ "id": "chatcmpl-337defe4c2614198a914e1e6",
+ "object": "chat.completion",
+ "created": 1798259893,
+ "model": "qwen4-35b-a3b-gsq-rco-iq3_xxs",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "",
+    "reasoning_content": "The user wants a Python module with an LRU cache class, a TTL variant, and unit tests for both. Let me write clean, well-documented code.\n\nI'll create a module `lru_ttl_cache.py` with:\n- `LRUCache` \u2014 a fixed-capacity LRU cache with O(1) get/set using an ordered dict or doubly-linked list. I'll use `collections.OrderedDict` for clarity, but maybe implement with `functools.lru_cache`-like move_to_end.\n- `TTLCache` \u2014 LRU + TTL expiration, with a clock injectable for testability, lazy expiration, and optional size limit.\n- Maybe a decorator to make them usable on functions? That's a nice touch but keep scope reasonable. I could add a `cached` decorator helper. Let me include a small `@lru_cache` style decorator since it's often useful, but keep it optional.\n\nThen tests using `unittest` (or pytest). I'll use unittest so it runs with stdlib. Tests for both, including thread safety maybe.\n\nLet me design:\n\n```python\n\"\"\"\nlru_ttl.py \u2014 LRU cache, TTL cache, and unit tests.\n\"\"\"\nfrom __future__ import annotations\n\nimport functools\nimport threading\nimport time\nfrom collections import OrderedDict\nfrom typing import Any, Callable, Hashable, Iterator, MutableMapping, Optional, Tuple\n```\n\nLRUCache:\n\n```python\nclass LRUCache:\n    __slots__ = (\"_capacity\", \"_data\", \"_hits\", \"_misses\", \"_evictions\", \"_lock\")\n\n    def __init__(self, capacity: int):\n        if capacity <= 0: raise ValueError\n        ...\n\n    def get(self, key, default=None):\n        # move to end\n    def set(self, key, value):  # insert / update\n    def __getitem__, __setitem__, __delitem__, __contains__, __len__\n    def peek? maybe not\n    def keys() -> list in LRU order (most recently used last? or first?) \u2014 define: iterate from least recently used to most recently used.\n    def clear()\n    def pop\n    def stats -> CacheStats namedtuple\n```\n\nThread safety: use `threading.RLock` optionally. I'll add a `thread_safe` flag or just always lock? Simpler: always use a lock but make it optional via constructor param `lock: bool = False`? Hmm, simpler to just always use an RLock \u2014 overhead is minor and correctness is easier to reason about. But some tests may check. I'll always use a lock and document it. Actually for performance-minded users, a flag is nice. Let me include `thread_safe: bool = True` default True... I'll keep it simple: always thread-safe with RLock, documented.\n\nHmm, but `__len__` with lock and re-entrancy\u2014fine with RLock.\n\nTTLCache:\n\n```python\nclass TTLCache:\n    def __init__(self, maxsize=..., ttl=..., timer=time.monotonic, ...)\n```\n\nRequirements:\n- entries expire `ttl` seconds after insertion (or last access? \u2014 configurable `sliding: bool = False`). Let me support `ttl` fixed from write time, plus `refresh_on_get` option? Might be over-engineering. I'll support `sliding_ttl` param: if True, TTL resets on read.\n- maxsize=0 or None means unbounded (but then expired entries could accumulate; provide `purge()`).\n- Lazy expiration on access + opportunistic purge when over capacity.\n- Optional background cleaner? Skip \u2014 but mention. Actually maybe provide a simple `start_background_thread`? No, keep it focused. Provide `purge_expired()`.\n\nUse OrderedDict mapping key -> (expires_at, value) or store two dicts. I'll store `(expires_at, value)` tuples.\n\nImplementation of TTLCache: subclass-ish but separate class; maybe make TTLCache reuse LRUCache internals via composition. Simpler and clearer: implement TTLCache standalone with OrderedDict of key -> (expiry, value).\n\nDecorators:\n\n```python\ndef lru_cache(capacity=128):  # decorator factory"
+   },
+   "finish_reason": "length"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 43,
+  "completion_tokens": 900,
+  "total_tokens": 943,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 900
+  },
+  "service_tier": "standard"
+ },
+ "timings": {
+  "cache_n": 0,
+  "prompt_n": 43,
+  "prompt_ms": 114.8,
+  "prompt_per_token_ms": 2.67,
+  "prompt_per_second": 374.6,
+  "predicted_n": 900,
+  "predicted_ms": 4636.6,
+  "predicted_per_token_ms": 5.152,
+  "predicted_per_second": 194.1,
+  "draft_n": 924,
+  "draft_n_accepted": 496
+ }
+}

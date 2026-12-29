@@ -1,0 +1,42 @@
+{
+ "id": "chatcmpl-33c64c762fe042cc98ec3e4d",
+ "object": "chat.completion",
+ "created": 1798259654,
+ "model": "qwen4-35b-a3b-gsq-rco-iq3_xxs",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "It's currently **18\u00b0C with light rain** in Paris. You might want to grab an umbrella if you're heading out! \u2614",
+    "reasoning_content": "Simple response."
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 341,
+  "completion_tokens": 34,
+  "total_tokens": 375,
+  "prompt_tokens_details": {
+   "cached_tokens": 323
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4
+  },
+  "service_tier": "standard"
+ },
+ "timings": {
+  "cache_n": 323,
+  "prompt_n": 18,
+  "prompt_ms": 62.0,
+  "prompt_per_token_ms": 3.444,
+  "prompt_per_second": 290.3,
+  "predicted_n": 34,
+  "predicted_ms": 221.9,
+  "predicted_per_token_ms": 6.526,
+  "predicted_per_second": 153.2,
+  "draft_n": 32,
+  "draft_n_accepted": 21
+ }
+}

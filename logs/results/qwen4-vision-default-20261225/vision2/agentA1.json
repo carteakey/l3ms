@@ -1,0 +1,42 @@
+{
+ "id": "chatcmpl-6a2dd27e6c2844f3b42cc377",
+ "object": "chat.completion",
+ "created": 1798259992,
+ "model": "qwen4-35b-a3b-gsq-rco-iq3_xxs",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "Tuned models, rebuilt TUI telemetry.",
+    "reasoning_content": "The user wants a five-word summary. \"Local LLM stack tuning churn\" \u2014 five words. Or \"Chonk, Qwen4, TUI overhaul.\" Let me count: \"Chonk, Qwen4, TUI overhaul\" is three-ish tokens. Let's give exactly five words.\n\n\"Tune models, rebuild TUI tooling\" \u2014 5 words: Tune(1) models(2) rebuild(3) TUI(4) tooling(5). Good.\n\nMaybe better capturing OOM fix: \"Tuned models; rebuilt TUI telemetry\" = 5 words: Tuned(1) models(2) rebuilt(3) TUI(4) telemetry(5). Hmm, that omits tooling.\n\nI'll go with: \"Tuned models, rebuilt TUI telemetry.\""
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 20062,
+  "completion_tokens": 183,
+  "total_tokens": 20245,
+  "prompt_tokens_details": {
+   "cached_tokens": 20045
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 173
+  },
+  "service_tier": "standard"
+ },
+ "timings": {
+  "cache_n": 20045,
+  "prompt_n": 17,
+  "prompt_ms": 140.9,
+  "prompt_per_token_ms": 8.288,
+  "prompt_per_second": 120.7,
+  "predicted_n": 183,
+  "predicted_ms": 811.1,
+  "predicted_per_token_ms": 4.432,
+  "predicted_per_second": 225.6,
+  "draft_n": 176,
+  "draft_n_accepted": 118
+ }
+}

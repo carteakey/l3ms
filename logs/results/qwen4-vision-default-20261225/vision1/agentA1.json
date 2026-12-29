@@ -1,0 +1,42 @@
+{
+ "id": "chatcmpl-8407ebed881e44cf8f73a410",
+ "object": "chat.completion",
+ "created": 1798259783,
+ "model": "qwen4-35b-a3b-gsq-rco-iq3_xxs",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "Fixing memory, tuning model serving.",
+    "reasoning_content": "Five words. \"Tuning, telemetry, engine upgrades.\" Hmm, want to capture: local model serving tuning.\n\n\"Fixing OOMs, tuning local models\" \u2014 five words? Fixing(1) OOMs,(2) tuning(3) local(4) models(5). Good.\n\nMaybe better: \"Local model serving, tuned and fixed\" \u2014 7. Keep five.\n\n\"Fixing memory, tuning model serving\" = Fixing, memory, tuning, model, serving = 5. Good."
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 20051,
+  "completion_tokens": 121,
+  "total_tokens": 20172,
+  "prompt_tokens_details": {
+   "cached_tokens": 20034
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 112
+  },
+  "service_tier": "standard"
+ },
+ "timings": {
+  "cache_n": 20034,
+  "prompt_n": 17,
+  "prompt_ms": 120.3,
+  "prompt_per_token_ms": 7.076,
+  "prompt_per_second": 141.3,
+  "predicted_n": 121,
+  "predicted_ms": 629.1,
+  "predicted_per_token_ms": 5.199,
+  "predicted_per_second": 192.3,
+  "draft_n": 106,
+  "draft_n_accepted": 68
+ }
+}

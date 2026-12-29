@@ -419,7 +419,7 @@ class ResolvedProfileContractTests(unittest.TestCase):
             env=env,
         ).stdout
         self.assertIn("profile=qwen4-35b-a3b\n", served)
-        self.assertIn("config=vendor/strata-q4-next/strata-qwen4-35b-a3b-iq3xxs-df2-k8v4.json\n", served)
+        self.assertIn("config=vendor/strata-q4-next/strata-qwen4-35b-a3b-iq3xxs-df2-k8v4-vision.json\n", served)
         self.assertIn("quant=IQ3_XXS\n", served)
         self.assertIn("drafter=dflash2\n", served)
         self.assertNotIn("strata-qwen4-35b-a3b.json", served)

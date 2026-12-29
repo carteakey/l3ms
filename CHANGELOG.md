@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Changed (Qwen4 on Strata 0.1.97, 2026-12-29)
+
+- `qwen4-35b-a3b` runs Strata engine and Control `0.1.97` (v0.2.45): long prompts read 10 to 16% faster, writing speed and quality unchanged. It includes the upstream fix for a long-prompt crash that hit `0.1.89` on 2026-12-28 (Strata #10724). Results: `logs/results/qwen4-strata0197-20261229/README.md`.
+- Unsloth `UD-IQ3_XXS` (Dynamic v3.5) tested and not adopted: about 10% slower writing, next-word accuracy tied.
+- The daily `qwen4-35b-a3b` accepts images since 2026-12-25, with the vision encoder on the CPU. Text speed is unchanged. Pi's model list is updated. Results: `logs/results/qwen4-vision-default-20261225/README.md`.
+
 ### Added (NemoChonk IQ3_S on Strata ncx, 2026-12-24)
 
 - New profile `nemochonk-95b-a7b-iq3s`: ISTA-DASLab `GSQ-RCO-IQ3_S` on Strata v0.2.42 `ncx` with DMTP-5 drafting, 128K, text only. The `nemochonk` alias points to its vision version (below); this one is the text-only fallback. The MXFP4 profile keeps its id `nemochonk-95b-a7b` and gains the alias `nemochonk-mxfp4`; the vision profile is unchanged.

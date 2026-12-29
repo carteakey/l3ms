@@ -1,0 +1,42 @@
+{
+ "id": "chatcmpl-86e5d2a8df8840288793c560",
+ "object": "chat.completion",
+ "created": 1798259656,
+ "model": "qwen4-35b-a3b-gsq-rco-iq3_xxs",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "",
+    "reasoning_content": "The user wants a Python module with an LRU cache class, a TTL variant, and unit tests. Let me write a clean, well-structured module.\n\nI should think about design:\n\n1. **LRUCache** \u2014 fixed capacity, O(1) get/set using OrderedDict or dict + doubly linked list. Using `collections.OrderedDict` is simplest and fast. But maybe implement with a dict + move_to_end. Let me implement a solid version with:\n   - capacity\n   - `get(key, default=None)`\n   - `set/put(key, value)`\n   - `__getitem__`, `__setitem__`, `__contains__`, `__len__`, `__delitem__`, iteration, `peek`\n   - stats (hits, misses, evictions) \u2014 nice touch\n   - thread-safety option? Could add a lock. Maybe keep optional but it's useful. I'll add a `Lock` since caches commonly get shared. Actually adding a lock adds complexity to code but it's a reasonable feature. Let me include threading.Lock \u2014 it's simple enough and correct if careful (use RLock? Not needed since we don't call user code inside... but decorators might). I'll use `threading.Lock` and be careful not to nest.\n\n2. **TTLCache** \u2014 entries expire. Options: \n   - Lazy expiration only (check on access) plus optional periodic sweep.\n   - Support per-item TTL via `set(key, value, ttl=None)`? Maybe `put(key, value, ttl=...)` where ttl overrides default.\n   - Time source injectable (`time_fn=time.monotonic`) for testing \u2014 important so tests don't sleep. Good design point.\n   - `get` returns default and evicts if expired.\n   - `purge()` / `cleanup()` to remove expired entries.\n   - Combine: TTL cache with max size (LRU eviction + TTL). Hmm, the prompt says \"an LRU cache class, a TTL variant\" \u2014 \"TTL variant\" might mean TTL cache. I'll implement `TTLCache` as its own class, and optionally mention that TTLCache can also be bounded. Let me make TTLCache support an optional `max_size` too, using LRU eviction... that adds complexity. I think I'll keep TTLCache standalone but simple, and note the composition.\n\nActually, a nice design: a shared base class `_CacheBase` with stats, and `LRUCache`, `TTLCache`. Plus a convenience `lru_cache` decorator and `ttl_cache` decorator.\n\nLet me write the code.\n\n```python\n\"\"\"caches.py \u2014 LRU and TTL caches.\"\"\"\n\nfrom __future__ import annotations\n\nimport threading\nimport time\nfrom collections import OrderedDict\nfrom dataclasses import dataclass, field\nfrom typing import Any, Callable, Hashable, Iterator, MutableMapping, Optional, Tuple\n\n_MISSING = object()\n```\n\nLRUCache:\n\n```python\nclass LRUCache:\n    \"\"\"Fixed-capacity least-recently-used cache with O(1) operations.\"\"\"\n\n    __slots__ = (\"_capacity\", \"_data\", \"_hits\", \"_misses\", \"_evictions\", \"_lock\")\n\n    def __init__(self, capacity: int) -> None:\n        if capacity <= 0:\n            raise ValueError(\"capacity must be a positive integer\")\n        self._capacity = capacity\n        self._data: \"OrderedDict[Hashable, Any]\" = OrderedDict()\n        ...\n```\n\nMethods with lock. Note: `move_to_end` on hit.\n\nFor `get`, use `_MISSING` sentinel to distinguish stored None from missing.\n\nAlso `setdefault`, `put` with `overwrite` semantics? Keep simple.\n\nAdd `get_or_create(key, factory)` \u2014 useful.\n\nStats dataclass: `CacheStats(hits, misses, evictions, sets)`. Maybe simpler: properties `hit_rate`.\n\nTTLCache:\n\n```python\n@dataclass(frozen=True)\nclass _Entry:\n    value: Any\n    expires_at: float | None  # None == never expires\n```\n\n```python\nclass TTLCache:\n    def __init__(self, default_ttl: Optional[float]"
+   },
+   "finish_reason": "length"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 43,
+  "completion_tokens": 900,
+  "total_tokens": 943,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 900
+  },
+  "service_tier": "standard"
+ },
+ "timings": {
+  "cache_n": 0,
+  "prompt_n": 43,
+  "prompt_ms": 141.4,
+  "prompt_per_token_ms": 3.288,
+  "prompt_per_second": 304.1,
+  "predicted_n": 900,
+  "predicted_ms": 5732.3,
+  "predicted_per_token_ms": 6.369,
+  "predicted_per_second": 157.0,
+  "draft_n": 907,
+  "draft_n_accepted": 524
+ }
+}

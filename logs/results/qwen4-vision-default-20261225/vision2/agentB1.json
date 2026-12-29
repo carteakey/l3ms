@@ -1,0 +1,42 @@
+{
+ "id": "chatcmpl-b0a0a3238a834534823bcf44",
+ "object": "chat.completion",
+ "created": 1798259993,
+ "model": "qwen4-35b-a3b-gsq-rco-iq3_xxs",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "Strata tuned; false claims corrected; media added.",
+    "reasoning_content": "The user wants a five-word summary. Keep it about five words. Something like \"Strata tuning rejected; docs corrected\" \u2014 that's five-ish words. Or \"Tuned Strata; rejected; corrected docs.\"\n\nLet me do exactly five words: \"Strata tuned; most arms rejected.\" Hmm.\n\nBest: \"Benchmarked Strata; corrected false docs.\" = 5 words? \"Benchmarked\" \"Strata;\" \"corrected\" \"false\" \"docs.\" = 5.\n\nMaybe include media lane too, but five words is tight. Keep the core.\n\n\"Strata tuned; claims corrected; media added.\" \u2014 5 words."
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 17553,
+  "completion_tokens": 150,
+  "total_tokens": 17703,
+  "prompt_tokens_details": {
+   "cached_tokens": 17535
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 138
+  },
+  "service_tier": "standard"
+ },
+ "timings": {
+  "cache_n": 17535,
+  "prompt_n": 18,
+  "prompt_ms": 163.5,
+  "prompt_per_token_ms": 9.083,
+  "prompt_per_second": 110.1,
+  "predicted_n": 150,
+  "predicted_ms": 725.4,
+  "predicted_per_token_ms": 4.836,
+  "predicted_per_second": 206.8,
+  "draft_n": 151,
+  "draft_n_accepted": 90
+ }
+}

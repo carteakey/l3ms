@@ -1,0 +1,99 @@
+require_heavy_slot: slot taken
+== text1 23:34:12
+free RAM loaded: 40561 MiB
+[home assistant 0] PASS 0.45s [{'name': 'HassTurnOn', 'arguments': '{"name":"kitchen light"}'}]
+[home assistant 1] PASS 0.15s [{'name': 'HassTurnOn', 'arguments': '{"name":"kitchen light"}'}]
+[home assistant 2] PASS 0.15s [{'name': 'HassTurnOn', 'arguments': '{"name":"kitchen light"}'}]
+  tool1: 0.4s finish=tool_calls prompt=297 cached=0 out=27 read=1287 write=136.5 t/s
+  tool2: 0.3s finish=stop prompt=341 cached=323 out=34 read=290 write=153.2 t/s
+[tool call and result] PASS [{"name": "get_weather", "arguments": "{\"city\":\"Paris\"}"}] -> It's currently **18°C with light rain** in Paris. You might want to grab an umbrella if yo
+  tool3: 1.1s finish=tool_calls prompt=314 cached=0 out=117 read=1274 write=133.6 t/s
+[two calls at once] PASS [{"path": "/etc/hosts", "max_lines": 20}, {"path": "/etc/fstab", "max_lines": 20}]
+  notool: 0.4s finish=stop prompt=302 cached=0 out=20 read=1298 write=158.7 t/s
+[no tool needed] PASS 391
+  code-t1: 5.9s finish=length prompt=43 cached=0 out=900 read=304 write=157.0 t/s
+[writing at temperature 1] 0 chars
+  agentA0: 7.6s finish=length prompt=19800 cached=0 out=250 read=3328 write=155.8 t/s
+  agentB0: 6.9s finish=stop prompt=17286 cached=0 out=225 read=3268 write=139.2 t/s
+  agentA1: 0.6s finish=stop prompt=20067 cached=20049 out=70 read=117 write=160.2 t/s
+  agentB1: 1.6s finish=length prompt=17527 cached=17510 out=250 read=125 write=172.4 t/s
+[two agents taking turns] A0 7.6s B0 6.9s A1 0.6s B1 1.6s
+  recall: 37.4s finish=stop prompt=124937 cached=0 out=473 read=3583 write=197.9 t/s
+[recall] PASS 8/8
+lowest free VRAM: 578 MiB; free RAM: 39834 MiB
+== vision1 23:36:03
+free RAM loaded: 39563 MiB
+[home assistant 0] PASS 0.36s [{'name': 'HassTurnOn', 'arguments': '{"name":"kitchen light"}'}]
+[home assistant 1] PASS 0.15s [{'name': 'HassTurnOn', 'arguments': '{"name":"kitchen light"}'}]
+[home assistant 2] PASS 0.15s [{'name': 'HassTurnOn', 'arguments': '{"name":"kitchen light"}'}]
+  tool1: 0.4s finish=tool_calls prompt=297 cached=0 out=30 read=1388 write=174.6 t/s
+  tool2: 0.3s finish=stop prompt=344 cached=326 out=47 read=315 write=227.6 t/s
+[tool call and result] PASS [{"name": "get_weather", "arguments": "{\"city\":\"Paris\"}"}] -> It's currently **18°C with light rain** in Paris. You might want to grab an umbrella if yo
+  tool3: 0.9s finish=tool_calls prompt=314 cached=0 out=111 read=1433 write=172.4 t/s
+[two calls at once] PASS [{"path": "/etc/hosts", "max_lines": 20}, {"path": "/etc/fstab", "max_lines": 20}]
+  notool: 0.3s finish=stop prompt=302 cached=0 out=17 read=1378 write=222.2 t/s
+[no tool needed] PASS 391
+  code-t1: 4.3s finish=length prompt=43 cached=0 out=900 read=368 write=214.6 t/s
+[writing at temperature 1] 0 chars
+  agentA0: 6.6s finish=stop prompt=19800 cached=0 out=235 read=3839 write=170.8 t/s
+  agentB0: 6.1s finish=length prompt=17286 cached=0 out=250 read=3775 write=166.5 t/s
+  agentA1: 0.8s finish=stop prompt=20051 cached=20034 out=121 read=141 write=192.3 t/s
+  agentB1: 0.3s finish=stop prompt=17553 cached=17535 out=26 read=162 write=167.2 t/s
+[two agents taking turns] A0 6.6s B0 6.1s A1 0.8s B1 0.3s
+  recall: 39.5s finish=stop prompt=124937 cached=0 out=691 read=3573 write=155.9 t/s
+[recall] FAIL 0/8
+[zebra] PASS 1.8s prompt=166 out=142 write=228.0 t/s | 'The text reads: **ZEBRA-7241**\n\nThe background colour is **red** (a solid red field, framed by a thin white border).' finish=stop
+[screenshot 1288x728] PASS 2.7s prompt=341 out=131 write=241.9 t/s | 'The **unit-tests** job failed, taking **94 s**. The error line reads:\n\n`Error: expected 418 but got 503 in test_teapot_status`' finish=stop
+[picture from a tool] PASS 0.8s prompt=503 out=144 write=265.7 t/s | 'From the build dashboard (job 5831):\n\n- **Failed job:** `unit-tests` (status: FAILED)\n- **Duration:** 94 seconds\n- **Error line:** `Error: expected 41' finish=stop
+[real tool call] PASS 0.3s prompt=154 out=30 write=269.8 t/s | "[{'name': 'screenshot', 'arguments': '{}'}]" finish=tool_calls
+[text only, after pictures] PASS 22.1s prompt=33 out=6000 write=271.7 t/s | '# LRU Cache\n\nBelow is a complete, self-contained module: an `LRUCache` class (O(1) `get`/`put`, thread-safe, with stats) plus a `unittest` suite.\n\n```' finish=length
+[follow-up, same picture] PASS 0.6s prompt=397 out=94 write=284.8 t/s | 'The **lint** (12 s) and **docs** (31 s) jobs passed. The **package** job was skipped, and **unit-tests** failed.' finish=stop
+[same picture, new chat] PASS 0.5s prompt=332 out=55 write=211.3 t/s | '5831' finish=stop
+[two pictures] PASS 0.6s prompt=468 out=106 write=273.3 t/s | 'ZEBRA-7241\n5831' finish=stop
+[picture after 50K tokens] PASS 16.0s prompt=56219 out=248 write=241.6 t/s | 'The **unit-tests** job failed, taking **94 s**. The error line reads:\n\n> `Error: expected 418 but got 503 in test_teapot_status`\n\n(The other jobs: lin' finish=stop
+lowest free VRAM: 578 MiB; free RAM: 37344 MiB
+== text2 23:38:11
+free RAM loaded: 40296 MiB
+[home assistant 0] PASS 0.35s [{'name': 'HassTurnOn', 'arguments': '{"name":"kitchen light"}'}]
+[home assistant 1] PASS 0.16s [{'name': 'HassTurnOn', 'arguments': '{"name":"kitchen light"}'}]
+[home assistant 2] PASS 0.15s [{'name': 'HassTurnOn', 'arguments': '{"name":"kitchen light"}'}]
+  tool1: 0.4s finish=tool_calls prompt=297 cached=0 out=30 read=1406 write=170.7 t/s
+  tool2: 0.2s finish=stop prompt=344 cached=326 out=32 read=364 write=234.9 t/s
+[tool call and result] PASS [{"name": "get_weather", "arguments": "{\"city\":\"Paris\"}"}] -> It's currently 18°C with light rain in Paris. You may want to grab an umbrella if you're h
+  tool3: 0.8s finish=tool_calls prompt=314 cached=0 out=94 read=1458 write=167.6 t/s
+[two calls at once] PASS [{"path": "/etc/hosts", "max_lines": 20}, {"path": "/etc/fstab", "max_lines": 20}]
+  notool: 0.4s finish=stop prompt=302 cached=0 out=34 read=1377 write=194.6 t/s
+[no tool needed] PASS 391
+  code-t1: 4.8s finish=length prompt=43 cached=0 out=900 read=375 write=194.1 t/s
+[writing at temperature 1] 0 chars
+  agentA0: 6.3s finish=stop prompt=19800 cached=0 out=195 read=3885 write=164.4 t/s
+  agentB0: 5.7s finish=stop prompt=17286 cached=0 out=191 read=3765 write=173.3 t/s
+  agentA1: 0.9s finish=stop prompt=20011 cached=19994 out=204 read=118 write=262.4 t/s
+  agentB1: 0.7s finish=stop prompt=17493 cached=17476 out=129 read=116 write=233.8 t/s
+[two agents taking turns] A0 6.3s B0 5.7s A1 0.9s B1 0.7s
+  recall: 37.2s finish=stop prompt=124937 cached=0 out=364 read=3559 write=185.8 t/s
+[recall] PASS 8/8
+lowest free VRAM: 578 MiB; free RAM: 39512 MiB
+== vision2 23:39:32
+free RAM loaded: 39717 MiB
+[home assistant 0] PASS 0.35s [{'name': 'HassTurnOn', 'arguments': '{"name":"kitchen light"}'}]
+[home assistant 1] PASS 0.15s [{'name': 'HassTurnOn', 'arguments': '{"name":"Kitchen Light"}'}]
+[home assistant 2] PASS 0.15s [{'name': 'HassTurnOn', 'arguments': '{"name":"kitchen light"}'}]
+  tool1: 0.5s finish=tool_calls prompt=297 cached=0 out=43 read=1385 write=184.5 t/s
+  tool2: 0.3s finish=stop prompt=357 cached=339 out=53 read=354 write=221.3 t/s
+[tool call and result] PASS [{"name": "get_weather", "arguments": "{\"city\":\"Paris\"}"}] -> It's currently **18°C with light rain** in Paris. You might want to grab an umbrella if yo
+  tool3: 0.7s finish=tool_calls prompt=314 cached=0 out=89 read=1414 write=172.6 t/s
+[two calls at once] PASS [{"path": "/etc/hosts", "max_lines": 20}, {"path": "/etc/fstab", "max_lines": 20}]
+  notool: 0.4s finish=stop prompt=302 cached=0 out=40 read=1411 write=222.7 t/s
+[no tool needed] PASS 391
+  code-t1: 4.5s finish=length prompt=43 cached=0 out=900 read=369 write=203.3 t/s
+[writing at temperature 1] 0 chars
+  agentA0: 6.6s finish=stop prompt=19800 cached=0 out=246 read=3889 write=169.7 t/s
+  agentB0: 6.1s finish=length prompt=17286 cached=0 out=250 read=3775 write=169.6 t/s
+  agentA1: 1.0s finish=stop prompt=20062 cached=20045 out=183 read=121 write=225.6 t/s
+  agentB1: 0.9s finish=stop prompt=17553 cached=17535 out=150 read=110 write=206.8 t/s
+[two agents taking turns] A0 6.6s B0 6.1s A1 1.0s B1 0.9s
+  recall: 37.4s finish=stop prompt=124937 cached=0 out=547 read=3583 write=222.4 t/s
+[recall] PASS 8/8
+lowest free VRAM: 578 MiB; free RAM: 38796 MiB
+bench_router_restore: llama-swap.service restarted (it was active before the heavy job)

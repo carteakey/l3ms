@@ -1,0 +1,42 @@
+{
+ "id": "chatcmpl-2c0ffc387d2045949a92afc9",
+ "object": "chat.completion",
+ "created": 1798259783,
+ "model": "qwen4-35b-a3b-gsq-rco-iq3_xxs",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "Measured sweeps, media keys, TUI rework.",
+    "reasoning_content": "The user wants a five-word summary of that enormous changelog."
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 17553,
+  "completion_tokens": 26,
+  "total_tokens": 17579,
+  "prompt_tokens_details": {
+   "cached_tokens": 17535
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 14
+  },
+  "service_tier": "standard"
+ },
+ "timings": {
+  "cache_n": 17535,
+  "prompt_n": 18,
+  "prompt_ms": 111.2,
+  "prompt_per_token_ms": 6.178,
+  "prompt_per_second": 161.9,
+  "predicted_n": 26,
+  "predicted_ms": 155.5,
+  "predicted_per_token_ms": 5.981,
+  "predicted_per_second": 167.2,
+  "draft_n": 30,
+  "draft_n_accepted": 13
+ }
+}

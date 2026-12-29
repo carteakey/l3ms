@@ -1,7 +1,7 @@
 {
  "engine": "strata",
  "build": "strata-q4-next-strata",
- "binary": "vendor/strata-q4-next/components/shapes/q4_lite/engine/0.1.89-linux-x86_64-cuda-cuda13/strata",
+ "binary": "vendor/strata-q4-next/components/shapes/q4_lite/engine/0.1.97-linux-x86_64-cuda-cuda13/strata",
  "rev": null,
  "flags": [
   {
@@ -150,6 +150,48 @@
   {
    "flags": [
     "--bench-tg"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
+  },
+  {
+   "flags": [
+    "--bj"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
+  },
+  {
+   "flags": [
+    "--build-info"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
+  },
+  {
+   "flags": [
+    "--c-s"
    ],
    "negations": [],
    "arg": null,
@@ -415,6 +457,20 @@
   },
   {
    "flags": [
+    "--cp"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
+  },
+  {
+   "flags": [
     "--cpu-experts"
    ],
    "negations": [],
@@ -444,20 +500,6 @@
   {
    "flags": [
     "--cpu-threads"
-   ],
-   "negations": [],
-   "arg": null,
-   "choices": [],
-   "section": "",
-   "kind": "unknown",
-   "env": null,
-   "default": null,
-   "help": "",
-   "documented": false
-  },
-  {
-   "flags": [
-    "--ct"
    ],
    "negations": [],
    "arg": null,
@@ -513,6 +555,34 @@
    "help": "h += s v (default) or h -= s (h.v) v with v unit",
    "kind": "enum",
    "documented": true
+  },
+  {
+   "flags": [
+    "--decode-graphs"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
+  },
+  {
+   "flags": [
+    "--dense-q8"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
   },
   {
    "flags": [
@@ -960,6 +1030,20 @@
   },
   {
    "flags": [
+    "--ed"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
+  },
+  {
+   "flags": [
     "--emb"
    ],
    "negations": [],
@@ -988,7 +1072,7 @@
   },
   {
    "flags": [
-    "--eos-ids"
+    "--engram"
    ],
    "negations": [],
    "arg": null,
@@ -1002,7 +1086,7 @@
   },
   {
    "flags": [
-    "--ex"
+    "--eos-ids"
    ],
    "negations": [],
    "arg": null,
@@ -1140,6 +1224,20 @@
   },
   {
    "flags": [
+    "--expert-mask"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
+  },
+  {
+   "flags": [
     "--expert-profile"
    ],
    "negations": [],
@@ -1169,6 +1267,20 @@
   {
    "flags": [
     "--expert-profile-save-every"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
+  },
+  {
+   "flags": [
+    "--expert-stats-out"
    ],
    "negations": [],
    "arg": null,
@@ -1224,6 +1336,34 @@
   },
   {
    "flags": [
+    "--fhlz"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
+  },
+  {
+   "flags": [
+    "--fn"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
+  },
+  {
+   "flags": [
     "--force"
    ],
    "negations": [],
@@ -1239,6 +1379,20 @@
   {
    "flags": [
     "--g0"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
+  },
+  {
+   "flags": [
+    "--g4"
    ],
    "negations": [],
    "arg": null,
@@ -1277,6 +1431,20 @@
    "help": "run on these GPUs, comma-separated nvidia-smi/PCI indices (default: every visible one); sets CUDA_VISIBLE_DEVICES/CUDA_DEVICE_ORDER inside the engine, so a caller never has to export environment variables",
    "kind": "text",
    "documented": true
+  },
+  {
+   "flags": [
+    "--gpu-mode"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
   },
   {
    "flags": [
@@ -1364,20 +1532,6 @@
   },
   {
    "flags": [
-    "--gt"
-   ],
-   "negations": [],
-   "arg": null,
-   "choices": [],
-   "section": "",
-   "kind": "unknown",
-   "env": null,
-   "default": null,
-   "help": "",
-   "documented": false
-  },
-  {
-   "flags": [
     "--help"
    ],
    "negations": [],
@@ -1434,6 +1588,20 @@
   },
   {
    "flags": [
+    "--hy4-remote-peer-server"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
+  },
+  {
+   "flags": [
     "--hybrid-rows"
    ],
    "negations": [],
@@ -1449,20 +1617,6 @@
   {
    "flags": [
     "--ignore-eos"
-   ],
-   "negations": [],
-   "arg": null,
-   "choices": [],
-   "section": "",
-   "kind": "unknown",
-   "env": null,
-   "default": null,
-   "help": "",
-   "documented": false
-  },
-  {
-   "flags": [
-    "--jddb"
    ],
    "negations": [],
    "arg": null,
@@ -1539,6 +1693,34 @@
   {
    "flags": [
     "--layer-split"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
+  },
+  {
+   "flags": [
+    "--lj"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
+  },
+  {
+   "flags": [
+    "--lm-head-bf16"
    ],
    "negations": [],
    "arg": null,
@@ -1706,6 +1888,20 @@
    "help": "recurrent core passes T when --loop-adapter is set (default 2; supports 2..8; 2..3 for the Qwen4 dual-coda file)",
    "kind": "int",
    "documented": true
+  },
+  {
+   "flags": [
+    "--m1"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
   },
   {
    "flags": [
@@ -2052,6 +2248,20 @@
   },
   {
    "flags": [
+    "--nk"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
+  },
+  {
+   "flags": [
     "--no-capture"
    ],
    "negations": [],
@@ -2077,6 +2287,62 @@
    "help": "disable coupled draft sampling (propose argmax drafts)",
    "kind": "toggle",
    "documented": true
+  },
+  {
+   "flags": [
+    "--no-decode-graphs"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
+  },
+  {
+   "flags": [
+    "--no-dense-q8"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
+  },
+  {
+   "flags": [
+    "--no-elastic"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
+  },
+  {
+   "flags": [
+    "--no-engram"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
   },
   {
    "flags": [
@@ -2262,6 +2528,20 @@
   },
   {
    "flags": [
+    "--no-resident-experts"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
+  },
+  {
+   "flags": [
     "--no-spec-split"
    ],
    "negations": [],
@@ -2319,6 +2599,20 @@
   {
    "flags": [
     "--no-warmup"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
+  },
+  {
+   "flags": [
+    "--oy"
    ],
    "negations": [],
    "arg": null,
@@ -2441,6 +2735,48 @@
    "help": "expert slots on the peer (default: what fits)",
    "kind": "int",
    "documented": true
+  },
+  {
+   "flags": [
+    "--peer-worker"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
+  },
+  {
+   "flags": [
+    "--peer-worker-cpu"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
+  },
+  {
+   "flags": [
+    "--peer-worker-device"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
   },
   {
    "flags": [
@@ -2604,6 +2940,34 @@
   {
    "flags": [
     "--ppl"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
+  },
+  {
+   "flags": [
+    "--prediction"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
+  },
+  {
+   "flags": [
+    "--prediction-file"
    ],
    "negations": [],
    "arg": null,
@@ -2785,20 +3149,6 @@
   },
   {
    "flags": [
-    "--ps"
-   ],
-   "negations": [],
-   "arg": null,
-   "choices": [],
-   "section": "",
-   "kind": "unknown",
-   "env": null,
-   "default": null,
-   "help": "",
-   "documented": false
-  },
-  {
-   "flags": [
     "--ram-experts-gb"
    ],
    "negations": [],
@@ -2827,6 +3177,34 @@
   },
   {
    "flags": [
+    "--rb"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
+  },
+  {
+   "flags": [
+    "--recommend-quant"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
+  },
+  {
+   "flags": [
     "--remote-expert-opt"
    ],
    "negations": [],
@@ -2838,6 +3216,20 @@
    "help": "enable remote-expert decode optimizations (serve mode)",
    "kind": "toggle",
    "documented": true
+  },
+  {
+   "flags": [
+    "--remote-peer"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
   },
   {
    "flags": [
@@ -2967,6 +3359,20 @@
   },
   {
    "flags": [
+    "--route-prior"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
+  },
+  {
+   "flags": [
     "--seed"
    ],
    "negations": [],
@@ -2978,6 +3384,48 @@
    "help": "enable sampling with this Philox seed",
    "kind": "text",
    "documented": true
+  },
+  {
+   "flags": [
+    "--session-cache-dir"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
+  },
+  {
+   "flags": [
+    "--session-cache-max-gib"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
+  },
+  {
+   "flags": [
+    "--session-cache-slots"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
   },
   {
    "flags": [
@@ -3048,20 +3496,6 @@
    "help": "--serve: read at most N fresh text tokens through the decode windows instead of the batched prompt path (default 64, or 24 on Windows Strix Halo with a UD-Q4_K_XL set, where the batched path is quicker from 26 tokens; 0 = off)",
    "kind": "int",
    "documented": true
-  },
-  {
-   "flags": [
-    "--sl"
-   ],
-   "negations": [],
-   "arg": null,
-   "choices": [],
-   "section": "",
-   "kind": "unknown",
-   "env": null,
-   "default": null,
-   "help": "",
-   "documented": false
   },
   {
    "flags": [
@@ -3219,6 +3653,20 @@
   },
   {
    "flags": [
+    "--ssd-mirror"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
+  },
+  {
+   "flags": [
     "--stage-timing"
    ],
    "negations": [],
@@ -3300,20 +3748,6 @@
    "help": "prompt lookup: draft from an earlier repeat of the last N+ tokens of context when it pays (default 3; 0 = MTP only)",
    "kind": "int",
    "documented": true
-  },
-  {
-   "flags": [
-    "--sy"
-   ],
-   "negations": [],
-   "arg": null,
-   "choices": [],
-   "section": "",
-   "kind": "unknown",
-   "env": null,
-   "default": null,
-   "help": "",
-   "documented": false
   },
   {
    "flags": [
@@ -3443,7 +3877,21 @@
   },
   {
    "flags": [
-    "--u0"
+    "--tv"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
+  },
+  {
+   "flags": [
+    "--ur"
    ],
    "negations": [],
    "arg": null,
@@ -3569,6 +4017,20 @@
   },
   {
    "flags": [
+    "--verify-shard2"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
+  },
+  {
+   "flags": [
     "--version"
    ],
    "negations": [],
@@ -3594,6 +4056,20 @@
    "help": "--serve takes images too (GENI requests; embeddings from strata-vision)",
    "kind": "toggle",
    "documented": true
+  },
+  {
+   "flags": [
+    "--vision-mode"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
   },
   {
    "flags": [
@@ -3628,18 +4104,32 @@
     "--vram-reserve-later-mib"
    ],
    "negations": [],
-   "arg": null,
+   "arg": "N",
    "choices": [],
    "section": "",
-   "kind": "unknown",
    "env": null,
    "default": null,
-   "help": "",
-   "documented": false
+   "help": "VRAM reserve (MiB) on later cards of a layer split (default: inherits --vram-reserve-mib when unset)",
+   "kind": "int",
+   "documented": true
   },
   {
    "flags": [
     "--vram-reserve-mib"
+   ],
+   "negations": [],
+   "arg": "N",
+   "choices": [],
+   "section": "",
+   "env": null,
+   "default": "700",
+   "help": "VRAM (MiB) kept free for other programs, graphs, and the head (default 700; auto-adjusted on low-VRAM and WDDM cards)",
+   "kind": "int",
+   "documented": true
+  },
+  {
+   "flags": [
+    "--vram-segment-mib"
    ],
    "negations": [],
    "arg": null,
@@ -3653,7 +4143,7 @@
   },
   {
    "flags": [
-    "--vram-segment-mib"
+    "--vw"
    ],
    "negations": [],
    "arg": null,
@@ -3748,6 +4238,48 @@
    "help": "the trained context the correction targets (0 = the model file's original_context_length, else its context_length, else 262144)",
    "kind": "int",
    "documented": true
+  },
+  {
+   "flags": [
+    "--yk"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
+  },
+  {
+   "flags": [
+    "--yy"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
+  },
+  {
+   "flags": [
+    "--z8"
+   ],
+   "negations": [],
+   "arg": null,
+   "choices": [],
+   "section": "",
+   "kind": "unknown",
+   "env": null,
+   "default": null,
+   "help": "",
+   "documented": false
   }
  ]
 }

@@ -1,0 +1,20 @@
+prose_0      prose     pt=    65 ct= 512 decode=  180.0 t/s prefill=  372.8
+prose_1      prose     pt=    65 ct= 512 decode=  206.8 t/s prefill=  403.4
+prose_2      prose     pt=    71 ct= 512 decode=  204.2 t/s prefill=  432.7
+prose_3      prose     pt=    68 ct= 512 decode=  178.6 t/s prefill=  376.5
+code_0       code      pt=    72 ct= 512 decode=  269.8 t/s prefill=  435.4
+code_1       code      pt=    69 ct= 512 decode=  306.2 t/s prefill=  333.0
+code_2       code      pt=    64 ct= 512 decode=  264.7 t/s prefill=  332.5
+code_3       code      pt=    59 ct= 512 decode=  256.8 t/s prefill=  347.0
+json_0       json      pt=    80 ct= 768 decode=  281.9 t/s prefill=  440.5
+json_1       json      pt=    74 ct= 674 decode=  354.8 t/s prefill=  420.2
+edit_0       edit      pt=  1680 ct= 768 decode=  372.2 t/s prefill= 2982.2
+edit_1       edit      pt=  1673 ct= 768 decode=  422.5 t/s prefill= 3066.1
+long8k_0     long_8k   pt=  9585 ct= 384 decode=  199.4 t/s prefill= 3640.5
+long8k_1     long_8k   pt= 10635 ct= 384 decode=  204.1 t/s prefill= 3709.0
+long16k_0    long_16k  pt= 21116 ct= 384 decode=  200.5 t/s prefill= 3710.1
+long16k_1    long_16k  pt= 22192 ct= 384 decode=  204.2 t/s prefill= 3717.8
+overall decode_tps_micro=251.04
+LONG {'prompt': 18286, 'out': 441, 'finish': 'stop', 'pp': 3726, 'tg': 207.7, 'found': 5, 'repeated': 0.0}
+LONG {'prompt': 41910, 'out': 503, 'finish': 'stop', 'pp': 3733, 'tg': 190.3, 'found': 5, 'repeated': 0.0}
+LONG {'prompt': 111108, 'out': 488, 'finish': 'stop', 'pp': 3562, 'tg': 174.0, 'found': 5, 'repeated': 0.0}

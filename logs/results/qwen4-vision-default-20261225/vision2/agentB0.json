@@ -1,0 +1,42 @@
+{
+ "id": "chatcmpl-b121077941384004b925eb64",
+ "object": "chat.completion",
+ "created": 1798259986,
+ "model": "qwen4-35b-a3b-gsq-rco-iq3_xxs",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "Agent B ran a no-rebuild Strata plat-tier tuning sweep (19 arms, flags/env/taskset only), keeping just the `--vram-reserve-mib 832` insurance and rejecting `--spec 5`, `STRATA_GR_NORM_FAST=1` and the English draft vocab with measured numbers, then shipped the sweep harness, a tuning skill, an upstream-distance audit and a draft post \u2014 while correcting two false claims in `AGENTS.md`'s tier description (GR-norm-fast and huge-page THP), fixing several wrong tool commands and skill paths, and in parallel adding",
+    "reasoning_content": "The user wants a one-line summary of this long changelog/agent report.\n\nLet me condense: Agent B ran a Strata tuning A/B sweep on the served plat tier, rejected several flag/env arms with numbers, kept the 832 MiB VRAM reserve as insurance, added a new tuning sweep script, skill, audit doc, corrected AGENTS.md's two false tier claims, and also added media-lane features (sampler/scheduler, keyframes, endpoint resolution, MiniMax H3 turbo LoRA pins) plus lots of TUI/stack cleanup.\n\nOne line."
+   },
+   "finish_reason": "length"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 17286,
+  "completion_tokens": 250,
+  "total_tokens": 17536,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 124
+  },
+  "service_tier": "standard"
+ },
+ "timings": {
+  "cache_n": 0,
+  "prompt_n": 17286,
+  "prompt_ms": 4578.9,
+  "prompt_per_token_ms": 0.265,
+  "prompt_per_second": 3775.1,
+  "predicted_n": 250,
+  "predicted_ms": 1474.2,
+  "predicted_per_token_ms": 5.897,
+  "predicted_per_second": 169.6,
+  "draft_n": 239,
+  "draft_n_accepted": 122
+ }
+}

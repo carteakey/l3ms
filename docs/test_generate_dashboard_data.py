@@ -199,13 +199,13 @@ models:
 
         payload = json.loads(js.split("window.L3MS_DASHBOARD = ", 1)[1].rsplit(";", 1)[0])
         by_id = {m["id"]: m for m in payload["models"]}
-        self.assertEqual(by_id["qwen4-35b-a3b"]["tps"], 225.1)
+        self.assertEqual(by_id["qwen4-35b-a3b"]["tps"], 241.9)
         self.assertTrue(by_id["qwen4-35b-a3b"]["preload"])
         self.assertEqual(by_id["qwen4-35b-a3b"]["resolvedProfile"]["quant"], "IQ3_XXS")
         self.assertEqual(by_id["qwen4-35b-a3b"]["resolvedProfile"]["drafter"], "dflash2")
         self.assertTrue(
             by_id["qwen4-35b-a3b"]["benchmarkUrl"].endswith(
-                "logs/results/qwen4-strata0189-20261222/README.md"
+                "logs/results/qwen4-strata0197-20261229/README.md"
             )
         )
         archived_q4 = [a for a in payload["archived"] if a.get("profiles") == "qwen4-35b-a3b-q4"]
@@ -404,7 +404,7 @@ models:
             self.assertEqual(rendered_no_vendor, checked_in)
 
             # Mutating the Strata JSON drafter under qwen4-35b-a3b must fail loudly.
-            qwen4_cfg_path = strata_dir / "strata-qwen4-35b-a3b-iq3xxs-df2-k8v4.json"
+            qwen4_cfg_path = strata_dir / "strata-qwen4-35b-a3b-iq3xxs-df2-k8v4-vision.json"
             qwen4_cfg = json.loads(qwen4_cfg_path.read_text(encoding="utf-8"))
             qwen4_cfg["args"] = [
                 "mtp" if a == "dflash2" else a for a in qwen4_cfg["args"]

@@ -1,0 +1,42 @@
+{
+ "id": "chatcmpl-d6658ba7c78d46d6acd3b2c7",
+ "object": "chat.completion",
+ "created": 1798259975,
+ "model": "qwen4-35b-a3b-gsq-rco-iq3_xxs",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "",
+    "reasoning_content": "The user wants a Python module with an LRU cache class, a TTL variant, and unit tests for both. Let me write clean, well-documented code.\n\nI'll write a single module file (say `caching.py`) containing:\n- `LRUCache` \u2014 a fixed-capacity least-recently-used cache, probably implemented with `collections.OrderedDict` or with doubly-linked list + dict. Using OrderedDict is idiomatic and clear. Maybe also show a `__getitem__`, `get`, `set`, `peek`, `touch`, `size`, `capacity`, thread-safety maybe optional. Let's keep it focused but robust.\n- `TTLCache` \u2014 items expire after a TTL. Options: lazy expiry on access plus periodic cleanup. Maybe a generic that takes a callable clock for testability (important for unit tests so we don't need `time.sleep`).\n- Possibly a `TTLCache` with maxsize too? Keep it simple: TTLCache(items expire), plus maybe a combined note.\n\nAlso unit tests with `unittest`, using a fake clock so TTL tests are fast and deterministic.\n\nLet me design:\n\n```python\n\"\"\"Tiny caching utilities: an LRU cache and a TTL cache.\"\"\"\n\nfrom __future__ import annotations\n\nimport threading\nfrom collections import OrderedDict\nfrom typing import Any, Callable, Hashable, Iterator, MutableMapping, Optional\n\n_MISSING = object()\n```\n\nLRUCache:\n\n```python\nclass LRUCache:\n    \"\"\"Least-recently-used cache with a fixed maximum number of entries.\n\n    Reads (``cache[key]``) and writes (``cache[key] = value``) count as \"use\".\n    Eviction happens on insert when the cache is full.\n    \"\"\"\n\n    __slots__ = (\"_capacity\", \"_data\", \"_lock\", \"_hits\", \"_misses\", \"_evictions\")\n\n    def __init__(self, capacity: int) -> None:\n        if capacity < 1:\n            raise ValueError(\"capacity must be >= 1\")\n        self._capacity = capacity\n        self._data: OrderedDict[Hashable, Any] = OrderedDict()\n        self._lock = threading.RLock()\n        ...\n```\n\nHmm, thread safety with OrderedDict operations: OrderedDict mutation is atomic enough at the bytecode level? Actually not fully; use a lock. I'll include an RLock and guard operations. But should I include locking? It adds complexity but is realistic. I'll include it but keep it tidy. Actually, maybe I'll make it simpler and note thread-safety is not guaranteed... Hmm. Many people would want the lock. I'll include a lock and document it. But careful: `stats` reading with lock too.\n\nActually let me reconsider: keeping it simpler makes the tests cleaner and the module more readable. I'll include a `threading.Lock` guarded around each public method \u2014 it's ~a few extra lines and I can test concurrency lightly. Let's do it.\n\nMethods for LRUCache:\n- `capacity` property\n- `__len__`\n- `__contains__`\n- `get(key, default=None)` \u2014 records use (moves to end)\n- `__getitem__` \u2014 raises KeyError\n- `set` / `__setitem__`\n- `__delitem__`\n- `peek(key, default)` \u2014 no LRU update\n- `touch(key)` \u2014 mark recently used without value change? Optional.\n- `pop`, `clear`\n- `keys()` in MRU order? Let's provide `keys()` from least-recently-used to most-recently-used? Ambiguity. I'll document: ordered from least-recently used to most-recently used (eviction order). Provide `items()` similarly.\n- stats: `hits`, `misses`, `evictions`, and `hit_rate` property, plus `reset_stats()`.\n- `__repr__`\n\nAlso a decorator helper? Maybe `@lru_cache` style decorator using the class with a key of args. Could be a nice bonus: `def cached(func)`. Hmm, scope creep. Maybe include a small `memoize` decorator as a bonus \u2014 it's useful and testable. I'll include a compact one"
+   },
+   "finish_reason": "length"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 43,
+  "completion_tokens": 900,
+  "total_tokens": 943,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 900
+  },
+  "service_tier": "standard"
+ },
+ "timings": {
+  "cache_n": 0,
+  "prompt_n": 43,
+  "prompt_ms": 116.5,
+  "prompt_per_token_ms": 2.709,
+  "prompt_per_second": 369.1,
+  "predicted_n": 900,
+  "predicted_ms": 4427.0,
+  "predicted_per_token_ms": 4.919,
+  "predicted_per_second": 203.3,
+  "draft_n": 901,
+  "draft_n_accepted": 516
+ }
+}

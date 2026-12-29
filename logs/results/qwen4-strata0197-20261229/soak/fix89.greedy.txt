@@ -1,0 +1,12 @@
+{'i': 0, 'chars': 30000, 'ok': True, 'prompt': 9595, 's': 3.8}
+{'i': 1, 'chars': 36000, 'ok': True, 'prompt': 13151, 's': 4.7}
+{'i': 2, 'chars': 45000, 'ok': True, 'prompt': 14458, 's': 5.0}
+{'i': 3, 'chars': 62000, 'ok': True, 'prompt': 18836, 's': 6.4}
+{'i': 4, 'chars': 33000, 'ok': True, 'prompt': 10359, 's': 4.2}
+{'i': 5, 'chars': 80000, 'ok': True, 'prompt': 25222, 's': 8.6}
+{'i': 6, 'chars': 40000, 'ok': True, 'prompt': 11869, 's': 7.1}
+{'i': 7, 'chars': 100000, 'ok': True, 'prompt': 32199, 's': 9.9}
+{'i': 8, 'chars': 52000, 'ok': True, 'prompt': 17760, 's': 9.4}
+{'i': 9, 'chars': 31000, 'ok': True, 'prompt': 10225, 's': 8.1}
+{'i': 10, 'chars': 70000, 'ok': True, 'prompt': 22160, 's': 11.8}
+{'i': 11, 'chars': 90000, 'ok': True, 'prompt': 34658, 's': 10.6}

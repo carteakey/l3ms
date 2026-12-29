@@ -1,0 +1,52 @@
+{
+ "id": "chatcmpl-e44bbbda746f41cbb22f27f2",
+ "object": "chat.completion",
+ "created": 1798259973,
+ "model": "qwen4-35b-a3b-gsq-rco-iq3_xxs",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": null,
+    "reasoning_content": "The user is asking about the weather in Paris. It's a simple question.",
+    "tool_calls": [
+     {
+      "id": "call_4ecda9f4f51d4778a4832caf",
+      "type": "function",
+      "function": {
+       "name": "get_weather",
+       "arguments": "{\"city\":\"Paris\"}"
+      }
+     }
+    ]
+   },
+   "finish_reason": "tool_calls"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 297,
+  "completion_tokens": 43,
+  "total_tokens": 340,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 17
+  },
+  "service_tier": "standard"
+ },
+ "timings": {
+  "cache_n": 0,
+  "prompt_n": 297,
+  "prompt_ms": 214.4,
+  "prompt_per_token_ms": 0.722,
+  "prompt_per_second": 1385.3,
+  "predicted_n": 43,
+  "predicted_ms": 233.0,
+  "predicted_per_token_ms": 5.419,
+  "predicted_per_second": 184.5,
+  "draft_n": 64,
+  "draft_n_accepted": 26
+ }
+}

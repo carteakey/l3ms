@@ -11,6 +11,11 @@ Captures the architectural differences between ISTA-DASLab's **IQ** and **Scalar
 | 2026-12-16 | `v0.2.33` | `0.1.83` skipped | - | Only the calibrated `STRP` profile taken | §3.4 |
 | 2026-12-23 | `v0.2.38` (Qwen4 engine unchanged since `v0.2.37`) | `0.1.89` | `0.1.90` | **Live on `qwen4-35b-a3b` only**: engine defaults, no Tier-1 env, no `--pcie-frac` | §3.5 |
 | 2026-12-23 | - | - | - | `-q4`, `-vision`, `-loop`, `-llama` and the `UD-Q4_K_XL` files removed; numbers for them below are history | [record](.archive/retired-2026-12-23/README.md) |
+| 2026-12-25 | same | `0.1.89` | `0.1.90` | **Live**: `qwen4-35b-a3b` now reads pictures (`--vision`, Unsloth `mmproj-BF16.gguf`, encoder on the CPU). Text speed unchanged, up to 1 GB more RAM. Rollback: point `strata_q4_next_iq3xxs_config` back to the JSON without `-vision` | [test](../logs/results/qwen4-vision-default-20261225/README.md) |
+| 2026-12-28 | same | `0.1.89` | `0.1.90` | **Not promoted**: Unsloth `UD-IQ3_XXS` (Dynamic v3.5). Greedy writing was 9% slower (5,011 expert slots, not 6,100) and next-word accuracy tied. The two long-prompt crashes in the test match a known `0.1.89` bug, not a fault of this quant: the live GSQ quant hit the same error on 2026-12-28 at 20:04 ([#10724](https://github.com/Niko1221/Strata/issues/10724), Qwen4 fix published in `0.1.93`, [#11057](https://github.com/Niko1221/Strata/issues/11057)). Files kept; retest on a newer engine | [test](../logs/results/qwen4-ud35-iq3xxs-20261228/README.md) |
+| 2026-12-29 | same | `0.1.89` | `0.1.90` | Live for a few hours, removed with the move to `0.1.97`: `STRATA_PREFILL_LAYER_MAJOR=0` added as the reported workaround for the #10724 crash. Not proven here: our soak never entered the faulty path. | [test](../logs/results/qwen4-strata0197-20261229/README.md) |
+| 2026-12-29 | `v0.2.45` | `0.1.97` | `0.1.97` | **Live**: reads 10 to 16% faster, writes the same, same quality, no crashes, no env switches. Picture and 32K-prompt requests checked on the live model. Rollback: restore `.local/backups/strata-qwen4-35b-a3b-iq3xxs-df2-k8v4-vision.json.bak-20261229-134800-0189` and set `strata_q4_main_python` / `strata_q4_main_server` back to Control `0.1.90`, in both copies of `llama-swap.yaml` | [test](../logs/results/qwen4-strata0197-20261229/README.md) |
+| 2026-12-29 | `v0.2.45` | `0.1.97` | `0.1.97` | **Not promoted**: `UD-IQ3_XXS` retest. No crash, but writes 9 to 10% slower and next-word accuracy tied | [test](../logs/results/qwen4-strata0197-20261229/README.md) |
 
 Update recipe: unpack the release beside the live version, leave the machine alone, and run
 `bench-models/qwen4-engine-upgrade.sh ENGINE CONTROL`. It runs live / new / new without the env switches / live, then the quality
@@ -27,9 +32,8 @@ Evidence dirs:
 
 ## 1. Live Serving Matrix
 
-**Since 2026-12-23 `qwen4-35b-a3b` runs engine `0.1.89` with Control `0.1.90` and the engine's own defaults (§3.5): 6,173 expert slots plus a CPU
-pool for the rest.** The other three Strata profiles stay on `0.1.81` / `0.1.82`, because `UD-Q4_K_XL` has not been through the
-quality gate on `0.1.89`. The `qwen4-35b-a3b` slot and speed figures in the table below are from `0.1.81`.
+**Since 2026-12-29 `qwen4-35b-a3b` runs engine and Control `0.1.97` with the engine's own defaults: 6,531 expert slots plus a CPU pool
+for the rest** ([test](../logs/results/qwen4-strata0197-20261229/README.md)). The slot and speed figures in the table below are from `0.1.81`.
 
 All four Qwen4 Strata profiles run on the unified `strata` binary from `strata-q4-lite-0.1.81-linux-x86_64-cuda-cuda13` with Control `0.1.82` and the verified PR `#9141` `0-ULP` Tier-1 env block (`vendor/strata-q4-next/components/`). Legacy `0.1.78`/`0.1.77` and `vendor/strata-q4` (`0.1.74`) binaries remain on disk for instant rollback.
 

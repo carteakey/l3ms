@@ -1,0 +1,60 @@
+{
+ "id": "chatcmpl-ac8195cf65dd411b90d9480c",
+ "object": "chat.completion",
+ "created": 1798259654,
+ "model": "qwen4-35b-a3b-gsq-rco-iq3_xxs",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "I'll read both files now.",
+    "reasoning_content": "Simple coding question, no file context needed. Just directly answer the code. Language unspecified \u2014 provide something common (Python or JS). Keep it concise.",
+    "tool_calls": [
+     {
+      "id": "call_1752acec6a1d480e9f722d49",
+      "type": "function",
+      "function": {
+       "name": "read_file",
+       "arguments": "{\"path\":\"/etc/hosts\",\"max_lines\":20}"
+      }
+     },
+     {
+      "id": "call_3dd3ccf2fde74bcdb54adb0a",
+      "type": "function",
+      "function": {
+       "name": "read_file",
+       "arguments": "{\"path\":\"/etc/fstab\",\"max_lines\":20}"
+      }
+     }
+    ]
+   },
+   "finish_reason": "tool_calls"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 314,
+  "completion_tokens": 117,
+  "total_tokens": 431,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 31
+  },
+  "service_tier": "standard"
+ },
+ "timings": {
+  "cache_n": 0,
+  "prompt_n": 314,
+  "prompt_ms": 246.5,
+  "prompt_per_token_ms": 0.785,
+  "prompt_per_second": 1273.8,
+  "predicted_n": 117,
+  "predicted_ms": 875.9,
+  "predicted_per_token_ms": 7.486,
+  "predicted_per_second": 133.6,
+  "draft_n": 178,
+  "draft_n_accepted": 62
+ }
+}

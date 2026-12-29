@@ -1,0 +1,2 @@
+True {'later_turns_with_thinking': 1.0, 'n': 60, 'tokens_per_turn': 463, 'last_prompt_mean': 2391}
+False {'later_turns_with_thinking': 1.0, 'n': 60, 'tokens_per_turn': 594, 'last_prompt_mean': 915}

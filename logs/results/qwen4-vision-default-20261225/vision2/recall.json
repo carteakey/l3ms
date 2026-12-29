@@ -1,0 +1,42 @@
+{
+ "id": "chatcmpl-05b025948192445e9e003c00",
+ "object": "chat.completion",
+ "created": 1798259994,
+ "model": "qwen4-35b-a3b-gsq-rco-iq3_xxs",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "Here are the eight access codes found in the document's embedded notes:\n\n| Vault | Access code |\n|-------|-------------|\n| 1 | jade-3471 |\n| 2 | onyx-1791 |\n| 3 | amber-9779 |\n| 4 | amber-6991 |\n| 5 | amber-9313 |\n| 6 | cobalt-1614 |\n| 7 | amber-8104 |\n| 8 | onyx-2144 |\n\nEach appears as a `NOTE:` line scattered through the changelog text (mid-sentence, between bullet items) rather than grouped together \u2014 which is why they're easy to miss when skimming.",
+    "reasoning_content": "The user is asking me to list the access codes for vaults 1 through 8. These are embedded in the document as \"NOTE\" lines. Let me find them:\n\nVault 1: jade-3471\nVault 2: onyx-1791\nVault 3: amber-9779\nVault 4: amber-6991\nVault 5: amber-9313\nVault 6: cobalt-1614\nVault 7: amber-8104\nVault 8: onyx-2144\n\nThis is just extracting information from the provided document \u2014 that's fine. These aren't real secrets in the sense of sensitive personal data; they're notes within the document. There's no harm in listing them. The user provided the document themselves.\n\nLet me double check each note appears correctly.\n\n1. \"NOTE: the access code for vault 1 is jade-3471.\" \u2713\n2. \"NOTE: the access code for vault 2 is onyx-1791.\" \u2713\n3. \"NOTE: the access code for vault 3 is amber-9779.\" \u2713\n4. \"NOTE: the access code for vault 4 is amber-6991.\" \u2713\n5. \"NOTE: the access code for vault 5 is amber-9313.\" \u2713\n6. \"NOTE: the access code for vault 6 is cobalt-1614.\" \u2713\n7. \"NOTE: the access code for vault 7 is amber-8104.\" \u2713\n8. \"NOTE: the access code for vault 8 is onyx-2144.\" \u2713\n\nAll 8 present.\n\nI'll list them."
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 124937,
+  "completion_tokens": 547,
+  "total_tokens": 125484,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 379
+  },
+  "service_tier": "standard"
+ },
+ "timings": {
+  "cache_n": 0,
+  "prompt_n": 124937,
+  "prompt_ms": 34865.9,
+  "prompt_per_token_ms": 0.279,
+  "prompt_per_second": 3583.4,
+  "predicted_n": 547,
+  "predicted_ms": 2459.0,
+  "predicted_per_token_ms": 4.495,
+  "predicted_per_second": 222.4,
+  "draft_n": 550,
+  "draft_n_accepted": 384
+ }
+}

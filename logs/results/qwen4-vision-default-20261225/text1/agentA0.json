@@ -1,0 +1,42 @@
+{
+ "id": "chatcmpl-92b272c21727424890ee4da1",
+ "object": "chat.completion",
+ "created": 1798259661,
+ "model": "qwen4-35b-a3b-gsq-rco-iq3_xxs",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "A dense changelog for the l3ms local-inference stack (Nov 25 \u2013 Dec 23, 2026, spanning releases up to 1.2.0) that logs continuous tuning of served models \u2014 NemoChonk 95B-A7B on MegaChonk/chonk.cpp, Qwen4-35B-A3B on Strata, Inkling/Qwen3.8 on PolyStrata-lean, plus ASR, music and decision profiles \u2014 with measured KLD quality gates, prefill/decode speed gains, VRAM/RAM fixes (including moving the vision encoder back to host RAM after an mtmd OOM), a heavily reworked Rust TUI (Overview telemetry,",
+    "reasoning_content": "The user wants a one-line summary of the changelog. Let me summarize concisely.\n\nThe changelog covers work on l3ms \u2014 a local model serving stack (llama-swap, Strata/chonk.cpp engines, Rust TUI) \u2014 from 2026-11-25 through 2026-12-23 (plus a 1.2.0 release and earlier). One line."
+   },
+   "finish_reason": "length"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 19800,
+  "completion_tokens": 250,
+  "total_tokens": 20050,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 95
+  },
+  "service_tier": "standard"
+ },
+ "timings": {
+  "cache_n": 0,
+  "prompt_n": 19800,
+  "prompt_ms": 5950.0,
+  "prompt_per_token_ms": 0.301,
+  "prompt_per_second": 3327.7,
+  "predicted_n": 250,
+  "predicted_ms": 1604.4,
+  "predicted_per_token_ms": 6.418,
+  "predicted_per_second": 155.8,
+  "draft_n": 264,
+  "draft_n_accepted": 140
+ }
+}

@@ -1,0 +1,1170 @@
+{
+ "kept": {
+  "later_turns_with_thinking": 1.0,
+  "n": 60,
+  "tokens_per_turn": 490,
+  "last_prompt_mean": 2467,
+  "rows": [
+   {
+    "task": 0,
+    "turn": 0,
+    "thought": true,
+    "tokens": 466,
+    "prompt": 85,
+    "finish": "stop"
+   },
+   {
+    "task": 0,
+    "turn": 1,
+    "thought": true,
+    "tokens": 204,
+    "prompt": 586,
+    "finish": "stop"
+   },
+   {
+    "task": 0,
+    "turn": 2,
+    "thought": true,
+    "tokens": 526,
+    "prompt": 822,
+    "finish": "stop"
+   },
+   {
+    "task": 0,
+    "turn": 3,
+    "thought": true,
+    "tokens": 412,
+    "prompt": 1396,
+    "finish": "stop"
+   },
+   {
+    "task": 0,
+    "turn": 4,
+    "thought": true,
+    "tokens": 324,
+    "prompt": 1863,
+    "finish": "stop"
+   },
+   {
+    "task": 0,
+    "turn": 5,
+    "thought": true,
+    "tokens": 366,
+    "prompt": 2232,
+    "finish": "stop"
+   },
+   {
+    "task": 1,
+    "turn": 0,
+    "thought": true,
+    "tokens": 685,
+    "prompt": 83,
+    "finish": "stop"
+   },
+   {
+    "task": 1,
+    "turn": 1,
+    "thought": true,
+    "tokens": 265,
+    "prompt": 803,
+    "finish": "stop"
+   },
+   {
+    "task": 1,
+    "turn": 2,
+    "thought": true,
+    "tokens": 315,
+    "prompt": 1100,
+    "finish": "stop"
+   },
+   {
+    "task": 1,
+    "turn": 3,
+    "thought": true,
+    "tokens": 398,
+    "prompt": 1463,
+    "finish": "stop"
+   },
+   {
+    "task": 1,
+    "turn": 4,
+    "thought": true,
+    "tokens": 598,
+    "prompt": 1916,
+    "finish": "stop"
+   },
+   {
+    "task": 1,
+    "turn": 5,
+    "thought": true,
+    "tokens": 552,
+    "prompt": 2559,
+    "finish": "stop"
+   },
+   {
+    "task": 2,
+    "turn": 0,
+    "thought": true,
+    "tokens": 160,
+    "prompt": 83,
+    "finish": "stop"
+   },
+   {
+    "task": 2,
+    "turn": 1,
+    "thought": true,
+    "tokens": 258,
+    "prompt": 278,
+    "finish": "stop"
+   },
+   {
+    "task": 2,
+    "turn": 2,
+    "thought": true,
+    "tokens": 704,
+    "prompt": 568,
+    "finish": "stop"
+   },
+   {
+    "task": 2,
+    "turn": 3,
+    "thought": true,
+    "tokens": 455,
+    "prompt": 1320,
+    "finish": "stop"
+   },
+   {
+    "task": 2,
+    "turn": 4,
+    "thought": true,
+    "tokens": 298,
+    "prompt": 1830,
+    "finish": "stop"
+   },
+   {
+    "task": 2,
+    "turn": 5,
+    "thought": true,
+    "tokens": 608,
+    "prompt": 2173,
+    "finish": "stop"
+   },
+   {
+    "task": 3,
+    "turn": 0,
+    "thought": true,
+    "tokens": 474,
+    "prompt": 83,
+    "finish": "stop"
+   },
+   {
+    "task": 3,
+    "turn": 1,
+    "thought": true,
+    "tokens": 100,
+    "prompt": 592,
+    "finish": "stop"
+   },
+   {
+    "task": 3,
+    "turn": 2,
+    "thought": true,
+    "tokens": 235,
+    "prompt": 724,
+    "finish": "stop"
+   },
+   {
+    "task": 3,
+    "turn": 3,
+    "thought": true,
+    "tokens": 406,
+    "prompt": 1007,
+    "finish": "stop"
+   },
+   {
+    "task": 3,
+    "turn": 4,
+    "thought": true,
+    "tokens": 404,
+    "prompt": 1468,
+    "finish": "stop"
+   },
+   {
+    "task": 3,
+    "turn": 5,
+    "thought": true,
+    "tokens": 711,
+    "prompt": 1917,
+    "finish": "stop"
+   },
+   {
+    "task": 4,
+    "turn": 0,
+    "thought": true,
+    "tokens": 566,
+    "prompt": 82,
+    "finish": "stop"
+   },
+   {
+    "task": 4,
+    "turn": 1,
+    "thought": true,
+    "tokens": 443,
+    "prompt": 683,
+    "finish": "stop"
+   },
+   {
+    "task": 4,
+    "turn": 2,
+    "thought": true,
+    "tokens": 433,
+    "prompt": 1158,
+    "finish": "stop"
+   },
+   {
+    "task": 4,
+    "turn": 3,
+    "thought": true,
+    "tokens": 433,
+    "prompt": 1639,
+    "finish": "stop"
+   },
+   {
+    "task": 4,
+    "turn": 4,
+    "thought": true,
+    "tokens": 401,
+    "prompt": 2127,
+    "finish": "stop"
+   },
+   {
+    "task": 4,
+    "turn": 5,
+    "thought": true,
+    "tokens": 704,
+    "prompt": 2573,
+    "finish": "stop"
+   },
+   {
+    "task": 5,
+    "turn": 0,
+    "thought": true,
+    "tokens": 305,
+    "prompt": 83,
+    "finish": "stop"
+   },
+   {
+    "task": 5,
+    "turn": 1,
+    "thought": true,
+    "tokens": 210,
+    "prompt": 423,
+    "finish": "stop"
+   },
+   {
+    "task": 5,
+    "turn": 2,
+    "thought": true,
+    "tokens": 666,
+    "prompt": 665,
+    "finish": "stop"
+   },
+   {
+    "task": 5,
+    "turn": 3,
+    "thought": true,
+    "tokens": 435,
+    "prompt": 1379,
+    "finish": "stop"
+   },
+   {
+    "task": 5,
+    "turn": 4,
+    "thought": true,
+    "tokens": 443,
+    "prompt": 1869,
+    "finish": "stop"
+   },
+   {
+    "task": 5,
+    "turn": 5,
+    "thought": true,
+    "tokens": 1126,
+    "prompt": 2357,
+    "finish": "stop"
+   },
+   {
+    "task": 6,
+    "turn": 0,
+    "thought": true,
+    "tokens": 411,
+    "prompt": 84,
+    "finish": "stop"
+   },
+   {
+    "task": 6,
+    "turn": 1,
+    "thought": true,
+    "tokens": 356,
+    "prompt": 530,
+    "finish": "stop"
+   },
+   {
+    "task": 6,
+    "turn": 2,
+    "thought": true,
+    "tokens": 631,
+    "prompt": 918,
+    "finish": "stop"
+   },
+   {
+    "task": 6,
+    "turn": 3,
+    "thought": true,
+    "tokens": 1106,
+    "prompt": 1597,
+    "finish": "stop"
+   },
+   {
+    "task": 6,
+    "turn": 4,
+    "thought": true,
+    "tokens": 982,
+    "prompt": 2758,
+    "finish": "stop"
+   },
+   {
+    "task": 6,
+    "turn": 5,
+    "thought": true,
+    "tokens": 934,
+    "prompt": 3785,
+    "finish": "stop"
+   },
+   {
+    "task": 7,
+    "turn": 0,
+    "thought": true,
+    "tokens": 667,
+    "prompt": 84,
+    "finish": "stop"
+   },
+   {
+    "task": 7,
+    "turn": 1,
+    "thought": true,
+    "tokens": 433,
+    "prompt": 786,
+    "finish": "stop"
+   },
+   {
+    "task": 7,
+    "turn": 2,
+    "thought": true,
+    "tokens": 870,
+    "prompt": 1251,
+    "finish": "stop"
+   },
+   {
+    "task": 7,
+    "turn": 3,
+    "thought": true,
+    "tokens": 914,
+    "prompt": 2169,
+    "finish": "stop"
+   },
+   {
+    "task": 7,
+    "turn": 4,
+    "thought": true,
+    "tokens": 1210,
+    "prompt": 3138,
+    "finish": "stop"
+   },
+   {
+    "task": 7,
+    "turn": 5,
+    "thought": true,
+    "tokens": 1462,
+    "prompt": 4393,
+    "finish": "stop"
+   },
+   {
+    "task": 8,
+    "turn": 0,
+    "thought": true,
+    "tokens": 238,
+    "prompt": 82,
+    "finish": "stop"
+   },
+   {
+    "task": 8,
+    "turn": 1,
+    "thought": true,
+    "tokens": 170,
+    "prompt": 355,
+    "finish": "stop"
+   },
+   {
+    "task": 8,
+    "turn": 2,
+    "thought": true,
+    "tokens": 139,
+    "prompt": 557,
+    "finish": "stop"
+   },
+   {
+    "task": 8,
+    "turn": 3,
+    "thought": true,
+    "tokens": 377,
+    "prompt": 744,
+    "finish": "stop"
+   },
+   {
+    "task": 8,
+    "turn": 4,
+    "thought": true,
+    "tokens": 242,
+    "prompt": 1176,
+    "finish": "stop"
+   },
+   {
+    "task": 8,
+    "turn": 5,
+    "thought": true,
+    "tokens": 787,
+    "prompt": 1463,
+    "finish": "stop"
+   },
+   {
+    "task": 9,
+    "turn": 0,
+    "thought": true,
+    "tokens": 148,
+    "prompt": 80,
+    "finish": "stop"
+   },
+   {
+    "task": 9,
+    "turn": 1,
+    "thought": true,
+    "tokens": 265,
+    "prompt": 263,
+    "finish": "stop"
+   },
+   {
+    "task": 9,
+    "turn": 2,
+    "thought": true,
+    "tokens": 280,
+    "prompt": 560,
+    "finish": "stop"
+   },
+   {
+    "task": 9,
+    "turn": 3,
+    "thought": true,
+    "tokens": 440,
+    "prompt": 888,
+    "finish": "stop"
+   },
+   {
+    "task": 9,
+    "turn": 4,
+    "thought": true,
+    "tokens": 274,
+    "prompt": 1383,
+    "finish": "stop"
+   },
+   {
+    "task": 9,
+    "turn": 5,
+    "thought": true,
+    "tokens": 624,
+    "prompt": 1702,
+    "finish": "stop"
+   },
+   {
+    "task": 10,
+    "turn": 0,
+    "thought": true,
+    "tokens": 374,
+    "prompt": 85,
+    "finish": "stop"
+   },
+   {
+    "task": 10,
+    "turn": 1,
+    "thought": true,
+    "tokens": 191,
+    "prompt": 494,
+    "finish": "stop"
+   },
+   {
+    "task": 10,
+    "turn": 2,
+    "thought": true,
+    "tokens": 265,
+    "prompt": 717,
+    "finish": "stop"
+   },
+   {
+    "task": 10,
+    "turn": 3,
+    "thought": true,
+    "tokens": 509,
+    "prompt": 1030,
+    "finish": "stop"
+   },
+   {
+    "task": 10,
+    "turn": 4,
+    "thought": true,
+    "tokens": 345,
+    "prompt": 1594,
+    "finish": "stop"
+   },
+   {
+    "task": 10,
+    "turn": 5,
+    "thought": true,
+    "tokens": 940,
+    "prompt": 1984,
+    "finish": "stop"
+   },
+   {
+    "task": 11,
+    "turn": 0,
+    "thought": true,
+    "tokens": 240,
+    "prompt": 83,
+    "finish": "stop"
+   },
+   {
+    "task": 11,
+    "turn": 1,
+    "thought": true,
+    "tokens": 189,
+    "prompt": 358,
+    "finish": "stop"
+   },
+   {
+    "task": 11,
+    "turn": 2,
+    "thought": true,
+    "tokens": 503,
+    "prompt": 579,
+    "finish": "stop"
+   },
+   {
+    "task": 11,
+    "turn": 3,
+    "thought": true,
+    "tokens": 614,
+    "prompt": 1130,
+    "finish": "stop"
+   },
+   {
+    "task": 11,
+    "turn": 4,
+    "thought": true,
+    "tokens": 619,
+    "prompt": 1799,
+    "finish": "stop"
+   },
+   {
+    "task": 11,
+    "turn": 5,
+    "thought": true,
+    "tokens": 464,
+    "prompt": 2463,
+    "finish": "stop"
+   }
+  ]
+ },
+ "stripped": {
+  "later_turns_with_thinking": 1.0,
+  "n": 60,
+  "tokens_per_turn": 618,
+  "last_prompt_mean": 856,
+  "rows": [
+   {
+    "task": 0,
+    "turn": 0,
+    "thought": true,
+    "tokens": 82,
+    "prompt": 85,
+    "finish": "stop"
+   },
+   {
+    "task": 0,
+    "turn": 1,
+    "thought": true,
+    "tokens": 543,
+    "prompt": 160,
+    "finish": "stop"
+   },
+   {
+    "task": 0,
+    "turn": 2,
+    "thought": true,
+    "tokens": 205,
+    "prompt": 254,
+    "finish": "stop"
+   },
+   {
+    "task": 0,
+    "turn": 3,
+    "thought": true,
+    "tokens": 243,
+    "prompt": 352,
+    "finish": "stop"
+   },
+   {
+    "task": 0,
+    "turn": 4,
+    "thought": true,
+    "tokens": 486,
+    "prompt": 476,
+    "finish": "stop"
+   },
+   {
+    "task": 0,
+    "turn": 5,
+    "thought": true,
+    "tokens": 419,
+    "prompt": 619,
+    "finish": "stop"
+   },
+   {
+    "task": 1,
+    "turn": 0,
+    "thought": true,
+    "tokens": 533,
+    "prompt": 83,
+    "finish": "stop"
+   },
+   {
+    "task": 1,
+    "turn": 1,
+    "thought": true,
+    "tokens": 453,
+    "prompt": 197,
+    "finish": "stop"
+   },
+   {
+    "task": 1,
+    "turn": 2,
+    "thought": true,
+    "tokens": 298,
+    "prompt": 309,
+    "finish": "stop"
+   },
+   {
+    "task": 1,
+    "turn": 3,
+    "thought": true,
+    "tokens": 459,
+    "prompt": 430,
+    "finish": "stop"
+   },
+   {
+    "task": 1,
+    "turn": 4,
+    "thought": true,
+    "tokens": 315,
+    "prompt": 570,
+    "finish": "stop"
+   },
+   {
+    "task": 1,
+    "turn": 5,
+    "thought": true,
+    "tokens": 561,
+    "prompt": 677,
+    "finish": "stop"
+   },
+   {
+    "task": 2,
+    "turn": 0,
+    "thought": true,
+    "tokens": 418,
+    "prompt": 83,
+    "finish": "stop"
+   },
+   {
+    "task": 2,
+    "turn": 1,
+    "thought": true,
+    "tokens": 283,
+    "prompt": 194,
+    "finish": "stop"
+   },
+   {
+    "task": 2,
+    "turn": 2,
+    "thought": true,
+    "tokens": 294,
+    "prompt": 267,
+    "finish": "stop"
+   },
+   {
+    "task": 2,
+    "turn": 3,
+    "thought": true,
+    "tokens": 376,
+    "prompt": 377,
+    "finish": "stop"
+   },
+   {
+    "task": 2,
+    "turn": 4,
+    "thought": true,
+    "tokens": 471,
+    "prompt": 528,
+    "finish": "stop"
+   },
+   {
+    "task": 2,
+    "turn": 5,
+    "thought": true,
+    "tokens": 1217,
+    "prompt": 671,
+    "finish": "stop"
+   },
+   {
+    "task": 3,
+    "turn": 0,
+    "thought": true,
+    "tokens": 372,
+    "prompt": 83,
+    "finish": "stop"
+   },
+   {
+    "task": 3,
+    "turn": 1,
+    "thought": true,
+    "tokens": 462,
+    "prompt": 168,
+    "finish": "stop"
+   },
+   {
+    "task": 3,
+    "turn": 2,
+    "thought": true,
+    "tokens": 559,
+    "prompt": 247,
+    "finish": "stop"
+   },
+   {
+    "task": 3,
+    "turn": 3,
+    "thought": true,
+    "tokens": 536,
+    "prompt": 389,
+    "finish": "stop"
+   },
+   {
+    "task": 3,
+    "turn": 4,
+    "thought": true,
+    "tokens": 647,
+    "prompt": 586,
+    "finish": "stop"
+   },
+   {
+    "task": 3,
+    "turn": 5,
+    "thought": true,
+    "tokens": 1197,
+    "prompt": 775,
+    "finish": "stop"
+   },
+   {
+    "task": 4,
+    "turn": 0,
+    "thought": true,
+    "tokens": 505,
+    "prompt": 82,
+    "finish": "stop"
+   },
+   {
+    "task": 4,
+    "turn": 1,
+    "thought": true,
+    "tokens": 112,
+    "prompt": 171,
+    "finish": "stop"
+   },
+   {
+    "task": 4,
+    "turn": 2,
+    "thought": true,
+    "tokens": 389,
+    "prompt": 263,
+    "finish": "stop"
+   },
+   {
+    "task": 4,
+    "turn": 3,
+    "thought": true,
+    "tokens": 747,
+    "prompt": 388,
+    "finish": "stop"
+   },
+   {
+    "task": 4,
+    "turn": 4,
+    "thought": true,
+    "tokens": 702,
+    "prompt": 517,
+    "finish": "stop"
+   },
+   {
+    "task": 4,
+    "turn": 5,
+    "thought": true,
+    "tokens": 960,
+    "prompt": 690,
+    "finish": "stop"
+   },
+   {
+    "task": 5,
+    "turn": 0,
+    "thought": true,
+    "tokens": 277,
+    "prompt": 83,
+    "finish": "stop"
+   },
+   {
+    "task": 5,
+    "turn": 1,
+    "thought": true,
+    "tokens": 223,
+    "prompt": 182,
+    "finish": "stop"
+   },
+   {
+    "task": 5,
+    "turn": 2,
+    "thought": true,
+    "tokens": 253,
+    "prompt": 306,
+    "finish": "stop"
+   },
+   {
+    "task": 5,
+    "turn": 3,
+    "thought": true,
+    "tokens": 386,
+    "prompt": 493,
+    "finish": "stop"
+   },
+   {
+    "task": 5,
+    "turn": 4,
+    "thought": true,
+    "tokens": 1097,
+    "prompt": 654,
+    "finish": "stop"
+   },
+   {
+    "task": 5,
+    "turn": 5,
+    "thought": true,
+    "tokens": 1121,
+    "prompt": 1140,
+    "finish": "stop"
+   },
+   {
+    "task": 6,
+    "turn": 0,
+    "thought": true,
+    "tokens": 650,
+    "prompt": 84,
+    "finish": "stop"
+   },
+   {
+    "task": 6,
+    "turn": 1,
+    "thought": true,
+    "tokens": 547,
+    "prompt": 221,
+    "finish": "stop"
+   },
+   {
+    "task": 6,
+    "turn": 2,
+    "thought": true,
+    "tokens": 1130,
+    "prompt": 344,
+    "finish": "stop"
+   },
+   {
+    "task": 6,
+    "turn": 3,
+    "thought": true,
+    "tokens": 865,
+    "prompt": 537,
+    "finish": "stop"
+   },
+   {
+    "task": 6,
+    "turn": 4,
+    "thought": true,
+    "tokens": 583,
+    "prompt": 1082,
+    "finish": "stop"
+   },
+   {
+    "task": 6,
+    "turn": 5,
+    "thought": true,
+    "tokens": 806,
+    "prompt": 1512,
+    "finish": "stop"
+   },
+   {
+    "task": 7,
+    "turn": 0,
+    "thought": true,
+    "tokens": 580,
+    "prompt": 84,
+    "finish": "stop"
+   },
+   {
+    "task": 7,
+    "turn": 1,
+    "thought": true,
+    "tokens": 198,
+    "prompt": 186,
+    "finish": "stop"
+   },
+   {
+    "task": 7,
+    "turn": 2,
+    "thought": true,
+    "tokens": 367,
+    "prompt": 257,
+    "finish": "stop"
+   },
+   {
+    "task": 7,
+    "turn": 3,
+    "thought": true,
+    "tokens": 665,
+    "prompt": 374,
+    "finish": "stop"
+   },
+   {
+    "task": 7,
+    "turn": 4,
+    "thought": true,
+    "tokens": 2092,
+    "prompt": 587,
+    "finish": "stop"
+   },
+   {
+    "task": 7,
+    "turn": 5,
+    "thought": true,
+    "tokens": 3655,
+    "prompt": 1041,
+    "finish": "stop"
+   },
+   {
+    "task": 8,
+    "turn": 0,
+    "thought": true,
+    "tokens": 257,
+    "prompt": 82,
+    "finish": "stop"
+   },
+   {
+    "task": 8,
+    "turn": 1,
+    "thought": true,
+    "tokens": 257,
+    "prompt": 184,
+    "finish": "stop"
+   },
+   {
+    "task": 8,
+    "turn": 2,
+    "thought": true,
+    "tokens": 567,
+    "prompt": 268,
+    "finish": "stop"
+   },
+   {
+    "task": 8,
+    "turn": 3,
+    "thought": true,
+    "tokens": 893,
+    "prompt": 362,
+    "finish": "stop"
+   },
+   {
+    "task": 8,
+    "turn": 4,
+    "thought": true,
+    "tokens": 320,
+    "prompt": 458,
+    "finish": "stop"
+   },
+   {
+    "task": 8,
+    "turn": 5,
+    "thought": true,
+    "tokens": 1240,
+    "prompt": 616,
+    "finish": "stop"
+   },
+   {
+    "task": 9,
+    "turn": 0,
+    "thought": true,
+    "tokens": 196,
+    "prompt": 80,
+    "finish": "stop"
+   },
+   {
+    "task": 9,
+    "turn": 1,
+    "thought": true,
+    "tokens": 393,
+    "prompt": 154,
+    "finish": "stop"
+   },
+   {
+    "task": 9,
+    "turn": 2,
+    "thought": true,
+    "tokens": 479,
+    "prompt": 234,
+    "finish": "stop"
+   },
+   {
+    "task": 9,
+    "turn": 3,
+    "thought": true,
+    "tokens": 668,
+    "prompt": 355,
+    "finish": "stop"
+   },
+   {
+    "task": 9,
+    "turn": 4,
+    "thought": true,
+    "tokens": 616,
+    "prompt": 593,
+    "finish": "stop"
+   },
+   {
+    "task": 9,
+    "turn": 5,
+    "thought": true,
+    "tokens": 688,
+    "prompt": 734,
+    "finish": "stop"
+   },
+   {
+    "task": 10,
+    "turn": 0,
+    "thought": true,
+    "tokens": 349,
+    "prompt": 85,
+    "finish": "stop"
+   },
+   {
+    "task": 10,
+    "turn": 1,
+    "thought": true,
+    "tokens": 579,
+    "prompt": 198,
+    "finish": "stop"
+   },
+   {
+    "task": 10,
+    "turn": 2,
+    "thought": true,
+    "tokens": 171,
+    "prompt": 264,
+    "finish": "stop"
+   },
+   {
+    "task": 10,
+    "turn": 3,
+    "thought": true,
+    "tokens": 619,
+    "prompt": 355,
+    "finish": "stop"
+   },
+   {
+    "task": 10,
+    "turn": 4,
+    "thought": true,
+    "tokens": 1125,
+    "prompt": 485,
+    "finish": "stop"
+   },
+   {
+    "task": 10,
+    "turn": 5,
+    "thought": true,
+    "tokens": 903,
+    "prompt": 829,
+    "finish": "stop"
+   },
+   {
+    "task": 11,
+    "turn": 0,
+    "thought": true,
+    "tokens": 376,
+    "prompt": 83,
+    "finish": "stop"
+   },
+   {
+    "task": 11,
+    "turn": 1,
+    "thought": true,
+    "tokens": 223,
+    "prompt": 185,
+    "finish": "stop"
+   },
+   {
+    "task": 11,
+    "turn": 2,
+    "thought": true,
+    "tokens": 451,
+    "prompt": 271,
+    "finish": "stop"
+   },
+   {
+    "task": 11,
+    "turn": 3,
+    "thought": true,
+    "tokens": 1074,
+    "prompt": 399,
+    "finish": "stop"
+   },
+   {
+    "task": 11,
+    "turn": 4,
+    "thought": true,
+    "tokens": 902,
+    "prompt": 710,
+    "finish": "stop"
+   },
+   {
+    "task": 11,
+    "turn": 5,
+    "thought": true,
+    "tokens": 825,
+    "prompt": 963,
+    "finish": "stop"
+   }
+  ]
+ }
+}

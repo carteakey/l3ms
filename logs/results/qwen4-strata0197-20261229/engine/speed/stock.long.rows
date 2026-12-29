@@ -1,0 +1,32 @@
+[
+ {
+  "prompt": 18342,
+  "out": 393,
+  "finish": "stop",
+  "pp": 4025,
+  "tg": 199.7,
+  "found": 5,
+  "repeated": 0.0,
+  "text": "harbor: 4623\nwalnut: 5636\ncopper: 6649\nmeadow: 7662\nfalcon: 8675\n\n---\n\nThis documentation set describes a comprehensive local AI inference stack running on a single workstation equipped with an NVIDIA RTX 4070 (12 GB VRAM), an Intel i5-12600K, and 64 GB DDR5 RAM. The system serves large language models, image generation pipelines, and speech synthesis workloads through mutually exclusive GPU modes, orchestrated by `llama-swap` for text and ComfyUI for media generation.\n\nA central technical theme is the hybrid CPU+GPU placement of Mixture-of-Experts (MoE) models that exceed available VRAM. Expert tensors are offloaded to system RAM using `--override-tensor` patterns or `llama-fit-params`-derived placements, while attention layers and early transformer blocks remain on GPU. Benchmarking across multiple models\u2014Qwen3-Coder-Next, Qwen3.5-122B, gpt-oss-120b, and Gemma 4\u2014reveals that token generation speed scales inversely with active parameter count per token, not total model size. KV cache quantization to `q8_0` is a universal win, halving VRAM consumption with negligible quality loss and measurable throughput gains.\n\nNetwork accessibility is solved via Tailscale Funnel on port 443, enabling cloud-based agent sandboxes to reach local ComfyUI endpoints despite strict egress firewall policies. The ComfyUI MCP server exposes 40 tools for image generation, registered across multiple agent clients. Finally, BreezeTTS 2 provides local voice synthesis and cloning through `audio.cpp`, achieving real-time factors below 0.5 on the same GPU."
+ },
+ {
+  "prompt": 41953,
+  "out": 521,
+  "finish": "stop",
+  "pp": 4162,
+  "tg": 187.0,
+  "found": 5,
+  "repeated": 0.0,
+  "text": "**Harbor:** 5367\n**Walnut:** 6380\n**Copper:** 7393\n**Meadow:** 8406\n**Falcon:** 9419\n\n---\n\nThis documentation set describes a comprehensive local AI inference stack built around a single NVIDIA RTX 4070 12 GB GPU on a CachyOS Linux host, organized into two repositories: L3MS for language model serving and L2M2 for media generation. The central engineering challenge is that 12 GB of VRAM cannot hold most modern models, so every deployment relies on hybrid CPU+GPU placement \u2014 attention layers and early transformer blocks stay on the GPU while MoE expert tensors spill to system RAM. Benchmarking across Qwen3-Coder-Next (80B, 3B active), Qwen3.6-35B-A3B, Qwen3.5-122B-A10B, and gpt-oss-120b revealed that token generation speed scales almost linearly with active parameter count, making Qwen3.6-35B-A3B the fastest decode path at 52 t/s while the 122B model bottoms out at 9.8 t/s.\n\nA major operational theme is the mutual exclusion between LLM serving (via `llama-swap`) and image/video generation (via ComfyUI), since both compete for the same GPU. Tailscale Funnel on port 443 exposes whichever service is active to remote agents and cloud sandboxes that enforce strict egress policies. The ComfyUI MCP integration exposes 40 tools for programmatic image generation, with workflows symlinked into the user directory to populate the browser menu.\n\nBench troubleshooting uncovered a subtle CPU power-state regression: `power-profiles-daemon` silently resets the scaling governor on some boots, dropping tg from 40 to 27 t/s despite sysfs appearing correct. The fix involved persistent `cpupower.service` configuration with a narrow sudoers grant. KV cache quantization to `q8_0` proved a universal win \u2014 near-zero performance cost, halved VRAM, and essential for fitting 131k context on 12 GB. Audio generation via `audio.cpp` and BreezeTTS 2 achieves 2\u20132.6\u00d7 real-time factor, while Blender MCP enables headless 3D scene generation through agent-driven Python scripting."
+ },
+ {
+  "prompt": 112546,
+  "out": 441,
+  "finish": "stop",
+  "pp": 4022,
+  "tg": 166.0,
+  "found": 5,
+  "repeated": 0.0,
+  "text": "harbor: 7227\nwalnut: 8240\ncopper: 9253\nmeadow: 10266\nfalcon: 11279\n\n---\n\nThis documentation set describes a comprehensive local AI inference platform built around a single consumer GPU (NVIDIA RTX 4070, 12 GB VRAM) paired with 64 GB DDR5 system RAM. The central engineering challenge is running large language models, image diffusion models, speech synthesis, and decision models on hardware that cannot hold any single model entirely in GPU memory. The solution is hybrid CPU+GPU inference: attention layers and hot experts stay on the GPU while MoE expert tensors spill to system RAM or NVMe SSD, with custom engines like Strata and PolyStrata providing specialized CUDA kernels, dynamic expert caching, and elastic VRAM pools that grow KV cache on demand.\n\nA major theme is systematic benchmarking and optimization. Every model tier undergoes exhaustive A/B testing across engine builds, tensor placement strategies, KV cache quantization levels, speculative decoding configurations, and CPU power states. The documentation preserves both positive and negative results\u2014failed optimizations, rejected engine upgrades, and measured regressions\u2014building an institutional knowledge base that prevents redundant experimentation. Quality evaluation uses teacher-forced logit comparisons, KLD measurements, and McNemar statistical tests rather than relying solely on throughput numbers.\n\nThe platform serves multiple model families through a unified router (llama-swap) that hot-swaps between text LLMs, vision models, image generation (ComfyUI), speech synthesis (audio.cpp, BreezeTTS), and native decision models. Exclusive GPU access requires careful orchestration between these workloads. Tailscale Funnel exposes the endpoint on standard HTTPS port 443 for remote agent access.\n\nA parallel effort documents fine-tuning pipelines for personal agent adaptation using Unsloth QLoRA on Colab burst compute, with careful data hygiene, multi-harness trajectory curation, and a four-tier evaluation framework spanning held-out replay, sandboxed tasks, anti-regression canaries, and local serving sanity checks."
+ }
+]

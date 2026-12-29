@@ -1,0 +1,656 @@
+[strata] the picture reader /home/kchauhan/repos/l3ms/vendor/strata-q4-next/components/shapes/q4_lite/engine/0.1.89-linux-x86_64-cuda-cuda13/strata-vision belongs to an older engine; using /home/kchauhan/repos/l3ms/vendor/strata-q4-next/components/shapes/q4_lite/engine/0.1.97-linux-x86_64-cuda-cuda13/strata-vision from the engine package in use
+[strata] sampling defaults from the config: temperature=1.0, top_p=0.95, top_k=20, min_p=0.0, presence_penalty=0.0, repetition_penalty=1.0
+loading the vision encoder ...
+loading the model (the first start takes a minute or two) ...
+[strata] drafting: DFlash2 alone (--draft dflash2, --spec 6, --draft-conf 0.35)
+[strata] Qwen4-35B-A3B: using --prefill auto (A2 default; set --prefill 4096 to keep the old chunk)
+[strata] starting the engine: reading the model's weights ...
+[strata] loading the experts into RAM (about 15 GB) and locking part of them for the GPU.
+         YOUR PC CAN BE SLOW OR STOP RESPONDING FOR 1-3 MINUTES NOW - this is normal.
+         Please wait and don't close this window; the server says when it is ready.
+[strata] experts loaded: 11.28 GiB at 1.25 GiB/s (14 s so far)
+[strata] filling the GPU's expert cache (6531 experts, 7.17 GiB of VRAM) ...
+ready: http://127.0.0.1:8031/v1  (OpenAI: /v1/chat/completions, Anthropic: /v1/messages, context 262144 tokens, images on)
+       open http://127.0.0.1:8031/ in a browser to chat; close this window to stop the model
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 161 of budget 4500 (max 6000) tokens, 189.6 tok/s, 1 s
+[strata] done: 337 tokens in 2 s (196.0 tok/s) (stop, cancel=False), expert cache 97.2% hit (+0.3% of the routed experts over PCIe) [request ea7222da58d7, 2026-12-29 13:05:28]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 176 of budget 4500 (max 6000) tokens, 193.5 tok/s, 1 s
+[strata] done: 291 tokens in 1 s (207.9 tok/s) (stop, cancel=False), expert cache 98.4% hit (+0.1% of the routed experts over PCIe) [request df1c6a933b91, 2026-12-29 13:05:29]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 180 of budget 4500 (max 6000) tokens, 195.8 tok/s, 1 s
+[strata] thinking: 388 of budget 4500 (max 6000) tokens, 201.6 tok/s, 2 s
+[strata] answering: 571 of max 6000 tokens, 194.5 tok/s, 3 s
+[strata] done: 615 tokens in 3 s (194.5 tok/s) (stop, cancel=False), expert cache 98.9% hit [request 3951c3ab9cec, 2026-12-29 13:05:32]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 179 of budget 4500 (max 6000) tokens, 203.3 tok/s, 1 s
+[strata] done: 293 tokens in 1 s (218.2 tok/s) (stop, cancel=False), expert cache 97.7% hit (+0.2% of the routed experts over PCIe) [request 4b7ee5873416, 2026-12-29 13:05:34]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 203 of budget 4500 (max 6000) tokens, 234.6 tok/s, 1 s
+[strata] answering: 406 of max 6000 tokens, 217.5 tok/s, 2 s
+[strata] done: 470 tokens in 2 s (214.2 tok/s) (stop, cancel=False), expert cache 98.2% hit (+0.1% of the routed experts over PCIe) [request 7d2d716889b9, 2026-12-29 13:05:36]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 165 of budget 4500 (max 6000) tokens, 187.3 tok/s, 1 s
+[strata] thinking: 363 of budget 4500 (max 6000) tokens, 192.7 tok/s, 2 s
+[strata] answering: 554 of max 6000 tokens, 192.0 tok/s, 3 s
+[strata] done: 673 tokens in 3 s (198.9 tok/s) (stop, cancel=False), expert cache 98.6% hit (+0.1% of the routed experts over PCIe) [request 50b896194b33, 2026-12-29 13:05:40]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 130 of budget 4500 (max 6000) tokens, 176.8 tok/s, 1 s
+[strata] thinking: 325 of budget 4500 (max 6000) tokens, 187.1 tok/s, 2 s
+[strata] thinking: 527 of budget 4500 (max 6000) tokens, 191.9 tok/s, 3 s
+[strata] done: 632 tokens in 3 s (195.7 tok/s) (stop, cancel=False), expert cache 98.6% hit (+0.1% of the routed experts over PCIe) [request 7f37d131e88e, 2026-12-29 13:05:43]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 174 of budget 4500 (max 6000) tokens, 190.7 tok/s, 1 s
+[strata] thinking: 344 of budget 4500 (max 6000) tokens, 179.2 tok/s, 2 s
+[strata] thinking: 537 of budget 4500 (max 6000) tokens, 183.4 tok/s, 3 s
+[strata] done: 682 tokens in 4 s (191.2 tok/s) (stop, cancel=False), expert cache 99.0% hit [request 50e66ead032d, 2026-12-29 13:05:47]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 166 of budget 4500 (max 6000) tokens, 180.3 tok/s, 1 s
+[strata] thinking: 396 of budget 4500 (max 6000) tokens, 205.4 tok/s, 2 s
+[strata] thinking: 592 of budget 4500 (max 6000) tokens, 202.2 tok/s, 3 s
+[strata] done: 747 tokens in 4 s (203.7 tok/s) (stop, cancel=False), expert cache 98.8% hit [request f90628cfd6d6, 2026-12-29 13:05:51]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 155 of budget 4500 (max 6000) tokens, 177.8 tok/s, 1 s
+[strata] answering: 361 of max 6000 tokens, 192.6 tok/s, 2 s
+[strata] done: 501 tokens in 3 s (203.8 tok/s) (stop, cancel=False), expert cache 98.7% hit (+0.1% of the routed experts over PCIe) [request 1f5c441ab0d3, 2026-12-29 13:05:53]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 148 of budget 4500 (max 6000) tokens, 173.6 tok/s, 1 s
+[strata] answering: 364 of max 6000 tokens, 195.1 tok/s, 2 s
+[strata] done: 520 tokens in 3 s (199.0 tok/s) (stop, cancel=False), expert cache 98.7% hit (+0.1% of the routed experts over PCIe) [request cc2c1c93d51d, 2026-12-29 13:05:56]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 169 of budget 4500 (max 6000) tokens, 191.9 tok/s, 1 s
+[strata] thinking: 339 of budget 4500 (max 6000) tokens, 179.1 tok/s, 2 s
+[strata] answering: 564 of max 6000 tokens, 194.7 tok/s, 3 s
+[strata] done: 717 tokens in 4 s (190.3 tok/s) (stop, cancel=False), expert cache 98.6% hit (+0.1% of the routed experts over PCIe) [request a6053bea59f4, 2026-12-29 13:06:00]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] done: 80 tokens in 1 s (220.9 tok/s) (stop, cancel=False), expert cache 98.6% hit (+0.1% of the routed experts over PCIe) [request d4374d7f7981, 2026-12-29 13:06:00]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] answering: 171 of max 6000 tokens, 219.4 tok/s, 1 s
+[strata] done: 190 tokens in 1 s (211.1 tok/s) (stop, cancel=False), expert cache 98.9% hit [request 82210eed2c3a, 2026-12-29 13:06:02]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 148 of budget 4500 (max 6000) tokens, 197.7 tok/s, 1 s
+[strata] done: 304 tokens in 2 s (195.8 tok/s) (stop, cancel=False), expert cache 99.2% hit [request 1c7dae40706f, 2026-12-29 13:06:03]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 127 of budget 4500 (max 6000) tokens, 191.4 tok/s, 1 s
+[strata] done: 311 tokens in 2 s (197.0 tok/s) (stop, cancel=False), expert cache 99.1% hit [request 29e1221313e7, 2026-12-29 13:06:05]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 118 of budget 4500 (max 6000) tokens, 211.8 tok/s, 1 s
+[strata] answering: 308 of max 6000 tokens, 196.7 tok/s, 2 s
+[strata] done: 412 tokens in 3 s (193.9 tok/s) (stop, cancel=False), expert cache 98.9% hit (+0.1% of the routed experts over PCIe) [request a3c2a786449d, 2026-12-29 13:06:08]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 79 of budget 4500 (max 6000) tokens, 173.4 tok/s, 1 s
+[strata] thinking: 263 of budget 4500 (max 6000) tokens, 179.7 tok/s, 2 s
+[strata] answering: 470 of max 6000 tokens, 190.6 tok/s, 3 s
+[strata] done: 548 tokens in 4 s (183.7 tok/s) (stop, cancel=False), expert cache 98.9% hit [request b45b07fc7eb6, 2026-12-29 13:06:11]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 160 of budget 4500 (max 6000) tokens, 203.6 tok/s, 1 s
+[strata] done: 287 tokens in 2 s (203.2 tok/s) (stop, cancel=False), expert cache 98.5% hit (+0.1% of the routed experts over PCIe) [request 67eb305e5062, 2026-12-29 13:06:13]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] done: 79 tokens in 1 s (220.1 tok/s) (stop, cancel=False), expert cache 99.1% hit [request a94a90035cd5, 2026-12-29 13:06:14]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 135 of budget 4500 (max 6000) tokens, 193.3 tok/s, 1 s
+[strata] done: 344 tokens in 2 s (207.8 tok/s) (stop, cancel=False), expert cache 99.1% hit [request 11a6fb62e646, 2026-12-29 13:06:16]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 96 of budget 4500 (max 6000) tokens, 156.4 tok/s, 1 s
+[strata] answering: 287 of max 6000 tokens, 177.5 tok/s, 2 s
+[strata] done: 292 tokens in 2 s (177.0 tok/s) (stop, cancel=False), expert cache 98.7% hit (+0.1% of the routed experts over PCIe) [request f47fbde02f1d, 2026-12-29 13:06:18]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 97 of budget 4500 (max 6000) tokens, 182.4 tok/s, 1 s
+[strata] done: 214 tokens in 2 s (202.1 tok/s) (stop, cancel=False), expert cache 98.8% hit (+0.1% of the routed experts over PCIe) [request 179bc1c54895, 2026-12-29 13:06:20]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 91 of budget 4500 (max 6000) tokens, 184.6 tok/s, 1 s
+[strata] thinking: 262 of budget 4500 (max 6000) tokens, 175.5 tok/s, 2 s
+[strata] thinking: 443 of budget 4500 (max 6000) tokens, 177.7 tok/s, 3 s
+[strata] answering: 675 of max 6000 tokens, 193.2 tok/s, 4 s
+[strata] done: 800 tokens in 5 s (188.2 tok/s) (stop, cancel=False), expert cache 98.7% hit (+0.1% of the routed experts over PCIe) [request 0633bfef258a, 2026-12-29 13:06:24]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 156 of budget 4500 (max 6000) tokens, 194.6 tok/s, 1 s
+[strata] thinking: 354 of budget 4500 (max 6000) tokens, 196.1 tok/s, 2 s
+[strata] done: 438 tokens in 2 s (201.3 tok/s) (stop, cancel=False), expert cache 98.7% hit [request 3768968e7484, 2026-12-29 13:06:27]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] done: 116 tokens in 1 s (210.4 tok/s) (stop, cancel=False), expert cache 98.8% hit [request dd62c6d68a33, 2026-12-29 13:06:27]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 133 of budget 4500 (max 6000) tokens, 195.7 tok/s, 1 s
+[strata] thinking: 321 of budget 4500 (max 6000) tokens, 190.7 tok/s, 2 s
+[strata] done: 532 tokens in 3 s (204.2 tok/s) (stop, cancel=False), expert cache 98.9% hit [request 67fe6d5e9d6f, 2026-12-29 13:06:30]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 106 of budget 4500 (max 6000) tokens, 205.2 tok/s, 1 s
+[strata] done: 302 tokens in 2 s (218.7 tok/s) (stop, cancel=False), expert cache 98.9% hit [request a0ee1c303fab, 2026-12-29 13:06:32]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 77 of budget 4500 (max 6000) tokens, 175.7 tok/s, 1 s
+[strata] thinking: 300 of budget 4500 (max 6000) tokens, 206.9 tok/s, 2 s
+[strata] thinking: 493 of budget 4500 (max 6000) tokens, 200.8 tok/s, 3 s
+[strata] thinking: 680 of budget 4500 (max 6000) tokens, 196.7 tok/s, 4 s
+[strata] answering: 898 of max 6000 tokens, 201.3 tok/s, 5 s
+[strata] done: 1031 tokens in 6 s (204.0 tok/s) (stop, cancel=False), expert cache 98.7% hit (+0.1% of the routed experts over PCIe) [request a0d45e399b50, 2026-12-29 13:06:38]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 28 of budget 4500 (max 6000) tokens, 112.0 tok/s, 1 s
+[strata] thinking: 198 of budget 4500 (max 6000) tokens, 167.9 tok/s, 2 s
+[strata] answering: 371 of max 6000 tokens, 169.5 tok/s, 3 s
+[strata] answering: 526 of max 6000 tokens, 164.4 tok/s, 4 s
+[strata] done: 643 tokens in 5 s (168.2 tok/s) (stop, cancel=False), expert cache 99.0% hit [request c25bea3872d2, 2026-12-29 13:06:43]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 143 of budget 4500 (max 6000) tokens, 183.1 tok/s, 1 s
+[strata] thinking: 318 of budget 4500 (max 6000) tokens, 177.7 tok/s, 2 s
+[strata] done: 437 tokens in 3 s (185.5 tok/s) (stop, cancel=False), expert cache 98.7% hit (+0.1% of the routed experts over PCIe) [request 753eb2c6d674, 2026-12-29 13:06:45]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 145 of budget 4500 (max 6000) tokens, 204.9 tok/s, 1 s
+[strata] done: 233 tokens in 1 s (202.3 tok/s) (stop, cancel=False), expert cache 99.1% hit [request f4aefd5bc8f9, 2026-12-29 13:06:47]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 124 of budget 4500 (max 6000) tokens, 188.0 tok/s, 1 s
+[strata] thinking: 306 of budget 4500 (max 6000) tokens, 183.3 tok/s, 2 s
+[strata] answering: 502 of max 6000 tokens, 187.5 tok/s, 3 s
+[strata] done: 540 tokens in 3 s (189.8 tok/s) (stop, cancel=False), expert cache 99.0% hit [request ba0518e3cbd9, 2026-12-29 13:06:50]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 100 of budget 4500 (max 6000) tokens, 185.9 tok/s, 1 s
+[strata] thinking: 283 of budget 4500 (max 6000) tokens, 182.7 tok/s, 2 s
+[strata] answering: 484 of max 6000 tokens, 189.4 tok/s, 3 s
+[strata] done: 528 tokens in 3 s (190.0 tok/s) (stop, cancel=False), expert cache 98.9% hit (+0.1% of the routed experts over PCIe) [request 42163883d3ce, 2026-12-29 13:06:53]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 72 of budget 4500 (max 6000) tokens, 184.1 tok/s, 1 s
+[strata] thinking: 232 of budget 4500 (max 6000) tokens, 166.7 tok/s, 2 s
+[strata] answering: 422 of max 6000 tokens, 175.6 tok/s, 3 s
+[strata] answering: 618 of max 6000 tokens, 181.1 tok/s, 4 s
+[strata] done: 703 tokens in 4 s (182.0 tok/s) (stop, cancel=False), expert cache 99.0% hit [request 9d9b55d5ee3b, 2026-12-29 13:06:57]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 29 of budget 4500 (max 6000) tokens, 116.0 tok/s, 1 s
+[strata] answering: 236 of max 6000 tokens, 194.6 tok/s, 2 s
+[strata] answering: 428 of max 6000 tokens, 192.9 tok/s, 3 s
+[strata] done: 640 tokens in 4 s (199.7 tok/s) (stop, cancel=False), expert cache 99.0% hit (+0.1% of the routed experts over PCIe) [request dcee9928251f, 2026-12-29 13:07:01]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 150 of budget 4500 (max 6000) tokens, 186.3 tok/s, 1 s
+[strata] thinking: 349 of budget 4500 (max 6000) tokens, 192.5 tok/s, 2 s
+[strata] done: 498 tokens in 3 s (194.9 tok/s) (stop, cancel=False), expert cache 98.5% hit (+0.1% of the routed experts over PCIe) [request 70f4e9c9b883, 2026-12-29 13:07:04]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 144 of budget 4500 (max 6000) tokens, 204.4 tok/s, 1 s
+[strata] thinking: 354 of budget 4500 (max 6000) tokens, 207.5 tok/s, 2 s
+[strata] answering: 560 of max 6000 tokens, 206.3 tok/s, 3 s
+[strata] done: 598 tokens in 3 s (206.2 tok/s) (stop, cancel=False), expert cache 99.1% hit [request 629804008ac4, 2026-12-29 13:07:07]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 113 of budget 4500 (max 6000) tokens, 196.2 tok/s, 1 s
+[strata] thinking: 306 of budget 4500 (max 6000) tokens, 192.9 tok/s, 2 s
+[strata] answering: 502 of max 6000 tokens, 193.3 tok/s, 3 s
+[strata] done: 550 tokens in 3 s (194.8 tok/s) (stop, cancel=False), expert cache 99.1% hit [request 276456bed2f4, 2026-12-29 13:07:11]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 77 of budget 4500 (max 6000) tokens, 180.7 tok/s, 1 s
+[strata] thinking: 257 of budget 4500 (max 6000) tokens, 179.8 tok/s, 2 s
+[strata] thinking: 442 of budget 4500 (max 6000) tokens, 181.4 tok/s, 3 s
+[strata] thinking: 629 of budget 4500 (max 6000) tokens, 182.9 tok/s, 4 s
+[strata] thinking: 816 of budget 4500 (max 6000) tokens, 183.8 tok/s, 5 s
+[strata] thinking: 1012 of budget 4500 (max 6000) tokens, 186.0 tok/s, 6 s
+[strata] done: 1104 tokens in 6 s (188.4 tok/s) (stop, cancel=False), expert cache 99.0% hit [request b6c22dfe661c, 2026-12-29 13:07:17]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 23 of budget 4500 (max 6000) tokens, 92.0 tok/s, 1 s
+[strata] thinking: 204 of budget 4500 (max 6000) tokens, 177.9 tok/s, 2 s
+[strata] thinking: 369 of budget 4500 (max 6000) tokens, 171.0 tok/s, 3 s
+[strata] answering: 571 of max 6000 tokens, 180.5 tok/s, 4 s
+[strata] done: 676 tokens in 5 s (183.6 tok/s) (stop, cancel=False), expert cache 99.2% hit [request 1e216bedddbf, 2026-12-29 13:07:22]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] reading the prompt: 3,725 of 3,726 tokens, 1 s so far
+[strata] answering: 193 of max 6000 tokens, 193.0 tok/s, 2 s
+[strata] answering: 430 of max 6000 tokens, 213.8 tok/s, 3 s
+[strata] answering: 606 of max 6000 tokens, 200.8 tok/s, 4 s
+[strata] done: 714 tokens in 5 s (199.9 tok/s) (stop, cancel=False), expert cache 98.2% hit (+0.1% of the routed experts over PCIe) [request 32cc9a87ec38, 2026-12-29 13:07:26]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 166 of budget 4500 (max 6000) tokens, 205.6 tok/s, 1 s
+[strata] thinking: 369 of budget 4500 (max 6000) tokens, 204.0 tok/s, 2 s
+[strata] thinking: 574 of budget 4500 (max 6000) tokens, 203.8 tok/s, 3 s
+[strata] done: 694 tokens in 4 s (199.6 tok/s) (stop, cancel=False), expert cache 98.8% hit (+0.1% of the routed experts over PCIe) [request 0a11f1bc7a85, 2026-12-29 13:07:30]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] done: 97 tokens in 1 s (234.2 tok/s) (stop, cancel=False), expert cache 98.6% hit (+0.1% of the routed experts over PCIe) [request 4b3df44c78a1, 2026-12-29 13:07:31]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 123 of budget 4500 (max 6000) tokens, 190.0 tok/s, 1 s
+[strata] done: 296 tokens in 2 s (197.3 tok/s) (stop, cancel=False), expert cache 99.1% hit [request c806b00526af, 2026-12-29 13:07:32]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 103 of budget 4500 (max 6000) tokens, 181.6 tok/s, 1 s
+[strata] done: 265 tokens in 2 s (196.6 tok/s) (stop, cancel=False), expert cache 98.9% hit (+0.1% of the routed experts over PCIe) [request a5f0ed3a9a5f, 2026-12-29 13:07:34]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 72 of budget 4500 (max 6000) tokens, 149.0 tok/s, 1 s
+[strata] thinking: 270 of budget 4500 (max 6000) tokens, 181.5 tok/s, 2 s
+[strata] thinking: 453 of budget 4500 (max 6000) tokens, 181.8 tok/s, 3 s
+[strata] done: 633 tokens in 4 s (185.0 tok/s) (stop, cancel=False), expert cache 99.0% hit [request a518e17e9d65, 2026-12-29 13:07:38]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 64 of budget 4500 (max 6000) tokens, 196.2 tok/s, 1 s
+[strata] thinking: 235 of budget 4500 (max 6000) tokens, 175.9 tok/s, 2 s
+[strata] thinking: 415 of budget 4500 (max 6000) tokens, 177.4 tok/s, 3 s
+[strata] answering: 624 of max 6000 tokens, 186.7 tok/s, 4 s
+[strata] done: 643 tokens in 4 s (185.8 tok/s) (stop, cancel=False), expert cache 99.0% hit [request 3595f9c4ca23, 2026-12-29 13:07:42]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 177 of budget 4500 (max 6000) tokens, 217.1 tok/s, 1 s
+[strata] answering: 394 of max 6000 tokens, 217.0 tok/s, 2 s
+[strata] done: 413 tokens in 2 s (215.0 tok/s) (stop, cancel=False), expert cache 98.8% hit (+0.1% of the routed experts over PCIe) [request 55d063365385, 2026-12-29 13:07:44]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] answering: 147 of max 6000 tokens, 201.2 tok/s, 1 s
+[strata] done: 158 tokens in 1 s (203.5 tok/s) (stop, cancel=False), expert cache 98.6% hit [request 207c6ac78c3a, 2026-12-29 13:07:45]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 130 of budget 4500 (max 6000) tokens, 187.1 tok/s, 1 s
+[strata] thinking: 315 of budget 4500 (max 6000) tokens, 185.1 tok/s, 2 s
+[strata] done: 383 tokens in 2 s (191.0 tok/s) (stop, cancel=False), expert cache 99.2% hit [request 6542900ec4ca, 2026-12-29 13:07:48]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 110 of budget 4500 (max 6000) tokens, 184.2 tok/s, 1 s
+[strata] thinking: 287 of budget 4500 (max 6000) tokens, 179.3 tok/s, 2 s
+[strata] done: 407 tokens in 3 s (193.2 tok/s) (stop, cancel=False), expert cache 99.3% hit [request d0de90864ace, 2026-12-29 13:07:50]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 78 of budget 4500 (max 6000) tokens, 157.0 tok/s, 1 s
+[strata] done: 203 tokens in 2 s (175.3 tok/s) (stop, cancel=False), expert cache 99.3% hit [request ebb22f70aa15, 2026-12-29 13:07:52]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 78 of budget 4500 (max 6000) tokens, 178.5 tok/s, 1 s
+[strata] thinking: 263 of budget 4500 (max 6000) tokens, 182.5 tok/s, 2 s
+[strata] answering: 474 of max 6000 tokens, 193.8 tok/s, 3 s
+[strata] answering: 674 of max 6000 tokens, 195.1 tok/s, 4 s
+[strata] done: 786 tokens in 5 s (192.8 tok/s) (stop, cancel=False), expert cache 98.9% hit [request c8c941bb6f97, 2026-12-29 13:07:57]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 171 of budget 4500 (max 6000) tokens, 211.2 tok/s, 1 s
+[strata] done: 242 tokens in 1 s (207.0 tok/s) (stop, cancel=False), expert cache 98.5% hit (+0.1% of the routed experts over PCIe) [request b8d9074cb153, 2026-12-29 13:07:58]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] answering: 169 of max 6000 tokens, 225.1 tok/s, 1 s
+[strata] done: 184 tokens in 1 s (222.9 tok/s) (stop, cancel=False), expert cache 98.6% hit (+0.1% of the routed experts over PCIe) [request 9828e768f2d8, 2026-12-29 13:07:59]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 139 of budget 4500 (max 6000) tokens, 191.8 tok/s, 1 s
+[strata] answering: 355 of max 6000 tokens, 204.8 tok/s, 2 s
+[strata] done: 376 tokens in 2 s (202.4 tok/s) (stop, cancel=False), expert cache 98.9% hit [request 084f66394eef, 2026-12-29 13:08:01]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 126 of budget 4500 (max 6000) tokens, 195.8 tok/s, 1 s
+[strata] thinking: 342 of budget 4500 (max 6000) tokens, 207.7 tok/s, 2 s
+[strata] done: 428 tokens in 2 s (210.4 tok/s) (stop, cancel=False), expert cache 98.3% hit (+0.1% of the routed experts over PCIe) [request cffbf5465740, 2026-12-29 13:08:04]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 110 of budget 4500 (max 6000) tokens, 215.1 tok/s, 1 s
+[strata] thinking: 290 of budget 4500 (max 6000) tokens, 190.5 tok/s, 2 s
+[strata] done: 460 tokens in 3 s (208.3 tok/s) (stop, cancel=False), expert cache 98.1% hit (+0.1% of the routed experts over PCIe) [request 09eb10bafc0a, 2026-12-29 13:08:06]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 74 of budget 4500 (max 6000) tokens, 190.0 tok/s, 1 s
+[strata] thinking: 271 of budget 4500 (max 6000) tokens, 194.1 tok/s, 2 s
+[strata] answering: 489 of max 6000 tokens, 203.2 tok/s, 3 s
+[strata] done: 503 tokens in 3 s (203.6 tok/s) (stop, cancel=False), expert cache 98.9% hit [request fead78ee35da, 2026-12-29 13:08:09]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 152 of budget 4500 (max 6000) tokens, 184.9 tok/s, 1 s
+[strata] done: 284 tokens in 2 s (200.7 tok/s) (stop, cancel=False), expert cache 98.0% hit (+0.1% of the routed experts over PCIe) [request 65ad1163b9e7, 2026-12-29 13:08:11]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 144 of budget 4500 (max 6000) tokens, 189.8 tok/s, 1 s
+[strata] thinking: 349 of budget 4500 (max 6000) tokens, 197.1 tok/s, 2 s
+[strata] thinking: 564 of budget 4500 (max 6000) tokens, 203.3 tok/s, 3 s
+[strata] done: 637 tokens in 3 s (205.2 tok/s) (stop, cancel=False), expert cache 98.8% hit [request b483a0258ad9, 2026-12-29 13:08:14]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 123 of budget 4500 (max 6000) tokens, 203.4 tok/s, 1 s
+[strata] done: 272 tokens in 2 s (203.7 tok/s) (stop, cancel=False), expert cache 99.2% hit [request 62c9e6fea29b, 2026-12-29 13:08:16]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 110 of budget 4500 (max 6000) tokens, 202.3 tok/s, 1 s
+[strata] done: 311 tokens in 2 s (211.5 tok/s) (stop, cancel=False), expert cache 98.2% hit (+0.2% of the routed experts over PCIe) [request a84c5c06c966, 2026-12-29 13:08:18]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 83 of budget 4500 (max 6000) tokens, 187.9 tok/s, 1 s
+[strata] thinking: 285 of budget 4500 (max 6000) tokens, 197.7 tok/s, 2 s
+[strata] done: 466 tokens in 3 s (212.6 tok/s) (stop, cancel=False), expert cache 98.6% hit (+0.1% of the routed experts over PCIe) [request 3aba3d0aa65e, 2026-12-29 13:08:21]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 63 of budget 4500 (max 6000) tokens, 190.2 tok/s, 1 s
+[strata] thinking: 233 of budget 4500 (max 6000) tokens, 174.8 tok/s, 2 s
+[strata] thinking: 391 of budget 4500 (max 6000) tokens, 167.0 tok/s, 3 s
+[strata] thinking: 580 of budget 4500 (max 6000) tokens, 173.2 tok/s, 4 s
+[strata] answering: 799 of max 6000 tokens, 183.4 tok/s, 5 s
+[strata] done: 1003 tokens in 6 s (188.4 tok/s) (stop, cancel=False), expert cache 98.6% hit (+0.1% of the routed experts over PCIe) [request 669c8587633e, 2026-12-29 13:08:27]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] answering: 156 of max 6000 tokens, 189.9 tok/s, 1 s
+[strata] done: 162 tokens in 1 s (186.0 tok/s) (stop, cancel=False), expert cache 98.6% hit (+0.1% of the routed experts over PCIe) [request b26346858743, 2026-12-29 13:08:28]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 157 of budget 4500 (max 6000) tokens, 201.0 tok/s, 1 s
+[strata] answering: 371 of max 6000 tokens, 207.3 tok/s, 2 s
+[strata] done: 375 tokens in 2 s (207.1 tok/s) (stop, cancel=False), expert cache 98.9% hit (+0.1% of the routed experts over PCIe) [request 91b3f23f9ff5, 2026-12-29 13:08:30]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 149 of budget 4500 (max 6000) tokens, 211.7 tok/s, 1 s
+[strata] thinking: 329 of budget 4500 (max 6000) tokens, 192.9 tok/s, 2 s
+[strata] done: 487 tokens in 3 s (187.8 tok/s) (stop, cancel=False), expert cache 99.1% hit [request 1a5067fef332, 2026-12-29 13:08:33]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 109 of budget 4500 (max 6000) tokens, 185.3 tok/s, 1 s
+[strata] thinking: 308 of budget 4500 (max 6000) tokens, 192.9 tok/s, 2 s
+[strata] done: 463 tokens in 3 s (200.7 tok/s) (stop, cancel=False), expert cache 98.7% hit [request 8f0d21863271, 2026-12-29 13:08:35]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 91 of budget 4500 (max 6000) tokens, 199.0 tok/s, 1 s
+[strata] thinking: 260 of budget 4500 (max 6000) tokens, 178.0 tok/s, 2 s
+[strata] answering: 448 of max 6000 tokens, 181.9 tok/s, 3 s
+[strata] done: 525 tokens in 3 s (180.7 tok/s) (stop, cancel=False), expert cache 99.0% hit [request 3cd51a6b5584, 2026-12-29 13:08:39]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 54 of budget 4500 (max 6000) tokens, 175.8 tok/s, 1 s
+[strata] answering: 234 of max 6000 tokens, 177.7 tok/s, 2 s
+[strata] answering: 437 of max 6000 tokens, 188.6 tok/s, 3 s
+[strata] done: 584 tokens in 4 s (190.1 tok/s) (stop, cancel=False), expert cache 99.1% hit [request 1c401440b1fe, 2026-12-29 13:08:43]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] answering: 170 of max 6000 tokens, 206.2 tok/s, 1 s
+[strata] done: 200 tokens in 1 s (208.2 tok/s) (stop, cancel=False), expert cache 97.9% hit (+0.2% of the routed experts over PCIe) [request 3e00fde2af24, 2026-12-29 13:08:44]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 159 of budget 4500 (max 6000) tokens, 201.1 tok/s, 1 s
+[strata] done: 214 tokens in 1 s (210.8 tok/s) (stop, cancel=False), expert cache 99.0% hit [request 3eb880b4fdb0, 2026-12-29 13:08:45]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 146 of budget 4500 (max 6000) tokens, 188.6 tok/s, 1 s
+[strata] thinking: 338 of budget 4500 (max 6000) tokens, 190.4 tok/s, 2 s
+[strata] done: 476 tokens in 3 s (198.3 tok/s) (stop, cancel=False), expert cache 99.1% hit [request 7d47538eda79, 2026-12-29 13:08:48]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 156 of budget 4500 (max 6000) tokens, 207.7 tok/s, 1 s
+[strata] thinking: 365 of budget 4500 (max 6000) tokens, 207.3 tok/s, 2 s
+[strata] thinking: 557 of budget 4500 (max 6000) tokens, 201.6 tok/s, 3 s
+[strata] done: 736 tokens in 4 s (204.7 tok/s) (stop, cancel=False), expert cache 98.8% hit (+0.1% of the routed experts over PCIe) [request 0a587ad528e8, 2026-12-29 13:08:51]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 142 of budget 4500 (max 6000) tokens, 202.8 tok/s, 1 s
+[strata] thinking: 329 of budget 4500 (max 6000) tokens, 192.0 tok/s, 2 s
+[strata] thinking: 539 of budget 4500 (max 6000) tokens, 198.4 tok/s, 3 s
+[strata] thinking: 723 of budget 4500 (max 6000) tokens, 194.0 tok/s, 4 s
+[strata] done: 871 tokens in 5 s (199.6 tok/s) (stop, cancel=False), expert cache 98.5% hit (+0.1% of the routed experts over PCIe) [request da92427602c4, 2026-12-29 13:08:56]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 115 of budget 4500 (max 6000) tokens, 172.1 tok/s, 1 s
+[strata] thinking: 333 of budget 4500 (max 6000) tokens, 199.2 tok/s, 2 s
+[strata] thinking: 535 of budget 4500 (max 6000) tokens, 199.5 tok/s, 3 s
+[strata] answering: 759 of max 6000 tokens, 206.1 tok/s, 4 s
+[strata] done: 942 tokens in 5 s (204.5 tok/s) (stop, cancel=False), expert cache 98.9% hit [request afea481a2878, 2026-12-29 13:09:01]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] done: 174 tokens in 1 s (211.1 tok/s) (stop, cancel=False), expert cache 98.2% hit (+0.1% of the routed experts over PCIe) [request b2a7b9b34e8e, 2026-12-29 13:09:02]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 162 of budget 4500 (max 6000) tokens, 201.6 tok/s, 1 s
+[strata] done: 327 tokens in 2 s (206.5 tok/s) (stop, cancel=False), expert cache 98.9% hit (+0.1% of the routed experts over PCIe) [request 9ad61a37294a, 2026-12-29 13:09:04]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 130 of budget 4500 (max 6000) tokens, 167.1 tok/s, 1 s
+[strata] done: 331 tokens in 2 s (192.6 tok/s) (stop, cancel=False), expert cache 98.6% hit [request 63689c47d881, 2026-12-29 13:09:06]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 139 of budget 4500 (max 6000) tokens, 188.2 tok/s, 1 s
+[strata] answering: 336 of max 6000 tokens, 192.6 tok/s, 2 s
+[strata] done: 374 tokens in 2 s (188.5 tok/s) (stop, cancel=False), expert cache 98.7% hit (+0.1% of the routed experts over PCIe) [request d456b8c9212b, 2026-12-29 13:09:08]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 123 of budget 4500 (max 6000) tokens, 179.1 tok/s, 1 s
+[strata] thinking: 305 of budget 4500 (max 6000) tokens, 180.3 tok/s, 2 s
+[strata] thinking: 492 of budget 4500 (max 6000) tokens, 182.2 tok/s, 3 s
+[strata] done: 623 tokens in 4 s (188.9 tok/s) (stop, cancel=False), expert cache 99.0% hit [request 779feb198f1d, 2026-12-29 13:09:12]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 123 of budget 4500 (max 6000) tokens, 189.6 tok/s, 1 s
+[strata] thinking: 299 of budget 4500 (max 6000) tokens, 180.6 tok/s, 2 s
+[strata] thinking: 471 of budget 4500 (max 6000) tokens, 177.0 tok/s, 3 s
+[strata] answering: 655 of max 6000 tokens, 178.8 tok/s, 4 s
+[strata] answering: 874 of max 6000 tokens, 187.3 tok/s, 5 s
+[strata] done: 934 tokens in 5 s (192.2 tok/s) (stop, cancel=False), expert cache 99.0% hit (+0.1% of the routed experts over PCIe) [request 0cf9a1075018, 2026-12-29 13:09:17]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 182 of budget 4500 (max 6000) tokens, 221.3 tok/s, 1 s
+[strata] done: 314 tokens in 2 s (225.7 tok/s) (stop, cancel=False), expert cache 98.4% hit (+0.1% of the routed experts over PCIe) [request 3704e1153dcd, 2026-12-29 13:09:18]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 146 of budget 4500 (max 6000) tokens, 181.0 tok/s, 1 s
+[strata] done: 202 tokens in 1 s (197.7 tok/s) (stop, cancel=False), expert cache 99.1% hit [request 87aaeb3bf798, 2026-12-29 13:09:20]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] answering: 164 of max 6000 tokens, 206.5 tok/s, 1 s
+[strata] done: 191 tokens in 1 s (195.9 tok/s) (stop, cancel=False), expert cache 99.1% hit (+0.1% of the routed experts over PCIe) [request 1e1ef87bff1c, 2026-12-29 13:09:21]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 161 of budget 4500 (max 6000) tokens, 208.1 tok/s, 1 s
+[strata] done: 347 tokens in 2 s (220.2 tok/s) (stop, cancel=False), expert cache 99.1% hit [request c7eaaa81e265, 2026-12-29 13:09:23]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 130 of budget 4500 (max 6000) tokens, 179.2 tok/s, 1 s
+[strata] thinking: 310 of budget 4500 (max 6000) tokens, 178.9 tok/s, 2 s
+[strata] thinking: 497 of budget 4500 (max 6000) tokens, 181.8 tok/s, 3 s
+[strata] done: 702 tokens in 4 s (192.0 tok/s) (stop, cancel=False), expert cache 98.9% hit (+0.1% of the routed experts over PCIe) [request f15b09da991f, 2026-12-29 13:09:26]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 118 of budget 4500 (max 6000) tokens, 173.9 tok/s, 1 s
+[strata] thinking: 293 of budget 4500 (max 6000) tokens, 174.2 tok/s, 2 s
+[strata] answering: 488 of max 6000 tokens, 181.9 tok/s, 3 s
+[strata] answering: 695 of max 6000 tokens, 188.5 tok/s, 4 s
+[strata] done: 725 tokens in 4 s (188.6 tok/s) (stop, cancel=False), expert cache 99.2% hit [request d516116acf72, 2026-12-29 13:09:31]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 193 of budget 4500 (max 6000) tokens, 233.8 tok/s, 1 s
+[strata] thinking: 393 of budget 4500 (max 6000) tokens, 215.1 tok/s, 2 s
+[strata] answering: 610 of max 6000 tokens, 215.1 tok/s, 3 s
+[strata] done: 685 tokens in 3 s (212.1 tok/s) (stop, cancel=False), expert cache 98.1% hit (+0.1% of the routed experts over PCIe) [request 322a0287f4a3, 2026-12-29 13:09:34]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 178 of budget 4500 (max 6000) tokens, 233.7 tok/s, 1 s
+[strata] thinking: 371 of budget 4500 (max 6000) tokens, 210.1 tok/s, 2 s
+[strata] done: 430 tokens in 2 s (210.7 tok/s) (stop, cancel=False), expert cache 98.8% hit (+0.1% of the routed experts over PCIe) [request ce1f8d93cab3, 2026-12-29 13:09:36]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 144 of budget 4500 (max 6000) tokens, 189.9 tok/s, 1 s
+[strata] answering: 364 of max 6000 tokens, 207.0 tok/s, 2 s
+[strata] done: 386 tokens in 2 s (204.4 tok/s) (stop, cancel=False), expert cache 98.8% hit [request 64c4b6b74c3a, 2026-12-29 13:09:38]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 144 of budget 4500 (max 6000) tokens, 201.0 tok/s, 1 s
+[strata] thinking: 309 of budget 4500 (max 6000) tokens, 179.5 tok/s, 2 s
+[strata] answering: 517 of max 6000 tokens, 189.6 tok/s, 3 s
+[strata] done: 560 tokens in 3 s (191.1 tok/s) (stop, cancel=False), expert cache 98.9% hit [request 02bb3a0aa89f, 2026-12-29 13:09:42]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 117 of budget 4500 (max 6000) tokens, 172.1 tok/s, 1 s
+[strata] thinking: 289 of budget 4500 (max 6000) tokens, 171.5 tok/s, 2 s
+[strata] done: 440 tokens in 3 s (173.5 tok/s) (stop, cancel=False), expert cache 99.1% hit [request 4e76d6179368, 2026-12-29 13:09:45]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 116 of budget 4500 (max 6000) tokens, 184.6 tok/s, 1 s
+[strata] answering: 291 of max 6000 tokens, 178.1 tok/s, 2 s
+[strata] answering: 476 of max 6000 tokens, 180.2 tok/s, 3 s
+[strata] done: 573 tokens in 4 s (181.0 tok/s) (stop, cancel=False), expert cache 98.7% hit (+0.1% of the routed experts over PCIe) [request 641c92cb7a72, 2026-12-29 13:09:48]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 147 of budget 4500 (max 6000) tokens, 180.6 tok/s, 1 s
+[strata] answering: 395 of max 6000 tokens, 216.7 tok/s, 2 s
+[strata] done: 424 tokens in 2 s (210.4 tok/s) (stop, cancel=False), expert cache 98.4% hit (+0.1% of the routed experts over PCIe) [request 5b5e3cb52ace, 2026-12-29 13:09:50]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 151 of budget 4500 (max 6000) tokens, 191.3 tok/s, 1 s
+[strata] done: 305 tokens in 2 s (205.7 tok/s) (stop, cancel=False), expert cache 98.7% hit (+0.1% of the routed experts over PCIe) [request f7b9e2a4f74c, 2026-12-29 13:09:52]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 138 of budget 4500 (max 6000) tokens, 179.5 tok/s, 1 s
+[strata] thinking: 330 of budget 4500 (max 6000) tokens, 186.2 tok/s, 2 s
+[strata] done: 432 tokens in 2 s (200.6 tok/s) (stop, cancel=False), expert cache 99.1% hit [request 18930ab62311, 2026-12-29 13:09:54]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 149 of budget 4500 (max 6000) tokens, 199.5 tok/s, 1 s
+[strata] thinking: 356 of budget 4500 (max 6000) tokens, 202.8 tok/s, 2 s
+[strata] done: 557 tokens in 3 s (206.5 tok/s) (stop, cancel=False), expert cache 98.6% hit (+0.1% of the routed experts over PCIe) [request 744b52247d87, 2026-12-29 13:09:57]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 117 of budget 4500 (max 6000) tokens, 165.1 tok/s, 1 s
+[strata] done: 260 tokens in 2 s (181.0 tok/s) (stop, cancel=False), expert cache 99.0% hit [request e91d76a1a774, 2026-12-29 13:09:59]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 133 of budget 4500 (max 6000) tokens, 194.0 tok/s, 1 s
+[strata] thinking: 379 of budget 4500 (max 6000) tokens, 223.8 tok/s, 2 s
+[strata] thinking: 544 of budget 4500 (max 6000) tokens, 201.8 tok/s, 3 s
+[strata] thinking: 746 of budget 4500 (max 6000) tokens, 201.5 tok/s, 4 s
+[strata] answering: 948 of max 6000 tokens, 201.2 tok/s, 5 s
+[strata] answering: 1185 of max 6000 tokens, 207.3 tok/s, 6 s
+[strata] done: 1327 tokens in 7 s (205.7 tok/s) (stop, cancel=False), expert cache 98.8% hit (+0.1% of the routed experts over PCIe) [request ddcb38287554, 2026-12-29 13:10:06]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 162 of budget 4500 (max 6000) tokens, 197.4 tok/s, 1 s
+[strata] done: 375 tokens in 2 s (205.9 tok/s) (stop, cancel=False), expert cache 98.4% hit (+0.1% of the routed experts over PCIe) [request 1410c00ceb04, 2026-12-29 13:10:08]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 144 of budget 4500 (max 6000) tokens, 187.0 tok/s, 1 s
+[strata] done: 302 tokens in 2 s (206.5 tok/s) (stop, cancel=False), expert cache 98.9% hit [request 1fa3bd97f753, 2026-12-29 13:10:09]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 139 of budget 4500 (max 6000) tokens, 182.5 tok/s, 1 s
+[strata] answering: 340 of max 6000 tokens, 192.5 tok/s, 2 s
+[strata] done: 379 tokens in 2 s (190.3 tok/s) (stop, cancel=False), expert cache 99.2% hit [request c35e826bf611, 2026-12-29 13:10:12]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 143 of budget 4500 (max 6000) tokens, 195.1 tok/s, 1 s
+[strata] answering: 339 of max 6000 tokens, 195.3 tok/s, 2 s
+[strata] done: 447 tokens in 2 s (202.2 tok/s) (stop, cancel=False), expert cache 98.9% hit (+0.1% of the routed experts over PCIe) [request db177008c91f, 2026-12-29 13:10:14]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 128 of budget 4500 (max 6000) tokens, 187.5 tok/s, 1 s
+[strata] thinking: 302 of budget 4500 (max 6000) tokens, 178.4 tok/s, 2 s
+[strata] thinking: 481 of budget 4500 (max 6000) tokens, 178.6 tok/s, 3 s
+[strata] thinking: 649 of budget 4500 (max 6000) tokens, 175.2 tok/s, 4 s
+[strata] done: 865 tokens in 5 s (186.7 tok/s) (stop, cancel=False), expert cache 98.4% hit (+0.1% of the routed experts over PCIe) [request 523b69654013, 2026-12-29 13:10:19]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 111 of budget 4500 (max 6000) tokens, 178.0 tok/s, 1 s
+[strata] thinking: 359 of budget 4500 (max 6000) tokens, 221.0 tok/s, 2 s
+[strata] answering: 616 of max 6000 tokens, 234.7 tok/s, 3 s
+[strata] done: 836 tokens in 4 s (229.5 tok/s) (stop, cancel=False), expert cache 97.7% hit (+0.3% of the routed experts over PCIe) [request b3011ed405a7, 2026-12-29 13:10:23]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 161 of budget 4500 (max 6000) tokens, 197.3 tok/s, 1 s
+[strata] thinking: 353 of budget 4500 (max 6000) tokens, 194.3 tok/s, 2 s
+[strata] thinking: 536 of budget 4500 (max 6000) tokens, 189.9 tok/s, 3 s
+[strata] answering: 737 of max 6000 tokens, 192.6 tok/s, 4 s
+[strata] done: 800 tokens in 4 s (192.1 tok/s) (stop, cancel=False), expert cache 98.6% hit [request 0c733c9676c5, 2026-12-29 13:10:27]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 146 of budget 4500 (max 6000) tokens, 186.4 tok/s, 1 s
+[strata] thinking: 330 of budget 4500 (max 6000) tokens, 184.5 tok/s, 2 s
+[strata] done: 477 tokens in 3 s (185.1 tok/s) (stop, cancel=False), expert cache 99.1% hit [request c915207defe0, 2026-12-29 13:10:30]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 163 of budget 4500 (max 6000) tokens, 214.0 tok/s, 1 s
+[strata] thinking: 346 of budget 4500 (max 6000) tokens, 196.0 tok/s, 2 s
+[strata] thinking: 537 of budget 4500 (max 6000) tokens, 193.9 tok/s, 3 s
+[strata] answering: 729 of max 6000 tokens, 193.0 tok/s, 4 s
+[strata] done: 836 tokens in 5 s (194.3 tok/s) (stop, cancel=False), expert cache 99.1% hit [request fd3aadbbc13d, 2026-12-29 13:10:35]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 149 of budget 4500 (max 6000) tokens, 207.3 tok/s, 1 s
+[strata] thinking: 339 of budget 4500 (max 6000) tokens, 196.0 tok/s, 2 s
+[strata] thinking: 552 of budget 4500 (max 6000) tokens, 202.2 tok/s, 3 s
+[strata] answering: 765 of max 6000 tokens, 205.0 tok/s, 4 s
+[strata] done: 871 tokens in 5 s (205.4 tok/s) (stop, cancel=False), expert cache 99.1% hit [request 3b82bd3f2667, 2026-12-29 13:10:39]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 118 of budget 4500 (max 6000) tokens, 183.1 tok/s, 1 s
+[strata] thinking: 284 of budget 4500 (max 6000) tokens, 172.6 tok/s, 2 s
+[strata] thinking: 456 of budget 4500 (max 6000) tokens, 172.1 tok/s, 3 s
+[strata] answering: 652 of max 6000 tokens, 178.7 tok/s, 4 s
+[strata] answering: 854 of max 6000 tokens, 183.4 tok/s, 5 s
+[strata] done: 983 tokens in 6 s (185.9 tok/s) (stop, cancel=False), expert cache 98.9% hit (+0.1% of the routed experts over PCIe) [request 4464df5ab426, 2026-12-29 13:10:45]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 93 of budget 4500 (max 6000) tokens, 171.4 tok/s, 1 s
+[strata] answering: 286 of max 6000 tokens, 185.1 tok/s, 2 s
+[strata] answering: 516 of max 6000 tokens, 202.3 tok/s, 3 s
+[strata] done: 686 tokens in 4 s (209.0 tok/s) (stop, cancel=False), expert cache 98.9% hit [request 1296626e157a, 2026-12-29 13:10:49]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 176 of budget 4500 (max 6000) tokens, 213.8 tok/s, 1 s
+[strata] done: 262 tokens in 1 s (216.6 tok/s) (stop, cancel=False), expert cache 98.6% hit (+0.1% of the routed experts over PCIe) [request 155f71ccb177, 2026-12-29 13:10:50]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] done: 152 tokens in 1 s (218.4 tok/s) (stop, cancel=False), expert cache 98.4% hit (+0.1% of the routed experts over PCIe) [request 6b7203c5a51c, 2026-12-29 13:10:51]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 149 of budget 4500 (max 6000) tokens, 192.6 tok/s, 1 s
+[strata] thinking: 337 of budget 4500 (max 6000) tokens, 189.3 tok/s, 2 s
+[strata] answering: 540 of max 6000 tokens, 193.6 tok/s, 3 s
+[strata] done: 614 tokens in 3 s (197.1 tok/s) (stop, cancel=False), expert cache 99.1% hit [request df782f6eb2da, 2026-12-29 13:10:54]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 145 of budget 4500 (max 6000) tokens, 193.4 tok/s, 1 s
+[strata] thinking: 339 of budget 4500 (max 6000) tokens, 193.5 tok/s, 2 s
+[strata] done: 473 tokens in 3 s (204.9 tok/s) (stop, cancel=False), expert cache 98.7% hit (+0.1% of the routed experts over PCIe) [request 200d28b0d3d5, 2026-12-29 13:10:57]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 144 of budget 4500 (max 6000) tokens, 204.9 tok/s, 1 s
+[strata] thinking: 325 of budget 4500 (max 6000) tokens, 189.9 tok/s, 2 s
+[strata] thinking: 521 of budget 4500 (max 6000) tokens, 191.4 tok/s, 3 s
+[strata] thinking: 734 of budget 4500 (max 6000) tokens, 197.0 tok/s, 4 s
+[strata] answering: 969 of max 6000 tokens, 204.7 tok/s, 5 s
+[strata] answering: 1161 of max 6000 tokens, 202.2 tok/s, 6 s
+[strata] done: 1206 tokens in 6 s (200.3 tok/s) (stop, cancel=False), expert cache 98.7% hit (+0.1% of the routed experts over PCIe) [request 7476ca85dba0, 2026-12-29 13:11:03]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 135 of budget 4500 (max 6000) tokens, 217.9 tok/s, 1 s
+[strata] thinking: 338 of budget 4500 (max 6000) tokens, 208.1 tok/s, 2 s
+[strata] thinking: 524 of budget 4500 (max 6000) tokens, 199.2 tok/s, 3 s
+[strata] thinking: 693 of budget 4500 (max 6000) tokens, 190.4 tok/s, 4 s
+[strata] answering: 913 of max 6000 tokens, 196.4 tok/s, 5 s
+[strata] answering: 1124 of max 6000 tokens, 198.6 tok/s, 6 s
+[strata] done: 1170 tokens in 6 s (198.5 tok/s) (stop, cancel=False), expert cache 99.2% hit [request 605785756257, 2026-12-29 13:11:09]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] answering: 170 of max 6000 tokens, 208.5 tok/s, 1 s
+[strata] done: 241 tokens in 1 s (196.4 tok/s) (stop, cancel=False), expert cache 97.9% hit (+0.2% of the routed experts over PCIe) [request ad7754d3e116, 2026-12-29 13:11:11]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 164 of budget 4500 (max 6000) tokens, 209.3 tok/s, 1 s
+[strata] done: 288 tokens in 1 s (227.2 tok/s) (stop, cancel=False), expert cache 98.8% hit (+0.1% of the routed experts over PCIe) [request 9a04163874bc, 2026-12-29 13:11:13]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 155 of budget 4500 (max 6000) tokens, 201.5 tok/s, 1 s
+[strata] thinking: 345 of budget 4500 (max 6000) tokens, 194.3 tok/s, 2 s
+[strata] answering: 602 of max 6000 tokens, 216.3 tok/s, 3 s
+[strata] done: 621 tokens in 3 s (213.9 tok/s) (stop, cancel=False), expert cache 98.7% hit (+0.1% of the routed experts over PCIe) [request 4db5db9185c0, 2026-12-29 13:11:16]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 132 of budget 4500 (max 6000) tokens, 182.8 tok/s, 1 s
+[strata] thinking: 304 of budget 4500 (max 6000) tokens, 176.1 tok/s, 2 s
+[strata] done: 495 tokens in 3 s (182.0 tok/s) (stop, cancel=False), expert cache 98.9% hit [request 744cc69f62e5, 2026-12-29 13:11:19]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 152 of budget 4500 (max 6000) tokens, 226.2 tok/s, 1 s
+[strata] thinking: 338 of budget 4500 (max 6000) tokens, 202.0 tok/s, 2 s
+[strata] thinking: 517 of budget 4500 (max 6000) tokens, 193.3 tok/s, 3 s
+[strata] thinking: 709 of budget 4500 (max 6000) tokens, 192.8 tok/s, 4 s
+[strata] thinking: 890 of budget 4500 (max 6000) tokens, 189.7 tok/s, 5 s
+[strata] answering: 1103 of max 6000 tokens, 193.5 tok/s, 6 s
+[strata] answering: 1307 of max 6000 tokens, 195.0 tok/s, 7 s
+[strata] done: 1369 tokens in 7 s (194.6 tok/s) (stop, cancel=False), expert cache 98.9% hit (+0.1% of the routed experts over PCIe) [request 6a9996cfa5b9, 2026-12-29 13:11:26]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 113 of budget 4500 (max 6000) tokens, 194.0 tok/s, 1 s
+[strata] thinking: 301 of budget 4500 (max 6000) tokens, 189.8 tok/s, 2 s
+[strata] thinking: 497 of budget 4500 (max 6000) tokens, 191.4 tok/s, 3 s
+[strata] thinking: 691 of budget 4500 (max 6000) tokens, 191.9 tok/s, 4 s
+[strata] thinking: 886 of budget 4500 (max 6000) tokens, 192.6 tok/s, 5 s
+[strata] thinking: 1090 of budget 4500 (max 6000) tokens, 194.1 tok/s, 6 s
+[strata] thinking: 1306 of budget 4500 (max 6000) tokens, 197.1 tok/s, 7 s
+[strata] answering: 1529 of max 6000 tokens, 200.3 tok/s, 8 s
+[strata] answering: 1817 of max 6000 tokens, 210.2 tok/s, 9 s
+[strata] answering: 2040 of max 6000 tokens, 211.5 tok/s, 10 s
+[strata] done: 2050 tokens in 10 s (210.7 tok/s) (stop, cancel=False), expert cache 98.2% hit (+0.1% of the routed experts over PCIe) [request 68f4858b6126, 2026-12-29 13:11:36]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 161 of budget 4500 (max 6000) tokens, 196.7 tok/s, 1 s
+[strata] done: 254 tokens in 1 s (214.5 tok/s) (stop, cancel=False), expert cache 98.1% hit (+0.1% of the routed experts over PCIe) [request e124b2e847dd, 2026-12-29 13:11:38]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] done: 138 tokens in 1 s (216.2 tok/s) (stop, cancel=False), expert cache 98.9% hit [request f11a2d6ba199, 2026-12-29 13:11:38]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 144 of budget 4500 (max 6000) tokens, 186.1 tok/s, 1 s
+[strata] thinking: 328 of budget 4500 (max 6000) tokens, 184.5 tok/s, 2 s
+[strata] done: 502 tokens in 3 s (188.7 tok/s) (stop, cancel=False), expert cache 99.0% hit [request dc452774d929, 2026-12-29 13:11:41]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 176 of budget 4500 (max 6000) tokens, 235.1 tok/s, 1 s
+[strata] thinking: 400 of budget 4500 (max 6000) tokens, 228.0 tok/s, 2 s
+[strata] thinking: 579 of budget 4500 (max 6000) tokens, 209.6 tok/s, 3 s
+[strata] thinking: 803 of budget 4500 (max 6000) tokens, 213.2 tok/s, 4 s
+[strata] answering: 1018 of max 6000 tokens, 213.2 tok/s, 5 s
+[strata] done: 1173 tokens in 6 s (213.9 tok/s) (stop, cancel=False), expert cache 98.9% hit (+0.1% of the routed experts over PCIe) [request 56f51f913c84, 2026-12-29 13:11:47]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 134 of budget 4500 (max 6000) tokens, 201.8 tok/s, 1 s
+[strata] answering: 365 of max 6000 tokens, 218.8 tok/s, 2 s
+[strata] done: 391 tokens in 2 s (216.7 tok/s) (stop, cancel=False), expert cache 98.1% hit (+0.2% of the routed experts over PCIe) [request 9c54a775740f, 2026-12-29 13:11:49]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 124 of budget 4500 (max 6000) tokens, 193.3 tok/s, 1 s
+[strata] thinking: 331 of budget 4500 (max 6000) tokens, 200.4 tok/s, 2 s
+[strata] thinking: 529 of budget 4500 (max 6000) tokens, 198.9 tok/s, 3 s
+[strata] answering: 756 of max 6000 tokens, 206.2 tok/s, 4 s
+[strata] done: 947 tokens in 5 s (204.8 tok/s) (stop, cancel=False), expert cache 98.9% hit [request e2abe27b5cb9, 2026-12-29 13:11:54]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 157 of budget 4500 (max 6000) tokens, 193.6 tok/s, 1 s
+[strata] thinking: 344 of budget 4500 (max 6000) tokens, 188.9 tok/s, 2 s
+[strata] thinking: 541 of budget 4500 (max 6000) tokens, 191.1 tok/s, 3 s
+[strata] thinking: 715 of budget 4500 (max 6000) tokens, 186.2 tok/s, 4 s
+[strata] done: 857 tokens in 5 s (191.4 tok/s) (stop, cancel=False), expert cache 98.7% hit [request d15acf5b6734, 2026-12-29 13:11:59]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 145 of budget 4500 (max 6000) tokens, 184.5 tok/s, 1 s
+[strata] answering: 348 of max 6000 tokens, 194.5 tok/s, 2 s
+[strata] done: 359 tokens in 2 s (193.4 tok/s) (stop, cancel=False), expert cache 98.9% hit [request 1158322b061f, 2026-12-29 13:12:01]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 157 of budget 4500 (max 6000) tokens, 203.9 tok/s, 1 s
+[strata] thinking: 339 of budget 4500 (max 6000) tokens, 191.1 tok/s, 2 s
+[strata] done: 446 tokens in 3 s (195.6 tok/s) (stop, cancel=False), expert cache 98.9% hit (+0.1% of the routed experts over PCIe) [request 0dc52dab43b2, 2026-12-29 13:12:03]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 148 of budget 4500 (max 6000) tokens, 198.2 tok/s, 1 s
+[strata] thinking: 318 of budget 4500 (max 6000) tokens, 181.4 tok/s, 2 s
+[strata] done: 484 tokens in 3 s (196.3 tok/s) (stop, cancel=False), expert cache 98.8% hit (+0.1% of the routed experts over PCIe) [request cbfe6e69e337, 2026-12-29 13:12:06]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 133 of budget 4500 (max 6000) tokens, 192.0 tok/s, 1 s
+[strata] thinking: 325 of budget 4500 (max 6000) tokens, 191.4 tok/s, 2 s
+[strata] thinking: 511 of budget 4500 (max 6000) tokens, 189.4 tok/s, 3 s
+[strata] thinking: 696 of budget 4500 (max 6000) tokens, 187.8 tok/s, 4 s
+[strata] done: 800 tokens in 4 s (193.9 tok/s) (stop, cancel=False), expert cache 99.0% hit [request 132367d0a1d0, 2026-12-29 13:12:10]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 127 of budget 4500 (max 6000) tokens, 192.3 tok/s, 1 s
+[strata] thinking: 315 of budget 4500 (max 6000) tokens, 188.7 tok/s, 2 s
+[strata] answering: 499 of max 6000 tokens, 186.6 tok/s, 3 s
+[strata] answering: 677 of max 6000 tokens, 183.9 tok/s, 4 s
+[strata] answering: 857 of max 6000 tokens, 183.1 tok/s, 5 s
+[strata] done: 887 tokens in 5 s (182.3 tok/s) (stop, cancel=False), expert cache 98.8% hit (+0.1% of the routed experts over PCIe) [request a14002734ab7, 2026-12-29 13:12:16]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 169 of budget 4500 (max 6000) tokens, 206.9 tok/s, 1 s
+[strata] answering: 385 of max 6000 tokens, 211.4 tok/s, 2 s
+[strata] done: 438 tokens in 2 s (213.0 tok/s) (stop, cancel=False), expert cache 97.9% hit (+0.1% of the routed experts over PCIe) [request 5e4cc6509924, 2026-12-29 13:12:18]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 157 of budget 4500 (max 6000) tokens, 198.5 tok/s, 1 s
+[strata] answering: 394 of max 6000 tokens, 219.6 tok/s, 2 s
+[strata] done: 470 tokens in 2 s (214.4 tok/s) (stop, cancel=False), expert cache 98.6% hit (+0.1% of the routed experts over PCIe) [request 8ff5fca2de97, 2026-12-29 13:12:20]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 148 of budget 4500 (max 6000) tokens, 196.7 tok/s, 1 s
+[strata] thinking: 327 of budget 4500 (max 6000) tokens, 185.8 tok/s, 2 s
+[strata] thinking: 525 of budget 4500 (max 6000) tokens, 190.1 tok/s, 3 s
+[strata] done: 640 tokens in 4 s (196.0 tok/s) (stop, cancel=False), expert cache 98.9% hit [request 91d25cb0d639, 2026-12-29 13:12:24]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 170 of budget 4500 (max 6000) tokens, 238.7 tok/s, 1 s
+[strata] thinking: 367 of budget 4500 (max 6000) tokens, 213.9 tok/s, 2 s
+[strata] answering: 568 of max 6000 tokens, 208.4 tok/s, 3 s
+[strata] done: 597 tokens in 3 s (208.5 tok/s) (stop, cancel=False), expert cache 98.9% hit [request 79e817451106, 2026-12-29 13:12:27]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 106 of budget 4500 (max 6000) tokens, 155.7 tok/s, 1 s
+[strata] thinking: 268 of budget 4500 (max 6000) tokens, 158.7 tok/s, 2 s
+[strata] thinking: 456 of budget 4500 (max 6000) tokens, 168.9 tok/s, 3 s
+[strata] answering: 673 of max 6000 tokens, 181.5 tok/s, 4 s
+[strata] answering: 894 of max 6000 tokens, 189.6 tok/s, 5 s
+[strata] done: 985 tokens in 5 s (190.6 tok/s) (stop, cancel=False), expert cache 98.9% hit [request b63dc57c4fe5, 2026-12-29 13:12:32]
+[strata] thinking limited to 4500 of max_tokens 6000 so the answer has room ("answer_room": false in the config turns this off)
+[strata] thinking: 102 of budget 4500 (max 6000) tokens, 186.1 tok/s, 1 s
+[strata] answering: 315 of max 6000 tokens, 201.9 tok/s, 2 s
+[strata] done: 509 tokens in 3 s (205.8 tok/s) (stop, cancel=False), expert cache 98.8% hit (+0.1% of the routed experts over PCIe) [request 4909ff80b11f, 2026-12-29 13:12:35]
+
+[strata] stopping (Ctrl+C again to end the engine at once) ...
+[strata] stopped

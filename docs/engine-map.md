@@ -24,7 +24,7 @@ vendor/polystrata-lean/build/strata --version
 
 | tier | engine binary | engine | control | config |
 | :--- | :--- | :--- | :--- | :--- |
-| `qwen4-35b-a3b` | `strata-q4-next/components/shapes/q4_lite/engine/0.1.89-linux-x86_64-cuda-cuda13/strata` | **0.1.89** | 0.1.90 | `strata-q4-next/strata-qwen4-35b-a3b-iq3xxs-df2-k8v4.json` |
+| `qwen4-35b-a3b` | `strata-q4-next/components/shapes/q4_lite/engine/0.1.97-linux-x86_64-cuda-cuda13/strata` | **0.1.97** | 0.1.97 | `strata-q4-next/strata-qwen4-35b-a3b-iq3xxs-df2-k8v4-vision.json` |
 | `nemochonk-95b-a7b-iq3s` (added 2026-12-24) | `strata-ncx-topk/build-ada/ncx` (through the link `strata-nemochonk`) | **v0.2.42** `ncx`, patched | same tree, Python from 0.1.90 | `strata-ncx-patched/strata-nemochonk-iq3s.json` |
 | `nemochonk-95b-a7b-iq3s-vision` (added 2026-12-24) | `strata-ncx-vision/build-ada/ncx` (through the link `strata-nemochonk`) | **v0.2.42** `ncx`, patched | same tree, Python from 0.1.90 | `strata-ncx-vision/strata-nemochonk-iq3s-vision.json` |
 | `qwen38-flash-next-plat` | `polystrata-lean/build/strata` | **0.1.66** | poly.12 | `polystrata-lean/strata-ud-iq2_xs-ple_q8.json` |
@@ -43,7 +43,7 @@ vendor/polystrata-lean/build/strata --version
 
 | our engine | upstream | our version | upstream newest (2026-12-16) | gap |
 | :--- | :--- | :--- | :--- | :--- |
-| `qwen4-35b-a3b` | `Niko1221/Strata` | **0.1.89** (`v0.2.37`) | `v0.2.38` (same Qwen4 engine) | **current** |
+| `qwen4-35b-a3b` | `Niko1221/Strata` | **0.1.97** (`v0.2.45`) | `v0.2.45` | **current** |
 | `qwen38-flash-next-plat` family | `simplexai-labs/PolyStrata` (our lean cut) | **0.1.66** = poly.12, core Strata `0.2.20` | Strata `v0.2.32` engine `0.1.81`; PolyStrata `poly.16-rc.2` (core still `0.2.20`) | **11 engine releases behind** |
 | `inkling-2-mini` | `simplexai-labs/PolyStrata` (our lean cut) | `strata-poly` poly.12 | PolyStrata `poly.16-rc.2` (DMTP, BasinKV) | 4 poly releases behind |
 

@@ -1,0 +1,32 @@
+[
+ {
+  "prompt": 18286,
+  "out": 449,
+  "finish": "stop",
+  "pp": 3714,
+  "tg": 189.7,
+  "found": 5,
+  "repeated": 0.0,
+  "text": "**Harbor:** 4623\n**Walnut:** 5636\n**Copper:** 6649\n**Meadow:** 7662\n**Falcon:** 8675\n\n---\n\nThis documentation set describes a comprehensive local AI inference stack running on a single homelab machine (Yeti) with an RTX 4070 12 GB GPU, 64 GB DDR5 RAM, and CachyOS Linux. The system serves both large language models and image/audio generation workloads through mutually exclusive GPU modes, managed via systemd services and Tailscale Funnel for remote access.\n\nThe core challenge is running models that exceed 12 GB VRAM by splitting tensors across GPU and CPU. The benchmarking work systematically tests MoE (Mixture of Experts) models ranging from 26B to 122B parameters, comparing tensor offload strategies like `-ncmoe`, explicit `-ot` patterns, and `llama-fit-params`-derived placements. A consistent finding is that `q8_0` KV cache quantization is a free win across all models, halving VRAM usage with negligible quality loss. The winning configurations typically keep early transformer blocks fully on GPU while spilling expert tensors to CPU RAM, with the optimal split point varying per model architecture.\n\nThe ComfyUI integration exposes image generation workflows (Qwen Image 2.1, Krea 2, MiniMax-H3 video) through an MCP server, enabling AI agents to trigger image synthesis remotely. Tailscale Funnel on port 443 was necessary because cloud sandbox environments restrict outbound traffic to standard HTTPS ports only. The audio.cpp runtime adds local TTS and voice cloning via BreezeTTS 2, achieving real-time factor speeds of 2\u20132.6x on the same GPU.\n\nA key operational constraint is that only one GPU workload can run at a time \u2014 switching between LLM serving and image generation requires stopping one service before starting the other. The documentation emphasizes reproducibility through pinned lockfiles, static tensor placement over dynamic fitting, and measured baselines with specific power management states."
+ },
+ {
+  "prompt": 41910,
+  "out": 477,
+  "finish": "stop",
+  "pp": 3712,
+  "tg": 189.3,
+  "found": 5,
+  "repeated": 0.0,
+  "text": "harbor: 5367\nwalnut: 6380\ncopper: 7393\nmeadow: 8406\nfalcon: 9419\n\n---\n\nThe documentation set describes a comprehensive local AI inference infrastructure built around a single RTX 4070 12 GB GPU on a CachyOS Linux host, with strict mutual exclusion between language model serving (via `llama-swap`) and image/video generation (via ComfyUI). The central engineering challenge is that 12 GB of VRAM cannot hold large MoE models entirely, so expert tensors are offloaded to system RAM using `--override-tensor` patterns or `llama-fit-params` auto-placement. Benchmarks across Qwen3-Coder-Next, Qwen3.5-122B, gpt-oss-120b, and Qwen3.6-35B-A3B reveal that token generation speed scales inversely with active parameter count per token, not total model size, and that `q8_0` KV cache quantization is a universal free win\u2014halving VRAM usage with negligible quality loss.\n\nCPU power management proved to be a critical and subtle variable. The `power-profiles-daemon` on CachyOS silently resets the CPU governor to `powersave` on some boots, causing token generation to drop from ~40 t/s to 27\u201333 t/s despite sysfs checks appearing correct. The fix involved either `tuned-ppd` or a persistent `cpupower.service` configuration, with detailed forensics on the interaction between governor, EPP hints, HWP firmware, and profile managers.\n\nThe stack also integrates ComfyUI for image and video diffusion (Qwen Image 2.1, Krea 2, MiniMax-H3, LTX-2.5, YuE2), exposed externally via Tailscale Funnel on port 443 to satisfy cloud sandbox egress restrictions. MCP servers bridge AI agents to both ComfyUI and Blender for programmatic media generation. A planned Colab burst lane addresses fine-tuning and oversized models that exceed local VRAM, with careful cost controls and VM lifecycle management to prevent orphaned compute charges."
+ },
+ {
+  "prompt": 111108,
+  "out": 391,
+  "finish": "stop",
+  "pp": 3532,
+  "tg": 156.1,
+  "found": 5,
+  "repeated": 0.0,
+  "text": "**harbor: 7227**\n**walnut: 8240**\n**copper: 9253**\n**meadow: 10266**\n**falcon: 11279**\n\n---\n\nThis documentation corpus describes a comprehensive local AI inference platform built on a single consumer machine: an RTX 4070 12 GB GPU paired with 64 GB DDR5 RAM and an Intel i5-12600K. The system serves multiple model families\u2014language models, image/video diffusion models, speech synthesis, decision models, and embeddings\u2014through a unified hot-swapping router (`llama-swap`) that manages exclusive GPU access across all workloads.\n\nThe central technical challenge is running models that exceed 12 GB VRAM. The platform uses hybrid CPU+GPU inference, where attention layers and hot experts stay on GPU while MoE expert tensors spill to system RAM or NVMe SSD. Custom engines like Strata and PolyStrata provide Ada-specific optimizations (INT8 tensor core prefill, AVX-VNNI expert compute, elastic VRAM pools with FP8 KV cache). Inkling 2 Mini went from 5.9 tok/s to 109.6 tok/s through engine selection, quantization trade-offs, speculative decoding, and careful VRAM budgeting.\n\nA second theme is rigorous experimental methodology: bracketed A/B tests, teacher-forced quality gates with KLD measurements, negative-result preservation, and standardized benchmarking with CPU power-state controls. The platform also integrates ComfyUI for image/video generation, audio.cpp for TTS, Blender for 3D, and native decision models\u2014all exposed through MCP servers and a Tailscale Funnel endpoint for remote agent access. A fine-tuning pipeline targeting personal agent trajectory distillation is planned for Colab burst compute."
+ }
+]

@@ -1,0 +1,42 @@
+{
+ "id": "chatcmpl-7ebda729f14746f4a4174564",
+ "object": "chat.completion",
+ "created": 1798259776,
+ "model": "qwen4-35b-a3b-gsq-rco-iq3_xxs",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "A large batch of serving/media/TUI work: a",
+    "reasoning_content": "The user has dumped a huge changelog and asks \"Summarise in one line.\" I need to produce a one-line summary of the whole thing.\n\nThe content: a repo (L3MS) changelog covering Strata tuning A/B sweep results, skill docs, media lane additions (MiniMax H3 video keyframes, Qwen Image samplers, ComfyUI endpoint resolution), TUI workbench redesign, toolkits folding, coordinator removals, tier promotions, etc.\n\nOne line summary. Something like: \"This changelog covers a session that measured a Strata plat-tier flag-only tuning sweep (base ~70.6 t/s, all speculative/env arms rejected), corrected AGENTS.md tier claims that were never actually on, added a tuning sweep harness and skills, extended the media lane (MiniMax-H3 keyframes/guide anchors, Qwen Image sampler + router endpoint resolution, pinned Turbo LoRA with measured timings), reworked the TUI into a single workbench frame, and finished folding/removing the coordinator and toolkit layers.\"\n\nMake it one line, dense. Should be honest that it's a summary of a large changelog."
+   },
+   "finish_reason": "length"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 17286,
+  "completion_tokens": 250,
+  "total_tokens": 17536,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 239
+  },
+  "service_tier": "standard"
+ },
+ "timings": {
+  "cache_n": 0,
+  "prompt_n": 17286,
+  "prompt_ms": 4579.4,
+  "prompt_per_token_ms": 0.265,
+  "prompt_per_second": 3774.7,
+  "predicted_n": 250,
+  "predicted_ms": 1501.6,
+  "predicted_per_token_ms": 6.006,
+  "predicted_per_second": 166.5,
+  "draft_n": 238,
+  "draft_n_accepted": 121
+ }
+}

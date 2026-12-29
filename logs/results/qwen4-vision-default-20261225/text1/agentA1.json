@@ -1,0 +1,42 @@
+{
+ "id": "chatcmpl-11ccea2454054e8a90ea062f",
+ "object": "chat.completion",
+ "created": 1798259676,
+ "model": "qwen4-35b-a3b-gsq-rco-iq3_xxs",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "Local model serving tuning log.",
+    "reasoning_content": "Five words: \"Local model serving tuning log\" \u2014 that's five words? \"Local model serving tuning log\" = Local(1) model(2) serving(3) tuning(4) log(5). Good.\n\nOr \"Local model serving stack churn.\" I'll go with the first."
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 20067,
+  "completion_tokens": 70,
+  "total_tokens": 20137,
+  "prompt_tokens_details": {
+   "cached_tokens": 20049
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 63
+  },
+  "service_tier": "standard"
+ },
+ "timings": {
+  "cache_n": 20049,
+  "prompt_n": 18,
+  "prompt_ms": 153.4,
+  "prompt_per_token_ms": 8.522,
+  "prompt_per_second": 117.3,
+  "predicted_n": 70,
+  "predicted_ms": 437.0,
+  "predicted_per_token_ms": 6.243,
+  "predicted_per_second": 160.2,
+  "draft_n": 81,
+  "draft_n_accepted": 43
+ }
+}

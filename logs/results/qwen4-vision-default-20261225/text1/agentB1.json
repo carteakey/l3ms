@@ -1,0 +1,42 @@
+{
+ "id": "chatcmpl-f1afedde9a9f42d0aab2a254",
+ "object": "chat.completion",
+ "created": 1798259677,
+ "model": "qwen4-35b-a3b-gsq-rco-iq3_xxs",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "",
+    "reasoning_content": "The user wants a five-word version. Keep it accurate.\n\nSomething like: \"Tuning sweep rejected; lanes expanded, coordinator deleted.\" That's six... let me count: \"Tuning sweep rejected; lanes expanded, coordinator deleted\" = Tuning(1) sweep(2) rejected(3) lanes(4) expanded(5) coordinator(6) deleted(7). No.\n\nFive words: \"Strata tuning rejected; coordinator deleted.\" = Strata(1) tuning(2) rejected(3) coordinator(4) deleted(5). Five. Good, but misses media/TUI. Maybe: \"Tuned, expanded, pruned \u2014 nothing sped up.\" Hmm.\n\nBetter: \"Strata tuning rejected; tooling folded, pruned.\" = 6.\n\nI'll go with: \"Strata tuning rejected; coordinator deleted.\" \u2014 accurate and covers the headline. Maybe add media: \"Strata unchanged; media added, coordinator deleted.\" That's 6.\n\nFive words: \"Tuning rejected; media grew, coordinator deleted.\" = Tuning(1) rejected(2) media(3) grew(4) coordinator(5) deleted(6). No.\n\n\"Str"
+   },
+   "finish_reason": "length"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 17527,
+  "completion_tokens": 250,
+  "total_tokens": 17777,
+  "prompt_tokens_details": {
+   "cached_tokens": 17510
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 250
+  },
+  "service_tier": "standard"
+ },
+ "timings": {
+  "cache_n": 17510,
+  "prompt_n": 17,
+  "prompt_ms": 136.1,
+  "prompt_per_token_ms": 8.006,
+  "prompt_per_second": 124.9,
+  "predicted_n": 250,
+  "predicted_ms": 1450.4,
+  "predicted_per_token_ms": 5.802,
+  "predicted_per_second": 172.4,
+  "draft_n": 287,
+  "draft_n_accepted": 153
+ }
+}

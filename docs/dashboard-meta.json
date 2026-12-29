@@ -9,38 +9,40 @@
   "methodology": "The ranked list contains only results measured on the RTX 4070 12 GB node above under performance CPU governor, with active tiers gated on quality checks against same-GGUF llama.cpp FP16 KV (strict routing, routing shortcuts off). Historical fields not captured in the same run are shown as not recorded instead of being inferred. Community hardware stays in a separate, unranked dataset. Media and decision manifests describe native L3MS toolkit profiles and link directly to their setup guides and experiments; a listed profile is not a claim that its model is installed, running, or benchmarked.",
   "models": {
     "qwen4-35b-a3b": {
-      "profileSignature": "sha256:74a4f015ada9f64a7e84d3b779241ade32d2daf82fdcb18018fc445215c96bc8",
+      "profileSignature": "sha256:b781cd3232918d38c1b9296e3708bd4a2922a9d3a28671dd1a7d289443b20584",
       "displayName": "Qwen4 35B-A3B",
-      "summary": "Primary daily driver and startup preload on Strata engine 0.1.89 with Control 0.1.90 and the engine's own defaults. Pairs ISTA-DASLab GSQ-RCO-IQ3_XXS with NVMe Q8_0 PLE and DFlash 2 at 256k K8V4 context: 225.1 t/s sampled (246.2 t/s greedy) decode, 3,681/3,742 t/s pp8k/pp16k prefill, and 95.03% top-1 / 67.81% next-token accuracy vs llama.cpp FP16.",
+      "summary": "Primary daily driver and startup preload on Strata engine 0.1.97 with Control 0.1.97 and the engine's own defaults. Pairs ISTA-DASLab GSQ-RCO-IQ3_XXS with NVMe Q8_0 PLE and DFlash 2 at 256k K8V4 context: 241.9 t/s sampled (249.3 t/s greedy) decode, 3,859/4,237 t/s pp8k/pp16k prefill, and 95.06% top-1 / 67.64% next-token accuracy vs llama.cpp FP16. Reads images since 2026-12-25, with the vision encoder on the CPU.",
       "role": "Primary Daily Driver (Preload)",
       "tier": "burst",
       "engine": "strata-q4-next",
       "modalities": [
-        "Language"
+        "Language",
+        "Vision"
       ],
       "preload": true,
       "vramGb": 11.0,
-      "ramGb": 20.0,
+      "ramGb": 21.0,
       "diskGb": 35.0,
       "nvmeStream": "20.3 GB Q8_0 PLE",
-      "tps": 225.1,
-      "pp": 3681,
-      "pp8k": 3681,
-      "pp16k": 3742,
+      "tps": 241.9,
+      "pp": 3859,
+      "pp8k": 3859,
+      "pp16k": 4237,
       "testedContext": "256k",
-      "cacheState": "k8v4 KV (--kv-grow); 6,173 GPU experts plus a concurrent CPU pool for misses; CPU/PCIe split chosen by the engine; calibrated STRP; strict routing (95.03% top-1 / 67.81% next-token acc vs 68.05% llama.cpp f16); 246.2 t/s greedy",
+      "cacheState": "k8v4 KV (--kv-grow); 6,531 GPU experts plus a concurrent CPU pool for misses; CPU/PCIe split chosen by the engine; calibrated STRP; strict routing (95.06% top-1 / 67.64% next-token acc vs 68.05% llama.cpp f16); 249.3 t/s greedy",
       "draftAcceptance": "DFlash 2 Q4_0 (--spec 6 --draft-conf 0.35 --draft-tap block-input)",
-      "llamaCppCommit": "strata-q4-next (Strata 0.1.90 control + 0.1.89 engine, Ada sm_89, engine defaults + calibrated STRP)",
+      "llamaCppCommit": "strata-q4-next (Strata 0.1.97 control + 0.1.97 engine, Ada sm_89, engine defaults + calibrated STRP)",
       "quant": "ISTA-DASLab GSQ-RCO-IQ3_XXS + Q8_0 PLE",
       "tags": [
         "MoE",
+        "Vision",
         "Strata",
         "DFlash2",
         "Primary",
         "256k",
         "Preload"
       ],
-      "benchmark": "logs/results/qwen4-strata0189-20261222/README.md"
+      "benchmark": "logs/results/qwen4-strata0197-20261229/README.md"
     },
     "qwen38-flash-next-plat": {
       "profileSignature": "sha256:f53a1da2aa0ed1824f856987e8eea9f50c0331da343649cf1f76a0f6d836c849",

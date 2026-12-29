@@ -1,0 +1,42 @@
+{
+ "id": "chatcmpl-635648ec4943414abb63b990",
+ "object": "chat.completion",
+ "created": 1798259898,
+ "model": "qwen4-35b-a3b-gsq-rco-iq3_xxs",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "A 2026-12 overhaul of the L3MS serving box: NemoChonk 95B-A7B (text + vision) upgraded through MegaChonk v2.0/v2.1 with 128K context and ~670\u2013985 t/s prefill (vision encoder moved back to host RAM after a GPU mtmd OOM), nine model profiles plus FLUX.2 Klein removed and models relocated to `/mnt/dev`, a heavily reworked TUI (headless/ASCII support, new Overview telemetry with VRAM-headroom alerts and history graphs, unified usage history, queue/ops fixes), shared heavy-job and GPU-slot gates across all benchmarks, a serve-config schema/editor pipeline with quality (KLD) gating, plus Pi thinking-level fixes and Cohere Transcribe 2.0 ASR restored.",
+    "reasoning_content": "The user wants a one-line summary of the changelog."
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 19800,
+  "completion_tokens": 195,
+  "total_tokens": 19995,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 13
+  },
+  "service_tier": "standard"
+ },
+ "timings": {
+  "cache_n": 0,
+  "prompt_n": 19800,
+  "prompt_ms": 5096.3,
+  "prompt_per_token_ms": 0.257,
+  "prompt_per_second": 3885.2,
+  "predicted_n": 195,
+  "predicted_ms": 1186.1,
+  "predicted_per_token_ms": 6.083,
+  "predicted_per_second": 164.4,
+  "draft_n": 177,
+  "draft_n_accepted": 92
+ }
+}

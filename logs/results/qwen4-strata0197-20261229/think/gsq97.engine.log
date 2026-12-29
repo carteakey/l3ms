@@ -1,0 +1,1052 @@
+strata-vision: own tower (qwen3vl_merger, 27 layers, width 1152) loaded in 0.5 s, on the CPU, 8 threads
+[strata] 2026-12-29 13:05:10 engine started: /home/kchauhan/repos/l3ms/vendor/strata-q4-next/components/shapes/q4_lite/engine/0.1.97-linux-x86_64-cuda-cuda13/strata --serve --draft dflash2 --pack /mnt/dev/models/strata-data/packs/qwen4-35b-a3b-gsq-rco-iq3_xxs --native /mnt/dev/models/strata-data/models/qwen4-35b-a3b/prepared/GSQ-RCO-IQ3_XXS/trunk40-GSQ-RCO-IQ3_XXS.gguf --native-dense-gguf /mnt/dev/models/strata-data/models/qwen4-35b-a3b/prepared/GSQ-RCO-IQ3_XXS/trunk40-GSQ-RCO-IQ3_XXS.gguf --ple-gguf /mnt/dev/models/ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF/Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS-00002-of-00002.gguf --expert-profile /home/kchauhan/repos/l3ms/logs/results/qwen4-strata0197-20261229/profiles/gsq97.bin --expert-cache auto --prefill auto --vram-reserve-mib 512 --kv k8v4 --max-context 262144 --kv-grow --draft-model /mnt/dev/models/strata-data/dflash2/qwen4-35b-a3b-dflash2.q4_0-selq4.pack --draft-fallback none --mtp-draft-vocab /mnt/dev/models/strata-data/dflash2/draft_vocab.bin --spec 6 --draft-conf 0.35 --draft-tap block-input --conversation-cache-mib 3072 --conversation-cache-slots 4 --conversation-cache-min-free-mib 1024 --conversation-cache-min-tokens 1000 --vision
+strata: sm_89 ADA (Lovelace): 31 speed switches on by default (STRATA_SM89_PERF=0 turns them off, as does STRATA_DEFAULTS=026; a switch you set is kept; ADAPT_FETCH is on because this card has 16 GiB of memory or less, it does not give bit-for-bit the same text, STRATA_ADAPT_FETCH=0 turns it off): ADAPT_LAG ATTN_DAILY GR_UP75 GU_SWIGLU QSA_ROWS B6_MMVQ_ROWS HC_UPMIX Q80_ROWS1 EXP_MODE SIDE_MIXER DEQUANT_SIDE LFUSE PLE_COMPACT PLE_COPY_STREAM PREFILL_CPU_SHARE_NT PREFILL_CPU_SHARE_MAX KQP_CUDA KQP_CUDA_FAST HC_BF16TC K256_CPASYNC PF_GEMM_W8A8 PA_I8_TR DQ_FAST AD102_QSA AD102_OPT NV8211 SPEC_COST MTP_2TIER_VOCAB QFUSE SMALL_UNR ADAPT_FETCH
+strata generate: NVIDIA (11.6 GiB): --prefill auto stays at 8192 so prompt loans do not cannibalize hot expert slots (#5199; STRATA_NV_CHUNK=16 or 1 raises it)
+strata generate: memory guard: limit 61.6 GiB (source: meminfo), current 9.3 GiB, reclaimable cache credited 0.0 GiB; available 52.3 GiB (MemAvailable 52.3 GiB), floor 1024 MiB
+strata generate: PCIe probe: 25.0 GB/s host->device (best of 3.4 3.4 25.0) -> pcie_frac 0.55 (default 0.55)
+strata generate: CPU expert kernels: AVX-2
+strata generate: native pack: /mnt/dev/models/strata-data/packs/qwen4-35b-a3b-gsq-rco-iq3_xxs experts (largest blob 1.35 MB), token embedding BF16 in mapped host memory (970 MiB, 1.0 s)
+strata generate: 172 MiB of weights loaded from /mnt/dev/models/strata-data/packs/qwen4-35b-a3b-gsq-rco-iq3_xxs in 0.2 s (392 canonical tensors skipped: served natively)
+native dense: STRATA_NATIVE_DENSE_ARENA=1: 490 matrices packed into 1 arena (1241.5 MiB slab, 1242.0 MiB actual free drop)
+native dense: blk.3.attn_k.weight is BF16 in the file: served as Q8_0 like its siblings (#4741)
+native dense: blk.3.attn_v.weight is BF16 in the file: served as Q8_0 like its siblings (#4741)
+native dense: blk.7.attn_k.weight is BF16 in the file: served as Q8_0 like its siblings (#4741)
+native dense: blk.7.attn_v.weight is BF16 in the file: served as Q8_0 like its siblings (#4741)
+native dense: blk.11.attn_k.weight is BF16 in the file: served as Q8_0 like its siblings (#4741)
+native dense: blk.11.attn_v.weight is BF16 in the file: served as Q8_0 like its siblings (#4741)
+native dense: blk.15.attn_k.weight is BF16 in the file: served as Q8_0 like its siblings (#4741)
+native dense: blk.15.attn_v.weight is BF16 in the file: served as Q8_0 like its siblings (#4741)
+native dense: blk.19.attn_k.weight is BF16 in the file: served as Q8_0 like its siblings (#4741)
+native dense: blk.19.attn_v.weight is BF16 in the file: served as Q8_0 like its siblings (#4741)
+native dense: blk.23.attn_k.weight is BF16 in the file: served as Q8_0 like its siblings (#4741)
+native dense: blk.23.attn_v.weight is BF16 in the file: served as Q8_0 like its siblings (#4741)
+native dense: blk.27.attn_k.weight is BF16 in the file: served as Q8_0 like its siblings (#4741)
+native dense: blk.27.attn_v.weight is BF16 in the file: served as Q8_0 like its siblings (#4741)
+native dense: blk.31.attn_k.weight is BF16 in the file: served as Q8_0 like its siblings (#4741)
+native dense: blk.31.attn_v.weight is BF16 in the file: served as Q8_0 like its siblings (#4741)
+native dense: blk.35.attn_k.weight is BF16 in the file: served as Q8_0 like its siblings (#4741)
+native dense: blk.35.attn_v.weight is BF16 in the file: served as Q8_0 like its siblings (#4741)
+native dense: blk.39.attn_k.weight is BF16 in the file: served as Q8_0 like its siblings (#4741)
+native dense: blk.39.attn_v.weight is BF16 in the file: served as Q8_0 like its siblings (#4741)
+strata: STRATA_HC_Q8=1: 0.33 GiB of Q8_0 hyper-connection projections for the verify read
+strata generate: 490 native projection matrices, 1241.47 MiB of weights, in 1.1 s
+strata: the PLE table (20.3 GiB) was not locked in RAM: this program may lock only 0.0 GiB (RLIMIT_MEMLOCK). It still works, with the table's pages faulted in but reclaimable; the lock was measured up to 6% faster in decode (#4671). In a systemd service set LimitMEMLOCK=infinity, elsewhere run `ulimit -l unlimited`
+strata generate: --ple-io ram chosen by the residency policy (the table is 20.3 GiB, the expert arena still to fill 9.4 GiB and 50.6 GiB of RAM is available; STRATA_PLE_AUTO_RAM=0 keeps the direct reads, --ple-io direct forces them)
+strata generate: memory guard subtracting 20.27 GiB unlocked PLE table from MemAvailable (mlock refused)
+strata generate: PLE table loaded (not locked) (--ple-io ram chosen by the residency policy) in 0.1 s
+strata generate: profile /home/kchauhan/repos/l3ms/logs/results/qwen4-strata0197-20261229/profiles/gsq97.bin: 10240 ranked pairs, built for 10240 slots
+strata generate: PLE on, table 160003584 rows of /mnt/dev/models/ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF/Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS-00002-of-00002.gguf
+strata generate: --draft dflash2: on a 12 GB NVIDIA card the MTP drafter was faster in most measurements (code prompts at a window of 6 gained 3%); continuing as asked
+strata generate: experimental native Q6_K head, 417177600 bytes, in 0.3 s
+strata generate: GPU 0: NVIDIA GeForce RTX 4070, compute capability 8.9
+strata prefill: warmed the BF16 and FP16 GEMM libraries on GPU 0 in 1567 ms (STRATA_PREFILL_WARM=0 skips)
+strata generate: expert arena read through the file cache (buffered (not Windows))
+strata generate: expert arena: cudaHostRegister PORTABLE ok; MAP_HUGETLB unavailable (needed 5775 2 MiB pages, vm.nr_hugepages=0); transparent huge pages are on for every mapping (THP always): MADV_HUGEPAGE not requested
+strata generate: loaded 11.28 GiB at 1.25 GiB/s
+strata generate: GPU host-callback thread started before host-core pinning
+strata generate: CPU pool tasks/phase: 18 (automatic), participating threads: 6
+strata generate: CPU pool: 5 workers by default (6 physical cores, 12 logical processors; bounded by every physical core but the host's)
+strata generate: 5 pool workers on logical processors 2,4,6,8,10, the host thread on 0 (draining too) (--host-core first)
+strata generate: CPU workers on logical processors 2,4,...,10 (5 workers, one per physical core; host on 0)
+strata aux cpus: threads that are neither pool workers nor the host go to CPUs 1 (off at start; a request's aux_cpus=1 turns it on)
+strata generate: expert cache auto: 8.25 GiB free, 512 MiB reserved (+338 MiB for the draft head, +256 MiB for what is allocated after the cache) -> 6512 slots
+strata generate: expert cache 6531 slots, 7.17 GiB of VRAM; policy is
+strata generate: the GPU computes the experts in the cache; it rounds differently from the CPU,
+                 so a reply can differ slightly from a run without the cache (same quality:
+                 bench/results/2026-09-27-cache-parity).
+                 PROFILE, ranked by routing frequency, no eviction.
+startup queued=0 blocked=6531 bytes=7699750912 fill_ms=346.0102 waits=0 pinned=12110307328
+strata generate: pre-filled 6531 of 6531 slots from the profile in 0.3 s (22253 MB/s); slot 0 verified
+strata generate: R4 hit path ON - resident experts are computed on the GPU
+strata generate: 5 expert-pool workers + the host thread
+strata generate: session is up (engine 0.1.97)
+strata generate: token graph hit path: 6531 resident experts, decided on the device
+prefill: CPU share rule: the card's link reads 25.0 GB/s and 3709 of 10240 experts are not on it (4.4 GB, a stream floor of 175 ms), 5 pool workers: chunks up to 3072 tokens take the share, experts of up to 8 tokens go to the CPU. STRATA_PREFILL_CPU_SHARE_AUTO=0 keeps 3,072 and 8; STRATA_PREFILL_CPU_SHARE_MAX / _NT set them by hand.
+prefill: the CPU share is ON by default for prompt chunks up to 6144 tokens (the idle CPU takes some of the experts the GPU would stream; answers can differ slightly from 0.1.40.3, mean KL ~0.004 below 1024 tokens, ~0.011 at 1-3K). STRATA_PREFILL_CPU_SHARE=0 turns it off, STRATA_PREFILL_CPU_SHARE_MAX=1024 keeps the old limit.
+strata: prompt kernels: chunks of 6144 tokens or more run 39 of 40 layers on the fused kernels and 1 on the int8 kernels; shorter chunks run 39 on the staged fused entry and 1 on the int8 kernels.
+strata serve: prompt chunk auto: 8192 tokens, a 384-slot ring
+strata serve: the prompt path borrows 2477 CUDA0 cache slots (2.71 GiB)
+strata prefill: chunk 8192 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata generate: elastic K/V: 16384 of 262144 cells in VRAM (0.16 of 1.99 GiB); the expert cache (6531 slots) gives the K/V room below slot 4054 as the context grows
+strata hc: CUDA0: the hyper-connection read runs as staged (the norm per token and stream, the down projection's activations staged ahead by cp.async); checked bit for bit against the plain read on this card (STRATA_HC_SPLIT=1 or 0 for the earlier ones)
+strata hc: CUDA0: Q8_0 read T=1..16 checked bit for bit on this card
+strata verify: window up to 8 tokens, 56.0 MiB of device buffers
+strata dflash2: 106299-token draft head (170.3 MiB), drafter 404 MiB of VRAM (Q4_0 weights)
+strata dflash2: selector codebooks: Q4_0 rows (about 174 MiB less than bf16)
+strata serve: DFlash2 drafter on (/mnt/dev/models/strata-data/dflash2/qwen4-35b-a3b-dflash2.q4_0-selq4.pack, graphs captured in 2 ms); windows up to 8 tokens; no MTP layer is loaded (--draft-fallback none)
+strata serve: conversation cache: SSD tier in /mnt/dev/models/strata-data/conversation-spill/754802-f66c77ffd43601df, up to 4075 MiB
+strata serve: CpuMoeMissPool: active (pool_frac=63.8%, link=25.0 GB/s, workers=6, batch=0, pcie_frac=0.40, calib=on; universal concurrent CPU-miss (spill + fast-link self-calibration))
+strata serve: #4870 mid-coverage expert cache (6531 of 10240 slots, 63.8%): adaptive defaults every 4 -> 2, swaps 96 -> 192, decay 0.70 -> 0.92
+strata serve: STRATA_ADAPT_FETCH=2: the PCIe share takes each layer's most-routed misses and admits those routed >= 1.00 and 0.50 more than a resident one; the tier's own copies are off
+strata serve: adaptive overlap: off: not with STRATA_ADAPT_LAG / STRATA_ADAPT_NOWAIT
+strata serve: the adaptive tier's evictions reach the device's table before the next window (STRATA_ADAPT_EVICT_SYNC=0: when its copies land)
+strata serve: 754 MiB of VRAM free with everything loaded
+strata serve: after the expert cache was written 1106 MiB were free; 352 MiB were taken since (priced: 338 MiB of draft head and buffers + 256 MiB for the rest), 14 MiB of it for the rest
+strata start: engine=native-single-gpu@0.1.97 file=trunk40-GSQ-RCO-IQ3_XXS.gguf win=128/128 prompt_fused=40/40 drafter=dflash2 switches=STRATA_ADAPT_LAG=2,STRATA_ATTN_DAILY=1,STRATA_GR_UP75=1,STRATA_GU_SWIGLU=1,STRATA_QSA_ROWS=1,STRATA_B6_MMVQ_ROWS=1,STRATA_HC_UPMIX=1,STRATA_Q80_ROWS1=1,STRATA_EXP_MODE=8,STRATA_SIDE_MIXER=2,STRATA_DEQUANT_SIDE=1,STRATA_LFUSE=1,STRATA_PLE_COMPACT=1,STRATA_PLE_COPY_STREAM=1,STRATA_PF_FUSED_KQ=1,STRATA_PREFILL_CPU_SHARE_NT=32,STRATA_PREFILL_CPU_SHARE_MAX=6144,STRATA_KQP_CUDA=1,STRATA_KQP_CUDA_FAST=1,STRATA_HC_BF16TC=1,STRATA_K256_CPASYNC=1,STRATA_PF_GEMM_W8A8=1,STRATA_PA_I8_TR=1,STRATA_DQ_FAST=1,STRATA_AD102_QSA=1,STRATA_AD102_OPT=1,STRATA_NV8211=1,STRATA_SPEC_COST=1,STRATA_MTP_2TIER_VOCAB=1,STRATA_QFUSE=1,STRATA_SMALL_UNR=3,STRATA_ADAPT_FETCH=2 vram_free_mib=754 slots=6531/6512/10240 reserve_mib=512(flag) kv=k8v4/262144/vram experts_ram_gib=11.28 experts_ssd_gib=0.00 pcie_frac=0.40 link_gbps=25.0 cores=5
+strata verify: capturing the 1-token window (754 MiB of VRAM free)
+strata verify: captured the 1-token window (upload no error, sync no error) in 84.4 ms
+strata verify: capturing the 2-token window (742 MiB of VRAM free)
+strata verify: captured the 2-token window (upload no error, sync no error) in 6.9 ms
+strata verify: capturing the 3-token window (730 MiB of VRAM free)
+strata verify: captured the 3-token window (upload no error, sync no error) in 6.8 ms
+strata verify: capturing the 4-token window (716 MiB of VRAM free)
+strata verify: captured the 4-token window (upload no error, sync no error) in 6.6 ms
+strata verify: capturing the 5-token window (704 MiB of VRAM free)
+strata verify: captured the 5-token window (upload no error, sync no error) in 7.6 ms
+strata verify: capturing the 6-token window (690 MiB of VRAM free)
+strata verify: captured the 6-token window (upload no error, sync no error) in 6.7 ms
+strata verify: capturing the 7-token window (678 MiB of VRAM free)
+strata verify: captured the 7-token window (upload no error, sync no error) in 6.7 ms
+strata verify: capturing the 8-token window (666 MiB of VRAM free)
+strata verify: captured the 8-token window (upload no error, sync no error) in 6.9 ms
+strata serve: window warm-up: ms per width 1:33 2:10 3:10 4:11 5:12 6:13 7:14 8:15, total 250 ms
+strata serve: conversation copy stream ready on GPU 0 before the first request
+strata prefill: chunk 256 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+prefill gemm: W8A8 INT8 Tensor Core path active (STRATA_PF_GEMM_W8A8=1, per-row symmetric INT8, not bit-exact to FP16)
+dequant: STRATA_DQ_FAST path in use (Q6_K / IQ4_XS to a 16-bit form; first: type 14, 2048 x 4096, ld 4096)
+strata prefill: QSA layers: norm + rope in one pass on, attention gate in the attention epilogue off
+strata serve: CpuMoeMissPool: CPU pool takes 35 us/expert (33.5 GB/s), link 25.0 GB/s (rows=1) -> pcie_frac 0.30 (was 0.40; --pcie-frac N or STRATA_CPU_EXPERTS=0|N overrides)
+strata serve: prompt 86 tokens = 0 reused + 86 read in 153 ms (563.4 tok/s), 337 generated in 1719 ms (196.0 tok/s), drafts accepted 182 of 333, 1 checkpoints
+strata serve: checkpoint pool: this request took 1 checkpoint ready from the pool and allocated 0 fresh
+strata serve: decode expert cache hit rate: 97.2% (151418 hits / 155757 lookups); 403 more read by the GPU over PCIe or from another GPU (0.3% of all 156160 routed)
+strata serve: suffix drafts: 3 windows, 12 of 17 drafts accepted
+strata serve: prompt 458 tokens = 422 reused + 36 read in 85 ms (423.0 tok/s), 291 generated in 1400 ms (207.9 tok/s), drafts accepted 165 of 290, 2 checkpoints
+strata serve: checkpoint pool: this request took 1 checkpoint ready from the pool and allocated 0 fresh
+strata serve: decode expert cache hit rate: 98.4% (130852 hits / 133046 lookups); 74 more read by the GPU over PCIe or from another GPU (0.1% of all 133120 routed)
+strata serve: suffix drafts: 9 windows, 15 of 33 drafts accepted
+strata serve: prompt 781 tokens = 748 reused + 33 read in 81 ms (405.7 tok/s), 615 generated in 3163 ms (194.5 tok/s), drafts accepted 328 of 614, 3 checkpoints
+strata serve: checkpoint pool: this request took 1 checkpoint ready from the pool and allocated 0 fresh
+strata serve: decode expert cache hit rate: 98.9% (285150 hits / 288205 lookups); 115 more read by the GPU over PCIe or from another GPU (0.0% of all 288320 routed)
+strata serve: suffix drafts: 5 windows, 12 of 26 drafts accepted
+strata serve: prompt 1444 tokens = 1395 reused + 49 read in 112 ms (437.7 tok/s), 293 generated in 1342 ms (218.3 tok/s), drafts accepted 181 of 322, 4 checkpoints
+strata serve: checkpoint pool: this request took 1 checkpoint ready from the pool and allocated 0 fresh
+strata serve: decode expert cache hit rate: 97.7% (135502 hits / 138662 lookups); 218 more read by the GPU over PCIe or from another GPU (0.2% of all 138880 routed)
+strata serve: suffix drafts: 6 windows, 26 of 37 drafts accepted
+strata serve: prompt 1792 tokens = 1736 reused + 56 read in 135 ms (415.3 tok/s), 470 generated in 2194 ms (214.2 tok/s), drafts accepted 282 of 468, 5 checkpoints
+strata serve: checkpoint pool: this request took 1 checkpoint ready from the pool and allocated 0 fresh
+strata serve: decode expert cache hit rate: 98.2% (206027 hits / 209717 lookups); 203 more read by the GPU over PCIe or from another GPU (0.1% of all 209920 routed)
+strata serve: suffix drafts: 4 windows, 6 of 22 drafts accepted
+strata serve: prompt 2307 tokens = 2261 reused + 46 read in 111 ms (413.4 tok/s), 673 generated in 3384 ms (198.9 tok/s), drafts accepted 375 of 643, 6 checkpoints
+strata serve: checkpoint pool: this request took 1 checkpoint ready from the pool and allocated 0 fresh
+strata serve: decode expert cache hit rate: 98.6% (296826 hits / 300946 lookups); 174 more read by the GPU over PCIe or from another GPU (0.1% of all 301120 routed)
+strata serve: suffix drafts: 8 windows, 5 of 35 drafts accepted
+strata serve: conversation cache: parked 2979 tokens in 105.5 ms; parked=1 bytes=491429316 evictions=0 snapshot_bytes=491429316 reused_kv_bytes=0
+strata serve: prompt 84 tokens = 0 reused + 84 read in 262 ms (320.0 tok/s), 632 generated in 3230 ms (195.7 tok/s), drafts accepted 339 of 654, 1 checkpoints
+strata serve: checkpoint pool: this request took 4 checkpoints ready from the pool and allocated 0 fresh
+strata serve: decode expert cache hit rate: 98.6% (298790 hits / 302888 lookups); 152 more read by the GPU over PCIe or from another GPU (0.1% of all 303040 routed)
+strata serve: suffix drafts: 9 windows, 15 of 40 drafts accepted
+strata serve: prompt 751 tokens = 715 reused + 36 read in 81 ms (446.6 tok/s), 682 generated in 3567 ms (191.2 tok/s), drafts accepted 355 of 662, 2 checkpoints
+strata serve: checkpoint pool: this request took 1 checkpoint ready from the pool and allocated 0 fresh
+strata serve: decode expert cache hit rate: 99.0% (313312 hits / 316365 lookups); 115 more read by the GPU over PCIe or from another GPU (0.0% of all 316480 routed)
+strata serve: suffix drafts: 8 windows, 24 of 45 drafts accepted
+strata serve: prompt 1465 tokens = 1432 reused + 33 read in 80 ms (410.8 tok/s), 747 generated in 3668 ms (203.7 tok/s), drafts accepted 416 of 686, 3 checkpoints
+strata serve: checkpoint pool: this request took 1 checkpoint ready from the pool and allocated 0 fresh
+strata serve: decode expert cache hit rate: 98.8% (321426 hits / 325303 lookups); 137 more read by the GPU over PCIe or from another GPU (0.0% of all 325440 routed)
+strata serve: suffix drafts: 9 windows, 21 of 44 drafts accepted
+strata serve: prompt 2260 tokens = 2211 reused + 49 read in 130 ms (375.9 tok/s), 501 generated in 2458 ms (203.8 tok/s), drafts accepted 287 of 489, 4 checkpoints
+strata serve: checkpoint pool: this request took 1 checkpoint ready from the pool and allocated 0 fresh
+strata serve: decode expert cache hit rate: 98.7% (221817 hits / 224832 lookups); 128 more read by the GPU over PCIe or from another GPU (0.1% of all 224960 routed)
+strata serve: suffix drafts: 11 windows, 48 of 65 drafts accepted
+strata serve: prompt 2816 tokens = 2760 reused + 56 read in 141 ms (396.8 tok/s), 520 generated in 2613 ms (199.0 tok/s), drafts accepted 287 of 474, 5 checkpoints
+strata serve: checkpoint pool: this request took 1 checkpoint ready from the pool and allocated 0 fresh
+strata serve: decode expert cache hit rate: 98.7% (223118 hits / 226108 lookups); 132 more read by the GPU over PCIe or from another GPU (0.1% of all 226240 routed)
+strata serve: suffix drafts: 7 windows, 10 of 31 drafts accepted
+strata serve: prompt 3381 tokens = 3335 reused + 46 read in 114 ms (404.8 tok/s), 717 generated in 3768 ms (190.3 tok/s), drafts accepted 388 of 727, 6 checkpoints
+strata serve: checkpoint pool: this request took 1 checkpoint ready from the pool and allocated 0 fresh
+strata serve: decode expert cache hit rate: 98.6% (332777 hits / 337633 lookups); 287 more read by the GPU over PCIe or from another GPU (0.1% of all 337920 routed)
+strata serve: suffix drafts: 11 windows, 21 of 60 drafts accepted
+strata serve: conversation cache: holding 4097-token live chat in-place for 84-token side request (saved 4096-token prefix, 100.0 MiB in 41.7 ms; 0 evictions)
+strata serve: conversation cache: restored 4097-token live chat in-place after 163-token side request in 10.5 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 84 tokens = 0 reused + 84 read in 194 ms (433.0 tok/s), 80 generated in 362 ms (220.9 tok/s), drafts accepted 49 of 89, 6 checkpoints
+strata serve: checkpoint pool: this request took 1 checkpoint ready from the pool and allocated 0 fresh
+strata serve: decode expert cache hit rate: 98.6% (37806 hits / 38354 lookups); 46 more read by the GPU over PCIe or from another GPU (0.1% of all 38400 routed)
+strata serve: conversation cache: holding 4097-token live chat in-place for 199-token side request (saved 4096-token prefix, 100.0 MiB in 30.2 ms; 0 evictions)
+strata serve: conversation cache: restored 4097-token live chat in-place after 388-token side request in 9.8 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 199 tokens = 0 reused + 199 read in 206 ms (964.2 tok/s), 190 generated in 900 ms (211.1 tok/s), drafts accepted 108 of 182, 6 checkpoints
+strata serve: checkpoint pool: this request took 1 checkpoint ready from the pool and allocated 0 fresh
+strata serve: decode expert cache hit rate: 98.9% (83529 hits / 84461 lookups); 19 more read by the GPU over PCIe or from another GPU (0.0% of all 84480 routed)
+strata serve: suffix drafts: 1 windows, 1 of 4 drafts accepted
+strata serve: conversation cache: holding 4097-token live chat in-place for 421-token side request (saved 4096-token prefix, 100.0 MiB in 29.3 ms; 0 evictions)
+strata prefill: chunk 512 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: restored 4097-token live chat in-place after 724-token side request in 10.0 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 421 tokens = 0 reused + 421 read in 243 ms (1734.6 tok/s), 304 generated in 1553 ms (195.8 tok/s), drafts accepted 161 of 289, 6 checkpoints
+strata serve: checkpoint pool: this request took 1 checkpoint ready from the pool and allocated 0 fresh
+strata serve: decode expert cache hit rate: 99.2% (137105 hits / 138204 lookups); 36 more read by the GPU over PCIe or from another GPU (0.0% of all 138240 routed)
+strata serve: suffix drafts: 1 windows, 3 of 7 drafts accepted
+strata serve: conversation cache: holding 4097-token live chat in-place for 773-token side request (saved 4096-token prefix, 100.0 MiB in 31.5 ms; 0 evictions)
+strata prefill: chunk 1024 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: restored 4097-token live chat in-place after 1083-token side request in 9.5 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 773 tokens = 0 reused + 773 read in 327 ms (2367.1 tok/s), 311 generated in 1579 ms (197.0 tok/s), drafts accepted 165 of 274, 6 checkpoints
+strata serve: checkpoint pool: this request took 1 checkpoint ready from the pool and allocated 0 fresh
+strata serve: decode expert cache hit rate: 99.1% (133079 hits / 134338 lookups); 62 more read by the GPU over PCIe or from another GPU (0.0% of all 134400 routed)
+strata serve: suffix drafts: 2 windows, 1 of 11 drafts accepted
+strata serve: conversation cache: holding 4097-token live chat in-place for 1139-token side request (saved 4096-token prefix, 100.0 MiB in 31.4 ms; 0 evictions)
+strata prefill: chunk 1280 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: restored 4097-token live chat in-place after 1550-token side request in 11.2 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 1139 tokens = 0 reused + 1139 read in 432 ms (2638.0 tok/s), 412 generated in 2125 ms (193.9 tok/s), drafts accepted 219 of 395, 6 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 98.9% (185949 hits / 188062 lookups); 98 more read by the GPU over PCIe or from another GPU (0.1% of all 188160 routed)
+strata serve: suffix drafts: 8 windows, 7 of 25 drafts accepted
+strata serve: conversation cache: holding 4097-token live chat in-place for 1596-token side request (saved 4096-token prefix, 100.0 MiB in 29.5 ms; 0 evictions)
+strata prefill: chunk 1792 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: restored 4097-token live chat in-place after 2143-token side request in 10.3 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 1596 tokens = 0 reused + 1596 read in 535 ms (2983.7 tok/s), 548 generated in 2984 ms (183.7 tok/s), drafts accepted 278 of 539, 6 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 98.9% (256040 hits / 258772 lookups); 108 more read by the GPU over PCIe or from another GPU (0.0% of all 258880 routed)
+strata serve: suffix drafts: 7 windows, 5 of 29 drafts accepted
+strata serve: conversation cache: holding 4097-token live chat in-place for 84-token side request (saved 4096-token prefix, 100.0 MiB in 31.3 ms; 0 evictions)
+strata prefill: chunk 256 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: restored 4097-token live chat in-place after 370-token side request in 9.9 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 84 tokens = 0 reused + 84 read in 200 ms (419.3 tok/s), 287 generated in 1412 ms (203.2 tok/s), drafts accepted 158 of 271, 6 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 98.5% (125983 hits / 127931 lookups); 69 more read by the GPU over PCIe or from another GPU (0.1% of all 128000 routed)
+strata serve: suffix drafts: 5 windows, 2 of 18 drafts accepted
+strata serve: conversation cache: holding 4097-token live chat in-place for 406-token side request (saved 4096-token prefix, 100.0 MiB in 30.7 ms; 0 evictions)
+strata prefill: chunk 512 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: restored 4097-token live chat in-place after 484-token side request in 9.9 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 406 tokens = 0 reused + 406 read in 259 ms (1568.6 tok/s), 79 generated in 359 ms (220.1 tok/s), drafts accepted 47 of 76, 6 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 99.1% (34229 hits / 34556 lookups); 4 more read by the GPU over PCIe or from another GPU (0.0% of all 34560 routed)
+strata serve: suffix drafts: 2 windows, 3 of 9 drafts accepted
+strata serve: conversation cache: holding 4097-token live chat in-place for 517-token side request (saved 4096-token prefix, 100.0 MiB in 29.2 ms; 0 evictions)
+strata prefill: chunk 768 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: restored 4097-token live chat in-place after 860-token side request in 10.1 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 517 tokens = 0 reused + 517 read in 293 ms (1764.5 tok/s), 344 generated in 1655 ms (207.8 tok/s), drafts accepted 192 of 316, 6 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 99.1% (148361 hits / 149723 lookups); 37 more read by the GPU over PCIe or from another GPU (0.0% of all 149760 routed)
+strata serve: suffix drafts: 1 windows, 2 of 4 drafts accepted
+strata serve: conversation cache: holding 4097-token live chat in-place for 909-token side request (saved 4096-token prefix, 100.0 MiB in 32.0 ms; 0 evictions)
+strata prefill: chunk 1024 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: restored 4097-token live chat in-place after 1200-token side request in 10.5 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 909 tokens = 0 reused + 909 read in 374 ms (2428.3 tok/s), 292 generated in 1649 ms (177.0 tok/s), drafts accepted 141 of 305, 6 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 98.7% (143984 hits / 145835 lookups); 85 more read by the GPU over PCIe or from another GPU (0.1% of all 145920 routed)
+strata serve: suffix drafts: 6 windows, 12 of 24 drafts accepted
+strata serve: conversation cache: holding 4097-token live chat in-place for 909-token side request (saved 4096-token prefix, 100.0 MiB in 27.5 ms; 0 evictions)
+strata serve: cancelled request keeps its conversation: 905 tokens live
+strata serve: conversation cache: restored 4097-token live chat in-place after 909-token side request in 10.6 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 909 tokens = 0 reused + 905 of 909 read in 356 ms (2539.1 tok/s), 0 generated in 0 ms (0.0 tok/s), drafts accepted 0 of 0, 6 checkpoints (cancelled)
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: conversation cache: holding 4097-token live chat in-place for 1256-token side request (saved 4096-token prefix, 100.0 MiB in 22.8 ms; 0 evictions)
+strata prefill: chunk 1280 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: restored 4097-token live chat in-place after 1469-token side request in 10.0 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 1256 tokens = 0 reused + 1256 read in 447 ms (2809.7 tok/s), 214 generated in 1059 ms (202.1 tok/s), drafts accepted 116 of 184, 6 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 98.8% (89126 hits / 90174 lookups); 66 more read by the GPU over PCIe or from another GPU (0.1% of all 90240 routed)
+strata serve: suffix drafts: 5 windows, 6 of 22 drafts accepted
+strata serve: conversation cache: holding 4097-token live chat in-place for 1515-token side request (saved 4096-token prefix, 100.0 MiB in 16.0 ms; 0 evictions)
+strata prefill: chunk 1536 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: restored 4097-token live chat in-place after 2314-token side request in 10.5 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 1515 tokens = 0 reused + 1515 read in 493 ms (3073.8 tok/s), 800 generated in 4251 ms (188.2 tok/s), drafts accepted 417 of 792, 6 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 98.7% (371058 hits / 375781 lookups); 219 more read by the GPU over PCIe or from another GPU (0.1% of all 376000 routed)
+strata serve: suffix drafts: 10 windows, 19 of 44 drafts accepted
+strata serve: conversation cache: holding 4097-token live chat in-place for 83-token side request (saved 4096-token prefix, 100.0 MiB in 16.2 ms; 0 evictions)
+strata prefill: chunk 256 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: restored 4097-token live chat in-place after 520-token side request in 11.8 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 83 tokens = 0 reused + 83 read in 186 ms (447.1 tok/s), 438 generated in 2176 ms (201.3 tok/s), drafts accepted 241 of 438, 6 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 98.7% (200458 hits / 203128 lookups); 72 more read by the GPU over PCIe or from another GPU (0.0% of all 203200 routed)
+strata serve: suffix drafts: 9 windows, 18 of 37 drafts accepted
+strata serve: conversation cache: holding 4097-token live chat in-place for 556-token side request (saved 4096-token prefix, 100.0 MiB in 16.1 ms; 0 evictions)
+strata prefill: chunk 768 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: restored 4097-token live chat in-place after 671-token side request in 10.4 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 556 tokens = 0 reused + 556 read in 280 ms (1982.6 tok/s), 116 generated in 551 ms (210.4 tok/s), drafts accepted 67 of 120, 6 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 98.8% (53430 hits / 54059 lookups); 21 more read by the GPU over PCIe or from another GPU (0.0% of all 54080 routed)
+strata serve: suffix drafts: 1 windows, 1 of 5 drafts accepted
+strata serve: conversation cache: holding 4097-token live chat in-place for 704-token side request (saved 4096-token prefix, 100.0 MiB in 16.2 ms; 0 evictions)
+strata serve: conversation cache: restored 4097-token live chat in-place after 1235-token side request in 10.3 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 704 tokens = 0 reused + 704 read in 309 ms (2277.8 tok/s), 532 generated in 2606 ms (204.2 tok/s), drafts accepted 296 of 513, 6 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 98.9% (237028 hits / 239625 lookups); 55 more read by the GPU over PCIe or from another GPU (0.0% of all 239680 routed)
+strata serve: suffix drafts: 8 windows, 25 of 47 drafts accepted
+strata serve: conversation cache: holding 4097-token live chat in-place for 1284-token side request (saved 4096-token prefix, 100.0 MiB in 16.0 ms; 0 evictions)
+strata prefill: chunk 1280 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: restored 4097-token live chat in-place after 1585-token side request in 10.5 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 1284 tokens = 0 reused + 1284 read in 468 ms (2743.9 tok/s), 302 generated in 1381 ms (218.7 tok/s), drafts accepted 181 of 303, 6 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 98.9% (134081 hits / 135630 lookups); 50 more read by the GPU over PCIe or from another GPU (0.0% of all 135680 routed)
+strata serve: suffix drafts: 4 windows, 7 of 21 drafts accepted
+strata serve: conversation cache: holding 4097-token live chat in-place for 1641-token side request (saved 4096-token prefix, 100.0 MiB in 17.4 ms; 0 evictions)
+strata prefill: chunk 1792 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: restored 4097-token live chat in-place after 2671-token side request in 9.7 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 1641 tokens = 0 reused + 1641 read in 552 ms (2973.5 tok/s), 1031 generated in 5053 ms (204.0 tok/s), drafts accepted 588 of 1013, 6 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 98.7% (459355 hits / 465599 lookups); 321 more read by the GPU over PCIe or from another GPU (0.1% of all 465920 routed)
+strata serve: suffix drafts: 16 windows, 51 of 88 drafts accepted
+strata serve: conversation cache: holding 4097-token live chat in-place for 2717-token side request (saved 4096-token prefix, 100.0 MiB in 16.2 ms; 0 evictions)
+strata prefill: chunk 2816 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: restored 4097-token live chat in-place after 3359-token side request in 10.6 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 2717 tokens = 0 reused + 2717 read in 812 ms (3346.6 tok/s), 643 generated in 3824 ms (168.2 tok/s), drafts accepted 295 of 648, 6 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 99.0% (315331 hits / 318655 lookups); 65 more read by the GPU over PCIe or from another GPU (0.0% of all 318720 routed)
+strata serve: suffix drafts: 4 windows, 5 of 17 drafts accepted
+strata serve: conversation cache: holding 4097-token live chat in-place for 84-token side request (saved 4096-token prefix, 100.0 MiB in 17.3 ms; 0 evictions)
+strata prefill: chunk 256 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: restored 4097-token live chat in-place after 520-token side request in 10.5 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 84 tokens = 0 reused + 84 read in 207 ms (405.9 tok/s), 437 generated in 2355 ms (185.5 tok/s), drafts accepted 217 of 420, 6 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 98.7% (201868 hits / 204572 lookups); 228 more read by the GPU over PCIe or from another GPU (0.1% of all 204800 routed)
+strata serve: suffix drafts: 1 windows, 0 of 7 drafts accepted
+strata serve: conversation cache: holding 4097-token live chat in-place for 556-token side request (saved 4096-token prefix, 100.0 MiB in 16.6 ms; 0 evictions)
+strata prefill: chunk 768 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: restored 4097-token live chat in-place after 788-token side request in 10.0 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 556 tokens = 0 reused + 556 read in 281 ms (1976.0 tok/s), 233 generated in 1151 ms (202.3 tok/s), drafts accepted 128 of 231, 6 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 99.1% (106550 hits / 107499 lookups); 21 more read by the GPU over PCIe or from another GPU (0.0% of all 107520 routed)
+strata serve: suffix drafts: 1 windows, 1 of 4 drafts accepted
+strata serve: conversation cache: holding 4097-token live chat in-place for 821-token side request (saved 4096-token prefix, 100.0 MiB in 16.3 ms; 0 evictions)
+strata prefill: chunk 1024 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: restored 4097-token live chat in-place after 1360-token side request in 9.8 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 821 tokens = 0 reused + 821 read in 327 ms (2507.6 tok/s), 540 generated in 2845 ms (189.8 tok/s), drafts accepted 277 of 513, 6 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 99.0% (245903 hits / 248270 lookups); 50 more read by the GPU over PCIe or from another GPU (0.0% of all 248320 routed)
+strata serve: suffix drafts: 6 windows, 4 of 24 drafts accepted
+strata serve: conversation cache: holding 4097-token live chat in-place for 1409-token side request (saved 4096-token prefix, 100.0 MiB in 16.1 ms; 0 evictions)
+strata prefill: chunk 1536 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: restored 4097-token live chat in-place after 1936-token side request in 9.8 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 1409 tokens = 0 reused + 1409 read in 454 ms (3105.1 tok/s), 528 generated in 2779 ms (190.0 tok/s), drafts accepted 273 of 502, 6 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 98.9% (239443 hits / 242034 lookups); 206 more read by the GPU over PCIe or from another GPU (0.1% of all 242240 routed)
+strata serve: suffix drafts: 6 windows, 20 of 35 drafts accepted
+strata serve: conversation cache: holding 4097-token live chat in-place for 1992-token side request (saved 4096-token prefix, 100.0 MiB in 16.2 ms; 0 evictions)
+strata prefill: chunk 2048 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: restored 4097-token live chat in-place after 2694-token side request in 9.7 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 1992 tokens = 0 reused + 1992 read in 600 ms (3318.9 tok/s), 703 generated in 3863 ms (182.0 tok/s), drafts accepted 352 of 661, 6 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 99.0% (320502 hits / 323736 lookups); 104 more read by the GPU over PCIe or from another GPU (0.0% of all 323840 routed)
+strata serve: suffix drafts: 5 windows, 15 of 32 drafts accepted
+strata serve: conversation cache: holding 4097-token live chat in-place for 2740-token side request (saved 4096-token prefix, 100.0 MiB in 15.9 ms; 0 evictions)
+strata prefill: chunk 2816 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: restored 4097-token live chat in-place after 3379-token side request in 10.8 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 2740 tokens = 0 reused + 2740 read in 775 ms (3534.1 tok/s), 640 generated in 3205 ms (199.7 tok/s), drafts accepted 359 of 628, 6 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 99.0% (287600 hits / 290644 lookups); 236 more read by the GPU over PCIe or from another GPU (0.1% of all 290880 routed)
+strata serve: suffix drafts: 9 windows, 24 of 48 drafts accepted
+strata serve: conversation cache: holding 4097-token live chat in-place for 85-token side request (saved 4096-token prefix, 100.0 MiB in 15.9 ms; 0 evictions)
+strata prefill: chunk 256 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: restored 4097-token live chat in-place after 582-token side request in 11.8 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 85 tokens = 0 reused + 85 read in 181 ms (468.4 tok/s), 498 generated in 2555 ms (194.9 tok/s), drafts accepted 263 of 460, 6 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 98.5% (218864 hits / 222280 lookups); 120 more read by the GPU over PCIe or from another GPU (0.1% of all 222400 routed)
+strata serve: suffix drafts: 5 windows, 9 of 19 drafts accepted
+strata serve: conversation cache: holding 4097-token live chat in-place for 618-token side request (saved 4096-token prefix, 100.0 MiB in 16.2 ms; 0 evictions)
+strata prefill: chunk 768 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: restored 4097-token live chat in-place after 1215-token side request in 9.6 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 618 tokens = 0 reused + 618 read in 284 ms (2175.6 tok/s), 598 generated in 2901 ms (206.2 tok/s), drafts accepted 333 of 552, 6 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 99.1% (259007 hits / 261354 lookups); 86 more read by the GPU over PCIe or from another GPU (0.0% of all 261440 routed)
+strata serve: suffix drafts: 6 windows, 11 of 26 drafts accepted
+strata serve: conversation cache: holding 4097-token live chat in-place for 1248-token side request (saved 4096-token prefix, 100.0 MiB in 15.9 ms; 0 evictions)
+strata prefill: chunk 1280 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: restored 4097-token live chat in-place after 1797-token side request in 9.8 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 1248 tokens = 0 reused + 1248 read in 412 ms (3032.4 tok/s), 550 generated in 2824 ms (194.8 tok/s), drafts accepted 294 of 539, 6 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 99.1% (252056 hits / 254316 lookups); 84 more read by the GPU over PCIe or from another GPU (0.0% of all 254400 routed)
+strata serve: suffix drafts: 2 windows, 2 of 7 drafts accepted
+strata serve: conversation cache: holding 4097-token live chat in-place for 1846-token side request (saved 4096-token prefix, 100.0 MiB in 15.9 ms; 0 evictions)
+strata prefill: chunk 2048 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: restored 4097-token live chat in-place after 2949-token side request in 9.9 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 1846 tokens = 0 reused + 1846 read in 562 ms (3283.7 tok/s), 1104 generated in 5860 ms (188.4 tok/s), drafts accepted 573 of 1016, 6 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 99.0% (490138 hits / 494881 lookups); 159 more read by the GPU over PCIe or from another GPU (0.0% of all 495040 routed)
+strata serve: suffix drafts: 11 windows, 12 of 39 drafts accepted
+strata serve: conversation cache: holding 4097-token live chat in-place for 3005-token side request (saved 4096-token prefix, 100.0 MiB in 15.9 ms; 0 evictions)
+strata prefill: chunk 3072 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: restored 4097-token live chat in-place after 3680-token side request in 9.7 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 3005 tokens = 0 reused + 3005 read in 842 ms (3567.1 tok/s), 676 generated in 3682 ms (183.6 tok/s), drafts accepted 342 of 631, 6 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 99.2% (306363 hits / 308748 lookups); 52 more read by the GPU over PCIe or from another GPU (0.0% of all 308800 routed)
+strata serve: suffix drafts: 9 windows, 17 of 34 drafts accepted
+strata serve: conversation cache: holding 4097-token live chat in-place for 3726-token side request (saved 4096-token prefix, 100.0 MiB in 16.1 ms; 0 evictions)
+strata prefill: chunk 3840 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: side request reached 4439 tokens (> 4064 saved prefix); dropping in-place hold
+strata serve: prompt 3726 tokens = 0 reused + 3726 read in 999 ms (3728.1 tok/s), 714 generated in 3573 ms (199.9 tok/s), drafts accepted 400 of 667, 1 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 98.2% (307942 hits / 313517 lookups); 403 more read by the GPU over PCIe or from another GPU (0.1% of all 313920 routed)
+strata serve: suffix drafts: 7 windows, 13 of 29 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 85-token side request (saved 4096-token prefix, 100.0 MiB in 16.1 ms; 0 evictions)
+strata prefill: chunk 256 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: restored 4439-token live chat in-place after 778-token side request in 8.4 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 85 tokens = 0 reused + 85 read in 175 ms (487.0 tok/s), 694 generated in 3476 ms (199.6 tok/s), drafts accepted 378 of 694, 1 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 98.8% (319091 hits / 323011 lookups); 189 more read by the GPU over PCIe or from another GPU (0.1% of all 323200 routed)
+strata serve: suffix drafts: 6 windows, 8 of 25 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 814-token side request (saved 4096-token prefix, 100.0 MiB in 16.0 ms; 0 evictions)
+strata prefill: chunk 1024 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: restored 4439-token live chat in-place after 910-token side request in 8.3 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 814 tokens = 0 reused + 814 read in 314 ms (2596.4 tok/s), 97 generated in 414 ms (234.2 tok/s), drafts accepted 60 of 87, 1 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 98.6% (39071 hits / 39633 lookups); 47 more read by the GPU over PCIe or from another GPU (0.1% of all 39680 routed)
+strata serve: suffix drafts: 1 windows, 1 of 7 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 943-token side request (saved 4096-token prefix, 100.0 MiB in 16.1 ms; 0 evictions)
+strata serve: conversation cache: restored 4439-token live chat in-place after 1238-token side request in 8.3 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 943 tokens = 0 reused + 943 read in 340 ms (2773.7 tok/s), 296 generated in 1500 ms (197.3 tok/s), drafts accepted 157 of 269, 1 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 99.1% (129272 hits / 130500 lookups); 60 more read by the GPU over PCIe or from another GPU (0.0% of all 130560 routed)
+strata serve: suffix drafts: 1 windows, 1 of 4 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 1287-token side request (saved 4096-token prefix, 100.0 MiB in 16.0 ms; 0 evictions)
+strata prefill: chunk 1536 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: restored 4439-token live chat in-place after 1551-token side request in 8.2 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 1287 tokens = 0 reused + 1287 read in 424 ms (3038.4 tok/s), 265 generated in 1348 ms (196.6 tok/s), drafts accepted 143 of 257, 1 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 98.9% (119822 hits / 121197 lookups); 83 more read by the GPU over PCIe or from another GPU (0.1% of all 121280 routed)
+strata serve: suffix drafts: 9 windows, 26 of 44 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 1607-token side request (saved 4096-token prefix, 100.0 MiB in 15.9 ms; 0 evictions)
+strata prefill: chunk 1792 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: restored 4439-token live chat in-place after 2239-token side request in 8.8 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 1607 tokens = 0 reused + 1607 read in 505 ms (3180.1 tok/s), 633 generated in 3422 ms (185.0 tok/s), drafts accepted 316 of 571, 1 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 99.0% (281103 hits / 284070 lookups); 90 more read by the GPU over PCIe or from another GPU (0.0% of all 284160 routed)
+strata serve: suffix drafts: 9 windows, 14 of 37 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 2285-token side request (saved 4096-token prefix, 100.0 MiB in 15.9 ms; 0 evictions)
+strata prefill: chunk 2304 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: restored 4439-token live chat in-place after 2927-token side request in 8.9 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 2285 tokens = 0 reused + 2285 read in 663 ms (3444.4 tok/s), 643 generated in 3461 ms (185.8 tok/s), drafts accepted 331 of 615, 1 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 99.0% (293571 hits / 296497 lookups); 143 more read by the GPU over PCIe or from another GPU (0.0% of all 296640 routed)
+strata serve: suffix drafts: 15 windows, 29 of 66 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 83-token side request (saved 4096-token prefix, 100.0 MiB in 15.9 ms; 0 evictions)
+strata prefill: chunk 256 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: restored 4439-token live chat in-place after 495-token side request in 8.2 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 83 tokens = 0 reused + 83 read in 170 ms (487.1 tok/s), 413 generated in 1921 ms (215.0 tok/s), drafts accepted 240 of 406, 1 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 98.8% (182972 hits / 185173 lookups); 107 more read by the GPU over PCIe or from another GPU (0.1% of all 185280 routed)
+strata serve: suffix drafts: 4 windows, 7 of 19 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 531-token side request (saved 4096-token prefix, 100.0 MiB in 15.9 ms; 0 evictions)
+strata prefill: chunk 768 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: restored 4439-token live chat in-place after 688-token side request in 8.4 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 531 tokens = 0 reused + 531 read in 257 ms (2062.4 tok/s), 158 generated in 776 ms (203.5 tok/s), drafts accepted 89 of 174, 1 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 98.6% (76623 hits / 77724 lookups); 36 more read by the GPU over PCIe or from another GPU (0.0% of all 77760 routed)
+strata serve: suffix drafts: 2 windows, 4 of 9 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 721-token side request (saved 4096-token prefix, 100.0 MiB in 15.9 ms; 0 evictions)
+strata serve: conversation cache: restored 4439-token live chat in-place after 1103-token side request in 8.3 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 721 tokens = 0 reused + 721 read in 300 ms (2400.4 tok/s), 383 generated in 2005 ms (191.0 tok/s), drafts accepted 199 of 381, 1 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 99.2% (179345 hits / 180774 lookups); 26 more read by the GPU over PCIe or from another GPU (0.0% of all 180800 routed)
+strata serve: suffix drafts: 6 windows, 5 of 23 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 1152-token side request (saved 4096-token prefix, 100.0 MiB in 15.9 ms; 0 evictions)
+strata prefill: chunk 1280 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: restored 4439-token live chat in-place after 1558-token side request in 8.2 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 1152 tokens = 0 reused + 1152 read in 390 ms (2956.8 tok/s), 407 generated in 2107 ms (193.2 tok/s), drafts accepted 214 of 394, 1 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 99.3% (186450 hits / 187787 lookups); 53 more read by the GPU over PCIe or from another GPU (0.0% of all 187840 routed)
+strata serve: suffix drafts: 6 windows, 11 of 29 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 1614-token side request (saved 4096-token prefix, 100.0 MiB in 16.0 ms; 0 evictions)
+strata prefill: chunk 1792 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: restored 4439-token live chat in-place after 1816-token side request in 8.3 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 1614 tokens = 0 reused + 1614 read in 499 ms (3232.5 tok/s), 203 generated in 1158 ms (175.3 tok/s), drafts accepted 95 of 194, 1 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 99.3% (95918 hits / 96629 lookups); 11 more read by the GPU over PCIe or from another GPU (0.0% of all 96640 routed)
+strata serve: suffix drafts: 1 windows, 0 of 4 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 1862-token side request (saved 4096-token prefix, 100.0 MiB in 15.9 ms; 0 evictions)
+strata prefill: chunk 2048 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: restored 4439-token live chat in-place after 2647-token side request in 9.0 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 1862 tokens = 0 reused + 1862 read in 555 ms (3357.5 tok/s), 786 generated in 4077 ms (192.8 tok/s), drafts accepted 417 of 730, 1 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 98.9% (347750 hits / 351562 lookups); 118 more read by the GPU over PCIe or from another GPU (0.0% of all 351680 routed)
+strata serve: suffix drafts: 7 windows, 8 of 26 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 81-token side request (saved 4096-token prefix, 100.0 MiB in 16.6 ms; 0 evictions)
+strata prefill: chunk 256 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: restored 4439-token live chat in-place after 322-token side request in 8.4 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 81 tokens = 0 reused + 81 read in 179 ms (453.8 tok/s), 242 generated in 1169 ms (207.0 tok/s), drafts accepted 135 of 223, 1 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 98.5% (103957 hits / 105501 lookups); 99 more read by the GPU over PCIe or from another GPU (0.1% of all 105600 routed)
+strata serve: suffix drafts: 2 windows, 2 of 11 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 358-token side request (saved 4096-token prefix, 100.0 MiB in 16.2 ms; 0 evictions)
+strata prefill: chunk 512 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: restored 4439-token live chat in-place after 541-token side request in 9.3 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 358 tokens = 0 reused + 358 read in 239 ms (1499.4 tok/s), 184 generated in 826 ms (222.9 tok/s), drafts accepted 111 of 180, 1 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 98.6% (79737 hits / 80886 lookups); 74 more read by the GPU over PCIe or from another GPU (0.1% of all 80960 routed)
+strata serve: suffix drafts: 1 windows, 2 of 4 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 574-token side request (saved 4096-token prefix, 100.0 MiB in 16.1 ms; 0 evictions)
+strata prefill: chunk 768 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: restored 4439-token live chat in-place after 949-token side request in 9.0 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 574 tokens = 0 reused + 574 read in 265 ms (2164.4 tok/s), 376 generated in 1858 ms (202.4 tok/s), drafts accepted 208 of 373, 1 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 98.9% (171191 hits / 173050 lookups); 70 more read by the GPU over PCIe or from another GPU (0.0% of all 173120 routed)
+strata serve: suffix drafts: 3 windows, 2 of 14 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 998-token side request (saved 4096-token prefix, 100.0 MiB in 16.0 ms; 0 evictions)
+strata prefill: chunk 1024 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: restored 4439-token live chat in-place after 1425-token side request in 9.0 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 998 tokens = 0 reused + 998 read in 354 ms (2819.5 tok/s), 428 generated in 2034 ms (210.4 tok/s), drafts accepted 251 of 448, 1 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 98.3% (196429 hits / 199763 lookups); 237 more read by the GPU over PCIe or from another GPU (0.1% of all 200000 routed)
+strata serve: suffix drafts: 5 windows, 10 of 26 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 1481-token side request (saved 4096-token prefix, 100.0 MiB in 15.9 ms; 0 evictions)
+strata prefill: chunk 1536 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: restored 4439-token live chat in-place after 1940-token side request in 8.2 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 1481 tokens = 0 reused + 1481 read in 480 ms (3084.8 tok/s), 460 generated in 2208 ms (208.3 tok/s), drafts accepted 268 of 469, 1 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 98.1% (207167 hits / 211229 lookups); 291 more read by the GPU over PCIe or from another GPU (0.1% of all 211520 routed)
+strata serve: suffix drafts: 7 windows, 18 of 39 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 1986-token side request (saved 4096-token prefix, 100.0 MiB in 16.0 ms; 0 evictions)
+strata prefill: chunk 2048 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: restored 4439-token live chat in-place after 2488-token side request in 8.5 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 1986 tokens = 0 reused + 1986 read in 605 ms (3281.3 tok/s), 503 generated in 2471 ms (203.6 tok/s), drafts accepted 282 of 449, 1 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 98.9% (211928 hits / 214348 lookups); 52 more read by the GPU over PCIe or from another GPU (0.0% of all 214400 routed)
+strata serve: suffix drafts: 5 windows, 9 of 26 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 86-token side request (saved 4096-token prefix, 100.0 MiB in 16.0 ms; 0 evictions)
+strata prefill: chunk 256 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: restored 4439-token live chat in-place after 369-token side request in 8.3 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 86 tokens = 0 reused + 86 read in 171 ms (503.9 tok/s), 284 generated in 1415 ms (200.7 tok/s), drafts accepted 159 of 314, 1 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 98.0% (137582 hits / 140341 lookups); 139 more read by the GPU over PCIe or from another GPU (0.1% of all 140480 routed)
+strata serve: suffix drafts: 3 windows, 10 of 19 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 405-token side request (saved 4096-token prefix, 100.0 MiB in 15.9 ms; 0 evictions)
+strata prefill: chunk 512 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: restored 4439-token live chat in-place after 1041-token side request in 8.6 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 405 tokens = 0 reused + 405 read in 232 ms (1747.1 tok/s), 637 generated in 3104 ms (205.2 tok/s), drafts accepted 354 of 614, 1 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 98.8% (283539 hits / 286917 lookups); 123 more read by the GPU over PCIe or from another GPU (0.0% of all 287040 routed)
+strata serve: suffix drafts: 10 windows, 19 of 46 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 1074-token side request (saved 4096-token prefix, 100.0 MiB in 15.9 ms; 0 evictions)
+strata prefill: chunk 1280 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: restored 4439-token live chat in-place after 1345-token side request in 8.5 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 1074 tokens = 0 reused + 1074 read in 384 ms (2795.3 tok/s), 272 generated in 1335 ms (203.7 tok/s), drafts accepted 147 of 228, 1 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 99.2% (111974 hits / 112926 lookups); 34 more read by the GPU over PCIe or from another GPU (0.0% of all 112960 routed)
+strata serve: suffix drafts: 1 windows, 0 of 4 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 1394-token side request (saved 4096-token prefix, 100.0 MiB in 16.0 ms; 0 evictions)
+strata prefill: chunk 1536 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: restored 4439-token live chat in-place after 1704-token side request in 8.4 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 1394 tokens = 0 reused + 1394 read in 442 ms (3151.2 tok/s), 311 generated in 1471 ms (211.5 tok/s), drafts accepted 180 of 286, 1 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 98.2% (130863 hits / 133199 lookups); 241 more read by the GPU over PCIe or from another GPU (0.2% of all 133440 routed)
+strata serve: suffix drafts: 2 windows, 3 of 11 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 1760-token side request (saved 4096-token prefix, 100.0 MiB in 16.1 ms; 0 evictions)
+strata prefill: chunk 1792 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: restored 4439-token live chat in-place after 2225-token side request in 8.7 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 1760 tokens = 0 reused + 1760 read in 545 ms (3232.0 tok/s), 466 generated in 2192 ms (212.6 tok/s), drafts accepted 272 of 432, 1 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 98.6% (197436 hits / 200155 lookups); 165 more read by the GPU over PCIe or from another GPU (0.1% of all 200320 routed)
+strata serve: suffix drafts: 4 windows, 14 of 22 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 2271-token side request (saved 4096-token prefix, 100.0 MiB in 16.1 ms; 0 evictions)
+strata prefill: chunk 2304 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: restored 4439-token live chat in-place after 3273-token side request in 8.2 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 2271 tokens = 0 reused + 2271 read in 661 ms (3437.0 tok/s), 1003 generated in 5323 ms (188.4 tok/s), drafts accepted 526 of 955, 1 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 98.6% (451530 hits / 457976 lookups); 264 more read by the GPU over PCIe or from another GPU (0.1% of all 458240 routed)
+strata serve: suffix drafts: 17 windows, 39 of 71 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 84-token side request (saved 4096-token prefix, 100.0 MiB in 16.0 ms; 0 evictions)
+strata prefill: chunk 256 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: restored 4439-token live chat in-place after 245-token side request in 8.3 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 84 tokens = 0 reused + 84 read in 172 ms (489.6 tok/s), 162 generated in 871 ms (186.0 tok/s), drafts accepted 84 of 187, 1 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 98.6% (83580 hits / 84756 lookups); 44 more read by the GPU over PCIe or from another GPU (0.1% of all 84800 routed)
+strata serve: suffix drafts: 1 windows, 1 of 4 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 281-token side request (saved 4096-token prefix, 100.0 MiB in 16.0 ms; 0 evictions)
+strata prefill: chunk 512 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: restored 4439-token live chat in-place after 655-token side request in 8.3 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 281 tokens = 0 reused + 281 read in 206 ms (1363.3 tok/s), 375 generated in 1811 ms (207.1 tok/s), drafts accepted 211 of 376, 1 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 98.9% (170752 hits / 172707 lookups); 93 more read by the GPU over PCIe or from another GPU (0.1% of all 172800 routed)
+strata serve: suffix drafts: 7 windows, 8 of 27 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 688-token side request (saved 4096-token prefix, 100.0 MiB in 15.9 ms; 0 evictions)
+strata prefill: chunk 768 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: restored 4439-token live chat in-place after 1174-token side request in 8.7 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 688 tokens = 0 reused + 688 read in 282 ms (2437.4 tok/s), 487 generated in 2594 ms (187.8 tok/s), drafts accepted 252 of 520, 1 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 99.1% (239344 hits / 241540 lookups); 60 more read by the GPU over PCIe or from another GPU (0.0% of all 241600 routed)
+strata serve: suffix drafts: 3 windows, 2 of 14 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 1223-token side request (saved 4096-token prefix, 100.0 MiB in 16.0 ms; 0 evictions)
+strata prefill: chunk 1280 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: restored 4439-token live chat in-place after 1685-token side request in 8.2 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 1223 tokens = 0 reused + 1223 read in 404 ms (3023.9 tok/s), 463 generated in 2307 ms (200.7 tok/s), drafts accepted 253 of 434, 1 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 98.7% (203271 hits / 205977 lookups); 103 more read by the GPU over PCIe or from another GPU (0.0% of all 206080 routed)
+strata serve: suffix drafts: 6 windows, 16 of 26 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 1741-token side request (saved 4096-token prefix, 100.0 MiB in 16.0 ms; 0 evictions)
+strata prefill: chunk 1792 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: restored 4439-token live chat in-place after 2265-token side request in 8.2 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 1741 tokens = 0 reused + 1741 read in 537 ms (3244.9 tok/s), 525 generated in 2906 ms (180.7 tok/s), drafts accepted 254 of 466, 1 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 99.0% (233453 hits / 235785 lookups); 55 more read by the GPU over PCIe or from another GPU (0.0% of all 235840 routed)
+strata serve: suffix drafts: 4 windows, 6 of 16 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 2311-token side request (saved 4096-token prefix, 100.0 MiB in 15.9 ms; 0 evictions)
+strata prefill: chunk 2560 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: restored 4439-token live chat in-place after 2894-token side request in 8.3 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 2311 tokens = 0 reused + 2311 read in 688 ms (3358.4 tok/s), 584 generated in 3071 ms (190.1 tok/s), drafts accepted 307 of 541, 1 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 99.1% (259270 hits / 261661 lookups); 99 more read by the GPU over PCIe or from another GPU (0.0% of all 261760 routed)
+strata serve: suffix drafts: 3 windows, 6 of 18 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 86-token side request (saved 4096-token prefix, 100.0 MiB in 15.9 ms; 0 evictions)
+strata prefill: chunk 256 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: restored 4439-token live chat in-place after 285-token side request in 8.3 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 86 tokens = 0 reused + 86 read in 168 ms (510.6 tok/s), 200 generated in 961 ms (208.2 tok/s), drafts accepted 117 of 228, 1 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 97.9% (97279 hits / 99342 lookups); 178 more read by the GPU over PCIe or from another GPU (0.2% of all 99520 routed)
+strata serve: suffix drafts: 4 windows, 6 of 16 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 223-token side request (saved 4096-token prefix, 100.0 MiB in 15.9 ms; 0 evictions)
+strata serve: conversation cache: restored 4439-token live chat in-place after 436-token side request in 8.9 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 223 tokens = 0 reused + 223 read in 196 ms (1138.0 tok/s), 214 generated in 1015 ms (210.8 tok/s), drafts accepted 121 of 204, 1 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 99.0% (94106 hits / 95019 lookups); 21 more read by the GPU over PCIe or from another GPU (0.0% of all 95040 routed)
+strata serve: suffix drafts: 2 windows, 3 of 9 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 303-token side request (saved 4096-token prefix, 100.0 MiB in 15.9 ms; 0 evictions)
+strata prefill: chunk 512 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: restored 4439-token live chat in-place after 778-token side request in 8.4 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 303 tokens = 0 reused + 303 read in 217 ms (1399.3 tok/s), 476 generated in 2400 ms (198.3 tok/s), drafts accepted 253 of 438, 1 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 99.1% (209484 hits / 211435 lookups); 85 more read by the GPU over PCIe or from another GPU (0.0% of all 211520 routed)
+strata serve: suffix drafts: 5 windows, 9 of 25 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 401-token side request (saved 4096-token prefix, 100.0 MiB in 15.9 ms; 0 evictions)
+strata serve: conversation cache: restored 4439-token live chat in-place after 1136-token side request in 8.3 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 401 tokens = 0 reused + 401 read in 244 ms (1642.3 tok/s), 736 generated in 3595 ms (204.7 tok/s), drafts accepted 412 of 730, 1 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 98.8% (332930 hits / 337077 lookups); 203 more read by the GPU over PCIe or from another GPU (0.1% of all 337280 routed)
+strata serve: suffix drafts: 12 windows, 29 of 61 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 555-token side request (saved 4096-token prefix, 100.0 MiB in 16.5 ms; 0 evictions)
+strata prefill: chunk 768 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: restored 4439-token live chat in-place after 1425-token side request in 8.5 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 555 tokens = 0 reused + 555 read in 292 ms (1903.0 tok/s), 871 generated in 4365 ms (199.6 tok/s), drafts accepted 474 of 826, 1 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 98.5% (385130 hits / 390992 lookups); 368 more read by the GPU over PCIe or from another GPU (0.1% of all 391360 routed)
+strata serve: suffix drafts: 13 windows, 40 of 69 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 699-token side request (saved 4096-token prefix, 100.0 MiB in 16.0 ms; 0 evictions)
+strata serve: conversation cache: restored 4439-token live chat in-place after 1640-token side request in 8.2 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 699 tokens = 0 reused + 699 read in 320 ms (2186.3 tok/s), 942 generated in 4606 ms (204.5 tok/s), drafts accepted 523 of 880, 1 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 98.9% (410856 hits / 415524 lookups); 156 more read by the GPU over PCIe or from another GPU (0.0% of all 415680 routed)
+strata serve: suffix drafts: 6 windows, 14 of 29 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 84-token side request (saved 4096-token prefix, 100.0 MiB in 16.0 ms; 0 evictions)
+strata prefill: chunk 256 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: restored 4439-token live chat in-place after 257-token side request in 8.3 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 84 tokens = 0 reused + 84 read in 169 ms (497.7 tok/s), 174 generated in 824 ms (211.1 tok/s), drafts accepted 101 of 186, 1 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 98.2% (81305 hits / 82803 lookups); 77 more read by the GPU over PCIe or from another GPU (0.1% of all 82880 routed)
+strata serve: suffix drafts: 2 windows, 2 of 9 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 162-token side request (saved 4096-token prefix, 100.0 MiB in 16.0 ms; 0 evictions)
+strata serve: conversation cache: restored 4439-token live chat in-place after 488-token side request in 8.3 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 162 tokens = 0 reused + 162 read in 183 ms (883.8 tok/s), 327 generated in 1583 ms (206.5 tok/s), drafts accepted 183 of 319, 1 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 98.9% (146364 hits / 148054 lookups); 106 more read by the GPU over PCIe or from another GPU (0.1% of all 148160 routed)
+strata serve: suffix drafts: 3 windows, 9 of 18 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 284-token side request (saved 4096-token prefix, 100.0 MiB in 15.9 ms; 0 evictions)
+strata prefill: chunk 512 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: restored 4439-token live chat in-place after 614-token side request in 8.9 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 284 tokens = 0 reused + 284 read in 213 ms (1334.2 tok/s), 331 generated in 1719 ms (192.6 tok/s), drafts accepted 173 of 328, 1 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 98.6% (153258 hits / 155474 lookups); 46 more read by the GPU over PCIe or from another GPU (0.0% of all 155520 routed)
+strata serve: suffix drafts: 1 windows, 0 of 5 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 472-token side request (saved 4096-token prefix, 100.0 MiB in 15.9 ms; 0 evictions)
+strata serve: conversation cache: restored 4439-token live chat in-place after 845-token side request in 8.4 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 472 tokens = 0 reused + 472 read in 253 ms (1864.7 tok/s), 374 generated in 1984 ms (188.5 tok/s), drafts accepted 191 of 365, 1 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 98.7% (172909 hits / 175271 lookups); 89 more read by the GPU over PCIe or from another GPU (0.1% of all 175360 routed)
+strata serve: suffix drafts: 7 windows, 22 of 38 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 655-token side request (saved 4096-token prefix, 100.0 MiB in 15.9 ms; 0 evictions)
+strata prefill: chunk 768 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: restored 4439-token live chat in-place after 1277-token side request in 8.2 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 655 tokens = 0 reused + 655 read in 302 ms (2169.7 tok/s), 623 generated in 3298 ms (188.9 tok/s), drafts accepted 318 of 599, 1 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 99.0% (286313 hits / 289200 lookups); 80 more read by the GPU over PCIe or from another GPU (0.0% of all 289280 routed)
+strata serve: suffix drafts: 9 windows, 37 of 48 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 821-token side request (saved 4096-token prefix, 100.0 MiB in 15.9 ms; 0 evictions)
+strata prefill: chunk 1024 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: restored 4439-token live chat in-place after 1754-token side request in 8.2 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 821 tokens = 0 reused + 821 read in 341 ms (2408.9 tok/s), 934 generated in 4860 ms (192.2 tok/s), drafts accepted 481 of 835, 1 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 99.0% (407733 hits / 411926 lookups); 234 more read by the GPU over PCIe or from another GPU (0.1% of all 412160 routed)
+strata serve: suffix drafts: 3 windows, 3 of 14 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 84-token side request (saved 4096-token prefix, 100.0 MiB in 16.0 ms; 0 evictions)
+strata prefill: chunk 256 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: restored 4439-token live chat in-place after 397-token side request in 8.7 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 84 tokens = 0 reused + 84 read in 170 ms (494.0 tok/s), 314 generated in 1391 ms (225.7 tok/s), drafts accepted 193 of 332, 1 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 98.4% (142576 hits / 144865 lookups); 95 more read by the GPU over PCIe or from another GPU (0.1% of all 144960 routed)
+strata serve: suffix drafts: 4 windows, 5 of 18 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 171-token side request (saved 4096-token prefix, 100.0 MiB in 16.1 ms; 0 evictions)
+strata serve: conversation cache: restored 4439-token live chat in-place after 372-token side request in 8.5 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 171 tokens = 0 reused + 171 read in 187 ms (915.4 tok/s), 202 generated in 1022 ms (197.7 tok/s), drafts accepted 108 of 202, 1 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 99.1% (93890 hits / 94703 lookups); 17 more read by the GPU over PCIe or from another GPU (0.0% of all 94720 routed)
+strata serve: suffix drafts: 2 windows, 4 of 10 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 243-token side request (saved 4096-token prefix, 100.0 MiB in 16.1 ms; 0 evictions)
+strata serve: conversation cache: restored 4439-token live chat in-place after 433-token side request in 8.2 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 243 tokens = 0 reused + 243 read in 199 ms (1223.8 tok/s), 191 generated in 975 ms (195.9 tok/s), drafts accepted 100 of 175, 1 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 99.1% (84270 hits / 85076 lookups); 44 more read by the GPU over PCIe or from another GPU (0.1% of all 85120 routed)
+strata serve: suffix drafts: 1 windows, 1 of 5 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 342-token side request (saved 4096-token prefix, 100.0 MiB in 15.9 ms; 0 evictions)
+strata prefill: chunk 512 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: restored 4439-token live chat in-place after 688-token side request in 8.4 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 342 tokens = 0 reused + 342 read in 224 ms (1527.6 tok/s), 347 generated in 1576 ms (220.2 tok/s), drafts accepted 204 of 321, 1 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 99.1% (147143 hits / 148430 lookups); 50 more read by the GPU over PCIe or from another GPU (0.0% of all 148480 routed)
+strata serve: suffix drafts: 1 windows, 2 of 7 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 516-token side request (saved 4096-token prefix, 100.0 MiB in 15.9 ms; 0 evictions)
+strata serve: conversation cache: restored 4439-token live chat in-place after 1217-token side request in 8.2 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 516 tokens = 0 reused + 516 read in 263 ms (1964.3 tok/s), 702 generated in 3656 ms (192.0 tok/s), drafts accepted 365 of 675, 1 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 98.9% (320035 hits / 323661 lookups); 179 more read by the GPU over PCIe or from another GPU (0.1% of all 323840 routed)
+strata serve: suffix drafts: 12 windows, 20 of 48 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 732-token side request (saved 4096-token prefix, 100.0 MiB in 16.1 ms; 0 evictions)
+strata prefill: chunk 768 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: restored 4439-token live chat in-place after 1456-token side request in 8.6 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 732 tokens = 0 reused + 732 read in 316 ms (2317.8 tok/s), 725 generated in 3844 ms (188.6 tok/s), drafts accepted 361 of 617, 1 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 99.2% (311312 hits / 313826 lookups); 94 more read by the GPU over PCIe or from another GPU (0.0% of all 313920 routed)
+strata serve: suffix drafts: 3 windows, 6 of 15 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 84-token side request (saved 4096-token prefix, 100.0 MiB in 16.2 ms; 0 evictions)
+strata prefill: chunk 256 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: restored 4439-token live chat in-place after 768-token side request in 8.7 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 84 tokens = 0 reused + 84 read in 168 ms (501.5 tok/s), 685 generated in 3230 ms (212.1 tok/s), drafts accepted 400 of 693, 1 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 98.1% (306631 hits / 312597 lookups); 363 more read by the GPU over PCIe or from another GPU (0.1% of all 312960 routed)
+strata serve: suffix drafts: 16 windows, 75 of 105 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 264-token side request (saved 4096-token prefix, 100.0 MiB in 16.0 ms; 0 evictions)
+strata prefill: chunk 512 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: restored 4439-token live chat in-place after 693-token side request in 8.6 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 264 tokens = 0 reused + 264 read in 224 ms (1176.6 tok/s), 430 generated in 2041 ms (210.7 tok/s), drafts accepted 246 of 421, 1 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 98.8% (191221 hits / 193500 lookups); 100 more read by the GPU over PCIe or from another GPU (0.1% of all 193600 routed)
+strata serve: suffix drafts: 5 windows, 9 of 24 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 353-token side request (saved 4096-token prefix, 100.0 MiB in 16.0 ms; 0 evictions)
+strata serve: conversation cache: restored 4439-token live chat in-place after 738-token side request in 8.4 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 353 tokens = 0 reused + 353 read in 231 ms (1530.3 tok/s), 386 generated in 1889 ms (204.4 tok/s), drafts accepted 217 of 401, 1 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 98.8% (180062 hits / 182312 lookups); 88 more read by the GPU over PCIe or from another GPU (0.0% of all 182400 routed)
+strata serve: suffix drafts: 6 windows, 10 of 31 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 514-token side request (saved 4096-token prefix, 100.0 MiB in 15.9 ms; 0 evictions)
+strata serve: conversation cache: restored 4439-token live chat in-place after 1073-token side request in 8.2 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 514 tokens = 0 reused + 514 read in 270 ms (1903.4 tok/s), 560 generated in 2930 ms (191.1 tok/s), drafts accepted 284 of 488, 1 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 98.9% (241818 hits / 244403 lookups); 77 more read by the GPU over PCIe or from another GPU (0.0% of all 244480 routed)
+strata serve: suffix drafts: 4 windows, 6 of 21 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 684-token side request (saved 4096-token prefix, 100.0 MiB in 16.0 ms; 0 evictions)
+strata prefill: chunk 768 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: restored 4439-token live chat in-place after 1123-token side request in 8.7 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 684 tokens = 0 reused + 684 read in 312 ms (2190.5 tok/s), 440 generated in 2536 ms (173.5 tok/s), drafts accepted 202 of 419, 1 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 99.1% (208293 hits / 210189 lookups); 51 more read by the GPU over PCIe or from another GPU (0.0% of all 210240 routed)
+strata serve: suffix drafts: 3 windows, 2 of 14 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 847-token side request (saved 4096-token prefix, 100.0 MiB in 17.1 ms; 0 evictions)
+strata prefill: chunk 1024 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: restored 4439-token live chat in-place after 1419-token side request in 8.8 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 847 tokens = 0 reused + 847 read in 357 ms (2374.8 tok/s), 573 generated in 3165 ms (181.0 tok/s), drafts accepted 282 of 564, 1 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 98.7% (269928 hits / 273367 lookups); 233 more read by the GPU over PCIe or from another GPU (0.1% of all 273600 routed)
+strata serve: suffix drafts: 7 windows, 15 of 34 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 83-token side request (saved 4096-token prefix, 100.0 MiB in 17.1 ms; 0 evictions)
+strata prefill: chunk 256 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: restored 4439-token live chat in-place after 506-token side request in 8.4 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 83 tokens = 0 reused + 83 read in 180 ms (461.0 tok/s), 424 generated in 2016 ms (210.4 tok/s), drafts accepted 245 of 433, 1 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 98.4% (192601 hits / 195652 lookups); 188 more read by the GPU over PCIe or from another GPU (0.1% of all 195840 routed)
+strata serve: suffix drafts: 10 windows, 47 of 58 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 213-token side request (saved 4096-token prefix, 100.0 MiB in 16.5 ms; 0 evictions)
+strata serve: conversation cache: restored 4439-token live chat in-place after 517-token side request in 8.4 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 213 tokens = 0 reused + 213 read in 201 ms (1059.9 tok/s), 305 generated in 1483 ms (205.7 tok/s), drafts accepted 168 of 281, 1 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 98.7% (131990 hits / 133681 lookups); 79 more read by the GPU over PCIe or from another GPU (0.1% of all 133760 routed)
+strata serve: suffix drafts: 3 windows, 16 of 21 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 304-token side request (saved 4096-token prefix, 100.0 MiB in 15.9 ms; 0 evictions)
+strata prefill: chunk 512 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: restored 4439-token live chat in-place after 735-token side request in 8.7 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 304 tokens = 0 reused + 304 read in 220 ms (1382.8 tok/s), 432 generated in 2154 ms (200.6 tok/s), drafts accepted 236 of 434, 1 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 99.1% (199697 hits / 201541 lookups); 59 more read by the GPU over PCIe or from another GPU (0.0% of all 201600 routed)
+strata serve: suffix drafts: 6 windows, 13 of 25 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 417-token side request (saved 4096-token prefix, 100.0 MiB in 16.0 ms; 0 evictions)
+strata serve: conversation cache: restored 4439-token live chat in-place after 973-token side request in 8.2 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 417 tokens = 0 reused + 417 read in 243 ms (1716.5 tok/s), 557 generated in 2698 ms (206.5 tok/s), drafts accepted 312 of 531, 1 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 98.6% (244776 hits / 248164 lookups); 156 more read by the GPU over PCIe or from another GPU (0.1% of all 248320 routed)
+strata serve: suffix drafts: 7 windows, 19 of 34 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 554-token side request (saved 4096-token prefix, 100.0 MiB in 16.0 ms; 0 evictions)
+strata prefill: chunk 768 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: restored 4439-token live chat in-place after 813-token side request in 8.3 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 554 tokens = 0 reused + 554 read in 283 ms (1961.0 tok/s), 260 generated in 1437 ms (181.0 tok/s), drafts accepted 125 of 245, 1 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 99.0% (120299 hits / 121560 lookups); 40 more read by the GPU over PCIe or from another GPU (0.0% of all 121600 routed)
+strata serve: suffix drafts: 2 windows, 3 of 11 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 667-token side request (saved 4096-token prefix, 100.0 MiB in 16.0 ms; 0 evictions)
+strata serve: conversation cache: restored 4439-token live chat in-place after 1993-token side request in 8.2 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 667 tokens = 0 reused + 667 read in 308 ms (2168.0 tok/s), 1327 generated in 6452 ms (205.7 tok/s), drafts accepted 748 of 1288, 1 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 98.8% (589661 hits / 597056 lookups); 384 more read by the GPU over PCIe or from another GPU (0.1% of all 597440 routed)
+strata serve: suffix drafts: 20 windows, 66 of 113 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 84-token side request (saved 4096-token prefix, 100.0 MiB in 15.9 ms; 0 evictions)
+strata prefill: chunk 256 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: restored 4439-token live chat in-place after 458-token side request in 8.4 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 84 tokens = 0 reused + 84 read in 171 ms (491.5 tok/s), 375 generated in 1821 ms (205.9 tok/s), drafts accepted 213 of 400, 1 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 98.4% (176804 hits / 179707 lookups); 133 more read by the GPU over PCIe or from another GPU (0.1% of all 179840 routed)
+strata serve: suffix drafts: 5 windows, 8 of 24 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 208-token side request (saved 4096-token prefix, 100.0 MiB in 16.0 ms; 0 evictions)
+strata serve: conversation cache: restored 4439-token live chat in-place after 509-token side request in 8.4 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 208 tokens = 0 reused + 208 read in 216 ms (964.3 tok/s), 302 generated in 1462 ms (206.5 tok/s), drafts accepted 172 of 320, 1 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 98.9% (142340 hits / 143945 lookups); 55 more read by the GPU over PCIe or from another GPU (0.0% of all 144000 routed)
+strata serve: suffix drafts: 3 windows, 7 of 17 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 362-token side request (saved 4096-token prefix, 100.0 MiB in 16.5 ms; 0 evictions)
+strata prefill: chunk 512 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: restored 4439-token live chat in-place after 740-token side request in 8.4 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 362 tokens = 0 reused + 362 read in 227 ms (1594.8 tok/s), 379 generated in 1992 ms (190.3 tok/s), drafts accepted 194 of 369, 1 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 99.2% (175786 hits / 177252 lookups); 28 more read by the GPU over PCIe or from another GPU (0.0% of all 177280 routed)
+strata serve: suffix drafts: 2 windows, 4 of 9 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 512-token side request (saved 4096-token prefix, 100.0 MiB in 16.2 ms; 0 evictions)
+strata serve: conversation cache: restored 4439-token live chat in-place after 958-token side request in 8.7 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 512 tokens = 0 reused + 512 read in 257 ms (1995.1 tok/s), 447 generated in 2211 ms (202.1 tok/s), drafts accepted 245 of 428, 1 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 98.9% (199238 hits / 201488 lookups); 112 more read by the GPU over PCIe or from another GPU (0.1% of all 201600 routed)
+strata serve: suffix drafts: 9 windows, 33 of 56 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 687-token side request (saved 4096-token prefix, 100.0 MiB in 16.0 ms; 0 evictions)
+strata prefill: chunk 768 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: restored 4439-token live chat in-place after 1551-token side request in 8.8 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 687 tokens = 0 reused + 687 read in 313 ms (2197.2 tok/s), 865 generated in 4634 ms (186.7 tok/s), drafts accepted 442 of 854, 1 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 98.4% (401708 hits / 408130 lookups); 510 more read by the GPU over PCIe or from another GPU (0.1% of all 408640 routed)
+strata serve: suffix drafts: 3 windows, 3 of 15 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 912-token side request (saved 4096-token prefix, 100.0 MiB in 17.4 ms; 0 evictions)
+strata prefill: chunk 1024 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: restored 4439-token live chat in-place after 1747-token side request in 8.7 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 912 tokens = 0 reused + 912 read in 367 ms (2485.5 tok/s), 836 generated in 3642 ms (229.5 tok/s), drafts accepted 527 of 831, 1 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 97.7% (355435 hits / 363877 lookups); 923 more read by the GPU over PCIe or from another GPU (0.3% of all 364800 routed)
+strata serve: suffix drafts: 17 windows, 76 of 108 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 85-token side request (saved 4096-token prefix, 100.0 MiB in 16.0 ms; 0 evictions)
+strata prefill: chunk 256 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: restored 4439-token live chat in-place after 884-token side request in 8.3 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 85 tokens = 0 reused + 85 read in 171 ms (496.7 tok/s), 800 generated in 4164 ms (192.1 tok/s), drafts accepted 414 of 754, 1 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 98.6% (359546 hits / 364652 lookups); 148 more read by the GPU over PCIe or from another GPU (0.0% of all 364800 routed)
+strata serve: suffix drafts: 8 windows, 9 of 28 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 232-token side request (saved 4096-token prefix, 100.0 MiB in 16.1 ms; 0 evictions)
+strata serve: conversation cache: restored 4439-token live chat in-place after 708-token side request in 8.4 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 232 tokens = 0 reused + 232 read in 205 ms (1130.7 tok/s), 477 generated in 2577 ms (185.1 tok/s), drafts accepted 238 of 468, 1 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 99.1% (224274 hits / 226201 lookups); 39 more read by the GPU over PCIe or from another GPU (0.0% of all 226240 routed)
+strata serve: suffix drafts: 2 windows, 1 of 11 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 356-token side request (saved 4096-token prefix, 100.0 MiB in 15.9 ms; 0 evictions)
+strata prefill: chunk 512 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: restored 4439-token live chat in-place after 1191-token side request in 8.4 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 356 tokens = 0 reused + 356 read in 228 ms (1561.5 tok/s), 836 generated in 4303 ms (194.3 tok/s), drafts accepted 436 of 769, 1 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 99.1% (370772 hits / 374006 lookups); 74 more read by the GPU over PCIe or from another GPU (0.0% of all 374080 routed)
+strata serve: suffix drafts: 5 windows, 9 of 26 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 531-token side request (saved 4096-token prefix, 100.0 MiB in 16.1 ms; 0 evictions)
+strata prefill: chunk 768 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: restored 4439-token live chat in-place after 1401-token side request in 8.4 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 531 tokens = 0 reused + 531 read in 277 ms (1914.4 tok/s), 871 generated in 4240 ms (205.4 tok/s), drafts accepted 484 of 811, 1 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 99.1% (379709 hits / 383197 lookups); 163 more read by the GPU over PCIe or from another GPU (0.0% of all 383360 routed)
+strata serve: suffix drafts: 7 windows, 25 of 44 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 847-token side request (saved 4096-token prefix, 100.0 MiB in 16.0 ms; 0 evictions)
+strata prefill: chunk 1024 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: restored 4439-token live chat in-place after 1829-token side request in 8.3 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 847 tokens = 0 reused + 847 read in 342 ms (2475.1 tok/s), 983 generated in 5288 ms (185.9 tok/s), drafts accepted 498 of 975, 1 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 98.9% (461824 hits / 466946 lookups); 254 more read by the GPU over PCIe or from another GPU (0.1% of all 467200 routed)
+strata serve: suffix drafts: 7 windows, 5 of 22 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 1327-token side request (saved 4096-token prefix, 100.0 MiB in 16.0 ms; 0 evictions)
+strata prefill: chunk 1536 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: restored 4439-token live chat in-place after 2012-token side request in 8.3 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 1327 tokens = 0 reused + 1327 read in 447 ms (2966.6 tok/s), 686 generated in 3282 ms (209.0 tok/s), drafts accepted 393 of 662, 1 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 98.9% (302039 hits / 305465 lookups); 135 more read by the GPU over PCIe or from another GPU (0.0% of all 305600 routed)
+strata serve: suffix drafts: 5 windows, 10 of 20 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 85-token side request (saved 4096-token prefix, 100.0 MiB in 16.0 ms; 0 evictions)
+strata prefill: chunk 256 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: restored 4439-token live chat in-place after 346-token side request in 8.5 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 85 tokens = 0 reused + 85 read in 171 ms (497.4 tok/s), 262 generated in 1210 ms (216.6 tok/s), drafts accepted 153 of 251, 1 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 98.6% (113440 hits / 115097 lookups); 103 more read by the GPU over PCIe or from another GPU (0.1% of all 115200 routed)
+strata serve: suffix drafts: 2 windows, 2 of 9 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 175-token side request (saved 4096-token prefix, 100.0 MiB in 16.3 ms; 0 evictions)
+strata serve: conversation cache: restored 4439-token live chat in-place after 326-token side request in 8.3 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 175 tokens = 0 reused + 175 read in 186 ms (939.4 tok/s), 152 generated in 696 ms (218.4 tok/s), drafts accepted 90 of 150, 1 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 98.4% (66668 hits / 67768 lookups); 72 more read by the GPU over PCIe or from another GPU (0.1% of all 67840 routed)
+strata serve: suffix drafts: 1 windows, 2 of 7 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 286-token side request (saved 4096-token prefix, 100.0 MiB in 16.0 ms; 0 evictions)
+strata prefill: chunk 512 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: restored 4439-token live chat in-place after 899-token side request in 8.3 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 286 tokens = 0 reused + 286 read in 213 ms (1343.6 tok/s), 614 generated in 3115 ms (197.1 tok/s), drafts accepted 324 of 565, 1 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 99.1% (271074 hits / 273547 lookups); 53 more read by the GPU over PCIe or from another GPU (0.0% of all 273600 routed)
+strata serve: suffix drafts: 3 windows, 5 of 14 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 426-token side request (saved 4096-token prefix, 100.0 MiB in 16.0 ms; 0 evictions)
+strata serve: conversation cache: restored 4439-token live chat in-place after 898-token side request in 8.5 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 426 tokens = 0 reused + 426 read in 244 ms (1744.2 tok/s), 473 generated in 2308 ms (204.9 tok/s), drafts accepted 264 of 456, 1 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 98.7% (209767 hits / 212619 lookups); 181 more read by the GPU over PCIe or from another GPU (0.1% of all 212800 routed)
+strata serve: suffix drafts: 4 windows, 10 of 19 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 586-token side request (saved 4096-token prefix, 100.0 MiB in 15.9 ms; 0 evictions)
+strata prefill: chunk 768 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: restored 4439-token live chat in-place after 1791-token side request in 8.3 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 586 tokens = 0 reused + 586 read in 288 ms (2038.3 tok/s), 1206 generated in 6022 ms (200.3 tok/s), drafts accepted 659 of 1153, 1 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 98.7% (536656 hits / 543636 lookups); 364 more read by the GPU over PCIe or from another GPU (0.1% of all 544000 routed)
+strata serve: suffix drafts: 12 windows, 40 of 62 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 968-token side request (saved 4096-token prefix, 100.0 MiB in 15.9 ms; 0 evictions)
+strata prefill: chunk 1024 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: restored 4439-token live chat in-place after 2137-token side request in 8.3 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 968 tokens = 0 reused + 968 read in 370 ms (2613.3 tok/s), 1170 generated in 5894 ms (198.5 tok/s), drafts accepted 624 of 1035, 1 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 99.2% (501523 hits / 505737 lookups); 183 more read by the GPU over PCIe or from another GPU (0.0% of all 505920 routed)
+strata serve: suffix drafts: 10 windows, 20 of 45 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 83-token side request (saved 4096-token prefix, 100.0 MiB in 19.3 ms; 0 evictions)
+strata prefill: chunk 256 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: restored 4439-token live chat in-place after 323-token side request in 9.4 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 83 tokens = 0 reused + 83 read in 176 ms (470.8 tok/s), 241 generated in 1227 ms (196.4 tok/s), drafts accepted 134 of 281, 1 checkpoints
+strata serve: checkpoint pool: this request took 1 checkpoint ready from the pool and allocated 0 fresh
+strata serve: decode expert cache hit rate: 97.9% (121400 hits / 123961 lookups); 199 more read by the GPU over PCIe or from another GPU (0.2% of all 124160 routed)
+strata serve: suffix drafts: 3 windows, 3 of 13 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 230-token side request (saved 4096-token prefix, 100.0 MiB in 15.4 ms; 0 evictions)
+strata serve: conversation cache: restored 4439-token live chat in-place after 517-token side request in 8.2 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 230 tokens = 0 reused + 230 read in 201 ms (1146.8 tok/s), 288 generated in 1267 ms (227.2 tok/s), drafts accepted 174 of 267, 1 checkpoints
+strata serve: checkpoint pool: this request took 1 checkpoint ready from the pool and allocated 0 fresh
+strata serve: decode expert cache hit rate: 98.8% (120331 hits / 121852 lookups); 68 more read by the GPU over PCIe or from another GPU (0.1% of all 121920 routed)
+strata serve: suffix drafts: 1 windows, 7 of 7 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 378-token side request (saved 4096-token prefix, 100.0 MiB in 15.5 ms; 0 evictions)
+strata prefill: chunk 512 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: restored 4439-token live chat in-place after 998-token side request in 9.0 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 378 tokens = 0 reused + 378 read in 222 ms (1699.4 tok/s), 621 generated in 2904 ms (213.9 tok/s), drafts accepted 359 of 586, 1 checkpoints
+strata serve: checkpoint pool: this request took 1 checkpoint ready from the pool and allocated 0 fresh
+strata serve: decode expert cache hit rate: 98.7% (267690 hits / 271165 lookups); 195 more read by the GPU over PCIe or from another GPU (0.1% of all 271360 routed)
+strata serve: suffix drafts: 11 windows, 43 of 61 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 544-token side request (saved 4096-token prefix, 100.0 MiB in 16.1 ms; 0 evictions)
+strata prefill: chunk 768 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: restored 4439-token live chat in-place after 1038-token side request in 8.6 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 544 tokens = 0 reused + 544 read in 273 ms (1995.8 tok/s), 495 generated in 2720 ms (182.0 tok/s), drafts accepted 237 of 441, 1 checkpoints
+strata serve: checkpoint pool: this request took 1 checkpoint ready from the pool and allocated 0 fresh
+strata serve: decode expert cache hit rate: 98.9% (221029 hits / 223569 lookups); 111 more read by the GPU over PCIe or from another GPU (0.0% of all 223680 routed)
+strata serve: suffix drafts: 4 windows, 6 of 15 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 758-token side request (saved 4096-token prefix, 100.0 MiB in 16.1 ms; 0 evictions)
+strata serve: conversation cache: restored 4439-token live chat in-place after 2126-token side request in 9.5 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 758 tokens = 0 reused + 758 read in 321 ms (2364.1 tok/s), 1369 generated in 7034 ms (194.6 tok/s), drafts accepted 721 of 1256, 1 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 98.9% (602162 hits / 608950 lookups); 330 more read by the GPU over PCIe or from another GPU (0.1% of all 609280 routed)
+strata serve: suffix drafts: 11 windows, 27 of 51 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 1139-token side request (saved 4096-token prefix, 100.0 MiB in 16.0 ms; 0 evictions)
+strata prefill: chunk 1280 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: restored 4439-token live chat in-place after 3188-token side request in 8.2 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 1139 tokens = 0 reused + 1139 read in 409 ms (2786.4 tok/s), 2050 generated in 9730 ms (210.7 tok/s), drafts accepted 1207 of 2031, 1 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 98.2% (902125 hits / 918495 lookups); 1185 more read by the GPU over PCIe or from another GPU (0.1% of all 919680 routed)
+strata serve: suffix drafts: 39 windows, 198 of 242 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 81-token side request (saved 4096-token prefix, 100.0 MiB in 16.0 ms; 0 evictions)
+strata prefill: chunk 256 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: restored 4439-token live chat in-place after 334-token side request in 8.4 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 81 tokens = 0 reused + 81 read in 172 ms (471.1 tok/s), 254 generated in 1184 ms (214.5 tok/s), drafts accepted 145 of 228, 1 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 98.1% (105703 hits / 107728 lookups); 112 more read by the GPU over PCIe or from another GPU (0.1% of all 107840 routed)
+strata serve: suffix drafts: 2 windows, 1 of 6 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 187-token side request (saved 4096-token prefix, 100.0 MiB in 16.0 ms; 0 evictions)
+strata serve: conversation cache: restored 4439-token live chat in-place after 324-token side request in 8.3 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 187 tokens = 0 reused + 187 read in 190 ms (982.9 tok/s), 138 generated in 638 ms (216.2 tok/s), drafts accepted 80 of 132, 1 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 98.9% (60116 hits / 60781 lookups); 19 more read by the GPU over PCIe or from another GPU (0.0% of all 60800 routed)
+strata serve: conversation cache: holding 4439-token live chat in-place for 289-token side request (saved 4096-token prefix, 100.0 MiB in 16.0 ms; 0 evictions)
+strata prefill: chunk 512 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: restored 4439-token live chat in-place after 790-token side request in 8.2 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 289 tokens = 0 reused + 289 read in 214 ms (1351.5 tok/s), 502 generated in 2661 ms (188.7 tok/s), drafts accepted 257 of 505, 1 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 99.0% (237460 hits / 239906 lookups); 94 more read by the GPU over PCIe or from another GPU (0.0% of all 240000 routed)
+strata serve: suffix drafts: 4 windows, 11 of 16 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 416-token side request (saved 4096-token prefix, 100.0 MiB in 16.0 ms; 0 evictions)
+strata serve: conversation cache: restored 4439-token live chat in-place after 1588-token side request in 8.4 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 416 tokens = 0 reused + 416 read in 243 ms (1709.1 tok/s), 1173 generated in 5483 ms (213.9 tok/s), drafts accepted 680 of 1112, 1 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 98.9% (507574 hits / 513288 lookups); 312 more read by the GPU over PCIe or from another GPU (0.1% of all 513600 routed)
+strata serve: suffix drafts: 11 windows, 26 of 54 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 716-token side request (saved 4096-token prefix, 100.0 MiB in 16.0 ms; 0 evictions)
+strata prefill: chunk 768 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: restored 4439-token live chat in-place after 1106-token side request in 8.5 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 716 tokens = 0 reused + 716 read in 324 ms (2208.2 tok/s), 391 generated in 1804 ms (216.7 tok/s), drafts accepted 234 of 400, 1 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 98.1% (174652 hits / 177965 lookups); 275 more read by the GPU over PCIe or from another GPU (0.2% of all 178240 routed)
+strata serve: suffix drafts: 3 windows, 5 of 15 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 872-token side request (saved 4096-token prefix, 100.0 MiB in 16.6 ms; 0 evictions)
+strata prefill: chunk 1024 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: restored 4439-token live chat in-place after 1818-token side request in 8.4 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 872 tokens = 0 reused + 872 read in 350 ms (2490.3 tok/s), 947 generated in 4623 ms (204.8 tok/s), drafts accepted 527 of 894, 1 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 98.9% (415823 hits / 420277 lookups); 203 more read by the GPU over PCIe or from another GPU (0.0% of all 420480 routed)
+strata serve: suffix drafts: 4 windows, 3 of 16 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 86-token side request (saved 4096-token prefix, 100.0 MiB in 16.0 ms; 0 evictions)
+strata prefill: chunk 256 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: restored 4439-token live chat in-place after 942-token side request in 8.2 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 86 tokens = 0 reused + 86 read in 174 ms (493.3 tok/s), 857 generated in 4477 ms (191.4 tok/s), drafts accepted 449 of 884, 1 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 98.7% (407917 hits / 413283 lookups); 157 more read by the GPU over PCIe or from another GPU (0.0% of all 413440 routed)
+strata serve: suffix drafts: 17 windows, 32 of 67 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 198-token side request (saved 4096-token prefix, 100.0 MiB in 16.0 ms; 0 evictions)
+strata serve: conversation cache: restored 4439-token live chat in-place after 556-token side request in 8.4 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 198 tokens = 0 reused + 198 read in 201 ms (982.9 tok/s), 359 generated in 1857 ms (193.4 tok/s), drafts accepted 190 of 377, 1 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 98.9% (172818 hits / 174679 lookups); 41 more read by the GPU over PCIe or from another GPU (0.0% of all 174720 routed)
+strata serve: suffix drafts: 7 windows, 19 of 36 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 289-token side request (saved 4096-token prefix, 100.0 MiB in 16.7 ms; 0 evictions)
+strata prefill: chunk 512 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: restored 4439-token live chat in-place after 734-token side request in 8.2 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 289 tokens = 0 reused + 289 read in 218 ms (1327.9 tok/s), 446 generated in 2280 ms (195.6 tok/s), drafts accepted 233 of 401, 1 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 98.9% (194022 hits / 196249 lookups); 231 more read by the GPU over PCIe or from another GPU (0.1% of all 196480 routed)
+strata serve: suffix drafts: 7 windows, 28 of 39 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 417-token side request (saved 4096-token prefix, 100.0 MiB in 15.9 ms; 0 evictions)
+strata serve: conversation cache: restored 4439-token live chat in-place after 900-token side request in 8.8 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 417 tokens = 0 reused + 417 read in 245 ms (1699.9 tok/s), 484 generated in 2466 ms (196.3 tok/s), drafts accepted 257 of 460, 1 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 98.8% (217081 hits / 219681 lookups); 159 more read by the GPU over PCIe or from another GPU (0.1% of all 219840 routed)
+strata serve: suffix drafts: 9 windows, 35 of 50 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 602-token side request (saved 4096-token prefix, 100.0 MiB in 16.0 ms; 0 evictions)
+strata prefill: chunk 768 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: restored 4439-token live chat in-place after 1401-token side request in 8.5 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 602 tokens = 0 reused + 602 read in 293 ms (2056.6 tok/s), 800 generated in 4126 ms (193.9 tok/s), drafts accepted 419 of 749, 1 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 99.0% (358022 hits / 361496 lookups); 104 more read by the GPU over PCIe or from another GPU (0.0% of all 361600 routed)
+strata serve: suffix drafts: 7 windows, 8 of 26 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 748-token side request (saved 4096-token prefix, 100.0 MiB in 16.1 ms; 0 evictions)
+strata serve: conversation cache: restored 4439-token live chat in-place after 1634-token side request in 8.6 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 748 tokens = 0 reused + 748 read in 327 ms (2290.8 tok/s), 887 generated in 4865 ms (182.3 tok/s), drafts accepted 434 of 838, 1 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 98.8% (407814 hits / 412908 lookups); 212 more read by the GPU over PCIe or from another GPU (0.1% of all 413120 routed)
+strata serve: suffix drafts: 4 windows, 4 of 19 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 84-token side request (saved 4096-token prefix, 100.0 MiB in 16.0 ms; 0 evictions)
+strata prefill: chunk 256 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: restored 4439-token live chat in-place after 521-token side request in 8.5 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 84 tokens = 0 reused + 84 read in 171 ms (491.0 tok/s), 438 generated in 2057 ms (212.9 tok/s), drafts accepted 256 of 442, 1 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 97.9% (195231 hits / 199405 lookups); 275 more read by the GPU over PCIe or from another GPU (0.1% of all 199680 routed)
+strata serve: suffix drafts: 7 windows, 16 of 39 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 226-token side request (saved 4096-token prefix, 100.0 MiB in 16.0 ms; 0 evictions)
+strata serve: conversation cache: restored 4439-token live chat in-place after 695-token side request in 8.4 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 226 tokens = 0 reused + 226 read in 205 ms (1104.3 tok/s), 470 generated in 2192 ms (214.4 tok/s), drafts accepted 276 of 483, 1 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 98.6% (213590 hits / 216521 lookups); 119 more read by the GPU over PCIe or from another GPU (0.1% of all 216640 routed)
+strata serve: suffix drafts: 11 windows, 47 of 65 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 396-token side request (saved 4096-token prefix, 100.0 MiB in 16.0 ms; 0 evictions)
+strata prefill: chunk 512 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: restored 4439-token live chat in-place after 1035-token side request in 8.2 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 396 tokens = 0 reused + 396 read in 244 ms (1622.6 tok/s), 640 generated in 3265 ms (196.0 tok/s), drafts accepted 337 of 593, 1 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 98.9% (283407 hits / 286593 lookups); 127 more read by the GPU over PCIe or from another GPU (0.0% of all 286720 routed)
+strata serve: suffix drafts: 3 windows, 2 of 12 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 548-token side request (saved 4096-token prefix, 100.0 MiB in 16.0 ms; 0 evictions)
+strata prefill: chunk 768 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: restored 4439-token live chat in-place after 1144-token side request in 8.2 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 548 tokens = 0 reused + 548 read in 282 ms (1943.4 tok/s), 597 generated in 2863 ms (208.5 tok/s), drafts accepted 334 of 538, 1 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 98.9% (253282 hits / 256198 lookups); 122 more read by the GPU over PCIe or from another GPU (0.0% of all 256320 routed)
+strata serve: suffix drafts: 6 windows, 21 of 31 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 695-token side request (saved 4096-token prefix, 100.0 MiB in 16.0 ms; 0 evictions)
+strata serve: conversation cache: restored 4439-token live chat in-place after 1679-token side request in 8.6 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 695 tokens = 0 reused + 695 read in 310 ms (2239.8 tok/s), 985 generated in 5167 ms (190.6 tok/s), drafts accepted 501 of 875, 1 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 98.9% (429909 hits / 434683 lookups); 197 more read by the GPU over PCIe or from another GPU (0.0% of all 434880 routed)
+strata serve: suffix drafts: 8 windows, 11 of 34 drafts accepted
+strata serve: conversation cache: holding 4439-token live chat in-place for 1249-token side request (saved 4096-token prefix, 100.0 MiB in 16.1 ms; 0 evictions)
+strata prefill: chunk 1280 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
+strata serve: conversation cache: restored 4439-token live chat in-place after 1757-token side request in 8.6 ms (saved 100.0 MiB; 0 evictions)
+strata serve: prompt 1249 tokens = 0 reused + 1249 read in 438 ms (2852.5 tok/s), 509 generated in 2473 ms (205.8 tok/s), drafts accepted 289 of 508, 1 checkpoints
+strata serve: checkpoint pool: this request took 0 checkpoints ready from the pool and allocated 1 fresh
+strata serve: decode expert cache hit rate: 98.8% (229934 hits / 232803 lookups); 157 more read by the GPU over PCIe or from another GPU (0.1% of all 232960 routed)
+strata serve: suffix drafts: 7 windows, 21 of 34 drafts accepted

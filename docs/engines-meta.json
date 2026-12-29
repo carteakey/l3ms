@@ -5,18 +5,18 @@
       "id": "strata-q4",
       "shortName": "Strata",
       "runs": "Qwen4 35B-A3B",
-      "name": "Strata 0.1.89 (strata-q4-next)",
+      "name": "Strata 0.1.97 (strata-q4-next)",
       "role": "Qwen4-35B-A3B engine",
       "targets": [
         "qwen4-35b-a3b"
       ],
-      "arch": "Ada Lovelace sm_89 · CUDA 13 · vendor/strata-q4-next/components/shapes/q4_lite/engine/0.1.89-linux-x86_64-cuda-cuda13/strata (0.1.89), control 0.1.90",
+      "arch": "Ada Lovelace sm_89 · CUDA 13 · vendor/strata-q4-next/components/shapes/q4_lite/engine/0.1.97-linux-x86_64-cuda-cuda13/strata (0.1.97), control 0.1.97",
       "commitStack": [
-        "Niko1221/Strata engine 0.1.89 (upstream v0.2.37), control 0.1.90 (v0.2.38)",
-        "Primary tier: engine defaults, 6,173 resident GPU experts + concurrent CPU pool, calibrated STRP profile (qwen4_strp_ranks.bin)",
-        "256k elastic K8V4 KV (--kv k8v4 --kv-grow) + Q8_0 PLE + DFlash 2 (strict routing, 95.03% top-1 / 67.81% next-token acc vs llama.cpp FP16)"
+        "Niko1221/Strata engine 0.1.97 and control 0.1.97 (upstream v0.2.45)",
+        "Primary tier: engine defaults, 6,531 resident GPU experts + concurrent CPU pool, calibrated STRP profile (qwen4_strp_ranks.bin)",
+        "256k elastic K8V4 KV (--kv k8v4 --kv-grow) + Q8_0 PLE + DFlash 2 (strict routing, 95.06% top-1 / 67.64% next-token acc vs llama.cpp FP16)"
       ],
-      "highlights": "Serves Qwen4-35B-A3B GSQ-RCO-IQ3_XXS + DFlash 2 at 225.1 t/s sampled / 246.2 t/s greedy and 3,681 / 3,742 t/s pp8k / pp16k inside 11,262 MiB VRAM.",
+      "highlights": "Serves Qwen4-35B-A3B GSQ-RCO-IQ3_XXS + DFlash 2 at 241.9 t/s sampled / 249.3 t/s greedy and 3,859 / 4,237 t/s pp8k / pp16k inside 11,262 MiB VRAM.",
       "policy": "Isolated in vendor/strata-q4-next/ so vendor/polystrata-lean stays pinned for Qwen3.8-Flash-Next and Inkling 2 Mini. vendor/strata-q4 still holds the JSON configs but its 0.1.74 binary is unreferenced."
     },
     {

@@ -1,0 +1,42 @@
+{
+ "id": "chatcmpl-d5b2a970970f44289dd57a0a",
+ "object": "chat.completion",
+ "created": 1798259669,
+ "model": "qwen4-35b-a3b-gsq-rco-iq3_xxs",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "Strata tuning A/B sweep on the served 4070 plat tier (all arms rejected on speed, with `--vram-reserve-mib 832` kept as insurance) plus its audit docs/skills, alongside a media-lane expansion (MiniMax-H3 keyframes, Qwen Image sampler and one shared router-endpoint rule), a TUI rework into a single workbench frame, and a large cleanup that folded the `l2m2`/`l3ds` toolkits into the repo root and deleted the coordinator IPC stack (~13k lines).",
+    "reasoning_content": "The user wants a one-line summary of this very long changelog. Let me condense the main themes: L3MS repo work \u2014 Strata inference tuning sweep on the served plat tier (flags/env A/B, docs, skills, AGENTS.md corrections), media lane additions (MiniMax-H3 video keyframes, Qwen Image sampler/endpoint routing), TUI workbench rework, and large deletions (coordinator IPC removal, toolkit fold into root).\n\nOne line summary."
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 17286,
+  "completion_tokens": 225,
+  "total_tokens": 17511,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 101
+  },
+  "service_tier": "standard"
+ },
+ "timings": {
+  "cache_n": 0,
+  "prompt_n": 17286,
+  "prompt_ms": 5289.2,
+  "prompt_per_token_ms": 0.306,
+  "prompt_per_second": 3268.2,
+  "predicted_n": 225,
+  "predicted_ms": 1616.2,
+  "predicted_per_token_ms": 7.183,
+  "predicted_per_second": 139.2,
+  "draft_n": 240,
+  "draft_n_accepted": 109
+ }
+}

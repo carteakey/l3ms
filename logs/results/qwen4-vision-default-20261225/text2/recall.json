@@ -1,0 +1,42 @@
+{
+ "id": "chatcmpl-794f435470dd41c0b95cf13a",
+ "object": "chat.completion",
+ "created": 1798259912,
+ "model": "qwen4-35b-a3b-gsq-rco-iq3_xxs",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "Access codes for vaults 1\u20138, as recorded in the document:\n\n| Vault | Access code |\n|---|---|\n| 1 | jade-3471 |\n| 2 | onyx-1791 |\n| 3 | amber-9779 |\n| 4 | amber-6991 |\n| 5 | amber-9313 |\n| 6 | cobalt-1614 |\n| 7 | amber-8104 |\n| 8 | onyx-2144 |\n\nNote that these eight \"NOTE\" lines are scattered as stray insertions inside the changelog text (mid-sentence, unrelated to any release entry), and they don't belong to the document's actual subject matter. If this file is going anywhere shared, you may want to strip them out \u2014 and since they read like real credentials, it's worth rotating them if they're live.",
+    "reasoning_content": "The user is asking me to list the access codes for vaults 1 through 8. These notes are embedded in the changelog document. Let me extract them.\n\nVault 1: jade-3471\nVault 2: onyx-1791\nVault 3: amber-9779\nVault 4: amber-6991\nVault 5: amber-9313\nVault 6: cobalt-1614\nVault 7: amber-8104\nVault 8: onyx-2144\n\nThis is just extracting information from the document provided. There's no harm in it \u2014 it's the user's own document. Let me list them."
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 124937,
+  "completion_tokens": 364,
+  "total_tokens": 125301,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 157
+  },
+  "service_tier": "standard"
+ },
+ "timings": {
+  "cache_n": 0,
+  "prompt_n": 124937,
+  "prompt_ms": 35104.1,
+  "prompt_per_token_ms": 0.281,
+  "prompt_per_second": 3559.0,
+  "predicted_n": 364,
+  "predicted_ms": 1958.8,
+  "predicted_per_token_ms": 5.381,
+  "predicted_per_second": 185.8,
+  "draft_n": 375,
+  "draft_n_accepted": 230
+ }
+}

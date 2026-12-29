@@ -1,0 +1,60 @@
+{
+ "id": "chatcmpl-03340a3334b44e159722f833",
+ "object": "chat.completion",
+ "created": 1798259892,
+ "model": "qwen4-35b-a3b-gsq-rco-iq3_xxs",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": null,
+    "reasoning_content": "The user is asking to read two files at once using parallel calls.",
+    "tool_calls": [
+     {
+      "id": "call_b39cf2414617400f8704c8f4",
+      "type": "function",
+      "function": {
+       "name": "read_file",
+       "arguments": "{\"path\":\"/etc/hosts\",\"max_lines\":20}"
+      }
+     },
+     {
+      "id": "call_ebd1691cc3224426a260982b",
+      "type": "function",
+      "function": {
+       "name": "read_file",
+       "arguments": "{\"path\":\"/etc/fstab\",\"max_lines\":20}"
+      }
+     }
+    ]
+   },
+   "finish_reason": "tool_calls"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 314,
+  "completion_tokens": 94,
+  "total_tokens": 408,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 15
+  },
+  "service_tier": "standard"
+ },
+ "timings": {
+  "cache_n": 0,
+  "prompt_n": 314,
+  "prompt_ms": 215.4,
+  "prompt_per_token_ms": 0.686,
+  "prompt_per_second": 1457.8,
+  "predicted_n": 94,
+  "predicted_ms": 560.7,
+  "predicted_per_token_ms": 5.965,
+  "predicted_per_second": 167.6,
+  "draft_n": 171,
+  "draft_n_accepted": 54
+ }
+}

@@ -1,0 +1,42 @@
+{
+ "id": "chatcmpl-f7149f1310374e0db3e6a236",
+ "object": "chat.completion",
+ "created": 1798259980,
+ "model": "qwen4-35b-a3b-gsq-rco-iq3_xxs",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "A dense month of housekeeping and tuning for the local l3ms llama-swap box: NemoChonk (MegaChonk/chonk.cpp) and Qwen4 (Strata) profiles re-promoted with measured speed/KLD gates \u2014 vision encoder moved back to host RAM to stop a GPU OOM, plus a rebuilt TUI (Overview telemetry, VRAM-headroom alerts, history graphs, four-view redesign), shared heavy-job/GPU-slot gating, maintenance and maintenance-mode tooling, and doc/storage cleanups.",
+    "reasoning_content": "The user wants a one-line summary of the changelog.\n\nThe changelog spans 2026-11-25 to 2026-12-23 (unreleased), covering a local LLM serving stack (l3ms) on an RTX 4070 12 GB box: model profile promotions/upgrades (NemoChonk, Qwen4, Inkling, Muse Glimmer), engine upgrades (Strata/PolyStrata/MegaChonk/llama.cpp), TUI overhaul, telemetry, maintenance tooling, and doc/storage housekeeping.\n\nOne line."
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 19800,
+  "completion_tokens": 246,
+  "total_tokens": 20046,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 134
+  },
+  "service_tier": "standard"
+ },
+ "timings": {
+  "cache_n": 0,
+  "prompt_n": 19800,
+  "prompt_ms": 5091.8,
+  "prompt_per_token_ms": 0.257,
+  "prompt_per_second": 3888.6,
+  "predicted_n": 246,
+  "predicted_ms": 1449.5,
+  "predicted_per_token_ms": 5.892,
+  "predicted_per_second": 169.7,
+  "draft_n": 256,
+  "draft_n_accepted": 124
+ }
+}

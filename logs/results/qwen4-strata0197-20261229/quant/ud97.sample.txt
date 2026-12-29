@@ -1,0 +1,17 @@
+prose_0      prose     pt=    67 ct= 508 decode=  158.4 t/s prefill=  305.2
+prose_1      prose     pt=    67 ct= 512 decode=  165.4 t/s prefill=  288.7
+prose_2      prose     pt=    73 ct= 512 decode=  154.3 t/s prefill=  336.3
+prose_3      prose     pt=    70 ct= 512 decode=  164.5 t/s prefill=  294.9
+code_0       code      pt=    74 ct= 512 decode=  254.9 t/s prefill=  297.6
+code_1       code      pt=    71 ct= 512 decode=  270.0 t/s prefill=  313.3
+code_2       code      pt=    66 ct= 512 decode=  230.3 t/s prefill=  279.4
+code_3       code      pt=    61 ct= 512 decode=  223.1 t/s prefill=  280.9
+json_0       json      pt=    82 ct= 768 decode=  232.8 t/s prefill=  372.4
+json_1       json      pt=    76 ct= 647 decode=  312.0 t/s prefill=  348.7
+edit_0       edit      pt=  1682 ct= 768 decode=  378.2 t/s prefill= 2740.3
+edit_1       edit      pt=  1675 ct= 768 decode=  315.8 t/s prefill= 2810.3
+long8k_0     long_8k   pt=  9602 ct= 384 decode=  173.0 t/s prefill= 3359.4
+long8k_1     long_8k   pt= 10636 ct= 384 decode=  191.3 t/s prefill= 3932.5
+long16k_0    long_16k  pt= 21136 ct= 384 decode=  179.2 t/s prefill= 4350.3
+long16k_1    long_16k  pt= 22217 ct= 384 decode=  176.9 t/s prefill= 4348.4
+overall decode_tps_micro=217.03

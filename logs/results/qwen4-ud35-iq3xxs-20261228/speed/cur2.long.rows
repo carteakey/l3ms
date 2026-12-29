@@ -1,0 +1,32 @@
+[
+ {
+  "prompt": 18286,
+  "out": 441,
+  "finish": "stop",
+  "pp": 3726,
+  "tg": 207.7,
+  "found": 5,
+  "repeated": 0.0,
+  "text": "harbor: 4623\nwalnut: 5636\ncopper: 6649\nmeadow: 7662\nfalcon: 8675\n\n---\n\nThis documentation set describes a comprehensive local AI inference infrastructure built around a single consumer workstation (RTX 4070 12 GB, 64 GB DDR5) that serves both large language models and image/audio generation workloads. The system uses `llama-swap` as a model router for LLM serving and ComfyUI for diffusion-based image generation, with strict mutual exclusion enforced between the two GPU consumers. Tailscale Funnel exposes both services on standard HTTPS port 443, enabling remote cloud-based agents (Claude Code, Codex CLI) to reach the hardware without firewall restrictions.\n\nThe benchmarking work centers on hybrid CPU+GPU inference for large Mixture-of-Experts models that exceed 12 GB VRAM. The core technique is selective tensor offloading: attention layers and early transformer blocks stay on GPU while expert feed-forward tensors spill to system RAM. The `llama-fit-params` tool derives optimal layer boundaries automatically, and manual `-ot` (override-tensor) patterns provide static placement for production serving. Across six tested models (Qwen3.6-35B, Qwen3-Coder-Next 80B, gpt-oss-120b, Qwen3.5-122B, Gemma-4-26B, and puzzle variants), the documentation establishes that KV cache quantization to `q8_0` is a universal win\u2014halving VRAM consumption with negligible quality loss. Token generation speed scales inversely with active parameter count per token, not total model size.\n\nThe media generation stack adds ComfyUI MCP integration for agent-driven image workflows (Qwen Image 2.1, Krea 2, MiniMax-H3 video) and `audio.cpp` for local TTS with voice cloning via BreezeTTS 2. All services are orchestrated through systemd user services with documented switching procedures."
+ },
+ {
+  "prompt": 41910,
+  "out": 503,
+  "finish": "stop",
+  "pp": 3733,
+  "tg": 190.3,
+  "found": 5,
+  "repeated": 0.0,
+  "text": "**harbor**: 5367\n**walnut**: 6380\n**copper**: 7393\n**meadow**: 8406\n**falcon**: 9419\n\n---\n\nThis documentation set describes a comprehensive local AI inference infrastructure built around a single RTX 4070 12 GB GPU on a Linux homelab host. The central challenge is that 12 GB of VRAM is insufficient for most modern models, so the entire stack revolves around hybrid CPU+GPU execution: attention layers and early transformer blocks stay on the GPU while MoE expert tensors spill to system RAM. Benchmarking across Qwen3, Qwen3.5, Qwen3.6, gpt-oss-120b, and Gemma 4 models reveals that token generation speed is dominated by the number of active parameters per token, not total model size. A 3B-active model like Qwen3-Coder-Next achieves ~40 t/s while a 10B-active 122B model manages only ~10 t/s, and no offload strategy closes that architectural gap.\n\nA recurring operational theme is CPU power state management. The `intel_pstate` driver's governor and Energy Performance Preference interact with power-profiles-daemon in ways that silently degrade decode throughput between reboots. The documentation traces this through a 22-item forensic checklist, ultimately identifying PPD as the root cause of intermittent 27\u201335 t/s results versus the expected ~40 t/s. The fix involves persistent governor configuration via `cpupower.service` or tuned profiles, with careful attention to which daemon owns which sysfs knob.\n\nGGML's CUDA VMM memory pool introduces a subtler failure mode: the pool grows in 1 GiB chunks, so any configuration leaving less than 1 GiB of physical VRAM free risks a mid-session OOM when context depth increases. The `FIT_TARGET` headroom margin and `GGML_CUDA_GRAPH_OPT=0` are the primary mitigations.\n\nBeyond LLM serving, the stack integrates ComfyUI for image and video generation, audio.cpp for TTS and voice cloning, Blender for 3D modeling, and Cohere/Nemotron for speech transcription\u2014all sharing the same GPU through exclusive mutual-exclusion switching, exposed externally via Tailscale Funnel on port 443."
+ },
+ {
+  "prompt": 111108,
+  "out": 488,
+  "finish": "stop",
+  "pp": 3562,
+  "tg": 174.0,
+  "found": 5,
+  "repeated": 0.0,
+  "text": "## Access Numbers\n\nharbor: 7227\nwalnut: 8240\ncopper: 9253\nmeadow: 10266\nfalcon: 11279\n\n---\n\n## Summary of Main Technical Themes\n\nThis documentation set describes a comprehensive local AI inference platform built on a single consumer workstation: an RTX 4070 12 GB GPU paired with an Intel i5-12600K and 64 GB DDR5 RAM. The central engineering challenge is extracting maximum throughput from hardware that cannot hold any single model entirely in VRAM, forcing sophisticated hybrid CPU+GPU tensor placement strategies across multiple model families.\n\n**MoE offloading and engine specialization.** The stack serves over a dozen models through `llama-swap`, a hot-swapping router that manages exclusive VRAM windows. Each model requires a different offload strategy: routed expert tensors spill to system RAM while attention layers stay on GPU, with per-block `-ot` regex patterns or `llama-fit-params` auto-placement determining the split. Custom engines like PolyStrata and Strata deliver 2\u20133\u00d7 the throughput of stock llama.cpp by exploiting Ada Lovelace INT8 tensor cores, CUDA virtual memory pools, and visit-weighted MoE cache budgeting. Inkling 2 Mini's looped transformer architecture (48 logical passes per token from 24 physical blocks) demanded bespoke cache management that ultimately reached 109.6 tok/s with speculative drafting.\n\n**Media generation and exclusive GPU windows.** ComfyUI handles image and video diffusion (Qwen Image 2.1, Krea 2, MiniMax-H3, LTX-2.5), requiring mutual exclusion with LLM serving. Tailscale Funnel on port 443 exposes both services through a single public endpoint, with manual switching between text and image modes.\n\n**Decision models and fine-tuning.** Native System One decision models (d3-flash, Clef-Flash) answer typed questions in single forward passes at sub-200ms latency. A detailed fine-tuning plan targets Inkling 2 Mini via attention-only QLoRA on Colab burst compute, with a four-tier evaluation harness spanning held-out replay, sandboxed tasks, anti-regression canaries, and serving sanity checks."
+ }
+]

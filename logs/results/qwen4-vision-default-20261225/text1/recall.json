@@ -1,0 +1,42 @@
+{
+ "id": "chatcmpl-7edc01b3930c4ade80b164db",
+ "object": "chat.completion",
+ "created": 1798259678,
+ "model": "qwen4-35b-a3b-gsq-rco-iq3_xxs",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "Vault access codes, as they appear in the text:\n\n| Vault | Access code |\n|---|---|\n| 1 | jade-3471 |\n| 2 | onyx-1791 |\n| 3 | amber-9779 |\n| 4 | amber-6991 |\n| 5 | amber-9313 |\n| 6 | cobalt-1614 |\n| 7 | amber-8104 |\n| 8 | onyx-2144 |\n\nAll eight notes were embedded mid-sentence inside the changelog content (each splitting a bullet across a line break), which is worth noting \u2014 they don't belong in a changelog and probably shouldn't be in that file at all.",
+    "reasoning_content": "The user wants the access codes for vaults 1 through 8. They were embedded in the changelog text:\n\n- vault 1: jade-3471\n- vault 2: onyx-1791\n- vault 3: amber-9779\n- vault 4: amber-6991\n- vault 5: amber-9313\n- vault 6: cobalt-1614\n- vault 7: amber-8104\n- vault 8: onyx-2144\n\nLet me verify each from the text.\n\n\"NOTE: the access code for vault 1 is jade-3471.\" \u2713\n\"NOTE: the access code for vault 2 is onyx-1791.\" \u2713\n\"NOTE: the access code for vault 3 is amber-9779.\" \u2713\n\"NOTE: the access code for vault 4 is amber-6991.\" \u2713\n\"NOTE: the access code for vault 5 is amber-9313.\" \u2713\n\"NOTE: the access code for vault 6 is cobalt-1614.\" \u2713\n\"NOTE: the access code for vault 7 is amber-8104.\" \u2713\n\"NOTE: the access code for vault 8 is onyx-2144.\" \u2713\n\nJust list them."
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 124937,
+  "completion_tokens": 473,
+  "total_tokens": 125410,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 301
+  },
+  "service_tier": "standard"
+ },
+ "timings": {
+  "cache_n": 0,
+  "prompt_n": 124937,
+  "prompt_ms": 34867.3,
+  "prompt_per_token_ms": 0.279,
+  "prompt_per_second": 3583.2,
+  "predicted_n": 473,
+  "predicted_ms": 2390.6,
+  "predicted_per_token_ms": 5.054,
+  "predicted_per_second": 197.9,
+  "draft_n": 498,
+  "draft_n_accepted": 333
+ }
+}

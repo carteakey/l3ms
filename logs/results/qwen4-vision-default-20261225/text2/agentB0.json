@@ -1,0 +1,42 @@
+{
+ "id": "chatcmpl-a0ae37bc5eee4e3a9238ba45",
+ "object": "chat.completion",
+ "created": 1798259904,
+ "model": "qwen4-35b-a3b-gsq-rco-iq3_xxs",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "A sprawling session that adds a no-rebuild Strata tuning sweep plus corrected tier documentation, extends the media lane (MiniMax-H3 keyframe guides, ComfyUI endpoint resolution, Qwen sampler knobs), restructures the TUI into a single workbench frame, folds the `l2m2`/`l3ds` toolkits into the repo root while deleting large swathes of coordinator code, and promotes Strata/Qwen serving tiers with measured numbers \u2014 all evidence-bound, with most live-model acceptance still pending.",
+    "reasoning_content": "The user wants a one-line summary of this huge changelog. Let me condense.\n\nIt's a changelog covering: Strata tuning sweep and documentation corrections, media lane additions (MiniMax-H3 video keyframes, ComfyUI endpoint rule, Qwen image sampler), TUI workbench restructuring, major toolkit folding/breaking removals, and serving tier promotions.\n\nOne line summary."
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 17286,
+  "completion_tokens": 191,
+  "total_tokens": 17477,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 83
+  },
+  "service_tier": "standard"
+ },
+ "timings": {
+  "cache_n": 0,
+  "prompt_n": 17286,
+  "prompt_ms": 4591.0,
+  "prompt_per_token_ms": 0.266,
+  "prompt_per_second": 3765.2,
+  "predicted_n": 191,
+  "predicted_ms": 1102.1,
+  "predicted_per_token_ms": 5.77,
+  "predicted_per_second": 173.3,
+  "draft_n": 194,
+  "draft_n_accepted": 97
+ }
+}

@@ -44,10 +44,12 @@ macros:
   "humanizer_server":      "${env.L3MS_ROOT}/vendor/llama.cpp-master/build/bin/llama-server"
   # master binary (b12621+): Nemotron 3.5 Bolt (nemotron_h_moe + DFlash) & general latest mainline models
   "llama_master_server":   "${env.L3MS_ROOT}/vendor/llama.cpp-master/build/bin/llama-server"
-  # qwen4-35b-a3b: Control 0.1.90 + engine 0.1.89 (engine path is in the config JSON)
-  "strata_q4_main_python":        "${env.L3MS_ROOT}/vendor/strata-q4-next/components/control/0.1.90/python/bin/python3.12"
-  "strata_q4_main_server":        "${env.L3MS_ROOT}/vendor/strata-q4-next/components/control/0.1.90/serve/server.py"
-  "strata_q4_next_iq3xxs_config": "${env.L3MS_ROOT}/vendor/strata-q4-next/strata-qwen4-35b-a3b-iq3xxs-df2-k8v4.json"
+  # qwen4-35b-a3b: Control 0.1.97 + engine 0.1.97 (engine path is in the config JSON)
+  "strata_q4_main_python":        "${env.L3MS_ROOT}/vendor/strata-q4-next/components/control/0.1.97/python/bin/python3.12"
+  "strata_q4_main_server":        "${env.L3MS_ROOT}/vendor/strata-q4-next/components/control/0.1.97/serve/server.py"
+  # NemoChonk IQ3_S borrows this Python; it stays on 0.1.90
+  "strata_ncx_python":            "${env.L3MS_ROOT}/vendor/strata-q4-next/components/control/0.1.90/python/bin/python3.12"
+  "strata_q4_next_iq3xxs_config": "${env.L3MS_ROOT}/vendor/strata-q4-next/strata-qwen4-35b-a3b-iq3xxs-df2-k8v4-vision.json"
   # nemochonk-95b-a7b-iq3s*: Strata `ncx`, carteakey/adastrata branch ncx (docs/engine-map.md); served by the Control python of strata-q4-next
   "strata_ncx_server":            "${env.L3MS_ROOT}/vendor/strata-ncx-patched/terminal/serve/server.py"
   "strata_ncx_iq3s_config":       "${env.L3MS_ROOT}/vendor/strata-ncx-patched/strata-nemochonk-iq3s.json"
@@ -187,7 +189,7 @@ models:
     ttl: 1800
     proxy: http://127.0.0.1:${inference_port}
     cmd: |
-      taskset -c ${cpu_range} ${strata_q4_main_python}
+      taskset -c ${cpu_range} ${strata_ncx_python}
       ${strata_ncx_server}
       --engine strata
       --config ${strata_ncx_iq3s_config}
@@ -205,7 +207,7 @@ models:
     ttl: 1800
     proxy: http://127.0.0.1:${inference_port}
     cmd: |
-      taskset -c ${cpu_range} ${strata_q4_main_python}
+      taskset -c ${cpu_range} ${strata_ncx_python}
       ${strata_ncx_vision_server}
       --engine strata
       --config ${strata_ncx_vision_config}

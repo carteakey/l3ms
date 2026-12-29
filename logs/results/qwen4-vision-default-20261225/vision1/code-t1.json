@@ -1,0 +1,42 @@
+{
+ "id": "chatcmpl-2e4c0cc443d649508236d307",
+ "object": "chat.completion",
+ "created": 1798259766,
+ "model": "qwen4-35b-a3b-gsq-rco-iq3_xxs",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "",
+    "reasoning_content": "The user wants a Python module with an LRU cache class, a TTL variant, and unit tests for both. Let me write clean, well-documented code.\n\nI should decide on a design:\n- `LRUCache`: fixed capacity, dict-based (Python dicts are insertion ordered, so we can use `move_to_end` / `popitem(last=False)`), O(1) get/set.\n- `TTLLRUCache`: combines both \u2014 eviction on capacity AND expiration on TTL. Or a separate `TTLCache`. Maybe provide both: a `TTLCache` and a `TTLLRUCache` combining? The user asked for \"an LRU cache class, a TTL variant\". I'll interpret \"TTL variant\" as an LRU cache with TTL \u2014 i.e., entries also expire. I could provide both `TTLCache` (pure time-based eviction) and mention. Let's keep it focused: `LRUCache` and `TTLCache` (LRU + TTL). Maybe I'll add a small note. Actually, providing both variants may be nice but let's not over-engineer. I'll do `LRUCache` and `TTLLRUCache`, and also allow a pure TTL cache via `LRUCache(capacity=inf, ttl=...)`. Hmm.\n\nLet me design well:\n\n```python\n\"\"\"lru_cache.py \u2014 LRU cache and TTL-aware LRU cache.\"\"\"\n\nfrom __future__ import annotations\n\nimport functools\nimport threading\nimport time\nfrom collections import OrderedDict\nfrom typing import Any, Callable, Hashable, Optional, Tuple\n```\n\nCore features:\n- `LRUCache(capacity, get_counter?)` \u2014 I'll keep simple: `get`, `set`/`__getitem__`/`__setitem__`, `__contains__`, `delete`, `peek`, `clear`, `__len__`, stats (hits/misses), `__call__` decorator that memoizes.\n- `TTLCache(capacity, ttl, timer=time.monotonic)`: entries expire; expired entries are skipped/removed lazily; `purge()` to clean; also `ttl` can be per-call override.\n\nThread safety: optional lock. I'll include a lock with `threading.RLock` \u2014 keep it simple and always lock (with a flag `threadsafe=True`).\n\nMonotonic clock injection makes tests fast and deterministic (fake clock), avoiding sleeps. Good for unit tests.\n\nLet me write it.\n\n```python\nclass _CacheBase:\n    def __init__(self, capacity, *, thread_safe=True, timer=time.monotonic):\n        if capacity <= 0: raise ValueError\n        ...\n```\n\nLet me write the code carefully.\n\n```python\nfrom __future__ import annotations\n\nimport threading\nimport time\nfrom collections import OrderedDict\nfrom typing import Callable, Hashable, Iterator, Optional, Tuple, TypeVar\n\n__all__ = [\"LRUCache\", \"TTLCache\", \"CacheEntry\", \"cache\"]\n\nK = TypeVar(\"K\", bound=Hashable)\nV = TypeVar(\"V\")\n\n\nclass CacheStats:  # maybe just attributes\n```\n\nKeep stats as a simple namedtuple-ish or plain ints: `hits`, `misses`, `evictions`, `expirations`. I'll use a dataclass.\n\nDesign:\n\n```python\nclass LRUCache(Generic[K, V]):\n    \"\"\"Least-recently-used cache with a fixed capacity.\"\"\"\n\n    __slots__ = (\"_capacity\", \"_data\", \"_lock\", \"_stats\", \"__weakref__\")\n```\n\nHmm, `__slots__` with Generic... Generic classes support __slots__ if defined after? Actually `Generic` has `__slots__ = ()` in typing so it's fine.\n\nLet me write without `__slots__` to keep it simple and avoid metaclass conflicts. Actually `Generic` works fine with `__slots__`. But to keep the code readable, skip slots.\n\nMethods:\n\n- `get(key, default=None)` \u2192 value or default; records hit/miss; moves to most-recent.\n- `__getitem__(key)` \u2192 raise KeyError if missing/expired.\n- `set(key, value)` \u2192"
+   },
+   "finish_reason": "length"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 43,
+  "completion_tokens": 900,
+  "total_tokens": 943,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 900
+  },
+  "service_tier": "standard"
+ },
+ "timings": {
+  "cache_n": 0,
+  "prompt_n": 43,
+  "prompt_ms": 116.7,
+  "prompt_per_token_ms": 2.714,
+  "prompt_per_second": 368.5,
+  "predicted_n": 900,
+  "predicted_ms": 4194.1,
+  "predicted_per_token_ms": 4.66,
+  "predicted_per_second": 214.6,
+  "draft_n": 914,
+  "draft_n_accepted": 550
+ }
+}

@@ -1,0 +1,42 @@
+{
+ "id": "chatcmpl-55ccc8a2e9ca42f4a6213532",
+ "object": "chat.completion",
+ "created": 1798259770,
+ "model": "qwen4-35b-a3b-gsq-rco-iq3_xxs",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "A changelog for a local llama-swap model-serving box (l3ms) that in mid-to-late December 2026 mostly re-tunes and stabilizes it: fixing NemoChonk vision/long-reply OOMs and thinking/truncation bugs, adding GPU-VRAM headroom alerting and history graphs to the TUI Overview plus a headless/ASCII mode and Ops job controls, standardizing heavy-bench and router lifecycle behind shared slot gates, upgrading engines (MegaChonk v2.0/v2.1.0, Strata 0.1.89, llama.cpp b13300) with KLD quality gates, and pruning nine retired model profiles and FLUX.2 Klein.",
+    "reasoning_content": "The user wants a one-line summary of this changelog.\n\nThis is a changelog for \"l3ms\" \u2014 a local model serving setup (llama-swap router, TUI, telemetry) \u2014 recent entries covering NemoChonk vision OOM fix, TUI telemetry/alerts, model removals, engine upgrades, etc.\n\nOne line summary."
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 19800,
+  "completion_tokens": 235,
+  "total_tokens": 20035,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 77
+  },
+  "service_tier": "standard"
+ },
+ "timings": {
+  "cache_n": 0,
+  "prompt_n": 19800,
+  "prompt_ms": 5157.0,
+  "prompt_per_token_ms": 0.26,
+  "prompt_per_second": 3839.4,
+  "predicted_n": 235,
+  "predicted_ms": 1376.1,
+  "predicted_per_token_ms": 5.856,
+  "predicted_per_second": 170.8,
+  "draft_n": 255,
+  "draft_n_accepted": 122
+ }
+}

@@ -1,0 +1,42 @@
+{
+ "id": "chatcmpl-9e9dd70a9c9941abb9a95e40",
+ "object": "chat.completion",
+ "created": 1798259975,
+ "model": "qwen4-35b-a3b-gsq-rco-iq3_xxs",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "391",
+    "reasoning_content": "The user is asking for the product of 17 and 23. 17 \u00d7 23 = 391. They want just the number."
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 302,
+  "completion_tokens": 40,
+  "total_tokens": 342,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 36
+  },
+  "service_tier": "standard"
+ },
+ "timings": {
+  "cache_n": 0,
+  "prompt_n": 302,
+  "prompt_ms": 214.0,
+  "prompt_per_token_ms": 0.709,
+  "prompt_per_second": 1411.2,
+  "predicted_n": 40,
+  "predicted_ms": 179.6,
+  "predicted_per_token_ms": 4.49,
+  "predicted_per_second": 222.7,
+  "draft_n": 41,
+  "draft_n_accepted": 27
+ }
+}

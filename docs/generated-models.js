@@ -327,41 +327,43 @@ window.L3MS_DASHBOARD = {
   ],
   "models": [
     {
-      "profileSignature": "sha256:74a4f015ada9f64a7e84d3b779241ade32d2daf82fdcb18018fc445215c96bc8",
+      "profileSignature": "sha256:b781cd3232918d38c1b9296e3708bd4a2922a9d3a28671dd1a7d289443b20584",
       "displayName": "Qwen4 35B-A3B",
-      "summary": "Primary daily driver and startup preload on Strata engine 0.1.89 with Control 0.1.90 and the engine's own defaults. Pairs ISTA-DASLab GSQ-RCO-IQ3_XXS with NVMe Q8_0 PLE and DFlash 2 at 256k K8V4 context: 225.1 t/s sampled (246.2 t/s greedy) decode, 3,681/3,742 t/s pp8k/pp16k prefill, and 95.03% top-1 / 67.81% next-token accuracy vs llama.cpp FP16.",
+      "summary": "Primary daily driver and startup preload on Strata engine 0.1.97 with Control 0.1.97 and the engine's own defaults. Pairs ISTA-DASLab GSQ-RCO-IQ3_XXS with NVMe Q8_0 PLE and DFlash 2 at 256k K8V4 context: 241.9 t/s sampled (249.3 t/s greedy) decode, 3,859/4,237 t/s pp8k/pp16k prefill, and 95.06% top-1 / 67.64% next-token accuracy vs llama.cpp FP16. Reads images since 2026-12-25, with the vision encoder on the CPU.",
       "role": "Primary Daily Driver (Preload)",
       "tier": "burst",
       "engine": "strata-q4-next",
       "modalities": [
-        "Language"
+        "Language",
+        "Vision"
       ],
       "preload": true,
       "vramGb": 11.0,
-      "ramGb": 20.0,
+      "ramGb": 21.0,
       "diskGb": 35.0,
       "nvmeStream": "20.3 GB Q8_0 PLE",
-      "tps": 225.1,
-      "pp": 3681,
-      "pp8k": 3681,
-      "pp16k": 3742,
+      "tps": 241.9,
+      "pp": 3859,
+      "pp8k": 3859,
+      "pp16k": 4237,
       "testedContext": "256k",
-      "cacheState": "k8v4 KV (--kv-grow); 6,173 GPU experts plus a concurrent CPU pool for misses; CPU/PCIe split chosen by the engine; calibrated STRP; strict routing (95.03% top-1 / 67.81% next-token acc vs 68.05% llama.cpp f16); 246.2 t/s greedy",
+      "cacheState": "k8v4 KV (--kv-grow); 6,531 GPU experts plus a concurrent CPU pool for misses; CPU/PCIe split chosen by the engine; calibrated STRP; strict routing (95.06% top-1 / 67.64% next-token acc vs 68.05% llama.cpp f16); 249.3 t/s greedy",
       "draftAcceptance": "DFlash 2 Q4_0 (--spec 6 --draft-conf 0.35 --draft-tap block-input)",
-      "llamaCppCommit": "strata-q4-next (Strata 0.1.90 control + 0.1.89 engine, Ada sm_89, engine defaults + calibrated STRP)",
+      "llamaCppCommit": "strata-q4-next (Strata 0.1.97 control + 0.1.97 engine, Ada sm_89, engine defaults + calibrated STRP)",
       "quant": "ISTA-DASLab GSQ-RCO-IQ3_XXS + Q8_0 PLE",
       "tags": [
         "MoE",
+        "Vision",
         "Strata",
         "DFlash2",
         "Primary",
         "256k",
         "Preload"
       ],
-      "benchmark": "logs/results/qwen4-strata0189-20261222/README.md",
+      "benchmark": "logs/results/qwen4-strata0197-20261229/README.md",
       "id": "qwen4-35b-a3b",
       "name": "Qwen4 35B-A3B",
-      "description": "Primary daily driver and startup preload on Strata engine 0.1.89 with Control 0.1.90 and the engine's own defaults. Pairs ISTA-DASLab GSQ-RCO-IQ3_XXS with NVMe Q8_0 PLE and DFlash 2 at 256k K8V4 context: 225.1 t/s sampled (246.2 t/s greedy) decode, 3,681/3,742 t/s pp8k/pp16k prefill, and 95.03% top-1 / 67.81% next-token accuracy vs llama.cpp FP16.",
+      "description": "Primary daily driver and startup preload on Strata engine 0.1.97 with Control 0.1.97 and the engine's own defaults. Pairs ISTA-DASLab GSQ-RCO-IQ3_XXS with NVMe Q8_0 PLE and DFlash 2 at 256k K8V4 context: 241.9 t/s sampled (249.3 t/s greedy) decode, 3,859/4,237 t/s pp8k/pp16k prefill, and 95.06% top-1 / 67.64% next-token accuracy vs llama.cpp FP16. Reads images since 2026-12-25, with the vision encoder on the CPU.",
       "aliases": [
         "qwen4",
         "qwen4-35b",
@@ -382,19 +384,19 @@ window.L3MS_DASHBOARD = {
       },
       "evidence": {
         "scope": "local",
-        "pp": 3681,
-        "tg": 225.1,
+        "pp": 3859,
+        "tg": 241.9,
         "testedContext": "256k",
-        "cacheState": "k8v4 KV (--kv-grow); 6,173 GPU experts plus a concurrent CPU pool for misses; CPU/PCIe split chosen by the engine; calibrated STRP; strict routing (95.03% top-1 / 67.81% next-token acc vs 68.05% llama.cpp f16); 246.2 t/s greedy",
+        "cacheState": "k8v4 KV (--kv-grow); 6,531 GPU experts plus a concurrent CPU pool for misses; CPU/PCIe split chosen by the engine; calibrated STRP; strict routing (95.06% top-1 / 67.64% next-token acc vs 68.05% llama.cpp f16); 249.3 t/s greedy",
         "draftAcceptance": "DFlash 2 Q4_0 (--spec 6 --draft-conf 0.35 --draft-tap block-input)",
-        "llamaCppCommit": "strata-q4-next (Strata 0.1.90 control + 0.1.89 engine, Ada sm_89, engine defaults + calibrated STRP)",
-        "benchmarkCommand": "logs/results/qwen4-strata0189-20261222/README.md"
+        "llamaCppCommit": "strata-q4-next (Strata 0.1.97 control + 0.1.97 engine, Ada sm_89, engine defaults + calibrated STRP)",
+        "benchmarkCommand": "logs/results/qwen4-strata0197-20261229/README.md"
       },
       "recipeKind": "strata",
       "recipeLabel": "Portable Strata / PolyStrata Recipe",
-      "command": "# Launch server\nCPU_RANGE=\"${CPU_RANGE:-0-11}\"\nPORT=\"${PORT:-8080}\"\nSTRATA_Q4_MAIN_PYTHON=\"/path/to/strata_q4_main_python\"\nSTRATA_Q4_MAIN_SERVER=\"/path/to/strata_q4_main_server\"\nSTRATA_Q4_NEXT_IQ3XXS_CONFIG=\"/path/to/strata_q4_next_iq3xxs_config\"\n\ntaskset -c \"$CPU_RANGE\" \"$STRATA_Q4_MAIN_PYTHON\" \\\n  \"$STRATA_Q4_MAIN_SERVER\" \\\n  --engine strata \\\n  --config \"$STRATA_Q4_NEXT_IQ3XXS_CONFIG\" \\\n  --fit-max-tokens \\\n  --host 127.0.0.1 \\\n  --port \"$PORT\"\n\n# Portable engine JSON config excerpt\n{\n  \"exe\": \"./vendor/strata-q4-next/components/shapes/q4_lite/engine/0.1.89-linux-x86_64-cuda-cuda13/strata\",\n  \"args\": [\n    \"--pack\",\n    \"/path/to/strata-pack\",\n    \"--native\",\n    \"/path/to/model.gguf\",\n    \"--native-dense-gguf\",\n    \"/path/to/model.gguf\",\n    \"--ple-gguf\",\n    \"/path/to/ple-q8.gguf\",\n    \"--expert-profile\",\n    \"/path/to/expert-profile.bin\",\n    \"--expert-cache\",\n    \"auto\",\n    \"--prefill\",\n    \"4096\",\n    \"--vram-reserve-mib\",\n    \"512\",\n    \"--kv\",\n    \"k8v4\",\n    \"--max-context\",\n    \"262144\",\n    \"--kv-grow\",\n    \"--draft\",\n    \"dflash2\",\n    \"--draft-model\",\n    \"/path/to/draft-model.gguf\",\n    \"--draft-fallback\",\n    \"none\",\n    \"--mtp-draft-vocab\",\n    \"/path/to/draft-vocab.bin\",\n    \"--spec\",\n    \"6\",\n    \"--draft-conf\",\n    \"0.35\",\n    \"--draft-tap\",\n    \"block-input\",\n    \"--conversation-cache-mib\",\n    \"3072\",\n    \"--conversation-cache-slots\",\n    \"4\",\n    \"--conversation-cache-min-free-mib\",\n    \"1024\",\n    \"--conversation-cache-min-tokens\",\n    \"1000\"\n  ],\n  \"sampling\": {\n    \"temperature\": 1.0,\n    \"top_p\": 0.95,\n    \"top_k\": 20,\n    \"min_p\": 0.0,\n    \"presence_penalty\": 0.0,\n    \"repetition_penalty\": 1.0\n  },\n  \"fit_max_tokens\": true,\n  \"reasoning_loop_recovery\": \"recover\",\n  \"reasoning_close_retry\": true,\n  \"reasoning_budget_tokens\": 0,\n  \"repeat_stop_tokens\": 48\n}",
+      "command": "# Launch server\nCPU_RANGE=\"${CPU_RANGE:-0-11}\"\nPORT=\"${PORT:-8080}\"\nSTRATA_Q4_MAIN_PYTHON=\"/path/to/strata_q4_main_python\"\nSTRATA_Q4_MAIN_SERVER=\"/path/to/strata_q4_main_server\"\nSTRATA_Q4_NEXT_IQ3XXS_CONFIG=\"/path/to/strata_q4_next_iq3xxs_config\"\n\ntaskset -c \"$CPU_RANGE\" \"$STRATA_Q4_MAIN_PYTHON\" \\\n  \"$STRATA_Q4_MAIN_SERVER\" \\\n  --engine strata \\\n  --config \"$STRATA_Q4_NEXT_IQ3XXS_CONFIG\" \\\n  --fit-max-tokens \\\n  --host 127.0.0.1 \\\n  --port \"$PORT\"\n\n# Portable engine JSON config excerpt\n{\n  \"exe\": \"./vendor/strata-q4-next/components/shapes/q4_lite/engine/0.1.97-linux-x86_64-cuda-cuda13/strata\",\n  \"args\": [\n    \"--pack\",\n    \"/path/to/strata-pack\",\n    \"--native\",\n    \"/path/to/model.gguf\",\n    \"--native-dense-gguf\",\n    \"/path/to/model.gguf\",\n    \"--ple-gguf\",\n    \"/path/to/ple-q8.gguf\",\n    \"--expert-profile\",\n    \"/path/to/expert-profile.bin\",\n    \"--expert-cache\",\n    \"auto\",\n    \"--prefill\",\n    \"4096\",\n    \"--vram-reserve-mib\",\n    \"512\",\n    \"--kv\",\n    \"k8v4\",\n    \"--max-context\",\n    \"262144\",\n    \"--kv-grow\",\n    \"--draft\",\n    \"dflash2\",\n    \"--draft-model\",\n    \"/path/to/draft-model.gguf\",\n    \"--draft-fallback\",\n    \"none\",\n    \"--mtp-draft-vocab\",\n    \"/path/to/draft-vocab.bin\",\n    \"--spec\",\n    \"6\",\n    \"--draft-conf\",\n    \"0.35\",\n    \"--draft-tap\",\n    \"block-input\",\n    \"--conversation-cache-mib\",\n    \"3072\",\n    \"--conversation-cache-slots\",\n    \"4\",\n    \"--conversation-cache-min-free-mib\",\n    \"1024\",\n    \"--conversation-cache-min-tokens\",\n    \"1000\",\n    \"--vision\"\n  ],\n  \"sampling\": {\n    \"temperature\": 1.0,\n    \"top_p\": 0.95,\n    \"top_k\": 20,\n    \"min_p\": 0.0,\n    \"presence_penalty\": 0.0,\n    \"repetition_penalty\": 1.0\n  },\n  \"vision\": {\n    \"exe\": \"./vendor/strata/engine/strata-vision\",\n    \"mmproj\": \"/path/to/mmproj-F16.gguf\",\n    \"model\": \"/path/to/model.gguf\",\n    \"threads\": 8\n  },\n  \"fit_max_tokens\": true,\n  \"reasoning_loop_recovery\": \"recover\",\n  \"reasoning_close_retry\": true,\n  \"reasoning_budget_tokens\": 0,\n  \"repeat_stop_tokens\": 48\n}",
       "engineConfig": {
-        "exe": "./vendor/strata-q4-next/components/shapes/q4_lite/engine/0.1.89-linux-x86_64-cuda-cuda13/strata",
+        "exe": "./vendor/strata-q4-next/components/shapes/q4_lite/engine/0.1.97-linux-x86_64-cuda-cuda13/strata",
         "args": [
           "--pack",
           "/path/to/strata-pack",
@@ -438,7 +440,8 @@ window.L3MS_DASHBOARD = {
           "--conversation-cache-min-free-mib",
           "1024",
           "--conversation-cache-min-tokens",
-          "1000"
+          "1000",
+          "--vision"
         ],
         "sampling": {
           "temperature": 1.0,
@@ -448,6 +451,12 @@ window.L3MS_DASHBOARD = {
           "presence_penalty": 0.0,
           "repetition_penalty": 1.0
         },
+        "vision": {
+          "exe": "./vendor/strata/engine/strata-vision",
+          "mmproj": "/path/to/mmproj-F16.gguf",
+          "model": "/path/to/model.gguf",
+          "threads": 8
+        },
         "fit_max_tokens": true,
         "reasoning_loop_recovery": "recover",
         "reasoning_close_retry": true,
@@ -455,7 +464,7 @@ window.L3MS_DASHBOARD = {
         "repeat_stop_tokens": 48
       },
       "sourceUrl": "https://github.com/carteakey/l3ms/blob/main/llama-swap.yaml",
-      "benchmarkUrl": "https://github.com/carteakey/l3ms/blob/main/logs/results/qwen4-strata0189-20261222/README.md"
+      "benchmarkUrl": "https://github.com/carteakey/l3ms/blob/main/logs/results/qwen4-strata0197-20261229/README.md"
     },
     {
       "profileSignature": "sha256:74f95a68156f24f98254394eedf87c870717b3d92eac5ab037694db6373cce66",
@@ -842,7 +851,7 @@ window.L3MS_DASHBOARD = {
       },
       "recipeKind": "strata",
       "recipeLabel": "Portable Strata / PolyStrata Recipe",
-      "command": "# Active engine runtime switches\nexport NCX_SPEC_CPU=\"0\"\nexport NCX_SPEC_SAMPLED=\"1\"\n\n# Launch server\nCPU_RANGE=\"${CPU_RANGE:-0-11}\"\nPORT=\"${PORT:-8080}\"\nSTRATA_NCX_IQ3S_CONFIG=\"/path/to/strata_ncx_iq3s_config\"\nSTRATA_NCX_SERVER=\"/path/to/strata_ncx_server\"\nSTRATA_Q4_MAIN_PYTHON=\"/path/to/strata_q4_main_python\"\n\ntaskset -c \"$CPU_RANGE\" \"$STRATA_Q4_MAIN_PYTHON\" \\\n  \"$STRATA_NCX_SERVER\" \\\n  --engine strata \\\n  --config \"$STRATA_NCX_IQ3S_CONFIG\" \\\n  --fit-max-tokens \\\n  --host 127.0.0.1 \\\n  --port \"$PORT\"\n\n# Portable engine JSON config excerpt\n{\n  \"exe\": \"./vendor/strata-ncx-topk/build-ada/strata-nemochonk\",\n  \"args\": [\n    \"--model\",\n    \"/path/to/model.gguf\",\n    \"--ctx\",\n    \"131072\",\n    \"--kv\",\n    \"q8_0\",\n    \"--dmtp5\",\n    \"/path/to/file\",\n    \"--conversation-cache-mib\",\n    \"3072\",\n    \"--conversation-cache-slots\",\n    \"4\"\n  ],\n  \"env\": {\n    \"NCX_SPEC_CPU\": \"0\",\n    \"NCX_SPEC_SAMPLED\": \"1\"\n  },\n  \"sampling\": {\n    \"temperature\": 1.0,\n    \"top_p\": 1.0,\n    \"min_p\": 0.005\n  }\n}",
+      "command": "# Active engine runtime switches\nexport NCX_SPEC_CPU=\"0\"\nexport NCX_SPEC_SAMPLED=\"1\"\n\n# Launch server\nCPU_RANGE=\"${CPU_RANGE:-0-11}\"\nPORT=\"${PORT:-8080}\"\nSTRATA_NCX_IQ3S_CONFIG=\"/path/to/strata_ncx_iq3s_config\"\nSTRATA_NCX_PYTHON=\"/path/to/strata_ncx_python\"\nSTRATA_NCX_SERVER=\"/path/to/strata_ncx_server\"\n\ntaskset -c \"$CPU_RANGE\" \"$STRATA_NCX_PYTHON\" \\\n  \"$STRATA_NCX_SERVER\" \\\n  --engine strata \\\n  --config \"$STRATA_NCX_IQ3S_CONFIG\" \\\n  --fit-max-tokens \\\n  --host 127.0.0.1 \\\n  --port \"$PORT\"\n\n# Portable engine JSON config excerpt\n{\n  \"exe\": \"./vendor/strata-ncx-topk/build-ada/strata-nemochonk\",\n  \"args\": [\n    \"--model\",\n    \"/path/to/model.gguf\",\n    \"--ctx\",\n    \"131072\",\n    \"--kv\",\n    \"q8_0\",\n    \"--dmtp5\",\n    \"/path/to/file\",\n    \"--conversation-cache-mib\",\n    \"3072\",\n    \"--conversation-cache-slots\",\n    \"4\"\n  ],\n  \"env\": {\n    \"NCX_SPEC_CPU\": \"0\",\n    \"NCX_SPEC_SAMPLED\": \"1\"\n  },\n  \"sampling\": {\n    \"temperature\": 1.0,\n    \"top_p\": 1.0,\n    \"min_p\": 0.005\n  }\n}",
       "engineConfig": {
         "exe": "./vendor/strata-ncx-topk/build-ada/strata-nemochonk",
         "args": [
@@ -935,7 +944,7 @@ window.L3MS_DASHBOARD = {
       },
       "recipeKind": "strata",
       "recipeLabel": "Portable Strata / PolyStrata Recipe",
-      "command": "# Active engine runtime switches\nexport NCX_SPEC_CPU=\"0\"\nexport NCX_SPEC_SAMPLED=\"1\"\n\n# Launch server\nCPU_RANGE=\"${CPU_RANGE:-0-11}\"\nPORT=\"${PORT:-8080}\"\nSTRATA_NCX_VISION_CONFIG=\"/path/to/strata_ncx_vision_config\"\nSTRATA_NCX_VISION_SERVER=\"/path/to/strata_ncx_vision_server\"\nSTRATA_Q4_MAIN_PYTHON=\"/path/to/strata_q4_main_python\"\n\ntaskset -c \"$CPU_RANGE\" \"$STRATA_Q4_MAIN_PYTHON\" \\\n  \"$STRATA_NCX_VISION_SERVER\" \\\n  --engine strata \\\n  --config \"$STRATA_NCX_VISION_CONFIG\" \\\n  --fit-max-tokens \\\n  --host 127.0.0.1 \\\n  --port \"$PORT\"\n\n# Portable engine JSON config excerpt\n{\n  \"exe\": \"./vendor/strata-ncx-vision/build-ada/strata-nemochonk\",\n  \"args\": [\n    \"--model\",\n    \"/path/to/model.gguf\",\n    \"--ctx\",\n    \"131072\",\n    \"--kv\",\n    \"q8_0\",\n    \"--dmtp5\",\n    \"/path/to/file\",\n    \"--conversation-cache-mib\",\n    \"3072\",\n    \"--conversation-cache-slots\",\n    \"4\"\n  ],\n  \"env\": {\n    \"NCX_SPEC_CPU\": \"0\",\n    \"NCX_SPEC_SAMPLED\": \"1\"\n  },\n  \"sampling\": {\n    \"temperature\": 1.0,\n    \"top_p\": 1.0,\n    \"min_p\": 0.005\n  }\n}",
+      "command": "# Active engine runtime switches\nexport NCX_SPEC_CPU=\"0\"\nexport NCX_SPEC_SAMPLED=\"1\"\n\n# Launch server\nCPU_RANGE=\"${CPU_RANGE:-0-11}\"\nPORT=\"${PORT:-8080}\"\nSTRATA_NCX_PYTHON=\"/path/to/strata_ncx_python\"\nSTRATA_NCX_VISION_CONFIG=\"/path/to/strata_ncx_vision_config\"\nSTRATA_NCX_VISION_SERVER=\"/path/to/strata_ncx_vision_server\"\n\ntaskset -c \"$CPU_RANGE\" \"$STRATA_NCX_PYTHON\" \\\n  \"$STRATA_NCX_VISION_SERVER\" \\\n  --engine strata \\\n  --config \"$STRATA_NCX_VISION_CONFIG\" \\\n  --fit-max-tokens \\\n  --host 127.0.0.1 \\\n  --port \"$PORT\"\n\n# Portable engine JSON config excerpt\n{\n  \"exe\": \"./vendor/strata-ncx-vision/build-ada/strata-nemochonk\",\n  \"args\": [\n    \"--model\",\n    \"/path/to/model.gguf\",\n    \"--ctx\",\n    \"131072\",\n    \"--kv\",\n    \"q8_0\",\n    \"--dmtp5\",\n    \"/path/to/file\",\n    \"--conversation-cache-mib\",\n    \"3072\",\n    \"--conversation-cache-slots\",\n    \"4\"\n  ],\n  \"env\": {\n    \"NCX_SPEC_CPU\": \"0\",\n    \"NCX_SPEC_SAMPLED\": \"1\"\n  },\n  \"sampling\": {\n    \"temperature\": 1.0,\n    \"top_p\": 1.0,\n    \"min_p\": 0.005\n  }\n}",
       "engineConfig": {
         "exe": "./vendor/strata-ncx-vision/build-ada/strata-nemochonk",
         "args": [
@@ -1821,18 +1830,18 @@ window.L3MS_DASHBOARD = {
         "id": "strata-q4",
         "shortName": "Strata",
         "runs": "Qwen4 35B-A3B",
-        "name": "Strata 0.1.89 (strata-q4-next)",
+        "name": "Strata 0.1.97 (strata-q4-next)",
         "role": "Qwen4-35B-A3B engine",
         "targets": [
           "qwen4-35b-a3b"
         ],
-        "arch": "Ada Lovelace sm_89 \u00b7 CUDA 13 \u00b7 vendor/strata-q4-next/components/shapes/q4_lite/engine/0.1.89-linux-x86_64-cuda-cuda13/strata (0.1.89), control 0.1.90",
+        "arch": "Ada Lovelace sm_89 \u00b7 CUDA 13 \u00b7 vendor/strata-q4-next/components/shapes/q4_lite/engine/0.1.97-linux-x86_64-cuda-cuda13/strata (0.1.97), control 0.1.97",
         "commitStack": [
-          "Niko1221/Strata engine 0.1.89 (upstream v0.2.37), control 0.1.90 (v0.2.38)",
-          "Primary tier: engine defaults, 6,173 resident GPU experts + concurrent CPU pool, calibrated STRP profile (qwen4_strp_ranks.bin)",
-          "256k elastic K8V4 KV (--kv k8v4 --kv-grow) + Q8_0 PLE + DFlash 2 (strict routing, 95.03% top-1 / 67.81% next-token acc vs llama.cpp FP16)"
+          "Niko1221/Strata engine 0.1.97 and control 0.1.97 (upstream v0.2.45)",
+          "Primary tier: engine defaults, 6,531 resident GPU experts + concurrent CPU pool, calibrated STRP profile (qwen4_strp_ranks.bin)",
+          "256k elastic K8V4 KV (--kv k8v4 --kv-grow) + Q8_0 PLE + DFlash 2 (strict routing, 95.06% top-1 / 67.64% next-token acc vs llama.cpp FP16)"
         ],
-        "highlights": "Serves Qwen4-35B-A3B GSQ-RCO-IQ3_XXS + DFlash 2 at 225.1 t/s sampled / 246.2 t/s greedy and 3,681 / 3,742 t/s pp8k / pp16k inside 11,262 MiB VRAM.",
+        "highlights": "Serves Qwen4-35B-A3B GSQ-RCO-IQ3_XXS + DFlash 2 at 241.9 t/s sampled / 249.3 t/s greedy and 3,859 / 4,237 t/s pp8k / pp16k inside 11,262 MiB VRAM.",
         "policy": "Isolated in vendor/strata-q4-next/ so vendor/polystrata-lean stays pinned for Qwen3.8-Flash-Next and Inkling 2 Mini. vendor/strata-q4 still holds the JSON configs but its 0.1.74 binary is unreferenced."
       },
       {

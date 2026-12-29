@@ -1,0 +1,42 @@
+{
+ "id": "chatcmpl-fafa6a7a83a34bd888446d92",
+ "object": "chat.completion",
+ "created": 1798259910,
+ "model": "qwen4-35b-a3b-gsq-rco-iq3_xxs",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "NemoChonk upgrades, TUI overhaul.\n\nHmm, that's technically a fragment but five words? \"NemoChonk upgrades, TUI overhaul\" = NemoChonk(1) upgrades(2) TUI(3) overhaul(4) = 4 words. Let me do five: \"NemoChonk upgrades, TUI reworked, cleanup.\" = 5? NemoChonk(1) upgrades(2) TUI(3) reworked(4) cleanup(5) = 5 words. Good.\n\nOr simpler: \"Big serving stack overhaul, December.\" = Big(1) serving(2) stack(3) overhaul(4) December(5) = 5.\n\nI'll go with something crisp: \"NemoChonk upgrades, TUI overhaul, cleanup.\" That's 5.</think>NemoChonk upgrades, TUI overhaul, cleanup.",
+    "reasoning_content": "Five words summarizing."
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 20011,
+  "completion_tokens": 204,
+  "total_tokens": 20215,
+  "prompt_tokens_details": {
+   "cached_tokens": 19994
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 6
+  },
+  "service_tier": "standard"
+ },
+ "timings": {
+  "cache_n": 19994,
+  "prompt_n": 17,
+  "prompt_ms": 144.6,
+  "prompt_per_token_ms": 8.506,
+  "prompt_per_second": 117.6,
+  "predicted_n": 204,
+  "predicted_ms": 777.3,
+  "predicted_per_token_ms": 3.81,
+  "predicted_per_second": 262.4,
+  "draft_n": 193,
+  "draft_n_accepted": 145
+ }
+}

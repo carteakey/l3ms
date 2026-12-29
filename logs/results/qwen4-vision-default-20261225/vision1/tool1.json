@@ -1,0 +1,52 @@
+{
+ "id": "chatcmpl-42b244858f0e4b10846cf1cd",
+ "object": "chat.completion",
+ "created": 1798259764,
+ "model": "qwen4-35b-a3b-gsq-rco-iq3_xxs",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": null,
+    "reasoning_content": "Simple call.",
+    "tool_calls": [
+     {
+      "id": "call_91858cace9974a2db6063bcf",
+      "type": "function",
+      "function": {
+       "name": "get_weather",
+       "arguments": "{\"city\":\"Paris\"}"
+      }
+     }
+    ]
+   },
+   "finish_reason": "tool_calls"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 297,
+  "completion_tokens": 30,
+  "total_tokens": 327,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4
+  },
+  "service_tier": "standard"
+ },
+ "timings": {
+  "cache_n": 0,
+  "prompt_n": 297,
+  "prompt_ms": 213.9,
+  "prompt_per_token_ms": 0.72,
+  "prompt_per_second": 1388.5,
+  "predicted_n": 30,
+  "predicted_ms": 171.8,
+  "predicted_per_token_ms": 5.727,
+  "predicted_per_second": 174.6,
+  "draft_n": 45,
+  "draft_n_accepted": 17
+ }
+}

@@ -1,0 +1,42 @@
+{
+ "id": "chatcmpl-6a96384cee3240c98f6a7952",
+ "object": "chat.completion",
+ "created": 1798259911,
+ "model": "qwen4-35b-a3b-gsq-rco-iq3_xxs",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "Strata tuning, media, workbench, deletions.",
+    "reasoning_content": "Five words. Summarize the whole changelog in five words.\n\n\"Tuning, media, workbench, toolkits folded\" \u2014 that's four. Need exactly five words.\n\n\"Strata tuning, media, workbench, deletions\" \u2014 five words: Strata(1) tuning(2) media(3) workbench(4) deletions(5). Good.\n\nMaybe better: \"Measure everything; delete most code.\" Five words. Hmm.\n\nI'll pick: \"Strata tuning, media, workbench, deletions.\""
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 17493,
+  "completion_tokens": 129,
+  "total_tokens": 17622,
+  "prompt_tokens_details": {
+   "cached_tokens": 17476
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 116
+  },
+  "service_tier": "standard"
+ },
+ "timings": {
+  "cache_n": 17476,
+  "prompt_n": 17,
+  "prompt_ms": 145.9,
+  "prompt_per_token_ms": 8.582,
+  "prompt_per_second": 116.5,
+  "predicted_n": 129,
+  "predicted_ms": 551.7,
+  "predicted_per_token_ms": 4.277,
+  "predicted_per_second": 233.8,
+  "draft_n": 122,
+  "draft_n_accepted": 84
+ }
+}
