@@ -322,6 +322,8 @@
     .main-row-head { padding-block: .5rem; background: var(--bg); color: var(--muted); font-size: .68rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; border-bottom: 1px solid var(--border-bright); }
     .main-model + .main-model { border-top: 1px solid var(--border); }
     .main-name h3 { margin: 0; font: 600 1.19rem/1.25 var(--serif); letter-spacing: -.025em; }
+    .main-name h3 a { color: inherit; }
+    .main-name h3 a:hover { color: var(--blue); }
     .main-name .badge { font-family: var(--mono); letter-spacing: normal; vertical-align: middle; }
     .main-name h3::before {
       content: var(--mark-content, none);
@@ -1118,6 +1120,7 @@
         <p class="lead"><strong><span id="main-model-count">Several</span> chat models on one 12 GB graphics card.</strong> These are the exact settings and speed tests from my own PC.</p>
         <nav class="header-links" aria-label="External links">
           <a href="https://carteakey.dev/blog/local-inference/">Inference guides</a>
+          <a href="https://carteakey.dev/models/">Model cards ↗</a>
           <a href="https://github.com/carteakey/l3ms">GitHub ↗</a>
         </nav>
       </div>
@@ -1768,10 +1771,14 @@
         ${(dashboard.mainModels || []).map(entry => {
           const model = models.find(item => item.id === entry.modelId);
           const id = escapeHtml(model.id);
+          const name = escapeHtml(entry.name);
+          const title = entry.modelCard
+            ? `<a href="https://carteakey.dev/models/#${encodeURIComponent(model.id)}" aria-label="${name} model card">${name} ↗</a>`
+            : name;
           return `
             <article class="main-model" id="model-${id}">
               <div class="main-row">
-                <div class="main-name"><h3>${escapeHtml(entry.name)} <span class="badge ${badgeClass(model.recipeKind)}">${escapeHtml(model.recipeKind)}</span></h3><p class="main-best"><span>Best for</span> ${escapeHtml(entry.bestFor)}</p><p>${escapeHtml(entry.use)}</p><p class="main-quant">Quant: ${escapeHtml(entry.quant)}</p></div>
+                <div class="main-name"><h3>${title} <span class="badge ${badgeClass(model.recipeKind)}">${escapeHtml(model.recipeKind)}</span></h3><p class="main-best"><span>Best for</span> ${escapeHtml(entry.bestFor)}</p><p>${escapeHtml(entry.use)}</p><p class="main-quant">Quant: ${escapeHtml(entry.quant)}</p></div>
                 <div class="main-speed"><strong>${Math.round(model.tps)}</strong> <span>tok/s</span></div>
                 <div class="main-fact">${escapeHtml(plainMemory(model.vramGb, model.ramGb))}</div>
                 <div class="main-fact">${escapeHtml(model.context.toUpperCase())}<span class="fact-label"> context</span></div>

@@ -143,6 +143,7 @@ const mainHtml = byId.get("main-models").innerHTML;
 assert.equal((mainHtml.match(/<article\b/g) || []).length, dash.mainModels.length);
 for (const entry of dash.mainModels) {
   const model = dash.models.find(item => item.id === entry.modelId);
+  assert.equal(mainHtml.includes(`href="https://carteakey.dev/models/#${model.id}"`), entry.modelCard === true);
   assert.ok(mainHtml.includes(`<strong>${Math.round(model.tps)}</strong>`), `front page speed for ${model.id}`);
   assert.ok(mainHtml.includes(entry.guideUrl) && mainHtml.includes(`data-copy="${model.id}"`));
   assert.ok(entry.bestFor && mainHtml.includes(entry.bestFor), `best-for label for ${model.id}`);

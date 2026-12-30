@@ -717,6 +717,18 @@ The public dashboard follows the system colour scheme. Serve `docs/visual/`
 alongside `index.html` and `generated-models.js` for the local fonts, provider
 marks and GPU illustration shared with the carteakey.dev model cards.
 
+Set `modelCard` to `true` on a `mainModels` entry only after its exact profile
+has a card at `https://carteakey.dev/models/#<modelId>`. The gallery keeps that
+anchor on the latest edition.
+
+After promoting a faster profile and reviewing its quality gate, record
+`cardQualification` on the corresponding `models` entry in `docs/dashboard-meta.json`.
+Include `passed` (true), `date` (YYYY-MM-DD), the tested `profileSignature` and
+numeric `tps`, and `report` (the qualification report under
+`logs/results/<run>/README.md`). Update `updated` and `benchmark`, then regenerate
+the dashboard. The site checks the public data daily and prepares a draft card
+for review. Omit the attestation for unqualified changes.
+
 Preview locally on a separate port from the router:
 
 ```bash

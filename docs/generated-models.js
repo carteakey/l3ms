@@ -14,6 +14,7 @@ window.L3MS_DASHBOARD = {
   "mainModels": [
     {
       "modelId": "qwen4-35b-a3b",
+      "modelCard": true,
       "name": "Qwen4 35B-A3B",
       "bestFor": "everyday work",
       "use": "The fastest all-rounder, and the one that loads at startup.",
@@ -42,6 +43,7 @@ window.L3MS_DASHBOARD = {
     },
     {
       "modelId": "inkling-2-mini",
+      "modelCard": true,
       "name": "Inkling 2 Mini",
       "bestFor": "writing and prose",
       "use": "Also a quick second opinion on Qwen4's answers.",
@@ -70,6 +72,7 @@ window.L3MS_DASHBOARD = {
     },
     {
       "modelId": "gemma-4-26b-qat-mtp",
+      "modelCard": true,
       "name": "Gemma 4 26B",
       "bestFor": "reading images",
       "use": "Use the MTP profile for F16 KV and faster image answers.",
@@ -98,6 +101,7 @@ window.L3MS_DASHBOARD = {
     },
     {
       "modelId": "qwen38-flash-next-plat",
+      "modelCard": true,
       "name": "Qwen3.8-Flash-Next",
       "bestFor": "the hardest problems",
       "use": "The most thorough one here. Slower, so save it for hard questions.",
@@ -126,6 +130,7 @@ window.L3MS_DASHBOARD = {
     },
     {
       "modelId": "muse-glimmer-1.5-30b",
+      "modelCard": true,
       "name": "Muse Glimmer 1.5 30B",
       "bestFor": "a text-only second opinion",
       "use": "Needs nearly all the GPU memory. Not compared with the others yet.",
@@ -148,6 +153,7 @@ window.L3MS_DASHBOARD = {
     },
     {
       "modelId": "nemochonk-95b-a7b-iq3s-vision",
+      "modelCard": true,
       "name": "NemoChonk 95B, fast 3-bit",
       "bestFor": "everyday long documents and coding",
       "use": "About 1.5 times as fast as the original-format version below, for slightly lower quality. Reads images too.",

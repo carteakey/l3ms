@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Linked the public dashboard to the gallery and six matching model cards. The native MXFP4 profile stays separate from IQ3_S.
+
 - Updated the public L3MS dashboard with light and dark palettes, model provider marks and the typography and GPU illustration from the carteakey.dev model cards.
 
 - Pinned Inkling and NemoChonk binaries by SHA-256, added local integrity checks and blocked identical source comparisons. Corrected the Inkling baseline count to four cold starts in six. The original NemoChonk comparison used automatic KV because ncx does not recognize `fp16`. See [independent verification](logs/results/nemo-independent-20261229/README.md).
