@@ -4,8 +4,8 @@ Living page for this model: what is live, history, what was dropped and why, and
 
 **Live:** nothing. No weights, engine or `llama-swap.yaml` profile on KPC.
 
-Status: **parked 2026-12-23, not enough storage.** Nothing has been downloaded, moved or deleted.
-Sizes and free space below are from that day. Re-check them before acting.
+Status: **parked since 2026-12-23, not enough storage.** Nothing has been downloaded, moved or deleted for it.
+Reviewed again 2026-12-29: still the next large-model experiment, storage is still the blocker. Re-check free space before acting.
 
 ## Decision
 
@@ -33,8 +33,8 @@ Artificial Analysis results for the full-size models:
 
 ## Resume when
 
-- [ ] The 1.25-bit file is on Hugging Face, or we accept `IQ1_S` ([Strata #11061](https://github.com/Niko1221/Strata/issues/11061)).
-- [ ] `strata launch` starts this model ([#11095](https://github.com/Niko1221/Strata/issues/11095), [#11110](https://github.com/Niko1221/Strata/issues/11110)). Reported workaround: start `serve/server.py` directly with the saved config.
+- [ ] The 1.25-bit file is on Hugging Face, or we accept `IQ1_S` ([Strata #11061](https://github.com/Niko1221/Strata/issues/11061), closed). Still not in the repository on 2026-12-29.
+- [ ] `strata launch` starts this model. Both launcher issues were closed as completed on 2026-12-23; not tested here ([#11095](https://github.com/Niko1221/Strata/issues/11095), [#11110](https://github.com/Niko1221/Strata/issues/11110)). Reported workaround: start `serve/server.py` directly with the saved config.
 - [ ] Space is available, from the clearing plan below or a new SSD.
 
 ## Files
@@ -85,29 +85,93 @@ Ideas to test if this model is resumed:
 
 If the author publishes the engine, test it with swapping and skipping off first.
 
+## Review, 2026-12-29
+
+### Quality
+
+| Quant | Backbone | Score against the original | Verdict |
+|---|---:|---:|---|
+| `IQ1_S` | 96.7 GiB | 98.9% | First experiment |
+| `IQ1_M` | 112.7 GiB | 100.2% | Sweet spot |
+| `IQ2_XXS` | 129.3 GiB | 99.7% | Skip |
+
+`IQ1_M` matching the original at 1.75 bits per weight is impressive. Caveat: DASLab scored with BF16 Engram tables. The files ship IQ4_NL Engram tables, and those results do not establish their quality.
+
+### Can Yeti run it?
+
+RTX 4070 12 GB, 64 GB RAM with 43 GiB available at review time. The 12 GB GPU claim is legitimate: Strata overflows experts that do not fit in RAM to SSD.
+
+| Build | Total storage (with Engram, DSpark, Q8 vision) | Estimated experts left on SSD |
+|---|---:|---:|
+| `IQ1_S` | 208 GiB | ~38 GiB |
+| `IQ1_M` | 224 GiB | ~54 GiB |
+| `IQ2_XXS` | 241 GiB | ~70 GiB |
+
+The SSD estimates assume most of the RAM (61 GiB) is free. With only 43 GiB available, expect more on SSD. Storage is the immediate blocker; RAM bandwidth and SSD latency are the speed concerns.
+
+### Ideas for adastrata
+
+- Prefetch experts from DSpark predictions. Check first whether upstream already does this.
+- Keep experts resident by how often they are routed to.
+- Stream from NVMe with reads overlapping computation.
+- Cache Engram pages separately from experts.
+- Adapt speculative decoding to acceptance rate and free VRAM.
+
+### Hardware upgrades
+
+Priority for this workload: NVMe, then RAM, then GPU.
+
+| Upgrade | Benefit |
+|---|---|
+| Another 1 TB NVMe | Makes the experiment possible without deleting anything |
+| 128 GB RAM | Could remove most of the backbone's SSD spill |
+| 192 GB RAM | Room for larger quants and runtime overhead |
+| Faster GPU | Worth less while expert loading is limited by storage |
+
+### Recommendation
+
+- NemoChonk stays the daily large-model benchmark. DeepSeek becomes the next experimental reasoning tier.
+- Start with `IQ1_S`, all six experts (`--experts 6`; Strata defaults to five on this card), text only. Then turn on DSpark, then vision.
+- Compare with NemoChonk on our own coding and agent work. 15 to 20 tok/s with clearly better reasoning would be worth it. That is a target, not a prediction.
+- Prefer a dedicated NVMe over deleting working models.
+
 ## Clearing plan for IQ1_S
 
-Every deletion needs approval on the day.
+**Not scheduled: decided 2026-12-29 to plan this later. No model is being deleted for it now, and the PS5 clips stay for now.**
 
-| Drive | Free on 2026-12-23 | Free after | Would hold |
+Checked 2026-12-29. Replaces the 2026-12-23 plan (in git history): `SC117`, the Qwen4 `UD-Q4_K_XL` shard and the Glimmer `IQ2_S` file are already gone. **Every deletion needs approval on the day.**
+
+Needed: 208 GiB. Free: 108 GiB (`/mnt/dev` 13, `/mnt/media` 40, `/home` 55). The Engram table is one 103 GiB file, so one drive must hold all of it.
+
+Later that day, unrelated cleanup raised free space to 166 GiB (`/mnt/dev` 13, `/mnt/media` 83, `/home` 70). Still not enough. The "left free" figures below predate it.
+
+### Candidates
+
+| Candidate | Drive | Frees | What breaks |
+|---|---|---:|---|
+| Qwen3.8-Flash-Next: `unsloth/UD-IQ2_XS` + `PLE-Q8` | `/mnt/dev` | 94.5 GiB | `qwen38-flash-next-plat`, `-vision`. Delete both parts together; neither is useful alone |
+| NemoChonk `MXFP4_MOE`, 2 shards | `/mnt/media` | 49.7 GiB | `nemochonk-95b-a7b`, `-vision`. The daily `IQ3_S` profiles do not use it. Reverses the 2026-12-24 decision to keep it for comparison |
+| MiniMax-H3 video | `/mnt/media` | 39.6 GiB | Local video generation |
+| Nemotron 3.5 Transcribe | `/mnt/media` | 17.7 GiB | `nemotron-3.5-transcribe`; Cohere Transcribe remains |
+| Unused NemoChonk drafters: `mtp-...-Q8_0`, `NemoChonk-Nano-DFlash2-tlwu-*`, `nemochonk-dflash2-src` | `/mnt/media` | ~5 GiB | No serving profile found |
+| Not a model: 28 raw PS5 clips in the K2 workspace | `/mnt/media` | 119.8 GiB | Nothing served. All 28 confirmed on Drive 2026-12-29 (size and MD5). Confirm no episode still needs them |
+
+### Combinations that fit
+
+| Plan | Delete | Layout | Left free (dev / media / home) |
 |---|---|---|---|
-| `/mnt/media` (Samsung 980) | 23 GiB | ~129 GiB, after taking `kld-tmp` | Model shards |
-| `/mnt/dev` (Transcend 110S) | 10 GiB | ~106 GiB | Engram table |
-| `/home` (SN770) | 15 GiB | ~26 GiB | Drafter, vision, engine |
+| A, keeps NemoChonk MXFP4 | Qwen3.8 + PS5 clips | Engram on `/mnt/dev`, shards on `/mnt/media`, drafter on `/home` | 4 / 63 / 46 GiB |
+| B, models only | Qwen3.8 + NemoChonk MXFP4 | As A, but the 22.9 GiB shard 5 goes on `/home` with a symlink | 4 / 16 / 23 GiB |
+| C, keeps Qwen3.8 | PS5 clips + NemoChonk MXFP4 | Engram and shards on `/mnt/media`, drafter on `/home` | 13 / 10 / 46 GiB |
 
-The model goes on the Samsung because its experts are streamed heavily. The Engram table is read lightly, but leaves only about 3 GiB free on `/mnt/dev`.
+Deleting Qwen3.8 alone is not enough. In A and B, move `/mnt/dev/kld-tmp` (11 GiB) to another drive for headroom; do not delete it.
 
-1. `/mnt/media`: 28 raw PS5 clips in the K2 workspace (~120 GiB). All 28 have Drive copies with matching sizes and are in that repo's archive manifest. Confirm no episode is still being cut from them.
-2. `/mnt/dev/models/SC117` (45 GiB): breaks `qwen38-flash-next-plat-abliterated`, `-abliterated-vision` and `qwen38-flash-next-plat-vision`, whose config also loads this file. Plain `-plat` does not use it.
-3. `/mnt/dev/models/unsloth/Qwen4-35B-A3B-GGUF/UD-Q4_K_XL/*-00001-of-00002.gguf` (23 GiB): breaks `qwen4-35b-a3b-llama`.
-4. `/mnt/dev/models/ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF/*-00001-of-00002.gguf` (14.5 GiB): no config found using it. The daily driver loads a prepared copy from `/mnt/dev/models/strata-data/packs` (checked 2026-12-28). Keep the `00002` symlink, which is in use.
-5. `/mnt/dev/kld-tmp` (14 GiB): move to `/mnt/media`, do not delete.
-6. `~/models/ISTA-DASLab/Muse-Glimmer-1.5-30B-GSQ-RCO-GGUF/*-IQ2_S.gguf` (11 GiB): no config found using it.
+**`/mnt/media` risk:** its filesystem was corrupted and repaired on 2026-12-28. The root cause is unproven and bad RAM is not ruled out (homelab wiki incident, 2026-12-28). Run a memory test before deleting local copies or loading that drive heavily, and checksum the download.
 
 Do not touch:
 
-- `/mnt/dev/models/PLE-Q8`: shared by the Qwen3.8 profiles.
-- `Qwen4-35B-A3B-GGUF/Q8_0/*-00002-of-00002.gguf`: shared by the Qwen4 profiles, including the daily driver.
+- `Qwen4-35B-A3B-GGUF/Q8_0/*-00002-of-00002.gguf`: the daily driver's lookup table.
+- `ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF/*-00001-of-00002.gguf` (14.5 GiB): the old plan listed it as unused, but the live Qwen4 config now names it as `model`.
 - `.local/`: blocked by `docs/local-workspace-policy.md`.
 
 ## When resuming
@@ -125,3 +189,4 @@ Do not touch:
 - **2026-12-23:** added published scores. NemoChonk set as the baseline to beat.
 - **2026-12-28:** recorded an outside 149 tok/s report on a 12 GB card. Still parked: it swaps or skips about 40% of expert picks.
 - **2026-12-29:** added the thread's blind `NightWatch Observatory` prompt results (pivot height, DEC offset, and rain-safety failures against cleaner `Qwen4-35B-A3B` and full-model runs) and speculative-decode details. Verdict unchanged.
+- **2026-12-29:** saved a full review (quality, hardware, adastrata ideas, upgrades) and rebuilt the clearing plan from current disk contents. Still parked.
