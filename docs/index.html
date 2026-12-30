@@ -3,27 +3,33 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#090e10">
+  <meta name="theme-color" content="#faf9f5" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#101010" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="favicon.svg">
   <title>L3MS // Local MultiModalModel Stack (RTX 4070 12 GB)</title>
   <meta name="description" content="L3MS: Local MultiModalModel Stack on a single RTX 4070 12 GB + i5-12600K + 64 GB DDR5. Benchmarks, serving recipes, custom engines, and silicon rooflines.">
   <style>
+    @font-face { font-family: Fraunces; src: url(visual/Fraunces-latin.woff2); font-weight: 300 900; font-display: swap; }
+    @font-face { font-family: Aile; src: url(visual/iosevka-aile-500-normal.woff2); font-weight: 500; font-display: swap; }
+    @font-face { font-family: Pixel; src: url(visual/press-start-2p.woff2); font-display: swap; }
+
     :root {
-      color-scheme: dark;
-      /* Signal / 03 theme tokens matching the :8085 local live dashboard */
-      --bg: #090e10;
-      --panel: #10191c;
-      --panel-light: #192529;
-      --border: #304247;
-      --border-bright: #68858b;
-      --green: #a9e8bd;
-      --blue: #92cfda;
-      --yellow: #e8c58a;
-      --pink: #e7a3b6;
-      --text: #dbe5df;
-      --muted: #a0b2ad;
-      --focus: #d0f7ad;
-      --mono: "JetBrains Mono", "SFMono-Regular", Consolas, ui-monospace, monospace;
-      --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color-scheme: light dark;
+      --bg: light-dark(#faf9f5, #101010);
+      --panel: light-dark(#fffefa, #171717);
+      --panel-light: light-dark(#eeefff, #25253c);
+      --border: light-dark(#dcdad2, #363636);
+      --border-bright: light-dark(#aaa9a3, #707070);
+      --blue: light-dark(#2828dd, #a4a4ff);
+      --green: light-dark(#176641, #9fdfbe);
+      --yellow: light-dark(#8b5100, #edc283);
+      --pink: light-dark(#a02750, #ffa1bf);
+      --text: light-dark(#161614, #f6f5ef);
+      --muted: light-dark(#60605d, #b4b4af);
+      --focus: light-dark(#2828dd, #a4a4ff);
+      --mono: ui-monospace, monospace;
+      --sans: Aile, system-ui, sans-serif;
+      --serif: Fraunces, Georgia, serif;
     }
 
     *, *::before, *::after { box-sizing: border-box; }
@@ -35,10 +41,6 @@
       padding: 1rem .75rem 3rem;
       min-height: 100vh;
       background-color: var(--bg);
-      background-image:
-        linear-gradient(#92cfda08 1px, transparent 1px),
-        linear-gradient(90deg, #92cfda08 1px, transparent 1px);
-      background-size: 32px 32px;
       color: var(--text);
       font-family: var(--mono);
       font-size: 12.5px;
@@ -51,7 +53,7 @@
     code {
       font-family: var(--mono);
       font-size: .92em;
-      background: #0a1012;
+      background: var(--bg);
       border: 1px solid var(--border);
       padding: .08rem .32rem;
       color: var(--green);
@@ -73,7 +75,6 @@
     .surface {
       border: 1px solid var(--border);
       background: var(--panel);
-      box-shadow: inset 0 1px 0 #ffffff05;
     }
 
     .label {
@@ -85,26 +86,31 @@
       text-transform: uppercase;
     }
 
-    /* Header matching :8085 top-header */
+    /* Header */
     .top-header {
       display: grid;
       grid-template-columns: minmax(0, 1fr) auto;
       gap: 1.2rem;
-      align-items: start;
-      padding: 1.1rem 1.2rem;
-      border-color: var(--border-bright);
-      border-top: 3px solid var(--green);
+      align-items: center;
+      padding: 1rem 0 .3rem;
+      border: 0;
+      border-top: 3px solid var(--blue);
+      background: transparent;
     }
-
     .brand-title {
       margin: 0;
-      color: #fff;
-      font-size: 1.55rem;
-      font-style: italic;
-      line-height: 1.05;
-      letter-spacing: -.8px;
-      text-transform: uppercase;
+      font: 600 clamp(1.85rem, 4vw, 2.65rem)/1.15 var(--serif);
+      letter-spacing: -.045em;
     }
+    .wordmark { font: 400 .64em Pixel, monospace; letter-spacing: -.05em; color: var(--blue); }
+    .header-status::before {
+      content: "";
+      width: 8rem;
+      aspect-ratio: 58/38;
+      background: var(--blue);
+      mask: url(visual/gpu.svg) center / contain no-repeat;
+    }
+    .header-meta { display: flex; align-items: baseline; gap: .5rem; }
 
     .lead {
       margin: .6rem 0 0;
@@ -124,9 +130,9 @@
     .header-links a { font-size: .85rem; text-decoration: underline; }
     .eyebrow { display: block; margin-top: .4rem; color: var(--muted); font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; }
     .header-status { display: grid; gap: .6rem; justify-items: end; text-align: right; }
-    .meta-value { display: block; color: #fff; font-weight: 700; font-size: .76rem; }
+    .meta-value { display: block; color: var(--text); font-weight: 700; font-size: .76rem; }
 
-    /* Hardware Strip matching :8085 silicon-strip */
+    /* Hardware Strip */
     .spec-strip {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -141,7 +147,7 @@
     }
 
     .spec-val {
-      color: #fff;
+      color: var(--text);
       font-weight: 800;
       font-size: .82rem;
     }
@@ -152,7 +158,6 @@
     details.info-disclosure, details.lane-accordion {
       border: 1px solid var(--border);
       background: var(--panel);
-      box-shadow: inset 0 1px 0 #ffffff05;
     }
 
     details.lane-accordion { margin-bottom: .75rem; }
@@ -188,7 +193,7 @@
       font-size: .78rem;
       letter-spacing: .06em;
       text-transform: uppercase;
-      color: #fff;
+      color: var(--text);
     }
 
     .summary-sub {
@@ -201,7 +206,7 @@
       align-items: center;
       padding: .08rem .42rem;
       border: 1px solid var(--border-bright);
-      background: #0a1012;
+      background: var(--bg);
       font-size: .66rem;
       font-weight: 800;
       color: var(--green);
@@ -236,7 +241,7 @@
     }
 
     .evidence-note-box {
-      background: #0a1012;
+      background: var(--bg);
       border: 1px solid var(--border);
       border-left: 3px solid var(--blue);
       padding: .7rem .85rem;
@@ -244,10 +249,10 @@
       color: var(--muted);
     }
 
-    .evidence-note-box strong { color: #fff; }
+    .evidence-note-box strong { color: var(--text); }
     .evidence-note-box p { margin: .3rem 0 0; font-family: var(--sans); font-size: .82rem; }
 
-    /* Tabs matching :8085 console tabs */
+    /* Tabs */
     .tabs {
       display: flex;
       gap: .4rem;
@@ -270,13 +275,13 @@
       gap: .4rem;
     }
 
-    .tab:hover { border-color: #fff; color: #fff; }
+    .tab:hover { border-color: var(--text); color: var(--text); }
 
     .tab.active {
-      border-color: var(--green);
+      border-color: var(--blue);
       background: var(--panel-light);
-      color: var(--green);
-      box-shadow: inset 0 -2px 0 var(--green);
+      color: var(--blue);
+      box-shadow: inset 0 -2px 0 var(--blue);
     }
 
 
@@ -295,11 +300,8 @@
     }
     .section-title {
       margin: 0;
-      font-size: .82rem;
-      font-weight: 800;
-      letter-spacing: .1em;
-      text-transform: uppercase;
-      color: var(--blue);
+      font: 600 1.5rem/1.2 var(--serif);
+      letter-spacing: -.035em;
     }
     .section-sub {
       color: var(--muted);
@@ -308,7 +310,6 @@
 
     /* Front page: the models, then the other jobs */
     .main-head { margin-top: .6rem; }
-    .main-head .section-title { font-size: .95rem; }
     .main-head p { margin: 0; color: var(--muted); font-family: var(--sans); font-size: .88rem; }
 
     .main-row {
@@ -318,16 +319,33 @@
       align-items: center;
       padding: .85rem 1.1rem;
     }
-    .main-row-head { padding-block: .5rem; background: #0c1417; color: var(--muted); font-size: .68rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; border-bottom: 1px solid var(--border-bright); }
+    .main-row-head { padding-block: .5rem; background: var(--bg); color: var(--muted); font-size: .68rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; border-bottom: 1px solid var(--border-bright); }
     .main-model + .main-model { border-top: 1px solid var(--border); }
-    .main-name h3 { margin: 0; color: #fff; font-size: .95rem; }
+    .main-name h3 { margin: 0; font: 600 1.19rem/1.25 var(--serif); letter-spacing: -.025em; }
+    .main-name .badge { font-family: var(--mono); letter-spacing: normal; vertical-align: middle; }
+    .main-name h3::before {
+      content: var(--mark-content, none);
+      display: inline-block;
+      width: 1.1em;
+      height: 1.1em;
+      margin-right: .35em;
+      vertical-align: -.18em;
+      background: var(--blue);
+      mask: var(--mark) center / contain no-repeat;
+    }
+    .main-model[id^="model-qwen"] { --mark-content: ""; --mark: url(visual/alibaba.svg); }
+    .main-model[id^="model-gemma-"] { --mark-content: ""; --mark: url(visual/google.svg); }
+    .main-model[id^="model-inkling-"] { --mark-content: ""; --mark: url(visual/thinkingmachines.svg); }
+    .main-model[id^="model-muse-glimmer-"] { --mark-content: ""; --mark: url(visual/meta.svg); }
+    .main-model[id^="model-nemochonk-"] { --mark-content: ""; --mark: url(visual/mistral.svg); }
+    .main-model:hover { background: var(--bg); }
     .main-name p { margin: .15rem 0 0; color: var(--muted); font-family: var(--sans); font-size: .88rem; line-height: 1.4; }
     .main-name .main-best { color: var(--text); font-weight: 600; }
     .main-best span { color: var(--green); }
     .main-name .main-quant { font-family: var(--mono); font-size: .76rem; }
     .tab-intro { margin: .6rem 0 0; color: var(--muted); font-family: var(--sans); font-size: .95rem; }
     .main-speed { color: var(--muted); font-size: .8rem; white-space: nowrap; }
-    .main-speed strong { color: var(--green); font-size: 1.5rem; line-height: 1; font-variant-numeric: tabular-nums; }
+    .main-speed strong { color: var(--blue); font: 600 1.65rem/1 var(--serif); font-variant-numeric: tabular-nums; }
     .main-fact { font-size: .82rem; }
     .fact-label { display: none; color: var(--muted); }
     .main-actions { display: flex; align-items: center; justify-content: flex-end; gap: .6rem; }
@@ -335,12 +353,12 @@
     .main-actions .button { font-size: .78rem; padding: .35rem .6rem; white-space: nowrap; }
     .main-detail .model-details > *, .job-body > * { min-width: 0; }
     .downloads { padding: .95rem 1rem; font-size: .82rem; }
-    .downloads h4 { margin: 0 0 .4rem; color: #fff; font-size: .85rem; }
+    .downloads h4 { margin: 0 0 .4rem; color: var(--text); font-size: .85rem; }
     .downloads ul { margin: 0; padding: 0; list-style: none; }
     .downloads li { display: grid; grid-template-columns: 17rem minmax(0, 1fr) auto; gap: .15rem 1rem; padding: .4rem 0; border-bottom: 1px solid var(--border); }
     .downloads a { overflow-wrap: anywhere; text-decoration: underline; }
     .downloads p { margin: .5rem 0 0; color: var(--muted); font-family: var(--sans); }
-    .main-detail { border-top: 1px dashed var(--border-bright); background: #0a1012; }
+    .main-detail { border-top: 1px dashed var(--border-bright); background: var(--bg); }
 
     .job-row + .job-row { border-top: 1px solid var(--border); }
     .job-row summary {
@@ -354,9 +372,9 @@
       font-size: .82rem;
     }
     .job-row summary:hover { background: var(--panel-light); }
-    .job-name { color: #fff; font-weight: 700; }
+    .job-name { color: var(--text); font-weight: 700; }
     .job-memory { color: var(--muted); }
-    .job-body { display: grid; gap: .65rem; padding: .85rem 1.1rem; border-top: 1px dashed var(--border-bright); background: #0a1012; }
+    .job-body { display: grid; gap: .65rem; padding: .85rem 1.1rem; border-top: 1px dashed var(--border-bright); background: var(--bg); }
 
     .catalog-body {
       display: grid;
@@ -415,7 +433,7 @@
       align-items: center;
       padding: .08rem .34rem;
       border: 1px solid var(--border-bright);
-      background: #0a1012;
+      background: var(--bg);
       color: var(--muted);
       font-size: .6rem;
       font-weight: 800;
@@ -456,7 +474,7 @@
     .search-input {
       flex: 1 1 220px;
       min-width: 170px;
-      background: #050809;
+      background: var(--bg);
       border: 1px solid var(--border);
       padding: .42rem .65rem;
       font-size: .74rem;
@@ -487,8 +505,8 @@
     }
 
     .lane-btn:hover, .filter:hover, .track-btn:hover, .button:hover {
-      border-color: #fff;
-      color: #fff;
+      border-color: var(--text);
+      color: var(--text);
     }
 
     .lane-btn.active, .filter.active, .track-btn.active {
@@ -591,7 +609,7 @@
       display: block;
       font-weight: 800;
       font-size: .82rem;
-      color: #fff;
+      color: var(--text);
       line-height: 1.3;
     }
 
@@ -609,7 +627,7 @@
       margin-top: .22rem;
     }
 
-    /* Meters matching :8085 meter-track */
+    /* Meters */
     .mem-cell { min-width: 155px; }
     .mem-bars { display: grid; gap: .22rem; }
     .mem-caption {
@@ -620,11 +638,11 @@
       color: var(--muted);
       font-variant-numeric: tabular-nums;
     }
-    .mem-caption strong { color: #fff; font-weight: 700; }
+    .mem-caption strong { color: var(--text); font-weight: 700; }
     .mem-track {
       height: 6px;
-      background: #050809;
-      border: 1px solid #202f33;
+      background: var(--bg);
+      border: 1px solid var(--border);
       overflow: hidden;
     }
     .mem-fill-vram { height: 100%; background: var(--green); }
@@ -656,8 +674,8 @@
 
     .bar-track {
       height: 5px;
-      background: #050809;
-      border: 1px solid #202f33;
+      background: var(--bg);
+      border: 1px solid var(--border);
       margin-top: .28rem;
       overflow: hidden;
     }
@@ -666,7 +684,7 @@
     /* Expandable Model Drawer */
     .details-cell {
       padding: 0;
-      background: #0a1012;
+      background: var(--bg);
     }
 
     .model-details {
@@ -695,7 +713,7 @@
       display: block;
       font-size: .76rem;
       font-weight: 700;
-      color: #fff;
+      color: var(--text);
     }
 
     .detail-links {
@@ -739,7 +757,7 @@
 
     pre {
       margin: 0;
-      background: #050809;
+      background: var(--bg);
       border: 1px solid var(--border);
       padding: .65rem .8rem;
       overflow-x: auto;
@@ -800,7 +818,7 @@
       margin: 0;
       font-size: .85rem;
       font-weight: 800;
-      color: #fff;
+      color: var(--text);
       line-height: 1.3;
     }
 
@@ -889,7 +907,7 @@
       display: grid;
       gap: .35rem;
     }
-    .traffic-card h4 { margin: 0; font-size: .82rem; color: #fff; }
+    .traffic-card h4 { margin: 0; font-size: .82rem; color: var(--text); }
     .traffic-stats {
       display: flex;
       flex-wrap: wrap;
@@ -917,7 +935,7 @@
       font-size: .74rem;
       font-weight: 700;
     }
-    .benchmark-selector:hover { border-color: #fff; color: #fff; }
+    .benchmark-selector:hover { border-color: var(--text); color: var(--text); }
     .benchmark-selector.active {
       border-color: var(--green);
       background: var(--panel-light);
@@ -933,7 +951,7 @@
     }
 
     .benchmark-panel { padding: .95rem; }
-    .benchmark-panel h3 { margin: 0 0 .35rem; font-size: .92rem; color: #fff; }
+    .benchmark-panel h3 { margin: 0 0 .35rem; font-size: .92rem; color: var(--text); }
     .benchmark-description { margin: 0 0 .75rem; font-family: var(--sans); color: var(--muted); font-size: .82rem; }
     .bench-legend {
       display: flex;
@@ -975,7 +993,7 @@
       margin-top: .9rem;
     }
     .metric {
-      background: #0a1012;
+      background: var(--bg);
       border: 1px solid var(--border);
       padding: .5rem .65rem;
     }
@@ -983,7 +1001,7 @@
       display: block;
       margin-top: .18rem;
       font-size: .84rem;
-      color: #fff;
+      color: var(--text);
     }
 
     /* Hardware KPI strip & Colab */
@@ -1011,11 +1029,11 @@
       margin-bottom: .8rem;
     }
     .colab-acct {
-      background: #0a1012;
+      background: var(--bg);
       border: 1px solid var(--border);
       padding: .7rem .85rem;
     }
-    .colab-acct h4 { margin: .2rem 0; font-size: .82rem; color: #fff; }
+    .colab-acct h4 { margin: .2rem 0; font-size: .82rem; color: var(--text); }
 
     .safety-list {
       margin: .7rem 0 0;
@@ -1073,6 +1091,7 @@
     @media (max-width: 820px) {
       .downloads li { grid-template-columns: minmax(0, 1fr); }
       .top-header { grid-template-columns: minmax(0, 1fr); }
+      .header-status::before { width: 4rem; }
       .header-status { grid-auto-flow: column; justify-content: space-between; align-items: center; justify-items: start; order: -1; }
       .desktop-table { display: none; }
       .mobile-models { display: grid; }
@@ -1082,6 +1101,10 @@
     }
 
     @media (max-width: 560px) {
+      .main-row { padding: .8rem; gap: .4rem; }
+      .main-actions { gap: .45rem; }
+      .main-actions .button { padding-inline: .45rem; text-transform: none; }
+      .main-actions a { font-size: .78rem; }
       .spec-strip, .kpi-strip { grid-template-columns: 1fr; }
     }
   </style>
@@ -1090,12 +1113,12 @@
   <main class="page">
     <header class="surface top-header">
       <div>
-        <h1 class="brand-title">L3MS <span class="accent">///</span> PUBLIC STACK</h1>
+        <h1 class="brand-title"><span class="wordmark">L3MS</span> Local inference</h1>
         <span class="eyebrow"><span id="machine-line">RTX 4070 12GB · i5-12600K · 64GB DDR5</span></span>
         <p class="lead"><strong><span id="main-model-count">Several</span> chat models on one 12 GB graphics card.</strong> These are the exact settings and speed tests from my own PC.</p>
         <nav class="header-links" aria-label="External links">
-          <a href="https://carteakey.dev/blog/local-inference/">New here? Start with the guides</a>
-          <a href="https://github.com/carteakey/l3ms">Code on GitHub</a>
+          <a href="https://carteakey.dev/blog/local-inference/">Inference guides</a>
+          <a href="https://github.com/carteakey/l3ms">GitHub ↗</a>
         </nav>
       </div>
       <div class="header-status">
@@ -1485,30 +1508,30 @@
       </summary>
       <div class="disclosure-body">
         <svg class="topology-svg" viewBox="0 0 980 148" role="img" aria-label="Three-tier L3MS topology: Tier 1 CPU Co-Resident, Tier 2 RTX 4070 12 GB Exclusive Switchover, Tier 3 Colab Burst">
-          <rect x="2" y="10" width="294" height="128" fill="#0a1012" stroke="#a9e8bd" stroke-width="1.2" />
-          <text x="16" y="32" fill="#a9e8bd" font-size="10.5" font-weight="700">TIER 1 · ALWAYS-ON CPU (0 GiB VRAM)</text>
-          <text x="16" y="54" fill="#ffffff" font-size="12.5" font-weight="700">Co-Resident on E-Cores 12-15</text>
-          <text x="16" y="76" fill="#dbe5df" font-size="10.5">embeddinggemma-2 · liquid-d1-2b · kokoro-82m</text>
-          <text x="16" y="96" fill="#a0b2ad" font-size="10">Embeddings, /v1/systemone triage &amp; instant TTS</text>
-          <text x="16" y="120" fill="#a9e8bd" font-size="10">Never evicts the resident GPU model</text>
+          <rect x="2" y="10" width="294" height="128" fill="var(--bg)" stroke="var(--green)" stroke-width="1.2" />
+          <text x="16" y="32" fill="var(--green)" font-size="10.5" font-weight="700">TIER 1 · ALWAYS-ON CPU (0 GiB VRAM)</text>
+          <text x="16" y="54" fill="var(--text)" font-size="12.5" font-weight="700">Co-Resident on E-Cores 12-15</text>
+          <text x="16" y="76" fill="var(--text)" font-size="10.5">embeddinggemma-2 · liquid-d1-2b · kokoro-82m</text>
+          <text x="16" y="96" fill="var(--muted)" font-size="10">Embeddings, /v1/systemone triage &amp; instant TTS</text>
+          <text x="16" y="120" fill="var(--green)" font-size="10">Never evicts the resident GPU model</text>
 
-          <path d="M 304 74 L 328 74" stroke="#68858b" stroke-width="1.5" stroke-dasharray="3 3" />
+          <path d="M 304 74 L 328 74" stroke="var(--border-bright)" stroke-width="1.5" stroke-dasharray="3 3" />
 
-          <rect x="334" y="10" width="380" height="128" fill="#0a1012" stroke="#92cfda" stroke-width="1.2" />
-          <text x="348" y="32" fill="#92cfda" font-size="10.5" font-weight="700">TIER 2 · EXCLUSIVE GPU (12 GB VRAM · :8089)</text>
-          <text x="348" y="54" fill="#ffffff" font-size="12.5" font-weight="700">llama-swap On-Demand Switchover</text>
-          <text x="348" y="76" fill="#dbe5df" font-size="10.5">LLMs: Qwen4 · Inkling 2 · Qwen3.8 · Gemma 4 · more</text>
-          <text x="348" y="96" fill="#a0b2ad" font-size="10.5">Media &amp; Decisions: ComfyUI · audio.cpp · ACE-Step 1.5 · d3</text>
-          <text x="348" y="120" fill="#92cfda" font-size="10">One GPU engine owns 11.7 GiB VRAM at a time</text>
+          <rect x="334" y="10" width="380" height="128" fill="var(--bg)" stroke="var(--blue)" stroke-width="1.2" />
+          <text x="348" y="32" fill="var(--blue)" font-size="10.5" font-weight="700">TIER 2 · EXCLUSIVE GPU (12 GB VRAM · :8089)</text>
+          <text x="348" y="54" fill="var(--text)" font-size="12.5" font-weight="700">llama-swap On-Demand Switchover</text>
+          <text x="348" y="76" fill="var(--text)" font-size="10.5">LLMs: Qwen4 · Inkling 2 · Qwen3.8 · Gemma 4 · more</text>
+          <text x="348" y="96" fill="var(--muted)" font-size="10.5">Media &amp; Decisions: ComfyUI · audio.cpp · ACE-Step 1.5 · d3</text>
+          <text x="348" y="120" fill="var(--blue)" font-size="10">One GPU engine owns 11.7 GiB VRAM at a time</text>
 
-          <path d="M 722 74 L 746 74" stroke="#68858b" stroke-width="1.5" stroke-dasharray="3 3" />
+          <path d="M 722 74 L 746 74" stroke="var(--border-bright)" stroke-width="1.5" stroke-dasharray="3 3" />
 
-          <rect x="752" y="10" width="226" height="128" fill="#0a1012" stroke="#e8c58a" stroke-width="1.2" />
-          <text x="766" y="32" fill="#e8c58a" font-size="10.5" font-weight="700">TIER 3 · REMOTE BURST</text>
-          <text x="766" y="54" fill="#ffffff" font-size="12.5" font-weight="700">Colab L4 / A100 / G4 / H100</text>
-          <text x="766" y="76" fill="#dbe5df" font-size="10.5">24-96 GB cloud overflow lane</text>
-          <text x="766" y="96" fill="#a0b2ad" font-size="10">Heavy video, 70B+ evals &amp; LoRA</text>
-          <text x="766" y="120" fill="#e8c58a" font-size="10">Pay-per-CU · auto-idle guard</text>
+          <rect x="752" y="10" width="226" height="128" fill="var(--bg)" stroke="var(--yellow)" stroke-width="1.2" />
+          <text x="766" y="32" fill="var(--yellow)" font-size="10.5" font-weight="700">TIER 3 · REMOTE BURST</text>
+          <text x="766" y="54" fill="var(--text)" font-size="12.5" font-weight="700">Colab L4 / A100 / G4 / H100</text>
+          <text x="766" y="76" fill="var(--text)" font-size="10.5">24-96 GB cloud overflow lane</text>
+          <text x="766" y="96" fill="var(--muted)" font-size="10">Heavy video, 70B+ evals &amp; LoRA</text>
+          <text x="766" y="120" fill="var(--yellow)" font-size="10">Pay-per-CU · auto-idle guard</text>
         </svg>
       </div>
     </details>
@@ -1591,7 +1614,7 @@
     </footer>
   </main>
 
-  <script src="generated-models.js?v=20261223d"></script>
+  <script src="generated-models.js?v=20261229"></script>
   <script>
     const dashboard = window.L3MS_DASHBOARD;
     const models = dashboard.models || [];
@@ -1740,7 +1763,7 @@
       document.getElementById("main-model-count").textContent = (dashboard.mainModels || []).length;
       document.getElementById("main-models").innerHTML = `
         <div class="main-row main-row-head" aria-hidden="true">
-          <span>Model</span><span>Speed</span><span>Memory used</span><span>Context</span><span></span>
+          <span>Model</span><span>Decode</span><span>Memory used</span><span>Context</span><span></span>
         </div>
         ${(dashboard.mainModels || []).map(entry => {
           const model = models.find(item => item.id === entry.modelId);
@@ -1753,7 +1776,7 @@
                 <div class="main-fact">${escapeHtml(plainMemory(model.vramGb, model.ramGb))}</div>
                 <div class="main-fact">${escapeHtml(model.context.toUpperCase())}<span class="fact-label"> context</span></div>
                 <div class="main-actions">
-                  <a href="${escapeHtml(entry.guideUrl)}" aria-label="Read the ${escapeHtml(entry.name)} guide">Read the guide</a>
+                  <a href="${escapeHtml(entry.guideUrl)}" aria-label="Read the ${escapeHtml(entry.name)} guide">Guide</a>
                   <button class="button" type="button" data-copy="${id}" aria-label="Copy ${escapeHtml(entry.name)} setup">Copy setup</button>
                   <button class="button" type="button" data-main-toggle="${id}" aria-controls="main-detail-${id}" aria-expanded="false" aria-label="${escapeHtml(entry.name)} files and details">Files + details</button>
                 </div>
@@ -2219,7 +2242,7 @@
             return `
               <text x="14" y="${y + 10}" fill="var(--text)" font-size="10.5" font-weight="700">${escapeHtml(b.path)}</text>
               <text x="482" y="${y + 10}" fill="${color}" font-size="11" font-weight="700" text-anchor="end">${escapeHtml(b.measured)} ${escapeHtml(b.unit)} (${escapeHtml(b.pct)}%)</text>
-              <rect x="14" y="${y + 17}" width="468" height="9" fill="#050809" stroke="#304247" />
+              <rect x="14" y="${y + 17}" width="468" height="9" fill="var(--bg)" stroke="var(--border)" />
               <rect x="14" y="${y + 17}" width="${fillW}" height="9" fill="${color}" />
               <text x="14" y="${y + 40}" fill="var(--muted)" font-size="9">${escapeHtml(b.notes)}</text>`;
           }).join("")}

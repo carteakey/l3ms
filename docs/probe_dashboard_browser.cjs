@@ -24,6 +24,15 @@ const ALLOWED_FILES = new Map([
   ["/probe-blank", [null, "text/html; charset=utf-8"]],
   ["/generated-models.js", ["generated-models.js", "text/javascript; charset=utf-8"]],
   ["/favicon.svg", ["favicon.svg", "image/svg+xml"]],
+  ["/visual/Fraunces-latin.woff2", ["visual/Fraunces-latin.woff2", "font/woff2"]],
+  ["/visual/alibaba.svg", ["visual/alibaba.svg", "image/svg+xml"]],
+  ["/visual/google.svg", ["visual/google.svg", "image/svg+xml"]],
+  ["/visual/gpu.svg", ["visual/gpu.svg", "image/svg+xml"]],
+  ["/visual/iosevka-aile-500-normal.woff2", ["visual/iosevka-aile-500-normal.woff2", "font/woff2"]],
+  ["/visual/meta.svg", ["visual/meta.svg", "image/svg+xml"]],
+  ["/visual/mistral.svg", ["visual/mistral.svg", "image/svg+xml"]],
+  ["/visual/press-start-2p.woff2", ["visual/press-start-2p.woff2", "font/woff2"]],
+  ["/visual/thinkingmachines.svg", ["visual/thinkingmachines.svg", "image/svg+xml"]],
   ["/favicon.ico", ["favicon.svg", "image/svg+xml"]],
 ]);
 

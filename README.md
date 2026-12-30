@@ -713,10 +713,14 @@ python3 docs/generate_dashboard_data.py
 python3 -m unittest docs/test_generate_dashboard_data.py
 ```
 
-Preview locally:
+The public dashboard follows the system colour scheme. Serve `docs/visual/`
+alongside `index.html` and `generated-models.js` for the local fonts, provider
+marks and GPU illustration shared with the carteakey.dev model cards.
+
+Preview locally on a separate port from the router:
 
 ```bash
-python3 -m http.server 8080 -d docs
+python3 -m http.server 8097 --bind 127.0.0.1 -d docs
 ```
 
 Do not edit `docs/generated-models.js` by hand.
