@@ -1,0 +1,5 @@
+{"arm": "basalt_int8_hostkv", "greedy_mean_tps": 87.68, "sampled_mean_tps": 85.95, "switch16k_cold_s": 6.397, "switch16k_resume_s": 0.264, "mem_avail_loaded_mib": 6433}
+{"arm": "basalt_fp8_hostkv", "greedy_mean_tps": 110.74, "sampled_mean_tps": 108.84, "switch16k_cold_s": 6.446, "switch16k_resume_s": 0.226, "mem_avail_loaded_mib": 5960, "recall_120k": {"prompt_tokens": 120206, "completion_tokens": 632, "ttft_s": 46.636, "pp_tps": 2577.5, "tg_tps": 96.82, "found": 8, "finish": "stop"}}
+{"arm": "nimble_prall", "greedy_mean_tps": 101.64, "sampled_mean_tps": 104.19, "switch16k_cold_s": 9.803, "switch16k_resume_s": 8.505, "mem_avail_loaded_mib": 17336}
+{"arm": "strata_ncx_90a1ee", "greedy_mean_tps": 79.35, "sampled_mean_tps": 74.28, "switch16k_cold_s": 7.511, "switch16k_resume_s": 0.285, "mem_avail_loaded_mib": 16634}
+{"arm": "nimble_prall_shm_kv", "switch16k_cold_s": 9.354, "switch16k_resume_s": 0.425, "speedup_vs_cold": 22.0, "shm_mib": {"after_a1": 0.0, "after_b1": 110.1, "after_a2": 220.9}, "write_bytes_blockdev": 466944}

@@ -1,0 +1,88 @@
+{
+  "date": "2026-12-31",
+  "host": {
+    "mem_avail_start_mib": 55019,
+    "gpu_start": {
+      "used_mib": 174,
+      "free_mib": 11751
+    }
+  },
+  "nimblechonk_prall_vision": {
+    "load_s": 98.57,
+    "gpu_loaded": {
+      "used_mib": 11548,
+      "free_mib": 377
+    },
+    "mem_avail_loaded_mib": 15459,
+    "idle_cores": 0.0,
+    "dashboard_pass1": {
+      "ttft_s": 10.311,
+      "total_s": 11.834,
+      "prompt_tokens": 1258,
+      "completion_tokens": 170,
+      "tg_client_tps": 111.65,
+      "finish": "stop",
+      "content": "- **Failed job:** `unit-tests`\n- **Duration:** `94 s`\n- **Error line:** `Error: expected 418 but got 503 in test_teapot_status`"
+    },
+    "dashboard_pass2": {
+      "ttft_s": 4.411,
+      "total_s": 5.837,
+      "prompt_tokens": 1263,
+      "completion_tokens": 162,
+      "tg_client_tps": 113.57,
+      "finish": "stop",
+      "content": "The **unit-tests** job failed after **94 seconds**. The error message mentions HTTP status codes **418** (expected) and **503** (received), in `test_teapot_status`."
+    },
+    "zebra_red": {
+      "ttft_s": 3.907,
+      "total_s": 5.327,
+      "prompt_tokens": 227,
+      "completion_tokens": 171,
+      "tg_client_tps": 120.36,
+      "finish": "stop",
+      "content": "The text is **\u201cZEBRA-7241\u201d** in white, on a **red background** with a white border."
+    },
+    "vision_log_lines": [
+      "  block 27 *E  host   0.05 s  upload  0.05 s  VRAM used  2.642 GB",
+      "  block 28 ME  host   0.09 s  upload  0.10 s  VRAM used  2.747 GB",
+      "  block 29 ME  host   0.09 s  upload  0.09 s  VRAM used  2.854 GB",
+      "  block 30 ME  host   0.09 s  upload  0.09 s  VRAM used  2.959 GB",
+      "  block 31 M   host   0.06 s  upload  0.06 s  VRAM used  3.026 GB",
+      "  block 32 *E  host   0.06 s  upload  0.05 s  VRAM used  3.102 GB",
+      "  block 33 ME  host   0.09 s  upload  0.09 s  VRAM used  3.209 GB",
+      "  block 34 ME  host   0.09 s  upload  0.09 s  VRAM used  3.316 GB",
+      "  block 35 M   host   0.06 s  upload  0.06 s  VRAM used  3.381 GB",
+      "  block 36 *E  host   0.06 s  upload  0.04 s  VRAM used  3.458 GB",
+      "  block 37 ME  host   0.11 s  upload  0.09 s  VRAM used  3.563 GB",
+      "  block 38 M-  host   0.12 s  upload  0.13 s  VRAM used  3.710 GB",
+      "  block 39 M-  host   0.13 s  upload  0.13 s  VRAM used  3.855 GB",
+      "  mixers       0 matrices at 11.35 bits (0.0 MB less VRAM, every one opened again and compared), 0 kept at 12 bits, 0.000 s",
+      "  head         host   0.76 s  upload  3.65 s  VRAM used  5.201 GB",
+      "  MTP head     192 of 512 experts in 2 bits, a cache of 32768 pairs: 444.0 MB of VRAM; ranking 1 bit, 1.92 s",
+      "engine: loaded in 12.49 s; VRAM: dense model 5.803 GB (incl. 32.0 MB of attention caches: FP8, progressive), expert slab 5.876 GB (1758 slots), 0.47 GB free",
+      "vision: Pixtral ViT ready (30 layers, 2048-dim, patch 14, merge 2x2, mode=auto, CPU fallback=AVX2 FMA 9 threads)",
+      "tiers: 14336 experts (3.34 MB ea): 1758 VRAM (5.88 GB), 39.15 GiB RAM (12578 experts, 54.5 GiB avail, cap 57.6 GiB), 0 SSD",
+      "tiers: compact file /mnt/media/models/nemochonk-nano-base-mxfp4.ncxmodel/experts2.ncx in use: the RAM arena holds compact records in slots of 3203072 bytes (raw 3342336); 14848 records (layout v1), 8 checked (38.2 ms)",
+      "tiers: 1758 experts in VRAM, 12578 in RAM (pinned, compact records), 0 on SSD; 41.79 GB read in 84.80 s (505 MB/s; 0 from the expert file, 14336 from the compact file), placement from the usage file (v2) by uses",
+      "warm-up done in 0.71 s; 0.43 GB VRAM free; 1758 VRAM slots",
+      "[chatcmpl-1] cold-reset prompt=18 (cached=0) gen=16 in 0.17s = 92.5 tok/s | VRAM 67.7% | RAM 32.3% | SSD 0.0% (0.00 misses/tok, 0 misses)",
+      "engine: VRAM hand-over at context 33: 685.4 MB needed, 388.9 MB free -> expert slab 1758 -> 1664 slots (299.6 MB released, 94 experts moved out, 252.3 ms); 688.9 MB free now",
+      "engine: expert slab grown back 1664 -> 1758 slots (target 1758; 94 taken over by the provider, 6.5 ms); 0.41 GB VRAM free",
+      "vision [GPU borrowed]: encoded 1288x728 -> 1196 img tokens (decode 3.9 ms, prep 3.6 ms, ViT 5202 ms)",
+      "engine: VRAM hand-over at context 0: 2769.9 MB needed, 388.9 MB free -> expert slab 1758 -> 992 slots (2441.6 MB released, 672 experts moved out, 1281.6 ms); 2830.9 MB free now",
+      "engine: expert slab grown back 992 -> 1758 slots (target 1758; 766 taken over by the provider, 11.1 ms); 0.41 GB VRAM free",
+      "ingest: 1257 tokens in 4.74 s (265 tokens/s; pass 3.45 s, prepare 1.28 s, after 0.01 s); 1 segment(s) of 1257, 1 bank set(s); experts: 983 read in VRAM, 9265 from RAM, 0 from the SSD (0.00 GB, 2.69 s waiting, GPU idle 2.51 s); decode 0.00 s, host routing 0.02 s, RAM conversions 25.58 s (sum over runs); slab 1758 -> 992 -> 1758 slots; 0.55 GB VRAM free at least",
+      "tiers: after the ingestion: 754 VRAM slots refilled with the prompt's hottest experts in 233.3 ms (754 jobs started, 0 experts from the SSD, 166357 rounds); 1758 of 1758 VRAM slots hold an expert",
+      "[chatcmpl-2] cold-reset prompt=1258 (cached=0) gen=170 in 1.85s = 91.8 tok/s | VRAM 57.2% | RAM 42.6% | SSD 0.2% (0.52 misses/tok, 89 misses)",
+      "engine: VRAM hand-over at context 0: 2771.2 MB needed, 382.9 MB free -> expert slab 1758 -> 992 slots (2441.6 MB released, 766 experts moved out, 397.9 ms); 2824.9 MB free now",
+      "engine: expert slab grown back 992 -> 1758 slots (target 1758; 766 taken over by the provider, 11.1 ms); 0.40 GB VRAM free",
+      "ingest: 1262 tokens in 4.07 s (310 tokens/s; pass 3.66 s, prepare 0.40 s, after 0.01 s); 1 segment(s) of 1262, 1 bank set(s); experts: 978 read in VRAM, 9313 from RAM, 0 from the SSD (0.00 GB, 2.91 s waiting, GPU idle 2.73 s); decode 0.00 s, host routing 0.02 s, RAM conversions 27.25 s (sum over runs); slab 1758 -> 992 -> 1758 slots; 0.55 GB VRAM free at least",
+      "tiers: after the ingestion: 754 VRAM slots refilled with the prompt's hottest experts in 233.0 ms (754 jobs started, 0 experts from the SSD, 161912 rounds); 1758 of 1758 VRAM slots hold an expert",
+      "[chatcmpl-3] cold-reset prompt=1263 (cached=0) gen=162 in 1.75s = 92.3 tok/s | VRAM 55.3% | RAM 44.6% | SSD 0.0% (0.14 misses/tok, 22 misses)",
+      "engine: VRAM hand-over at context 1424: 431.9 MB needed, 382.9 MB free -> expert slab 1758 -> 1728 slots (95.6 MB released, 30 experts moved out, 16.6 ms); 478.9 MB free now",
+      "engine: expert slab grown back 1728 -> 1758 slots (target 1758; 30 taken over by the provider, 1.7 ms); 0.40 GB VRAM free",
+      "vision [GPU borrowed]: encoded 532x280 -> 190 img tokens (decode 0.4 ms, prep 3.0 ms, ViT 1490 ms)",
+      "[chatcmpl-4] cold-reset prompt=227 (cached=0) gen=171 in 1.50s = 114.1 tok/s | VRAM 56.8% | RAM 43.2% | SSD 0.0% (0.00 misses/tok, 0 misses)"
+    ]
+  }
+}

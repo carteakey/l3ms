@@ -1,5 +1,5 @@
 {
-  "exe": "/home/kchauhan/repos/l3ms/vendor/adastrata-releases/9bc0f0910d14cfe5c2874e0a98033ad61523093e0481645dac424ebaf3e55f98/strata-nemochonk",
+  "exe": "/home/kchauhan/repos/l3ms/vendor/adastrata-releases/61b8529a5b7900407ed8c091446a1ce577b3650f16d4467cf6f2e8f6559cc29e/strata-nemochonk",
   "lib_dirs": [
     "/opt/cuda/lib64"
   ],

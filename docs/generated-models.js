@@ -181,24 +181,18 @@ window.L3MS_DASHBOARD = {
       ]
     },
     {
-      "modelId": "nemochonk-95b-a7b",
-      "name": "NemoChonk 95B, original format",
-      "bestFor": "best NemoChonk quality",
-      "use": "Found 8 of 8 hidden codes in a 122K-token test.",
-      "quant": "MXFP4_MOE",
+      "modelId": "nemochonk-95b-a7b-nimble",
+      "name": "NemoChonk 95B, original format (NimbleChonk)",
+      "bestFor": "best NemoChonk quality + speed",
+      "use": "Daily native MXFP4 at 104.2 t/s matched daily-sampled (87.1 t/s @ 122K, 2,109 t/s prefill), 0.0077 KLD, 0.43 s 16K switchback via /dev/shm, 8/8 vault codes at 122K, and 5.21 s 1288x728 GPU-borrowed vision.",
+      "quant": "Native MXFP4 (.ncxmodel, MXFP8 GDP, BF16 head2)",
       "guideUrl": "https://carteakey.dev/blog/local-inference/nemochonk-95b-on-an-rtx-4070/",
       "downloads": [
         {
-          "what": "Model, part 1",
-          "repo": "AtomicChat/NemoChonk-Nano-95B-A7B-GGUF",
-          "file": "NemoChonk-Nano-95B-A7B-Preview-MXFP4_MOE/NemoChonk-Nano-95B-A7B-Preview-MXFP4_MOE-00001-of-00002.gguf",
-          "gb": 31.3
-        },
-        {
-          "what": "Model, part 2",
-          "repo": "AtomicChat/NemoChonk-Nano-95B-A7B-GGUF",
-          "file": "NemoChonk-Nano-95B-A7B-Preview-MXFP4_MOE/NemoChonk-Nano-95B-A7B-Preview-MXFP4_MOE-00002-of-00002.gguf",
-          "gb": 22.1
+          "what": "Pre-packed Base NCX bundle",
+          "repo": "Hamb1y/NemoChonk-Nano-95B-A7B-Base-NCX",
+          "file": ".",
+          "gb": 53.0
         }
       ]
     }
@@ -606,7 +600,72 @@ window.L3MS_DASHBOARD = {
       "benchmarkUrl": "https://github.com/carteakey/l3ms/blob/main/logs/results/inkling-quality-20261210/README.md"
     },
     {
-      "profileSignature": "sha256:0196a49e32dd7f9c327d53b0a1066fe4f44649c1f94d61fdaeebef74886aa3cb",
+      "profileSignature": "sha256:d68307db00a7b0209fa8e2ca086e41e6ae4432ed08d092c97bc28ff3fa4a10af",
+      "displayName": "NemoChonk 95B-A7B (NimbleChonk pr-all \u00b7 MXFP8 GDP \u00b7 128K \u00b7 MTP)",
+      "summary": "Daily Mistral 95B-A7B MoE in native MXFP4 (.ncxmodel format) on NimbleChonk pr-all with MXFP8 GDP (--gdp-nvfp4 off), lossless two-pass BF16 head, progressive FP8 KV in VRAM, built-in MTP drafting, GPU-borrowed vision with CPU fallback (5.21 s on 1288x728, 0 s cached), offline mode, and a RAM-backed /dev/shm multi-chat spillover cache (0.43 s 16K switchback, zero SSD wear). Measured on RTX 4070 12 GB in 100% RAM mode (1,758 VRAM + 12,578 RAM + 0 SSD, 16.9 GiB RAM free): 104.2 t/s matched daily-sampled (101.6 t/s greedy; 91.8 t/s earlier 4-prompt mean), 20K/122K recall 8/8 at 87.9 / 87.1 t/s decode and 1,735 / 2,109 t/s prefill, 4,088-pos full-vocab KLD 0.0077 (96.5% top-1, -0.21% PPL vs llama.cpp f16). Results: logs/results/nemochonk-matched-parity-20261231/README.md",
+      "role": "Daily Large MoE (native MXFP4 \u00b7 128K \u00b7 NimbleChonk \u00b7 MTP)",
+      "tier": "burst",
+      "engine": "nimblechonk",
+      "modalities": [
+        "Language",
+        "Vision"
+      ],
+      "vramGb": 11.5,
+      "ramGb": 39.2,
+      "diskGb": 53.0,
+      "tps": 104.2,
+      "pp": 2109.3,
+      "testedContext": "128k",
+      "cacheState": "Progressive FP8 KV in VRAM; 131,072 context; compact RAM expert arena (experts2.ncx); Radix RAM trie + /dev/shm/nimble-kv tmpfs spillover (4 GiB cap, zero SSD wear); --offline",
+      "llamaCppCommit": "hamb1y/nimblechonk v1.2.5 (1bcd162) + local pr-all (0abacb9: Pi compaction, tool-result [IMG], effort/budget, tool_choice/json_schema, CLI flags, GPU-borrowed vision)",
+      "quant": "Native MXFP4 (.ncxmodel, MXFP8 GDP, BF16 head2)",
+      "tags": [
+        "MoE",
+        "MXFP4",
+        "NimbleChonk",
+        "128k",
+        "MTP"
+      ],
+      "benchmark": "logs/results/nimblechonk-eval-20261230/README.md",
+      "id": "nemochonk-95b-a7b-nimble",
+      "name": "NemoChonk 95B-A7B (NimbleChonk pr-all \u00b7 MXFP8 GDP \u00b7 128K \u00b7 MTP)",
+      "description": "Daily Mistral 95B-A7B MoE in native MXFP4 (.ncxmodel format) on NimbleChonk pr-all with MXFP8 GDP (--gdp-nvfp4 off), lossless two-pass BF16 head, progressive FP8 KV in VRAM, built-in MTP drafting, GPU-borrowed vision with CPU fallback (5.21 s on 1288x728, 0 s cached), offline mode, and a RAM-backed /dev/shm multi-chat spillover cache (0.43 s 16K switchback, zero SSD wear). Measured on RTX 4070 12 GB in 100% RAM mode (1,758 VRAM + 12,578 RAM + 0 SSD, 16.9 GiB RAM free): 104.2 t/s matched daily-sampled (101.6 t/s greedy; 91.8 t/s earlier 4-prompt mean), 20K/122K recall 8/8 at 87.9 / 87.1 t/s decode and 1,735 / 2,109 t/s prefill, 4,088-pos full-vocab KLD 0.0077 (96.5% top-1, -0.21% PPL vs llama.cpp f16). Results: logs/results/nemochonk-matched-parity-20261231/README.md",
+      "preload": false,
+      "aliases": [
+        "nemochonk",
+        "nemochonk-nimble",
+        "nimblechonk"
+      ],
+      "context": "128k",
+      "resolvedProfile": {
+        "engineId": "nimblechonk",
+        "engineKind": "other",
+        "quant": null,
+        "drafter": "none",
+        "kvType": null,
+        "context": "Custom",
+        "preload": false,
+        "env": {}
+      },
+      "evidence": {
+        "scope": "local",
+        "pp": 2109.3,
+        "tg": 104.2,
+        "testedContext": "128k",
+        "cacheState": "Progressive FP8 KV in VRAM; 131,072 context; compact RAM expert arena (experts2.ncx); Radix RAM trie + /dev/shm/nimble-kv tmpfs spillover (4 GiB cap, zero SSD wear); --offline",
+        "draftAcceptance": null,
+        "llamaCppCommit": "hamb1y/nimblechonk v1.2.5 (1bcd162) + local pr-all (0abacb9: Pi compaction, tool-result [IMG], effort/budget, tool_choice/json_schema, CLI flags, GPU-borrowed vision)",
+        "benchmarkCommand": "logs/results/nimblechonk-eval-20261230/README.md"
+      },
+      "recipeKind": "llama.cpp",
+      "recipeLabel": "Portable llama.cpp command",
+      "command": "MODEL_PATH=\"/path/to/model.gguf\"\nCPU_RANGE=\"${CPU_RANGE:-0-11}\"\nPORT=\"${PORT:-8080}\"\nL3MS_ROOT=\"/path/to/l3ms_root\"\n\n${L3MS_ROOT}/vendor/nimblechonk-prs/build/nimblechonk serve \\\n  --offline --no-auto-update \\\n  --disk-spillover on --disk-cache-dir /dev/shm/nimble-kv --disk-cache-max-gb 4.0 \\\n  --ckpt \"$MODEL_PATH\" \\\n  --model-name nemochonk-95b-a7b-nimble \\\n  --gdp-nvfp4 off --head-q6 off --head-fp8 off --kv-host-kv off \\\n  --vision-mode auto \\\n  --effort high --ctx 131072 \\\n  --host 127.0.0.1 --port \"$PORT\"",
+      "engineConfig": null,
+      "sourceUrl": "https://github.com/carteakey/l3ms/blob/main/llama-swap.yaml",
+      "benchmarkUrl": "https://github.com/carteakey/l3ms/blob/main/logs/results/nimblechonk-eval-20261230/README.md"
+    },
+    {
+      "profileSignature": "sha256:1b3a0e62679e3a1777e485988b6135fecc6b8f16bdce7484c34a9e6be37c18a2",
       "displayName": "NemoChonk 95B-A7B IQ3_S Vision (Strata ncx \u00b7 128K \u00b7 MTP)",
       "summary": "The daily 3-bit NemoChonk, for text and images. A 1288x728 screenshot is read in 2.0 s by borrowing VRAM for a moment, against 58.6 s on the CPU, and drafting stays on. Reads pictures that tools return. Text quality is identical to the text-only profile.",
       "role": "Large multimodal MoE (GSQ-RCO IQ3_S \u00b7 128K \u00b7 MTP)",
@@ -633,13 +692,12 @@ window.L3MS_DASHBOARD = {
         "128k",
         "MTP"
       ],
-      "benchmark": "logs/results/nemochonk-iq3s-strata-0244-20261225/README.md",
+      "benchmark": "logs/results/ncx-0247-ports-20261230/README.md",
       "id": "nemochonk-95b-a7b-iq3s-vision",
       "name": "NemoChonk 95B-A7B IQ3_S Vision (Strata ncx \u00b7 128K \u00b7 MTP)",
       "description": "The daily 3-bit NemoChonk, for text and images. A 1288x728 screenshot is read in 2.0 s by borrowing VRAM for a moment, against 58.6 s on the CPU, and drafting stays on. Reads pictures that tools return. Text quality is identical to the text-only profile.",
       "preload": false,
       "aliases": [
-        "nemochonk",
         "nemochonk-iq3s-vision"
       ],
       "context": "128k",
@@ -664,13 +722,13 @@ window.L3MS_DASHBOARD = {
         "cacheState": "q8_0 KV (0.000000 full-vocab KLD vs prior serving build); 131,072 context; ~2,849 expert slots; DMTP-5 with 64 of 512 draft experts; NCX_SPEC_CPU=0, NCX_SPEC_SAMPLED=1; 6 GiB conversation cache, 8 slots, --conversation-cache-ckpts 3 (-61.4% parked RAM); vision encoder in RAM (1.75 GiB), GPU-borrowed per picture with STOP cancellation",
         "draftAcceptance": null,
         "llamaCppCommit": "carteakey/adastrata develop (e48a72cf4, Strata v0.2.44 / 0.1.96 base) + GPU-borrowed image STOP (d65c59f33) + --conversation-cache-ckpts 3 (7bde81d64)",
-        "benchmarkCommand": "logs/results/nemochonk-iq3s-strata-0244-20261225/README.md"
+        "benchmarkCommand": "logs/results/ncx-0247-ports-20261230/README.md"
       },
       "recipeKind": "strata",
       "recipeLabel": "Portable Strata / PolyStrata Recipe",
-      "command": "# Active engine runtime switches\nexport NCX_SPEC_CPU=\"0\"\nexport NCX_SPEC_SAMPLED=\"1\"\n\n# Launch server\nCPU_RANGE=\"${CPU_RANGE:-0-11}\"\nPORT=\"${PORT:-8080}\"\nSTRATA_NCX_PYTHON=\"/path/to/strata_ncx_python\"\nSTRATA_NCX_VISION_CONFIG=\"/path/to/strata_ncx_vision_config\"\nSTRATA_NCX_VISION_SERVER=\"/path/to/strata_ncx_vision_server\"\n\ntaskset -c \"$CPU_RANGE\" \"$STRATA_NCX_PYTHON\" \\\n  \"$STRATA_NCX_VISION_SERVER\" \\\n  --engine strata \\\n  --config \"$STRATA_NCX_VISION_CONFIG\" \\\n  --fit-max-tokens \\\n  --host 127.0.0.1 \\\n  --port \"$PORT\"\n\n# Portable engine JSON config excerpt\n{\n  \"exe\": \"./vendor/adastrata-releases/9bc0f0910d14cfe5c2874e0a98033ad61523093e0481645dac424ebaf3e55f98/strata-nemochonk\",\n  \"args\": [\n    \"--model\",\n    \"/path/to/model.gguf\",\n    \"--ctx\",\n    \"131072\",\n    \"--kv\",\n    \"q8_0\",\n    \"--dmtp5\",\n    \"/path/to/file\",\n    \"--conversation-cache-mib\",\n    \"6144\",\n    \"--conversation-cache-slots\",\n    \"8\",\n    \"--conversation-cache-ckpts\",\n    \"3\"\n  ],\n  \"env\": {\n    \"NCX_SPEC_CPU\": \"0\",\n    \"NCX_SPEC_SAMPLED\": \"1\"\n  },\n  \"sampling\": {\n    \"temperature\": 1.0,\n    \"top_p\": 1.0,\n    \"min_p\": 0.005\n  }\n}",
+      "command": "# Active engine runtime switches\nexport NCX_SPEC_CPU=\"0\"\nexport NCX_SPEC_SAMPLED=\"1\"\n\n# Launch server\nCPU_RANGE=\"${CPU_RANGE:-0-11}\"\nPORT=\"${PORT:-8080}\"\nSTRATA_NCX_PYTHON=\"/path/to/strata_ncx_python\"\nSTRATA_NCX_VISION_CONFIG=\"/path/to/strata_ncx_vision_config\"\nSTRATA_NCX_VISION_SERVER=\"/path/to/strata_ncx_vision_server\"\n\ntaskset -c \"$CPU_RANGE\" \"$STRATA_NCX_PYTHON\" \\\n  \"$STRATA_NCX_VISION_SERVER\" \\\n  --engine strata \\\n  --config \"$STRATA_NCX_VISION_CONFIG\" \\\n  --fit-max-tokens \\\n  --host 127.0.0.1 \\\n  --port \"$PORT\"\n\n# Portable engine JSON config excerpt\n{\n  \"exe\": \"./vendor/adastrata-releases/61b8529a5b7900407ed8c091446a1ce577b3650f16d4467cf6f2e8f6559cc29e/strata-nemochonk\",\n  \"args\": [\n    \"--model\",\n    \"/path/to/model.gguf\",\n    \"--ctx\",\n    \"131072\",\n    \"--kv\",\n    \"q8_0\",\n    \"--dmtp5\",\n    \"/path/to/file\",\n    \"--conversation-cache-mib\",\n    \"6144\",\n    \"--conversation-cache-slots\",\n    \"8\",\n    \"--conversation-cache-ckpts\",\n    \"3\"\n  ],\n  \"env\": {\n    \"NCX_SPEC_CPU\": \"0\",\n    \"NCX_SPEC_SAMPLED\": \"1\"\n  },\n  \"sampling\": {\n    \"temperature\": 1.0,\n    \"top_p\": 1.0,\n    \"min_p\": 0.005\n  }\n}",
       "engineConfig": {
-        "exe": "./vendor/adastrata-releases/9bc0f0910d14cfe5c2874e0a98033ad61523093e0481645dac424ebaf3e55f98/strata-nemochonk",
+        "exe": "./vendor/adastrata-releases/61b8529a5b7900407ed8c091446a1ce577b3650f16d4467cf6f2e8f6559cc29e/strata-nemochonk",
         "args": [
           "--model",
           "/path/to/model.gguf",
@@ -698,7 +756,7 @@ window.L3MS_DASHBOARD = {
         }
       },
       "sourceUrl": "https://github.com/carteakey/l3ms/blob/main/llama-swap.yaml",
-      "benchmarkUrl": "https://github.com/carteakey/l3ms/blob/main/logs/results/nemochonk-iq3s-strata-0244-20261225/README.md"
+      "benchmarkUrl": "https://github.com/carteakey/l3ms/blob/main/logs/results/ncx-0247-ports-20261230/README.md"
     },
     {
       "profileSignature": "sha256:f53a1da2aa0ed1824f856987e8eea9f50c0331da343649cf1f76a0f6d836c849",
@@ -1260,135 +1318,6 @@ window.L3MS_DASHBOARD = {
       "benchmarkUrl": "https://github.com/carteakey/l3ms/blob/main/logs/results/muse-glimmer-kld-20261222/README.md"
     },
     {
-      "profileSignature": "sha256:ec03d4ab95913885949e151ba54805d752c8aa484cdfd02a6413bbd755631615",
-      "displayName": "NemoChonk 95B-A7B (MegaChonk v2.1.0 \u00b7 128K)",
-      "summary": "Mistral's 95B-A7B MoE in its native MXFP4 format on an RTX 4070 12 GB, 128K context. Missing experts are split between the CPU and PCIe: 48.6 t/s on short prompts with 25 pinned layers. In a same-run comparison the split wrote about 24% faster. Quality gate: KLD 0.0033, limit 0.013. Finds 8 of 8 codes at 122K.",
-      "role": "Large MoE (native MXFP4 \u00b7 128K \u00b7 CPU/PCIe split)",
-      "tier": "burst",
-      "engine": "llama.cpp-chonk",
-      "modalities": [
-        "Language"
-      ],
-      "vramGb": 11.6,
-      "ramGb": 46.0,
-      "diskGb": 49.7,
-      "tps": 48.6,
-      "pp": 1037.0,
-      "testedContext": "128k",
-      "cacheState": "q8_0 KV; 131,072 context; -b 4096 -ub 2048; auto B1-fixed partial CUDA_Host pin (6 GiB reserve, direct I/O off); --cache-ram 0; --moe-cache-fit -fitt 512; BORROW=0; prefill stream + warmup",
-      "llamaCppCommit": "carteakey/megachonk megachonk-v2.1.0 (c9fca8d: chonk.cpp v2.1.0 + partial pinning + streaming prefill + sparse attention + chat parser). Speeds above were measured on 5355c51 (v2.0.0)",
-      "quant": "MXFP4_MOE (Q8_0 trunk)",
-      "tags": [
-        "MoE",
-        "MXFP4",
-        "MegaChonk",
-        "128k",
-        "Partial host pin"
-      ],
-      "benchmark": "logs/results/nemochonk-dflash2-20261222/README.md",
-      "id": "nemochonk-95b-a7b",
-      "name": "NemoChonk 95B-A7B (MegaChonk v2.1.0 \u00b7 128K)",
-      "description": "Mistral's 95B-A7B MoE in its native MXFP4 format on an RTX 4070 12 GB, 128K context. Missing experts are split between the CPU and PCIe: 48.6 t/s on short prompts with 25 pinned layers. In a same-run comparison the split wrote about 24% faster. Quality gate: KLD 0.0033, limit 0.013. Finds 8 of 8 codes at 122K.",
-      "preload": false,
-      "aliases": [
-        "nemochonk-mxfp4",
-        "nemochonk-chonk",
-        "megachonk"
-      ],
-      "context": "128k",
-      "resolvedProfile": {
-        "engineId": "nemochonk-chonk-serve.sh",
-        "engineKind": "other",
-        "quant": null,
-        "drafter": "none",
-        "kvType": null,
-        "context": "Custom",
-        "preload": false,
-        "env": {}
-      },
-      "evidence": {
-        "scope": "local",
-        "pp": 1037.0,
-        "tg": 48.6,
-        "testedContext": "128k",
-        "cacheState": "q8_0 KV; 131,072 context; -b 4096 -ub 2048; auto B1-fixed partial CUDA_Host pin (6 GiB reserve, direct I/O off); --cache-ram 0; --moe-cache-fit -fitt 512; BORROW=0; prefill stream + warmup",
-        "draftAcceptance": null,
-        "llamaCppCommit": "carteakey/megachonk megachonk-v2.1.0 (c9fca8d: chonk.cpp v2.1.0 + partial pinning + streaming prefill + sparse attention + chat parser). Speeds above were measured on 5355c51 (v2.0.0)",
-        "benchmarkCommand": "logs/results/nemochonk-dflash2-20261222/README.md"
-      },
-      "recipeKind": "llama.cpp",
-      "recipeLabel": "Portable llama.cpp command",
-      "command": "MODEL_PATH=\"/path/to/model.gguf\"\nCPU_RANGE=\"${CPU_RANGE:-0-11}\"\nPORT=\"${PORT:-8080}\"\nL3MS_ROOT=\"/path/to/l3ms_root\"\n\n${L3MS_ROOT}/maintenance/nemochonk-chonk-serve.sh \\\n  -m \"$MODEL_PATH\" \\\n  --alias nemochonk-95b-a7b \\\n  -ngl 99 --fit off -fa on -ctk q8_0 -ctv q8_0 \\\n  -c 131072 -np 1 -b 4096 -ub 2048 \\\n  --cache-ram 0 \\\n  --cpu-moe -ot token_embd\\.weight=CPU \\\n  --moe-cache-fit -fitt 512 --moe-cache-cpu-share 0.00 \\\n  --reasoning-effort high --no-warmup -lv 4 \\\n  -t 10 -tb 16 --jinja \\\n  --chat-template-file ${L3MS_ROOT}/vendor/llama.cpp-chonk-v21/models/templates/mistralai-NemoChonk.jinja \\\n  --host 127.0.0.1 --port \"$PORT\"",
-      "engineConfig": null,
-      "sourceUrl": "https://github.com/carteakey/l3ms/blob/main/llama-swap.yaml",
-      "benchmarkUrl": "https://github.com/carteakey/l3ms/blob/main/logs/results/nemochonk-dflash2-20261222/README.md"
-    },
-    {
-      "profileSignature": "sha256:323c257c01d2d303808a282c1c5fab074d19a3aa97f0fd3ede7972aeeabb741a",
-      "displayName": "NemoChonk 95B-A7B Vision (MegaChonk v2.1.0 \u00b7 128K \u00b7 CPU mmproj)",
-      "summary": "Multimodal peer for nemochonk-95b-a7b on MegaChonk v2.1.0 with the AtomicChat BF16 mmproj kept on host RAM (--no-mmproj-offload): image encodes run on the CPU and spend no GPU VRAM, so multi-image requests cannot exhaust the card. Switched from --mmproj-on-demand on 2026-12-23 after a CUDA out-of-memory in the GPU encode graph; -fitt 512 now matches the text profile. Measured live on the router 2026-12-23: 985 t/s prefill at 4K tokens, 1,016 t/s at 16K, 44.6 t/s decode; a 512px image encodes on the CPU in about 5-8 s idle (32-66 s under load). Results: docs/nemochonk-95b-a7b-internal.md",
-      "role": "Large multimodal MoE (native MXFP4 \u00b7 128K \u00b7 CPU vision)",
-      "tier": "burst",
-      "engine": "llama.cpp-chonk",
-      "modalities": [
-        "Language",
-        "Vision"
-      ],
-      "vramGb": 11.4,
-      "ramGb": 49.2,
-      "diskGb": 52.9,
-      "tps": 44.6,
-      "pp": 985.3,
-      "testedContext": "128k",
-      "cacheState": "q8_0 KV; 131,072 context; -b 4096 -ub 2048; --no-mmproj-offload (BF16 encoder on host RAM, CPU encode); auto B1-fixed partial CUDA_Host pin (9,444 MiB reserve, direct I/O off); --cache-ram 0; --moe-cache-fit -fitt 512; BORROW=0",
-      "llamaCppCommit": "carteakey/megachonk megachonk-v21-p0 (5355c51: chonk.cpp v2.0.0 + partial pinning + streaming prefill + sparse attention + chat parser)",
-      "quant": "MXFP4_MOE + mmproj-BF16",
-      "tags": [
-        "MoE",
-        "Vision",
-        "MXFP4",
-        "MegaChonk",
-        "128k",
-        "CPU vision"
-      ],
-      "benchmark": "logs/results/megachonk-v20-20261221/README.md",
-      "id": "nemochonk-95b-a7b-vision",
-      "name": "NemoChonk 95B-A7B Vision (MegaChonk v2.1.0 \u00b7 128K \u00b7 CPU mmproj)",
-      "description": "Multimodal peer for nemochonk-95b-a7b on MegaChonk v2.1.0 with the AtomicChat BF16 mmproj kept on host RAM (--no-mmproj-offload): image encodes run on the CPU and spend no GPU VRAM, so multi-image requests cannot exhaust the card. Switched from --mmproj-on-demand on 2026-12-23 after a CUDA out-of-memory in the GPU encode graph; -fitt 512 now matches the text profile. Measured live on the router 2026-12-23: 985 t/s prefill at 4K tokens, 1,016 t/s at 16K, 44.6 t/s decode; a 512px image encodes on the CPU in about 5-8 s idle (32-66 s under load). Results: docs/nemochonk-95b-a7b-internal.md",
-      "preload": false,
-      "aliases": [
-        "nemochonk-vision",
-        "megachonk-vision"
-      ],
-      "context": "128k",
-      "resolvedProfile": {
-        "engineId": "nemochonk-chonk-serve.sh",
-        "engineKind": "other",
-        "quant": null,
-        "drafter": "none",
-        "kvType": null,
-        "context": "Custom",
-        "preload": false,
-        "env": {}
-      },
-      "evidence": {
-        "scope": "local",
-        "pp": 985.3,
-        "tg": 44.6,
-        "testedContext": "128k",
-        "cacheState": "q8_0 KV; 131,072 context; -b 4096 -ub 2048; --no-mmproj-offload (BF16 encoder on host RAM, CPU encode); auto B1-fixed partial CUDA_Host pin (9,444 MiB reserve, direct I/O off); --cache-ram 0; --moe-cache-fit -fitt 512; BORROW=0",
-        "draftAcceptance": null,
-        "llamaCppCommit": "carteakey/megachonk megachonk-v21-p0 (5355c51: chonk.cpp v2.0.0 + partial pinning + streaming prefill + sparse attention + chat parser)",
-        "benchmarkCommand": "logs/results/megachonk-v20-20261221/README.md"
-      },
-      "recipeKind": "llama.cpp",
-      "recipeLabel": "Portable llama.cpp command",
-      "command": "MODEL_PATH=\"/path/to/model.gguf\"\nCPU_RANGE=\"${CPU_RANGE:-0-11}\"\nPORT=\"${PORT:-8080}\"\nL3MS_ROOT=\"/path/to/l3ms_root\"\nMMPROJ_PATH=\"/path/to/mmproj.gguf\"\n\n${L3MS_ROOT}/maintenance/nemochonk-chonk-serve.sh \\\n  -m \"$MODEL_PATH\" \\\n  --mmproj \"$MMPROJ_PATH\" \\\n  --no-mmproj-offload \\\n  --alias nemochonk-95b-a7b-vision \\\n  -ngl 99 --fit off -fa on -ctk q8_0 -ctv q8_0 \\\n  -c 131072 -np 1 -b 4096 -ub 2048 \\\n  --cache-ram 0 \\\n  --cpu-moe -ot token_embd\\.weight=CPU \\\n  --moe-cache-fit -fitt 512 --moe-cache-cpu-share 0.00 \\\n  --reasoning-effort high --no-warmup -lv 4 \\\n  -t 10 -tb 16 --jinja \\\n  --chat-template-file ${L3MS_ROOT}/vendor/llama.cpp-chonk-v21/models/templates/mistralai-NemoChonk.jinja \\\n  --host 127.0.0.1 --port \"$PORT\"",
-      "engineConfig": null,
-      "sourceUrl": "https://github.com/carteakey/l3ms/blob/main/llama-swap.yaml",
-      "benchmarkUrl": "https://github.com/carteakey/l3ms/blob/main/logs/results/megachonk-v20-20261221/README.md"
-    },
-    {
       "profileSignature": "sha256:6259b15a4bb34d4a284e44c987fe0b310bd3ac366d75fff8566a871fae5e5945",
       "displayName": "Humanizer 12B",
       "summary": "Fine-tuned Gemma 4 12B rewriter that turns AI drafts into natural human prose while preserving facts, numbers, dates, and names. Fits 100% in VRAM at 29.4 t/s.",
@@ -1896,42 +1825,42 @@ window.L3MS_DASHBOARD = {
         "id": "strata-ncx",
         "shortName": "Strata ncx",
         "runs": "NemoChonk 95B IQ3_S",
-        "name": "adastrata ncx (carteakey/adastrata develop, v0.2.44 base)",
-        "role": "Daily NemoChonk 95B-A7B engine",
+        "name": "adastrata ncx (carteakey/adastrata develop, v0.2.44 + v0.2.47 ports)",
+        "role": "Fast-swap 3-bit NemoChonk 95B-A7B fallback engine",
         "targets": [
           "nemochonk-95b-a7b-iq3s",
           "nemochonk-95b-a7b-iq3s-vision"
         ],
-        "arch": "Ada Lovelace sm_89 \u00b7 CUDA 13 \u00b7 vendor/adastrata-releases/<sha256>/strata-nemochonk (daily, paired ncx-0244 Python control), vendor/strata-ncx-topk/build-ada/ncx (text-only fallback)",
+        "arch": "Ada Lovelace sm_89 \u00b7 CUDA 13 \u00b7 vendor/adastrata-releases/<sha256>/strata-nemochonk (90a1ee765, paired ncx-0244 Python control), vendor/strata-ncx-topk/build-ada/ncx (text-only fallback)",
         "commitStack": [
-          "Daily: carteakey/adastrata develop (e48a72cf4, Strata v0.2.44 / engine 0.1.96 base) with PRs 11638, 10932, 10758, d65c59f33 (GPU-borrowed image STOP cancellation), and 7bde81d64 (--conversation-cache-ckpts 3, -61.4% parked RAM)",
+          "Fallback vision: carteakey/adastrata develop (90a1ee765: Strata v0.2.44 base + v0.2.47 #12228 prefetch + P18/P19/P16 NCX_IQ_PP_INT8, d65c59f33 GPU-borrowed image STOP cancellation, and 7bde81d64 --conversation-cache-ckpts 3)",
           "Text-only fallback: v0.2.42 (engine 0.1.94)",
           "Upstream PRs 11440 (drafting crash fix), 11442 (GPU zero-lane skip), 11446 (AVX-VNNI CPU experts), and 11136 (faster long-context search)",
-          "Local fix: wait for the PCIe link to wake up before measuring it; q8_0 full-vocab KLD 0.000000 vs ncx 0.2.44 on 1,024 positions"
+          "Local fix: wait for the PCIe link to wake up before measuring it; 1,024-pos q8_0 full-vocab KLD 0.0034 vs e48a72cf4 (0.0000 with NCX_IQ_PP_INT8=0)"
         ],
-        "highlights": "Runs NemoChonk 95B-A7B IQ3_S at about 78 t/s with MTP and about 2,000 t/s prefill at 18K tokens. It reads 24 to 27% faster than on 0.2.42.",
-        "policy": "Kept apart from the Qwen4 and PolyStrata trees. Only GSQ-RCO GGUFs and .strata packs run on ncx; the MXFP4 build stays on MegaChonk."
+        "highlights": "Runs NemoChonk 95B-A7B IQ3_S at 74.3 t/s daily-sampled (79.4 t/s greedy) with DMTP-5, 2,032 t/s prefill at 18K, 2.17 s GPU-borrowed vision, and 0.29 s 16K chat switchback.",
+        "policy": "Kept apart from the Qwen4 and PolyStrata trees. Runs GSQ-RCO-IQ3_S as the fast-swap 3-bit fallback behind NimbleChonk."
       },
       {
-        "id": "llama.cpp-chonk",
-        "shortName": "MegaChonk",
-        "runs": "NemoChonk 95B",
-        "name": "MegaChonk (carteakey/megachonk, chonk.cpp v2.1.0)",
-        "role": "NemoChonk 95B-A7B engine",
+        "id": "nimblechonk",
+        "shortName": "NimbleChonk",
+        "runs": "NemoChonk 95B (native MXFP4)",
+        "name": "NimbleChonk (hamb1y/nimblechonk v1.2.5 + local PRs #11 to #13)",
+        "role": "Daily native MXFP4 NemoChonk 95B-A7B engine",
         "targets": [
-          "nemochonk-95b-a7b",
-          "nemochonk-95b-a7b-vision"
+          "nemochonk-95b-a7b-nimble"
         ],
-        "arch": "CUDA + CPU \u00b7 branch megachonk-v2.1.0 (c9fca8d) \u00b7 vendor/llama.cpp-chonk-v21",
+        "arch": "Ada sm_89 CUDA + AVX-VNNI + io_uring \u00b7 branch pr-all (0abacb9) \u00b7 vendor/nimblechonk-prs",
         "commitStack": [
-          "chonk.cpp v2.1.0, a llama.cpp fork that caches the most-used experts on the GPU",
-          "Partial pinning: keeps as many layers as fit in fast system memory, with a RAM reserve",
-          "CPU/PCIe split: experts missing from the GPU are shared between the CPU and the PCIe link",
-          "Streaming prefill, sparse attention and a NemoChonk chat parser",
-          "Checkpoint before the last user message, so a long system prompt is not read again"
+          "hamb1y/nimblechonk v1.2.5: native MXFP4 .ncxmodel loader, compact 39.2 GiB RAM arena (0 SSD), progressive FP8 KV in VRAM, built-in MTP drafting",
+          "MXFP8 GDP (--gdp-nvfp4 off): cuts 4,088-pos full-vocab KLD 37% to 0.0077 (96.5% top-1, -0.21% PPL vs llama.cpp f16)",
+          "PR #11: tool_choice, response_format.json_schema, CLI overrides, and mix0_cache",
+          "PR #12: Pi compaction consecutive assistant normalization, tool-result [IMG] rendering, effort and reasoning budgets",
+          "PR #13: GPU-borrowed Pixtral ViT vision encoder (5.21 s on 1288x728, 0 s cached) with CPU fallback",
+          "RAM-backed /dev/shm/nimble-kv spillover cache (0.43 s 16K chat switchback, 110 MiB/chat, zero SSD wear)"
         ],
-        "highlights": "Runs a 95B model from about 50 GB of files on a 12 GB card: 48.6 t/s on short prompts at 128K context. In the v2.1.0 test it wrote at 52 t/s, level with the older build beside it. A new question on the same long prompt starts in 0.23 s instead of 2 to 3 s.",
-        "policy": "Needs about 48.7 GB of free RAM before it starts. With less, it rereads the model from disk and slows down a lot. The v2.0.0 build (5355c51) is kept as the way back."
+        "highlights": "Daily native MXFP4 engine: 104.2 t/s matched daily-sampled (87.1 t/s and 2,109 t/s prefill at 122K, 8/8 vault recall), 0.0077 KLD, 0.00 idle cores, and ~17 GiB host RAM left free.",
+        "policy": "Replaces MegaChonk as the daily NemoChonk engine. Tracks hamb1y/nimblechonk upstream once PRs #11 to #13 land."
       },
       {
         "id": "llama.cpp-master",

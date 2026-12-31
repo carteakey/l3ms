@@ -223,9 +223,9 @@
     },
     "nemochonk-95b-a7b-iq3s": {
       "profileSignature": "sha256:105618e5f7626b08f740faa161b8ee57d9c1590cfe1baf64d06a92a1a5899cde",
-      "displayName": "NemoChonk 95B-A7B IQ3_S (Strata ncx · 128K · MTP)",
+      "displayName": "NemoChonk 95B-A7B IQ3_S (Strata ncx \u00b7 128K \u00b7 MTP)",
       "summary": "Text-only fallback for the vision profile, on an RTX 4070 12 GB: ISTA-DASLab GSQ-RCO IQ3_S on Strata's ncx engine with DMTP-5 drafting, 128K context. 76.5 t/s on a coding prompt at temperature 1.0 and about 1,580 t/s prefill at 18K tokens. Found 8 of 8 codes at 116K. Against the MXFP4 reference: KLD 0.042, same top token 92.8%, perplexity about 3% higher.",
-      "role": "Large MoE (GSQ-RCO IQ3_S · 128K · MTP)",
+      "role": "Large MoE (GSQ-RCO IQ3_S \u00b7 128K \u00b7 MTP)",
       "tier": "burst",
       "engine": "strata-ncx",
       "modalities": [
@@ -250,10 +250,10 @@
       "benchmark": "logs/results/nemochonk-iq3s-strata-20261224/README.md"
     },
     "nemochonk-95b-a7b-iq3s-vision": {
-      "profileSignature": "sha256:0196a49e32dd7f9c327d53b0a1066fe4f44649c1f94d61fdaeebef74886aa3cb",
-      "displayName": "NemoChonk 95B-A7B IQ3_S Vision (Strata ncx · 128K · MTP)",
+      "profileSignature": "sha256:1b3a0e62679e3a1777e485988b6135fecc6b8f16bdce7484c34a9e6be37c18a2",
+      "displayName": "NemoChonk 95B-A7B IQ3_S Vision (Strata ncx \u00b7 128K \u00b7 MTP)",
       "summary": "The daily 3-bit NemoChonk, for text and images. A 1288x728 screenshot is read in 2.0 s by borrowing VRAM for a moment, against 58.6 s on the CPU, and drafting stays on. Reads pictures that tools return. Text quality is identical to the text-only profile.",
-      "role": "Large multimodal MoE (GSQ-RCO IQ3_S · 128K · MTP)",
+      "role": "Large multimodal MoE (GSQ-RCO IQ3_S \u00b7 128K \u00b7 MTP)",
       "tier": "burst",
       "engine": "strata-ncx",
       "modalities": [
@@ -277,65 +277,36 @@
         "128k",
         "MTP"
       ],
-      "benchmark": "logs/results/nemochonk-iq3s-strata-0244-20261225/README.md"
+      "benchmark": "logs/results/ncx-0247-ports-20261230/README.md"
     },
-    "nemochonk-95b-a7b": {
-      "profileSignature": "sha256:ec03d4ab95913885949e151ba54805d752c8aa484cdfd02a6413bbd755631615",
-      "displayName": "NemoChonk 95B-A7B (MegaChonk v2.1.0 · 128K)",
-      "summary": "Mistral's 95B-A7B MoE in its native MXFP4 format on an RTX 4070 12 GB, 128K context. Missing experts are split between the CPU and PCIe: 48.6 t/s on short prompts with 25 pinned layers. In a same-run comparison the split wrote about 24% faster. Quality gate: KLD 0.0033, limit 0.013. Finds 8 of 8 codes at 122K.",
-      "role": "Large MoE (native MXFP4 · 128K · CPU/PCIe split)",
+    "nemochonk-95b-a7b-nimble": {
+      "profileSignature": "sha256:d68307db00a7b0209fa8e2ca086e41e6ae4432ed08d092c97bc28ff3fa4a10af",
+      "displayName": "NemoChonk 95B-A7B (NimbleChonk pr-all \u00b7 MXFP8 GDP \u00b7 128K \u00b7 MTP)",
+      "summary": "Daily Mistral 95B-A7B MoE in native MXFP4 (.ncxmodel format) on NimbleChonk pr-all with MXFP8 GDP (--gdp-nvfp4 off), lossless two-pass BF16 head, progressive FP8 KV in VRAM, built-in MTP drafting, GPU-borrowed vision with CPU fallback (5.21 s on 1288x728, 0 s cached), offline mode, and a RAM-backed /dev/shm multi-chat spillover cache (0.43 s 16K switchback, zero SSD wear). Measured on RTX 4070 12 GB in 100% RAM mode (1,758 VRAM + 12,578 RAM + 0 SSD, 16.9 GiB RAM free): 104.2 t/s matched daily-sampled (101.6 t/s greedy; 91.8 t/s earlier 4-prompt mean), 20K/122K recall 8/8 at 87.9 / 87.1 t/s decode and 1,735 / 2,109 t/s prefill, 4,088-pos full-vocab KLD 0.0077 (96.5% top-1, -0.21% PPL vs llama.cpp f16). Results: logs/results/nemochonk-matched-parity-20261231/README.md",
+      "role": "Daily Large MoE (native MXFP4 \u00b7 128K \u00b7 NimbleChonk \u00b7 MTP)",
       "tier": "burst",
-      "engine": "llama.cpp-chonk",
-      "modalities": [
-        "Language"
-      ],
-      "vramGb": 11.6,
-      "ramGb": 46.0,
-      "diskGb": 49.7,
-      "tps": 48.6,
-      "pp": 1037.0,
-      "testedContext": "128k",
-      "cacheState": "q8_0 KV; 131,072 context; -b 4096 -ub 2048; auto B1-fixed partial CUDA_Host pin (6 GiB reserve, direct I/O off); --cache-ram 0; --moe-cache-fit -fitt 512; BORROW=0; prefill stream + warmup",
-      "llamaCppCommit": "carteakey/megachonk megachonk-v2.1.0 (c9fca8d: chonk.cpp v2.1.0 + partial pinning + streaming prefill + sparse attention + chat parser). Speeds above were measured on 5355c51 (v2.0.0)",
-      "quant": "MXFP4_MOE (Q8_0 trunk)",
-      "tags": [
-        "MoE",
-        "MXFP4",
-        "MegaChonk",
-        "128k",
-        "Partial host pin"
-      ],
-      "benchmark": "logs/results/nemochonk-dflash2-20261222/README.md"
-    },
-    "nemochonk-95b-a7b-vision": {
-      "profileSignature": "sha256:323c257c01d2d303808a282c1c5fab074d19a3aa97f0fd3ede7972aeeabb741a",
-      "displayName": "NemoChonk 95B-A7B Vision (MegaChonk v2.1.0 · 128K · CPU mmproj)",
-      "summary": "Multimodal peer for nemochonk-95b-a7b on MegaChonk v2.1.0 with the AtomicChat BF16 mmproj kept on host RAM (--no-mmproj-offload): image encodes run on the CPU and spend no GPU VRAM, so multi-image requests cannot exhaust the card. Switched from --mmproj-on-demand on 2026-12-23 after a CUDA out-of-memory in the GPU encode graph; -fitt 512 now matches the text profile. Measured live on the router 2026-12-23: 985 t/s prefill at 4K tokens, 1,016 t/s at 16K, 44.6 t/s decode; a 512px image encodes on the CPU in about 5-8 s idle (32-66 s under load). Results: docs/nemochonk-95b-a7b-internal.md",
-      "role": "Large multimodal MoE (native MXFP4 · 128K · CPU vision)",
-      "tier": "burst",
-      "engine": "llama.cpp-chonk",
+      "engine": "nimblechonk",
       "modalities": [
         "Language",
         "Vision"
       ],
-      "vramGb": 11.4,
-      "ramGb": 49.2,
-      "diskGb": 52.9,
-      "tps": 44.6,
-      "pp": 985.3,
+      "vramGb": 11.5,
+      "ramGb": 39.2,
+      "diskGb": 53.0,
+      "tps": 104.2,
+      "pp": 2109.3,
       "testedContext": "128k",
-      "cacheState": "q8_0 KV; 131,072 context; -b 4096 -ub 2048; --no-mmproj-offload (BF16 encoder on host RAM, CPU encode); auto B1-fixed partial CUDA_Host pin (9,444 MiB reserve, direct I/O off); --cache-ram 0; --moe-cache-fit -fitt 512; BORROW=0",
-      "llamaCppCommit": "carteakey/megachonk megachonk-v21-p0 (5355c51: chonk.cpp v2.0.0 + partial pinning + streaming prefill + sparse attention + chat parser)",
-      "quant": "MXFP4_MOE + mmproj-BF16",
+      "cacheState": "Progressive FP8 KV in VRAM; 131,072 context; compact RAM expert arena (experts2.ncx); Radix RAM trie + /dev/shm/nimble-kv tmpfs spillover (4 GiB cap, zero SSD wear); --offline",
+      "llamaCppCommit": "hamb1y/nimblechonk v1.2.5 (1bcd162) + local pr-all (0abacb9: Pi compaction, tool-result [IMG], effort/budget, tool_choice/json_schema, CLI flags, GPU-borrowed vision)",
+      "quant": "Native MXFP4 (.ncxmodel, MXFP8 GDP, BF16 head2)",
       "tags": [
         "MoE",
-        "Vision",
         "MXFP4",
-        "MegaChonk",
+        "NimbleChonk",
         "128k",
-        "CPU vision"
+        "MTP"
       ],
-      "benchmark": "logs/results/megachonk-v20-20261221/README.md"
+      "benchmark": "logs/results/nimblechonk-eval-20261230/README.md"
     },
     "muse-glimmer-1.5-30b": {
       "profileSignature": "sha256:976457e662b07e502185b782a14a90d2281045ec8b743222a81b49b0593e3ac3",
@@ -535,24 +506,18 @@
       ]
     },
     {
-      "modelId": "nemochonk-95b-a7b",
-      "name": "NemoChonk 95B, original format",
-      "bestFor": "best NemoChonk quality",
-      "use": "Found 8 of 8 hidden codes in a 122K-token test.",
-      "quant": "MXFP4_MOE",
+      "modelId": "nemochonk-95b-a7b-nimble",
+      "name": "NemoChonk 95B, original format (NimbleChonk)",
+      "bestFor": "best NemoChonk quality + speed",
+      "use": "Daily native MXFP4 at 104.2 t/s matched daily-sampled (87.1 t/s @ 122K, 2,109 t/s prefill), 0.0077 KLD, 0.43 s 16K switchback via /dev/shm, 8/8 vault codes at 122K, and 5.21 s 1288x728 GPU-borrowed vision.",
+      "quant": "Native MXFP4 (.ncxmodel, MXFP8 GDP, BF16 head2)",
       "guideUrl": "https://carteakey.dev/blog/local-inference/nemochonk-95b-on-an-rtx-4070/",
       "downloads": [
         {
-          "what": "Model, part 1",
-          "repo": "AtomicChat/NemoChonk-Nano-95B-A7B-GGUF",
-          "file": "NemoChonk-Nano-95B-A7B-Preview-MXFP4_MOE/NemoChonk-Nano-95B-A7B-Preview-MXFP4_MOE-00001-of-00002.gguf",
-          "gb": 31.3
-        },
-        {
-          "what": "Model, part 2",
-          "repo": "AtomicChat/NemoChonk-Nano-95B-A7B-GGUF",
-          "file": "NemoChonk-Nano-95B-A7B-Preview-MXFP4_MOE/NemoChonk-Nano-95B-A7B-Preview-MXFP4_MOE-00002-of-00002.gguf",
-          "gb": 22.1
+          "what": "Pre-packed Base NCX bundle",
+          "repo": "Hamb1y/NemoChonk-Nano-95B-A7B-Base-NCX",
+          "file": ".",
+          "gb": 53.0
         }
       ]
     }
@@ -567,7 +532,7 @@
       "engine": "ComfyUI",
       "quant": "INT8 ConvRot + Pruned Q4_K_M",
       "tier": "burst",
-      "headline": "8.83 s / 1024px · Photoreal Q4_K_M",
+      "headline": "8.83 s / 1024px \u00b7 Photoreal Q4_K_M",
       "subline": "Fast 8-step turbo generation with Qwen-Image-2.1 plus photorealistic multi-ref images via MiniMax-H3-Image Q4_K_M and FLUX.3 Klein.",
       "vramGb": 10.5,
       "ramGb": 4.0
@@ -623,7 +588,7 @@
       "engine": "audio.cpp",
       "quant": "Q8_0 (static eSpeak-ng)",
       "tier": "co-resident",
-      "headline": "0 GiB VRAM · Instant CPU TTS",
+      "headline": "0 GiB VRAM \u00b7 Instant CPU TTS",
       "subline": "Always-on multilingual voice synthesis (54 preset voices) on CPU E-cores for instant speech with zero GPU switchover.",
       "vramGb": 0.0,
       "ramGb": 0.1
@@ -637,7 +602,7 @@
       "engine": "llama.cpp-master",
       "quant": "Q8_0 (768-dim)",
       "tier": "co-resident",
-      "headline": "0 GiB VRAM · E-cores 12-15",
+      "headline": "0 GiB VRAM \u00b7 E-cores 12-15",
       "subline": "Always-on 768-dim semantic search embeddings running permanently on CPU E-cores without ever evicting GPU VRAM.",
       "vramGb": 0.0,
       "ramGb": 0.6
@@ -651,7 +616,7 @@
       "engine": "llama.cpp-d3",
       "quant": "Q8_0 (CPU E-cores)",
       "tier": "co-resident",
-      "headline": "0 GiB VRAM · /v1/systemone",
+      "headline": "0 GiB VRAM \u00b7 /v1/systemone",
       "subline": "Always-on 2B structured triage and routing (/v1/systemone) on CPU E-cores so fast decisions never evict your active GPU model.",
       "vramGb": 0.0,
       "ramGb": 2.2
@@ -688,7 +653,7 @@
   "roofline": {
     "measuredDate": "2026-12-08",
     "usableVramGib": 11.64,
-    "gpuGeometry": "46 SMs · 36 MiB L2 · sm_89 (Ada Lovelace)",
+    "gpuGeometry": "46 SMs \u00b7 36 MiB L2 \u00b7 sm_89 (Ada Lovelace)",
     "hardwareBaselines": [
       {
         "path": "VRAM Bandwidth (D2D 512 MiB)",
@@ -857,7 +822,7 @@
   },
   "hardwareTuning": {
     "node": "yeti-cachy",
-    "osKernel": "CachyOS Linux · CUDA 13.5 · NVIDIA Driver 620.73.04",
+    "osKernel": "CachyOS Linux \u00b7 CUDA 13.5 \u00b7 NVIDIA Driver 620.73.04",
     "storage": "Dedicated NVMe ext4 model volume + symlinks for PLE streaming and weights",
     "findings": [
       {

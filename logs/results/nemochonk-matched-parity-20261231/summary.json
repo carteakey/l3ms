@@ -1,0 +1,449 @@
+{
+  "out": "/tmp/l3ms-run-matched-1ic2xdsy",
+  "host": {
+    "mem_avail_start_mib": 54557,
+    "gpu_start": {
+      "used_mib": 174,
+      "free_mib": 11751
+    }
+  },
+  "basalt_int8_hostkv": {
+    "warmup_wall_s": 23.96,
+    "gpu_loaded": {
+      "used_mib": 11084,
+      "free_mib": 841
+    },
+    "mem_avail_loaded_mib": 6433,
+    "greedy": {
+      "mean_tps": 87.68,
+      "median_tps": 88.84,
+      "rows": [
+        {
+          "id": "arch",
+          "prompt_tokens": 56,
+          "completion_tokens": 512,
+          "ttft_s": 0.548,
+          "tg_tps": 83.29,
+          "finish": "length"
+        },
+        {
+          "id": "rust",
+          "prompt_tokens": 56,
+          "completion_tokens": 512,
+          "ttft_s": 0.537,
+          "tg_tps": 89.72,
+          "finish": "length"
+        },
+        {
+          "id": "pybug",
+          "prompt_tokens": 70,
+          "completion_tokens": 495,
+          "ttft_s": 0.608,
+          "tg_tps": 89.65,
+          "finish": "stop"
+        },
+        {
+          "id": "json",
+          "prompt_tokens": 49,
+          "completion_tokens": 355,
+          "ttft_s": 0.437,
+          "tg_tps": 88.04,
+          "finish": "stop"
+        }
+      ]
+    },
+    "sampled": {
+      "mean_tps": 85.95,
+      "median_tps": 86.27,
+      "rows": [
+        {
+          "id": "arch",
+          "prompt_tokens": 56,
+          "completion_tokens": 512,
+          "ttft_s": 0.475,
+          "tg_tps": 80.1,
+          "finish": "length"
+        },
+        {
+          "id": "rust",
+          "prompt_tokens": 56,
+          "completion_tokens": 512,
+          "ttft_s": 0.5,
+          "tg_tps": 84.41,
+          "finish": "length"
+        },
+        {
+          "id": "pybug",
+          "prompt_tokens": 70,
+          "completion_tokens": 439,
+          "ttft_s": 0.569,
+          "tg_tps": 91.17,
+          "finish": "stop"
+        },
+        {
+          "id": "json",
+          "prompt_tokens": 49,
+          "completion_tokens": 363,
+          "ttft_s": 0.43,
+          "tg_tps": 88.12,
+          "finish": "stop"
+        }
+      ]
+    },
+    "chat_switch_16k": {
+      "chat_a_turn1": {
+        "prompt_tokens": 15846,
+        "ttft_s": 6.397,
+        "pp_tps": 2477.1,
+        "tg_tps": 64.77,
+        "ok": true
+      },
+      "chat_b_turn1": {
+        "prompt_tokens": 16145,
+        "ttft_s": 6.416,
+        "pp_tps": 2516.4,
+        "tg_tps": 86.34,
+        "ok": true
+      },
+      "chat_a_turn2_switchback": {
+        "prompt_tokens": 15881,
+        "ttft_s": 0.264,
+        "tg_tps": 100.01,
+        "speedup_vs_cold": 24.2,
+        "ok": true
+      }
+    }
+  },
+  "basalt_fp8_hostkv": {
+    "warmup_wall_s": 25.63,
+    "gpu_loaded": {
+      "used_mib": 11086,
+      "free_mib": 839
+    },
+    "mem_avail_loaded_mib": 5960,
+    "greedy": {
+      "mean_tps": 110.74,
+      "median_tps": 111.95,
+      "rows": [
+        {
+          "id": "arch",
+          "prompt_tokens": 56,
+          "completion_tokens": 512,
+          "ttft_s": 0.36,
+          "tg_tps": 103.64,
+          "finish": "length"
+        },
+        {
+          "id": "rust",
+          "prompt_tokens": 56,
+          "completion_tokens": 512,
+          "ttft_s": 0.411,
+          "tg_tps": 110.3,
+          "finish": "length"
+        },
+        {
+          "id": "pybug",
+          "prompt_tokens": 70,
+          "completion_tokens": 481,
+          "ttft_s": 0.476,
+          "tg_tps": 113.61,
+          "finish": "stop"
+        },
+        {
+          "id": "json",
+          "prompt_tokens": 49,
+          "completion_tokens": 358,
+          "ttft_s": 0.358,
+          "tg_tps": 115.41,
+          "finish": "stop"
+        }
+      ]
+    },
+    "sampled": {
+      "mean_tps": 108.84,
+      "median_tps": 111.25,
+      "rows": [
+        {
+          "id": "arch",
+          "prompt_tokens": 56,
+          "completion_tokens": 512,
+          "ttft_s": 0.362,
+          "tg_tps": 99.77,
+          "finish": "length"
+        },
+        {
+          "id": "rust",
+          "prompt_tokens": 56,
+          "completion_tokens": 512,
+          "ttft_s": 0.389,
+          "tg_tps": 110.14,
+          "finish": "length"
+        },
+        {
+          "id": "pybug",
+          "prompt_tokens": 70,
+          "completion_tokens": 429,
+          "ttft_s": 0.477,
+          "tg_tps": 112.35,
+          "finish": "stop"
+        },
+        {
+          "id": "json",
+          "prompt_tokens": 49,
+          "completion_tokens": 355,
+          "ttft_s": 0.356,
+          "tg_tps": 113.1,
+          "finish": "stop"
+        }
+      ]
+    },
+    "chat_switch_16k": {
+      "chat_a_turn1": {
+        "prompt_tokens": 15846,
+        "ttft_s": 6.446,
+        "pp_tps": 2458.3,
+        "tg_tps": 92.49,
+        "ok": true
+      },
+      "chat_b_turn1": {
+        "prompt_tokens": 16145,
+        "ttft_s": 6.49,
+        "pp_tps": 2487.7,
+        "tg_tps": 102.04,
+        "ok": true
+      },
+      "chat_a_turn2_switchback": {
+        "prompt_tokens": 15881,
+        "ttft_s": 0.226,
+        "tg_tps": 122.59,
+        "speedup_vs_cold": 28.5,
+        "ok": true
+      }
+    },
+    "recall_120k": {
+      "prompt_tokens": 120206,
+      "completion_tokens": 632,
+      "ttft_s": 46.636,
+      "pp_tps": 2577.5,
+      "tg_tps": 96.82,
+      "found": 8,
+      "finish": "stop"
+    }
+  },
+  "nimble_prall": {
+    "warmup_wall_s": 0.45,
+    "gpu_loaded": {
+      "used_mib": 11542,
+      "free_mib": 383
+    },
+    "mem_avail_loaded_mib": 17336,
+    "greedy": {
+      "mean_tps": 101.64,
+      "median_tps": 102.53,
+      "rows": [
+        {
+          "id": "arch",
+          "prompt_tokens": 56,
+          "completion_tokens": 512,
+          "ttft_s": 0.713,
+          "tg_tps": 95.14,
+          "finish": "length"
+        },
+        {
+          "id": "rust",
+          "prompt_tokens": 56,
+          "completion_tokens": 512,
+          "ttft_s": 0.674,
+          "tg_tps": 100.08,
+          "finish": "length"
+        },
+        {
+          "id": "pybug",
+          "prompt_tokens": 70,
+          "completion_tokens": 512,
+          "ttft_s": 0.857,
+          "tg_tps": 106.37,
+          "finish": "length"
+        },
+        {
+          "id": "json",
+          "prompt_tokens": 49,
+          "completion_tokens": 512,
+          "ttft_s": 0.602,
+          "tg_tps": 104.97,
+          "finish": "length"
+        }
+      ]
+    },
+    "sampled": {
+      "mean_tps": 104.19,
+      "median_tps": 104.59,
+      "rows": [
+        {
+          "id": "arch",
+          "prompt_tokens": 56,
+          "completion_tokens": 512,
+          "ttft_s": 0.667,
+          "tg_tps": 98.08,
+          "finish": "length"
+        },
+        {
+          "id": "rust",
+          "prompt_tokens": 56,
+          "completion_tokens": 512,
+          "ttft_s": 0.643,
+          "tg_tps": 102.62,
+          "finish": "length"
+        },
+        {
+          "id": "pybug",
+          "prompt_tokens": 70,
+          "completion_tokens": 512,
+          "ttft_s": 0.84,
+          "tg_tps": 109.49,
+          "finish": "length"
+        },
+        {
+          "id": "json",
+          "prompt_tokens": 49,
+          "completion_tokens": 512,
+          "ttft_s": 0.586,
+          "tg_tps": 106.55,
+          "finish": "length"
+        }
+      ]
+    },
+    "chat_switch_16k": {
+      "chat_a_turn1": {
+        "prompt_tokens": 15846,
+        "ttft_s": 9.803,
+        "pp_tps": 1616.4,
+        "tg_tps": 97.25,
+        "ok": true
+      },
+      "chat_b_turn1": {
+        "prompt_tokens": 16145,
+        "ttft_s": 8.652,
+        "pp_tps": 1866.0,
+        "tg_tps": 103.48,
+        "ok": true
+      },
+      "chat_a_turn2_switchback": {
+        "prompt_tokens": 15881,
+        "ttft_s": 8.505,
+        "tg_tps": 95.13,
+        "speedup_vs_cold": 1.2,
+        "ok": true
+      }
+    },
+    "load_s": 98.57
+  },
+  "strata_ncx_90a1ee": {
+    "warmup_wall_s": 0.62,
+    "gpu_loaded": {
+      "used_mib": 11654,
+      "free_mib": 271
+    },
+    "mem_avail_loaded_mib": 16634,
+    "greedy": {
+      "mean_tps": 79.35,
+      "median_tps": 79.63,
+      "rows": [
+        {
+          "id": "arch",
+          "prompt_tokens": 56,
+          "completion_tokens": 512,
+          "ttft_s": 0.401,
+          "tg_tps": 78.82,
+          "finish": "length"
+        },
+        {
+          "id": "rust",
+          "prompt_tokens": 56,
+          "completion_tokens": 512,
+          "ttft_s": 0.46,
+          "tg_tps": 80.44,
+          "finish": "length"
+        },
+        {
+          "id": "pybug",
+          "prompt_tokens": 70,
+          "completion_tokens": 512,
+          "ttft_s": 0.493,
+          "tg_tps": 82.46,
+          "finish": "length"
+        },
+        {
+          "id": "json",
+          "prompt_tokens": 49,
+          "completion_tokens": 512,
+          "ttft_s": 0.458,
+          "tg_tps": 75.7,
+          "finish": "length"
+        }
+      ]
+    },
+    "sampled": {
+      "mean_tps": 74.28,
+      "median_tps": 74.0,
+      "rows": [
+        {
+          "id": "arch",
+          "prompt_tokens": 56,
+          "completion_tokens": 512,
+          "ttft_s": 0.429,
+          "tg_tps": 73.67,
+          "finish": "length"
+        },
+        {
+          "id": "rust",
+          "prompt_tokens": 56,
+          "completion_tokens": 512,
+          "ttft_s": 0.455,
+          "tg_tps": 74.34,
+          "finish": "length"
+        },
+        {
+          "id": "pybug",
+          "prompt_tokens": 70,
+          "completion_tokens": 512,
+          "ttft_s": 0.491,
+          "tg_tps": 78.94,
+          "finish": "length"
+        },
+        {
+          "id": "json",
+          "prompt_tokens": 49,
+          "completion_tokens": 411,
+          "ttft_s": 0.437,
+          "tg_tps": 70.17,
+          "finish": "stop"
+        }
+      ]
+    },
+    "chat_switch_16k": {
+      "chat_a_turn1": {
+        "prompt_tokens": 15846,
+        "ttft_s": 7.511,
+        "pp_tps": 2109.7,
+        "tg_tps": 79.17,
+        "ok": true
+      },
+      "chat_b_turn1": {
+        "prompt_tokens": 16145,
+        "ttft_s": 7.604,
+        "pp_tps": 2123.2,
+        "tg_tps": 87.69,
+        "ok": true
+      },
+      "chat_a_turn2_switchback": {
+        "prompt_tokens": 15881,
+        "ttft_s": 0.285,
+        "tg_tps": 84.03,
+        "speedup_vs_cold": 26.4,
+        "ok": true
+      }
+    },
+    "load_s": 56.54
+  }
+}

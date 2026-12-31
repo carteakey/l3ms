@@ -63,42 +63,42 @@
       "id": "strata-ncx",
       "shortName": "Strata ncx",
       "runs": "NemoChonk 95B IQ3_S",
-      "name": "adastrata ncx (carteakey/adastrata develop, v0.2.44 base)",
-      "role": "Daily NemoChonk 95B-A7B engine",
+      "name": "adastrata ncx (carteakey/adastrata develop, v0.2.44 + v0.2.47 ports)",
+      "role": "Fast-swap 3-bit NemoChonk 95B-A7B fallback engine",
       "targets": [
         "nemochonk-95b-a7b-iq3s",
         "nemochonk-95b-a7b-iq3s-vision"
       ],
-      "arch": "Ada Lovelace sm_89 · CUDA 13 · vendor/adastrata-releases/<sha256>/strata-nemochonk (daily, paired ncx-0244 Python control), vendor/strata-ncx-topk/build-ada/ncx (text-only fallback)",
+      "arch": "Ada Lovelace sm_89 · CUDA 13 · vendor/adastrata-releases/<sha256>/strata-nemochonk (90a1ee765, paired ncx-0244 Python control), vendor/strata-ncx-topk/build-ada/ncx (text-only fallback)",
       "commitStack": [
-        "Daily: carteakey/adastrata develop (e48a72cf4, Strata v0.2.44 / engine 0.1.96 base) with PRs 11638, 10932, 10758, d65c59f33 (GPU-borrowed image STOP cancellation), and 7bde81d64 (--conversation-cache-ckpts 3, -61.4% parked RAM)",
+        "Fallback vision: carteakey/adastrata develop (90a1ee765: Strata v0.2.44 base + v0.2.47 #12228 prefetch + P18/P19/P16 NCX_IQ_PP_INT8, d65c59f33 GPU-borrowed image STOP cancellation, and 7bde81d64 --conversation-cache-ckpts 3)",
         "Text-only fallback: v0.2.42 (engine 0.1.94)",
         "Upstream PRs 11440 (drafting crash fix), 11442 (GPU zero-lane skip), 11446 (AVX-VNNI CPU experts), and 11136 (faster long-context search)",
-        "Local fix: wait for the PCIe link to wake up before measuring it; q8_0 full-vocab KLD 0.000000 vs ncx 0.2.44 on 1,024 positions"
+        "Local fix: wait for the PCIe link to wake up before measuring it; 1,024-pos q8_0 full-vocab KLD 0.0034 vs e48a72cf4 (0.0000 with NCX_IQ_PP_INT8=0)"
       ],
-      "highlights": "Runs NemoChonk 95B-A7B IQ3_S at about 78 t/s with MTP and about 2,000 t/s prefill at 18K tokens. It reads 24 to 27% faster than on 0.2.42.",
-      "policy": "Kept apart from the Qwen4 and PolyStrata trees. Only GSQ-RCO GGUFs and .strata packs run on ncx; the MXFP4 build stays on MegaChonk."
+      "highlights": "Runs NemoChonk 95B-A7B IQ3_S at 74.3 t/s daily-sampled (79.4 t/s greedy) with DMTP-5, 2,032 t/s prefill at 18K, 2.17 s GPU-borrowed vision, and 0.29 s 16K chat switchback.",
+      "policy": "Kept apart from the Qwen4 and PolyStrata trees. Runs GSQ-RCO-IQ3_S as the fast-swap 3-bit fallback behind NimbleChonk."
     },
     {
-      "id": "llama.cpp-chonk",
-      "shortName": "MegaChonk",
-      "runs": "NemoChonk 95B",
-      "name": "MegaChonk (carteakey/megachonk, chonk.cpp v2.1.0)",
-      "role": "NemoChonk 95B-A7B engine",
+      "id": "nimblechonk",
+      "shortName": "NimbleChonk",
+      "runs": "NemoChonk 95B (native MXFP4)",
+      "name": "NimbleChonk (hamb1y/nimblechonk v1.2.5 + local PRs #11 to #13)",
+      "role": "Daily native MXFP4 NemoChonk 95B-A7B engine",
       "targets": [
-        "nemochonk-95b-a7b",
-        "nemochonk-95b-a7b-vision"
+        "nemochonk-95b-a7b-nimble"
       ],
-      "arch": "CUDA + CPU · branch megachonk-v2.1.0 (c9fca8d) · vendor/llama.cpp-chonk-v21",
+      "arch": "Ada sm_89 CUDA + AVX-VNNI + io_uring · branch pr-all (0abacb9) · vendor/nimblechonk-prs",
       "commitStack": [
-        "chonk.cpp v2.1.0, a llama.cpp fork that caches the most-used experts on the GPU",
-        "Partial pinning: keeps as many layers as fit in fast system memory, with a RAM reserve",
-        "CPU/PCIe split: experts missing from the GPU are shared between the CPU and the PCIe link",
-        "Streaming prefill, sparse attention and a NemoChonk chat parser",
-        "Checkpoint before the last user message, so a long system prompt is not read again"
+        "hamb1y/nimblechonk v1.2.5: native MXFP4 .ncxmodel loader, compact 39.2 GiB RAM arena (0 SSD), progressive FP8 KV in VRAM, built-in MTP drafting",
+        "MXFP8 GDP (--gdp-nvfp4 off): cuts 4,088-pos full-vocab KLD 37% to 0.0077 (96.5% top-1, -0.21% PPL vs llama.cpp f16)",
+        "PR #11: tool_choice, response_format.json_schema, CLI overrides, and mix0_cache",
+        "PR #12: Pi compaction consecutive assistant normalization, tool-result [IMG] rendering, effort and reasoning budgets",
+        "PR #13: GPU-borrowed Pixtral ViT vision encoder (5.21 s on 1288x728, 0 s cached) with CPU fallback",
+        "RAM-backed /dev/shm/nimble-kv spillover cache (0.43 s 16K chat switchback, 110 MiB/chat, zero SSD wear)"
       ],
-      "highlights": "Runs a 95B model from about 50 GB of files on a 12 GB card: 48.6 t/s on short prompts at 128K context. In the v2.1.0 test it wrote at 52 t/s, level with the older build beside it. A new question on the same long prompt starts in 0.23 s instead of 2 to 3 s.",
-      "policy": "Needs about 48.7 GB of free RAM before it starts. With less, it rereads the model from disk and slows down a lot. The v2.0.0 build (5355c51) is kept as the way back."
+      "highlights": "Daily native MXFP4 engine: 104.2 t/s matched daily-sampled (87.1 t/s and 2,109 t/s prefill at 122K, 8/8 vault recall), 0.0077 KLD, 0.00 idle cores, and ~17 GiB host RAM left free.",
+      "policy": "Replaces MegaChonk as the daily NemoChonk engine. Tracks hamb1y/nimblechonk upstream once PRs #11 to #13 land."
     },
     {
       "id": "llama.cpp-master",

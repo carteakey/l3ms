@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Promoted `nemochonk-95b-a7b-nimble` (NimbleChonk `pr-all` `0abacb9`, native MXFP4, `--gdp-nvfp4 off`, GPU-borrowed vision, `/dev/shm` tmpfs radix chat cache with zero SSD wear) as the default `nemochonk` and `local/mistral-5-0-nano` alias after the five-engine matched parity shootout (`104.2 t/s` daily-sampled / `87.1 t/s` @ 122K, `0.0077` full-vocab KLD, `0.43 s` 16K switchback, `5.21 s` `1288×728` vision, `16.9 GiB` free RAM). Kept `nemochonk-95b-a7b-iq3s-vision` (`adastrata` `develop` `90a1ee765` with Strata `v0.2.47` prefetch + `NCX_IQ_PP_INT8`) as the fast-swap 3-bit fallback; retired MegaChonk profiles and reclaimed ~51 GiB GGUF shards; evaluated Basalt-Ada `v0.12.0-ada.2` (not served due to `0.0240` KLD and 64 GB RAM spill cliff). Results: `logs/results/nemochonk-matched-parity-20261231/`, `logs/results/nimblechonk-eval-20261230/`, `logs/results/basalt-ada-eval-20261230/`, `logs/results/ncx-0247-ports-20261230/`.
+
 - Linked the public dashboard to the gallery and six matching model cards. The native MXFP4 profile stays separate from IQ3_S.
 
 - Updated the public L3MS dashboard with light and dark palettes, model provider marks and the typography and GPU illustration from the carteakey.dev model cards.

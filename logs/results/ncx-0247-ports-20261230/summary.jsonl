@@ -1,0 +1,3 @@
+{"tag": "nemochonk-before", "hot_slots": 2850, "tg_steady_mean": 78.83, "notes_ttft": 9.551, "notes_tokens": 18054, "min_free_mib": 167, "link_pinned": 25.01, "link_engine": 24.8, "hash_matched": 14, "hash_total": 14, "is_baseline": true, "checks_ok": true}
+{"tag": "nemochonk-candidate", "hot_slots": 2839, "tg_steady_mean": 79.02, "notes_ttft": 8.883, "notes_tokens": 18054, "min_free_mib": 169, "link_pinned": 24.93, "link_engine": 25.0, "hash_matched": 13, "hash_total": 14, "is_baseline": false, "checks_ok": true}
+{"tag": "nemochonk-after", "hot_slots": 2850, "tg_steady_mean": 78.87, "notes_ttft": 9.538, "notes_tokens": 18054, "min_free_mib": 167, "link_pinned": 25.02, "link_engine": 23.8, "hash_matched": 14, "hash_total": 14, "is_baseline": false, "checks_ok": true}

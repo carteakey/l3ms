@@ -12,7 +12,7 @@ Canonical internal reference for serving **Mistral NemoChonk Nano 95B-A7B Previe
 
 | Date | Engine | Setup | Write t/s | Read t/s | Verdict | Evidence |
 |---|---|---|---:|---:|---|---|
-| 12-18 | `llama.cpp`, experts on CPU | 6K | 5.9 to 9.9 | - | Baseline | [E1] |
+| 12-18 | `llama.cpp`, experts on CPU | 2K | 5.9 to 9.9 | - | Baseline | [E1] |
 | 12-18 | Strata OMNI-V4 (`nc_*`) | 2K | **50.2** | 247 (pp2k) | Fast writing, failed the quality check | [E1], §4.3 |
 | 12-18 | `chonk.cpp` `e5d71b5` + 6 patches | 6K, all experts pinned | 49.3 | 855 (pp4k) | Only 1.5 GiB RAM left | [E1] |
 | 12-21 | + PR `#35314` small-matrix kernel | 6K, pinned | 51.8 | 920 (pp4k) | Promoted | [E2] |
@@ -33,7 +33,11 @@ Canonical internal reference for serving **Mistral NemoChonk Nano 95B-A7B Previe
 | 12-29 | `strata-ncx-0244` + `NCX_SPEC_MTPGATE=0` (zero-compile sampled DMTP-5 gate override) | 128K `q8_0` | Daily `T=1.0, min_p=0.005`: 72.60 vs 71.97 / 71.58 (+1.1%); Tight `top_p=0.95, top_k=20`: 77.36 vs 72.97 / 74.37 (+5.0%) | 18K TTFT 9.38 s vs 9.44 / 9.47 s | **Not promoted as default.** Lifted sampled DMTP-5 usage 4.9× (8–13% -> 52.1%) with 15/15 exact SHA-256 hashes (lossless), but extra 12 GB PCIe expert misses nearly offset gains at `top_p=1.0`; optional opt-in for tighter `top_k=20` code sampling. | [E21] |
 | 12-29 | `adastrata` `develop` (`d65c59f33`) GPU-vision `STOP` cancellation | 128K `q8_0` | N/A (protocol & recovery gate) | `GPU-borrowed` encode `2.05–2.19 s` (0 CPU fallbacks); 3-img STOP `2.15 s`, prefill STOP `2.77 s` | **PASS (`GPU-borrowed`).** Both mid-multi-image and mid-prefill `STOP` calls restored borrowed VRAM/pool cleanly and reproduced 8/8 exact text AND 8/8 exact image tokens. Permanent `--vision-mode gpu` OOMs on 12 GB (`cudaMalloc(&act, off)`), confirming `GPU-borrowed` is required. | [E22] |
 | 12-29 | `adastrata` `develop` (`7bde81d64`) `--conversation-cache-ckpts 3` vs `0` | 128K `q8_0` | Multi-chat park/restore (`2 × 11.1K` chats, 14/14 bit-exact turns) | Park `58 vs 184 ms` (3.2× faster), restore `17 vs 34 ms` (2.0× faster), end-to-end restore `pp_ms` `-34–39%` | **Verified opt-in win on `develop`.** Cut parked RAM `-244.2 MiB/chat` (`397.4 -> 153.2 MiB`, `-61.4%`; `-444.2 MiB` live RSS delta across 2 chats, `~1.91 GiB` at 8 slots) with 14/14 identical prefix reuse including `[THINK]`-stripped prompt boundary (`11,081` tokens). | [E23] |
-| 12-29 | **`adastrata` `develop` (`e48a72cf4`)** `strata-nemochonk` + `--conversation-cache-ckpts 3` | 128K `q8_0` | 78.66 vs 78.81 / 78.58 (14/14 hashes exact) | 18K TTFT 9.47 s; full-vocab KLD `0.002378` vs automatic KV (`4,094/4,094` `0.000000` live parity) | **Live** since 2026-12-29 as `nemochonk-95b-a7b-iq3s-vision` (`vendor/adastrata-releases/<sha256>/strata-nemochonk` + paired `ncx-0244` Python control); adds `GPU-borrowed` image `STOP` cancellation (`d65c59f33`) and `-61.4%` parked RAM (`7bde81d64`). Rollback binary kept in `vendor/strata-ncx-0244/build-ada/`. | [E24] |
+| 12-29 | **`adastrata` `develop` (`e48a72cf4`)** `strata-nemochonk` + `--conversation-cache-ckpts 3` | 128K `q8_0` | 78.66 vs 78.81 / 78.58 (14/14 hashes exact) | 18K TTFT 9.47 s; full-vocab KLD `0.002378` vs automatic KV (`4,094/4,094` `0.000000` live parity) | **Superseded 12-30** by `90a1ee765` (rollback binary kept on disk). | [E24] |
+| 12-30 | **`adastrata` `develop` (`90a1ee765`)** + Strata `v0.2.47` cherry-picks (`#12228` prefetch + P18/P19/P16 `NCX_IQ_PP_INT8`) | 128K `q8_0` | **79.02** vs 78.83 / 78.87 (13/14 text hashes exact) | 18K TTFT **8.88 s** vs 9.55 / 9.54 s (`-6.9%`, `~2,032 t/s`), seeding `-2.0 s`; full-vocab KLD `0.003373` (`0.000000` w/ `NCX_IQ_PP_INT8=0`), `next_acc` `64.26%` vs `64.06%` | **Live** since 2026-12-30 as `nemochonk-95b-a7b-iq3s-vision` (`vendor/adastrata-releases/61b8529a.../strata-nemochonk`). Rollback: `9bc0f091...` or `vendor/strata-ncx-0244/build-ada/`. | [E25] |
+| 12-30 | **NimbleChonk `v1.2.5`** (`Base-NCX`, native MXFP4) | 128K, `pr-all`, offline, `--no-disk-spillover`, `--gdp-nvfp4 off` | **100% RAM (0 SSD):** **91.84 mean** (114.6 math, 108.2 code, 111.2 text warm med; **87.09 @ 122K**); partial-RAM `default` 83.27 / `head_q6` 81.08 | **`2,109`** (122K, 8/8 recall); `1288×728` GPU-borrowed vision **`5.21 s`** (`0 s` cached); 4,088-pos KLD **`0.0077`** (`gdp_nvfp4=false`), `0.0123` (`default`), **`0.0064`** (`bf16`) vs `0.0421` IQ3_S | **Live** as `nemochonk-95b-a7b-nimble` (`vendor/nimblechonk-prs` `pr-all` `0abacb9`, live smoke PASS: chat, `ask_advisor`, Pi compaction 200, vision). 3 PRs opened (#11–#13) + Issue #10. MegaChonk `v2.6.0` built (`b970b89`) but parked; MegaChonk profiles retired 2026-12-30. | [E26] |
+| 12-30 | **Basalt-Ada `v0.12.0-ada.2`** (`.basalt`, native MXFP4 + sparse `W_down`) | 128K `int8`/`fp8`, `rb=47` (text) vs `rb=46/47` (vision) | **Text 0-SSD (`rb47`):** **`104.3` / `108.0`** (`int8`), **`110.7` / `108.8`** (`fp8` matched); **`96.8–107.6`** @ 120K; **Vision (`rb46/47`):** `75.0–77.5` (`3.1–3.5 GiB` SSD spill) | **`2,569–2,654`** (18K–120K, 8/8 recall); load `17.0–24.8 s`; `1288×728` vision **`1.04–1.49 s`**; 4/4 API probes PASS; 4,088-pos KLD **`0.0240`** (`93.8%` top-1, `int8` & `fp8` tied) | **Evaluated (not served).** Fastest raw decode/prefill/load/chat-switch (`0.23 s`), but KLD (`0.0240`) exceeds `0.013` gate (3.1× NimbleChonk) and even `0.9 GiB` SSD spill drops decode `-21%` (`110.7 -> 87.7 t/s`). | [E27], [E28] |
+| 12-31 | **Matched parity shootout** (`Basalt-Ada` vs `NimbleChonk` vs `Strata ncx`) | Identical 4 prompts (`max_tokens=512`), `T=0` & `T=1.0`, + 16K chat switch | **Matched `T=0` / `T=1.0`:** Basalt `fp8` **`110.7 / 108.8`**, Nimble **`101.6 / 104.2`**, Basalt `int8` (0.9 GiB SSD) `87.7 / 86.0`, Strata `79.4 / 74.3` | **16K switchback TTFT:** Basalt **`0.226 s`** (28.5×), Strata **`0.285 s`** (26.4×), Nimble **`0.425 s`** (22.0× via `/dev/shm` tmpfs, 110 MiB/chat, 0 SSD wear; `8.51 s` w/ `--no-disk-spillover`) | **Controlled comparison.** Confirms NimbleChonk sits within 4.3% of Basalt on matched daily sampling with 17 GiB RAM free, and `/dev/shm` spillover closes its 16K chat-switch gap with zero SSD wear. | [E28] |
 
 Rows differ in context, prompt and pinned layers, so they show history, not a controlled comparison. §3 has the controlled ones.
 
@@ -65,14 +69,18 @@ Evidence:
 - **[E22]** [`logs/results/nemo-stop-gpu-20261229/`](../logs/results/nemo-stop-gpu-20261229/README.md) (`adastrata` `develop` `d65c59f33` GPU-vision `STOP` cancellation: PASS on 12 GB `GPU-borrowed` with 0 CPU fallbacks and 8/8 exact text + image recovery; `--vision-mode gpu` OOMs on 12 GB)
 - **[E23]** [`logs/results/ncx-conv-ckpts-20261229/`](../logs/results/ncx-conv-ckpts-20261229/README.md) (`adastrata` `develop` `7bde81d64` `--conversation-cache-ckpts 3` vs `0` GPU multi-chat A/B: `-244.2 MiB`/chat `-61.4%` parked RAM, `2.0–3.8×` faster park/restore, 14/14 bit-exact tokens & `[THINK]`-stripped reuse)
 - **[E24]** [`logs/results/nemo-adastrata-qualify-20261229/`](../logs/results/nemo-adastrata-qualify-20261229/README.md) (`adastrata` `develop` `e48a72cf4` full-vocabulary 262,144-token KLD `0.002378` vs automatic KV + ablations + `4,094/4,094` exact live-binary parity -> promoted `nemochonk-95b-a7b-iq3s-vision` with `--conversation-cache-ckpts 3`)
+- **[E25]** [`logs/results/ncx-0247-ports-20261230/`](../logs/results/ncx-0247-ports-20261230/README.md) (`adastrata` `develop` `90a1ee765` cherry-picking Strata `cace6579e` `#12228` + `523a4f2ae` P18/P19/P16: 18K TTFT `8.88 s` vs `9.55/9.54 s` `-6.9%`, `79.02` vs `78.83/78.87 t/s`, full-vocab KLD `0.003373` / `0.000000` w/ `NCX_IQ_PP_INT8=0` -> promoted `nemochonk-95b-a7b-iq3s-vision`)
+- **[E26]** [`logs/results/nimblechonk-eval-20261230/`](../logs/results/nimblechonk-eval-20261230/README.md) (NimbleChonk `v1.2.5` + `pr-all` RTX 4070 12 GB evaluation: speed, 20K/122K recall, 4-arm 4,088-pos full-vocab KLD ablation + `kld.jsonl`, `1288×728` GPU-borrowed vision timing `5.21 s`, Issues #3/#4/#6 probes, 3 local PR branches passing 78/78 tests, and MegaChonk `v2.6.0` build/notes)
+- **[E27]** [`logs/results/basalt-ada-eval-20261230/`](../logs/results/basalt-ada-eval-20261230/README.md) (Basalt-Ada `v0.12.0-ada.2` RTX 4070 12 GB evaluation: `rb47` GPU KV vs `hostkv` short & 120K 8/8 recall, `rb46/47` vision RAM-wall test, 4/4 API probes, 4,088-pos full-vocab KLD `0.0240` + `int8`/`fp8`/`t1_spec0` ablations + `kld.jsonl`)
+- **[E28]** [`logs/results/nemochonk-matched-parity-20261231/`](../logs/results/nemochonk-matched-parity-20261231/README.md) (Controlled matched-client shootout across Basalt-Ada `fp8`/`int8`, NimbleChonk `pr-all`, and Strata `ncx` `90a1ee765`: identical 4 prompts at `T=0` and `T=1.0`, 16K alternating chat-switch TTFT, 0.9 GiB SSD-spill cliff, and Basalt `fp8` 120K 8/8 recall)
 
 ---
 
 ## 1. Live Serving Matrix
 
-### Daily: `nemochonk-95b-a7b-iq3s-vision`; text-only fallback: `nemochonk-95b-a7b-iq3s`
+### Fast-swap 3-bit fallback: `nemochonk-95b-a7b-iq3s-vision`; text-only fallback: `nemochonk-95b-a7b-iq3s`
 
-Since the evening of 2026-12-24 the vision profile answers to `nemochonk`: same text speed, recall 8 of 8 at 116K, same quality [E17].
+From 2026-12-24 through 2026-12-30 the vision IQ3_S profile answered to `nemochonk`; on 2026-12-31 the default `nemochonk` and `local/mistral-5-0-nano` aliases moved to `nemochonk-95b-a7b-nimble` (native MXFP4, below), keeping `nemochonk-95b-a7b-iq3s-vision` as the fast-swap 3-bit fallback [E17], [E28].
 This table is the shared setup, written for the text-only profile. The differences are under "Images on the 3-bit build".
 
 | | |
@@ -108,7 +116,7 @@ Everything as in the daily, with these differences [E17]:
 
 | | |
 |---|---|
-| Aliases | `nemochonk`, `nemochonk-iq3s-vision`, `local/mistral-5-0-nano` (for Vibe) |
+| Aliases | `nemochonk-iq3s-vision` (`nemochonk` and `local/mistral-5-0-nano` moved to `nemochonk-95b-a7b-nimble` on 2026-12-31) |
 | Engine and server | `vendor/strata-ncx-0244`, branch `ncx-0244` (only on this PC so far): Strata v0.2.44 + AVX-VNNI, zero-lane skip, PCIe wake-up fix + PRs 10932, 11638, 10758. Before 2026-12-25: `vendor/strata-ncx-vision` (v0.2.42) |
 | Config | `vendor/strata-ncx-0244/strata-nemochonk-iq3s-vision.json`, mirror in `maintenance/configs/strata/` |
 | Rollback | Point `strata_ncx_vision_server` and `strata_ncx_vision_config` in `llama-swap.yaml` back to `vendor/strata-ncx-vision/` |
@@ -119,7 +127,21 @@ Everything as in the daily, with these differences [E17]:
 - **Text quality is identical to the daily.** Text speed too: 76.5 against 75.6 t/s over 900 tokens. If it misbehaves, move the `nemochonk` and `local/mistral-5-0-nano` aliases back to the text-only profile.
 - **Neither PR is merged upstream.** Check them again at the next Strata release.
 
-### Comparison and vision: MXFP4 on MegaChonk
+### Daily default (native MXFP4, since 2026-12-31): `nemochonk-95b-a7b-nimble`
+
+Promoted as the default `nemochonk` and `local/mistral-5-0-nano` tier on 2026-12-31, replacing the retired MegaChonk profiles and overtaking `nemochonk-95b-a7b-iq3s-vision` on both speed and quality [E26], [E28]:
+
+| | |
+|---|---|
+| Aliases | `nemochonk`, `nemochonk-nimble`, `nimblechonk`, `local/mistral-5-0-nano` (for Vibe) |
+| Weights | `Hamb1y/NemoChonk-Nano-95B-A7B-Base-NCX` (53.01 GiB, native MXFP4 `.ncxmodel` + `vision.safetensors` 3.31 GB) in `/mnt/media/models/nemochonk-nano-base-mxfp4.ncxmodel` |
+| Engine | `vendor/nimblechonk-prs/build/nimblechonk` (`pr-all` `0abacb9`: `v1.2.5` + PRs #11, #12, #13) |
+| Key flags | `--offline --no-auto-update --disk-spillover on --disk-cache-dir /dev/shm/nimble-kv --disk-cache-max-gb 4.0 --gdp-nvfp4 off --head-q6 off --head-fp8 off --kv-host-kv off --vision-mode auto --effort high --ctx 131072` |
+| Placement | `1,758` VRAM slots + `12,578` RAM slots (`0` SSD, `~16.9 GiB` host RAM free while loaded) |
+| Speed & quality | `104.2 t/s` matched daily-sampled (`101.6 t/s` greedy, `87.1 t/s` & `2,109 t/s` prefill @ 122K, 8/8 recall), `0.43 s` 16K chat switchback via `/dev/shm` (`110 MiB`/chat, 0 SSD wear), `5.21 s` `1288×728` GPU-borrowed vision (`0 s` cached), 4,088-pos KLD `0.0077` (`96.5%` top-1, `-0.21%` PPL), `0.00` idle cores |
+| Rollback | Move `nemochonk` and `local/mistral-5-0-nano` aliases back to `nemochonk-95b-a7b-iq3s-vision` in `llama-swap.yaml` and run `~/services/l3ms/deploy-from-repo.sh` |
+
+### Comparison and vision: MXFP4 on MegaChonk *(retired 2026-12-30; kept for historical reference)*
 
 | | `nemochonk-95b-a7b` (text) | `nemochonk-95b-a7b-vision` |
 |---|---|---|
@@ -521,13 +543,15 @@ On [adastrata `ncx-0244`](https://github.com/carteakey/adastrata/tree/3f4f6c0646
 | 2 | ~~Remove the 816 MiB expert-bank copy~~ | Stopped 2026-12-23: still used, and only 464 MiB would be freed (§2.2) | - |
 | 2b | ~~Serve the user-message checkpoint~~ Done 2026-12-23 with v2.1.0 | A new question after the same long system prompt starts in 0.24 s instead of 2.1 s [E12]. `megachonk-v2.1.0-ada` includes it | Image, tool and long-chat tests passed. A full 40K re-read was 17% slower because of extra splits; fixed locally by splitting only at the latest user message, now level [E13] |
 | 3 | Long chats with tools on the live build | Normal use, never tested; Issue #9 is a long-session crash | GPU |
-| 4 | Test Basalt-Ada | Community reports 68 t/s on a 5060 Ti 8 GB with MTP; not checked here | A 55 GiB pack and disk space |
+| 4 | ~~Test Basalt-Ada~~ | **DONE 2026-12-30/31 [E27]:** `104.3–108.0 t/s` short & `104.5–107.6 t/s` @ 120K (8/8 recall, 0 SSD, text-only), 4/4 API probes PASS, `1.04–1.49 s` vision (forces `3.1–3.5 GiB` SSD spill -> `75–78 t/s`), KLD `0.0240` (`93.8%` top-1). Not served due to KLD > `0.013` and vision RAM wall. | - |
 | 5 | Rerun one 4K gate with cache borrow off | Matches serving | GPU |
 | 6 | Repeat the forged-instruction check with an image | The one run ended without an answer | GPU |
 | 7 | Report the 12 GB streaming fallback upstream | Others with 12 GB cards never stream and get no warning | Approval to post |
 | 8 | ~~Update names and speeds in `llama-swap.yaml`~~ | Done 2026-12-22; speeds removed | - |
 | 9 | Open GitHub issues for the items kept | None exist for NemoChonk | Approval |
 | 10 | ~~Serve the full NemoChonk template (`--chat-template-file vendor/llama.cpp-chonk-v21/models/templates/mistralai-NemoChonk.jinja`)~~ | Done 2026-12-23; live on both NemoChonk profiles in `llama-swap.yaml` | - |
+| 11 | ~~Live screenshot test on NimbleChonk PR #13 (`nemochonk-95b-a7b-nimble`)~~ | **PASS 2026-12-30:** fetched `vision.safetensors` (`3.31 GB`, 74.8 s), encoded `644x336 -> 276` tokens via `GPU borrowed` in **`2.36 s`** (`0` SSD, `1,758` VRAM slots restored, exact `ZEBRA-7241` / `red`, post-vision text `SLAB_OK` in `0.69 s` at `88.6 t/s`). Added `"image"` to `~/.pi/agent/models.json`. | - |
+| 12 | ~~Reclaim 50 GiB MegaChonk MXFP4 GGUF + parked `vendor/llama.cpp-chonk-v26`~~ | **DONE 2026-12-30:** deleted both `NemoChonk-Nano-95B-A7B-Preview-MXFP4_MOE-*.gguf` shards (~51 GiB on `/mnt/media`) and `vendor/llama.cpp-chonk-v26`, retired `nemochonk-95b-a7b` / `nemochonk-95b-a7b-vision` from `llama-swap.yaml`, `docs/dashboard-meta.json`, and `~/.pi/agent/models.json`. `ref-nemo-f16.kld` stays on disk. | - |
 
 **Waiting:** the next chonk.cpp release. v2.1.0 is live since 2026-12-23 [E13]. PR #15 (partial pinning) is
 still open, and v2.1 only pins every layer. Use the `chonk-refresh` skill for the next one.
@@ -564,7 +588,7 @@ more than 128K.
 
 Trust order: this page, [V21](nemochonk/V21-20261221.md), [STATE](nemochonk/STATE-20261221.md),
 [gap audit](nemochonk/IMPLEMENTATION-GAPS-20261221.md), then older pages. Also:
-[patch catalog](nemochonk-patch-catalog-20261221.md), [upstream research](nemochonk-upstream-research-20261221.md),
+[patch catalog](nemochonk-patch-catalog-20261221.md), [upstream research (12-21)](nemochonk-upstream-research-20261221.md), [engine research (12-30)](nemochonk-engine-research-20261230.md),
 [vLLM fork audit](nemochonk/mistral-vllm-fork-audit-20261221.md), [archive index](nemochonk/README.md).
 
 Stale claims in older pages: MTP sharing frees 762 MiB; FP8 K/V frees 666 MiB; `ncols2=16` is possible; pinning is fixed at 24;

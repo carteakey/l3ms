@@ -270,6 +270,7 @@ def portable_command(model: dict) -> str:
 
     command = re.sub(r"(?m)(\s-m\s+)\S+", r'\1"$MODEL_PATH"', command, count=1)
     command = re.sub(r"(?m)(--model\s+)\S+", r'\1"$MODEL_PATH"', command, count=1)
+    command = re.sub(r"(?m)(--ckpt\s+)\S+", r'\1"$MODEL_PATH"', command, count=1)
     command = re.sub(r"(?m)(--spec-draft-model\s+)\S+", r'\1"$DRAFT_MODEL_PATH"', command)
     command = re.sub(r"(?m)(--mmproj\s+)\S+", r'\1"$MMPROJ_PATH"', command)
     command = re.sub(r"(?m)(--ple\s+)\S+", r'\1"$PLE_MODEL_PATH"', command)

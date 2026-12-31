@@ -7,6 +7,7 @@ description: Move the NemoChonk engine (MegaChonk, our build of V3sr/chonk.cpp) 
 
 Scope: **MegaChonk / `V3sr/chonk.cpp`** (`nemochonk-95b-a7b` and `nemochonk-95b-a7b-vision` MXFP4 profiles) only.
 For the daily Strata **`ncx`** engine (`nemochonk-95b-a7b-iq3s-vision`, `build-ncx/strata-nemochonk`), route upstream audits, source ports, and qualification through `carteakey/adastrata` using `adastrata-upstream-audit`, `adastrata-cherry-pick`, and `adastrata-qualify` (`docs/adastrata-consolidation.md`).
+For **NimbleChonk** (`nemochonk-95b-a7b-nimble`, `.ncxmodel` native MXFP4), upstream is `hamb1y/nimblechonk` (fork `carteakey/nimblechonk`, integrated local build `vendor/nimblechonk-prs` `pr-all`); always use `--gdp-nvfp4 off` (37% lower 4,088-pos KLD than default) and `--offline --no-auto-update --disk-spillover on --disk-cache-dir /dev/shm/nimble-kv --disk-cache-max-gb 4.0`.
 
 Results, live settings and rejected ideas: [`docs/nemochonk-95b-a7b-internal.md`](../../../docs/nemochonk-95b-a7b-internal.md).
 Read it first, so nothing already rejected is tested again. Versions and speeds belong there, not here.
